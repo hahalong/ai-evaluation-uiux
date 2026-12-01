@@ -1,0 +1,98 @@
+{
+  "kinds": [
+    "IMPORT",
+    "VALIDATION",
+    "PILOT",
+    "CALIBRATION",
+    "SCORE",
+    "REPORT",
+    "EXECUTE"
+  ],
+  "routes": [
+    {
+      "kind": "IMPORT",
+      "module": "数据处理",
+      "owner_kind": "ingestion.import_job",
+      "consumer_name": "work.import.ingestion",
+      "queue": "eval.work.import.ingestion.v2",
+      "routing_key": "work.completed.import",
+      "completion_port": "ingestion.complete_work",
+      "event_handler": "ingestion.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+    },
+    {
+      "kind": "VALIDATION",
+      "module": "资产管理",
+      "owner_kind": "registry.validation",
+      "consumer_name": "work.validation.registry",
+      "queue": "eval.work.validation.registry.v2",
+      "routing_key": "work.completed.validation",
+      "completion_port": "registry.complete_work",
+      "event_handler": "registry.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+    },
+    {
+      "kind": "PILOT",
+      "module": "方案管理",
+      "owner_kind": "planning.pilot",
+      "consumer_name": "work.pilot.plan_compiler",
+      "queue": "eval.work.pilot.plan_compiler.v2",
+      "routing_key": "work.completed.pilot",
+      "completion_port": "plan_compiler.complete_work",
+      "event_handler": "plan_compiler.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+    },
+    {
+      "kind": "CALIBRATION",
+      "module": "自动评分",
+      "owner_kind": "assessment.calibration",
+      "consumer_name": "work.calibration.assessment",
+      "queue": "eval.work.calibration.assessment.v2",
+      "routing_key": "work.completed.calibration",
+      "completion_port": "assessment.complete_work",
+      "event_handler": "assessment.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+    },
+    {
+      "kind": "SCORE",
+      "module": "自动评分",
+      "owner_kind": "assessment.score_job",
+      "consumer_name": "work.score.assessment",
+      "queue": "eval.work.score.assessment.v2",
+      "routing_key": "work.completed.score",
+      "completion_port": "assessment.complete_work",
+      "event_handler": "assessment.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+    },
+    {
+      "kind": "REPORT",
+      "module": "结果与报告",
+      "owner_kind": "results.report",
+      "consumer_name": "work.report.aggregation",
+      "queue": "eval.work.report.aggregation.v2",
+      "routing_key": "work.completed.report",
+      "completion_port": "aggregation.complete_work",
+      "event_handler": "aggregation.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+    },
+    {
+      "kind": "EXECUTE",
+      "module": "流程编排",
+      "owner_kind": "workflow.run",
+      "consumer_name": "work.execute.workflow",
+      "queue": "eval.work.execute.workflow.v2",
+      "routing_key": "work.completed.execute",
+      "completion_port": "workflow.complete_work",
+      "event_handler": "workflow.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+    }
+  ],
+  "node_mapping": {
+    "AUTO_SCORE": "SCORE"
+  },
+  "non_work_actions": [
+    "RECONCILE",
+    "CLEANUP"
+  ],
+  "completion_transaction": "dispatch locks work/work_attempt, calls owner Port in same control UoW, writes owner projection/operation/audit/outbox atomically"
+}

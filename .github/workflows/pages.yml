@@ -35,6 +35,10 @@ jobs:
           PYVERIFY
       - name: Test shared UI and lifecycle logic
         run: node --test tests/*.test.cjs
+      - name: Validate development design contracts and reading pages
+        run: |
+          python -m pip install -r scripts/requirements-development-docs.txt
+          python scripts/validate-development-baseline.py
       - name: Prepare portable static routes
         run: python scripts/prepare-pages.py
       - uses: actions/configure-pages@v5

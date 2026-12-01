@@ -9,9 +9,9 @@ const rows=inventory.rows,by=Object.fromEntries(rows.map(r=>[r.id,r]));
 const page=fs.readFileSync(path.join(root,'dist/design/index.html'),'utf8');
 test('original contracts, HTTP operations and CT traceability are preserved',()=>{
  assert.equal(rows.length,new Set(rows.map(r=>r.id)).size);
- for(const b of base.rows){assert(by[b.id]);assert.equal(by[b.id].operation,b.operation);assert.deepEqual(by[b.id].providers,b.providers)}
- const http=rows.filter(r=>r.kind==='HTTP');assert.equal(http.length,108);
- assert.equal(new Set(http.map(r=>r.operation)).size,108);
+ for(const b of base.rows){assert(by[b.id]);if(b.kind==='HTTP'){assert.equal(by[b.id].operation,b.operation);assert.deepEqual(by[b.id].providers,b.providers)}}
+ const http=rows.filter(r=>r.kind==='HTTP');assert.equal(http.length,114);
+ assert.equal(new Set(http.map(r=>r.operation)).size,114);
  for(const h of http){const port=by[h.application_port];assert(port,h.id+' needs application boundary');assert(port.providers.some(m=>h.providers.includes(m)));assert(port.callers.includes('API接口'));if(port.id.startsWith('AP'))assert(port.related.includes(h.id))}
  assert.equal(Object.keys(inventory.ct_contract_sources).length,46);
  for(const [ct,refs] of Object.entries(inventory.ct_index)){assert(refs.length);for(const ref of refs)assert(by[ref],ct+': '+ref)}
@@ -33,8 +33,10 @@ test('type-specific capabilities have real provider contracts instead of only au
  for(const [product,ids] of Object.entries(contracts))for(const id of ids){assert(by[id].product_providers.includes(product),id);assert.notEqual(by[id].kind,'消息事件');assert.match(by[id].status,/设计补充/)}
  assert.deepEqual(by['CT38.1'].product_providers,[]);assert.deepEqual(by.AC01.product_providers,['P04']);assert.deepEqual(by.AC01.related,['CT38.1']);
  assert.equal(by.WF02.kind,'Worker协议');assert(by.WF02.related.includes('op049'));assert(!rows.some(r=>r.id.startsWith('DB')&&r.callers.includes('执行器')));
- assert(by.RF01.status.includes('待明确'));assert(by.AP061.status.includes('待明确'));
- assert.equal(inventory.questions.length,8);
+ assert(by.RF01.related.includes('op110'));assert.deepEqual(by.AP061.providers,['任务调度']);
+ assert.equal(inventory.questions.length,0);assert.equal(inventory.decisions.length,8);
+ assert.deepEqual(by['CT34.1'].providers,['任务调度']);assert.deepEqual(by['CT34.3'].providers,['流程编排']);
+ assert.equal(by['CT26.1'].mode,'同进程公开Port');
 });
 test('publication counts and fragment targets cannot drift from the complete catalog',()=>{
  const v=read('docs/design-publication.json').interface_directory;assert.equal(v.total_rows,rows.length);assert.equal(v.technical_questions,inventory.questions.length);

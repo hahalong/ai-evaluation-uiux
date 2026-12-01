@@ -1,0 +1,579 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-evaluation:plugin-protocol:1.0",
+  "title": "平台引擎封装合同 v1.0",
+  "description": "平台Port形状；不是第三方原生SDK声明。取消ACK不等于取消终态；清理只有验证后CLEANED。独立验证/试评/校准由各专用Bundle驱动内部运行时，不伪造正式ExecutionBundle。",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/PrepareRequest"
+    },
+    {
+      "$ref": "#/$defs/SubmitRequest"
+    },
+    {
+      "$ref": "#/$defs/InvocationRequest"
+    },
+    {
+      "$ref": "#/$defs/ScoreRequest"
+    }
+  ],
+  "$defs": {
+    "Binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "binding_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "build_digest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "protocol_version": {
+          "const": "1.0"
+        },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "prepare",
+              "submit",
+              "query",
+              "cancel",
+              "artifacts",
+              "cleanup",
+              "score"
+            ]
+          }
+        },
+        "qualification_ref": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "binding_id",
+        "version",
+        "build_digest",
+        "protocol_version",
+        "capabilities",
+        "qualification_ref"
+      ]
+    },
+    "InvocationContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "invocation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "binding": {
+          "$ref": "#/$defs/Binding"
+        },
+        "purpose": {
+          "enum": [
+            "EXECUTION",
+            "SCORING"
+          ]
+        },
+        "epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deadline_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "limit": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "parallelism": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "parallelism",
+            "max_items"
+          ]
+        }
+      },
+      "required": [
+        "invocation_id",
+        "project_id",
+        "binding",
+        "purpose",
+        "epoch",
+        "deadline_at",
+        "limit"
+      ]
+    },
+    "Artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file_ref": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "content_hash": {
+          "type": "string",
+          "minLength": 1
+        },
+        "media_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "byte_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "file_ref",
+        "content_hash",
+        "media_type",
+        "byte_size",
+        "observed_at"
+      ]
+    },
+    "Usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "charge_item": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quantity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider_request_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "price_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "source_event_id",
+        "charge_item",
+        "quantity",
+        "unit",
+        "provider_request_id",
+        "price_version"
+      ]
+    },
+    "PrepareRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/InvocationContext"
+        },
+        "bundle": {
+          "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/ExecutionBundle"
+        }
+      },
+      "required": [
+        "context",
+        "bundle"
+      ]
+    },
+    "PrepareResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "PREPARED",
+            "BLOCKED",
+            "ERROR"
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "environment_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "session_ref",
+        "state",
+        "capabilities",
+        "environment_ref",
+        "reason_code"
+      ]
+    },
+    "SubmitRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/InvocationContext"
+        },
+        "session_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bundle": {
+          "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/ExecutionBundle"
+        },
+        "source_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "context",
+        "session_ref",
+        "bundle",
+        "source_key"
+      ]
+    },
+    "SubmitResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "invocation_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "ACCEPTED",
+            "UNKNOWN",
+            "REJECTED"
+          ]
+        },
+        "external_job_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "receipt_hash": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "invocation_ref",
+        "state",
+        "external_job_ref",
+        "receipt_hash",
+        "reason_code"
+      ]
+    },
+    "InvocationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/InvocationContext"
+        },
+        "invocation_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "context",
+        "invocation_ref"
+      ]
+    },
+    "QueryResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "invocation_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "raw_state": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "QUEUED",
+            "RUNNING",
+            "SUCCEEDED",
+            "FAILED",
+            "CANCELLED",
+            "UNKNOWN"
+          ]
+        },
+        "result_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Artifact"
+          }
+        },
+        "usage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Usage"
+          }
+        },
+        "reason_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "invocation_ref",
+        "raw_state",
+        "state",
+        "result_refs",
+        "usage",
+        "reason_code"
+      ]
+    },
+    "CancelResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "invocation_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "observed_state": {
+          "enum": [
+            "RUNNING",
+            "CANCELLED",
+            "COMPLETED",
+            "UNKNOWN"
+          ]
+        },
+        "receipt_hash": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "invocation_ref",
+        "acknowledged",
+        "observed_state",
+        "receipt_hash"
+      ]
+    },
+    "ArtifactResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "invocation_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Artifact"
+          }
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "invocation_ref",
+        "artifacts",
+        "complete",
+        "missing"
+      ]
+    },
+    "CleanupResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "invocation_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "CLEANED",
+            "PENDING",
+            "FAILED_ISOLATED",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "observation_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "reason_code": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "invocation_ref",
+        "state",
+        "observation_refs",
+        "reason_code"
+      ]
+    },
+    "ScoreRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/InvocationContext"
+        },
+        "bundle": {
+          "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/ScoringBundle"
+        },
+        "metric_mapping_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "context",
+        "bundle",
+        "metric_mapping_version"
+      ]
+    },
+    "ScoreResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "invocation_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/MetricResult"
+          }
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Artifact"
+          }
+        },
+        "usage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Usage"
+          }
+        }
+      },
+      "required": [
+        "invocation_ref",
+        "metrics",
+        "artifacts",
+        "usage"
+      ]
+    }
+  },
+  "x-operations": {
+    "prepare": {
+      "request": "PrepareRequest",
+      "response": "PrepareResult"
+    },
+    "submit": {
+      "request": "SubmitRequest",
+      "response": "SubmitResult"
+    },
+    "query": {
+      "request": "InvocationRequest",
+      "response": "QueryResult"
+    },
+    "cancel": {
+      "request": "InvocationRequest",
+      "response": "CancelResult"
+    },
+    "artifacts": {
+      "request": "InvocationRequest",
+      "response": "ArtifactResult"
+    },
+    "cleanup": {
+      "request": "InvocationRequest",
+      "response": "CleanupResult"
+    },
+    "score": {
+      "request": "ScoreRequest",
+      "response": "ScoreResult"
+    }
+  }
+}

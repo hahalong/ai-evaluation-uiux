@@ -1,0 +1,1321 @@
+[
+  {
+    "old_id": "DEV-001",
+    "old_title": "完成主PRD全文与需求基线复核",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-002",
+    "old_title": "冻结模块合同与类型生成规则",
+    "work_packages": [
+      "WP-02",
+      "WP-04"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-003",
+    "old_title": "建立项目边界与最小迁移链",
+    "work_packages": [
+      "WP-03",
+      "WP-25"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-004",
+    "old_title": "建立事务与幂等公共实现",
+    "work_packages": [
+      "WP-02",
+      "WP-04"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-005",
+    "old_title": "建立前端公共任务壳和状态展示",
+    "work_packages": [
+      "WP-02",
+      "WP-04"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-006",
+    "old_title": "建立服务与Worker身份边界",
+    "work_packages": [
+      "WP-03",
+      "WP-25"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-007",
+    "old_title": "建立Compose开发环境与健康接口",
+    "work_packages": [
+      "WP-05",
+      "WP-40",
+      "WP-41"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-008",
+    "old_title": "读取登录主体与项目",
+    "work_packages": [
+      "WP-03"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-009",
+    "old_title": "新建资产草稿",
+    "work_packages": [
+      "WP-06"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-010",
+    "old_title": "查询可见资产",
+    "work_packages": [
+      "WP-06"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-011",
+    "old_title": "保存草稿",
+    "work_packages": [
+      "WP-06"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-012",
+    "old_title": "生成不可变候选版本",
+    "work_packages": [
+      "WP-06"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-013",
+    "old_title": "提交技术或业务确认",
+    "work_packages": [
+      "WP-06"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-014",
+    "old_title": "发布固定资产",
+    "work_packages": [
+      "WP-06"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-015",
+    "old_title": "停用资产版本",
+    "work_packages": [
+      "WP-06"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-016",
+    "old_title": "提交资产导入",
+    "work_packages": [
+      "WP-07"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-017",
+    "old_title": "查询逐行导入结果",
+    "work_packages": [
+      "WP-07"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-018",
+    "old_title": "接收已有记录",
+    "work_packages": [
+      "WP-17"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-019",
+    "old_title": "登记对象版本",
+    "work_packages": [
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-020",
+    "old_title": "登记接入版本",
+    "work_packages": [
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-021",
+    "old_title": "启动接入验证",
+    "work_packages": [
+      "WP-11"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-022",
+    "old_title": "统一需求受理",
+    "work_packages": [
+      "WP-14"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-023",
+    "old_title": "查询任务台账",
+    "work_packages": [
+      "WP-04",
+      "WP-14"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-024",
+    "old_title": "查询任务详情",
+    "work_packages": [
+      "WP-04",
+      "WP-14"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-025",
+    "old_title": "保存有效方案",
+    "work_packages": [
+      "WP-14"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-026",
+    "old_title": "预检",
+    "work_packages": [
+      "WP-15"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-027",
+    "old_title": "方案确认",
+    "work_packages": [
+      "WP-15"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-028",
+    "old_title": "冻结",
+    "work_packages": [
+      "WP-15"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-029",
+    "old_title": "启动冻结方案",
+    "work_packages": [
+      "WP-16"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-030",
+    "old_title": "请求取消",
+    "work_packages": [
+      "WP-16"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-031",
+    "old_title": "恢复人工等待",
+    "work_packages": [
+      "WP-16"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-032",
+    "old_title": "创建人工批次",
+    "work_packages": [
+      "WP-20"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-033",
+    "old_title": "分配盲评",
+    "work_packages": [
+      "WP-20"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-034",
+    "old_title": "读取盲评材料",
+    "work_packages": [
+      "WP-20"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-035",
+    "old_title": "保存/提交意见",
+    "work_packages": [
+      "WP-20"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-036",
+    "old_title": "提交仲裁依据",
+    "work_packages": [
+      "WP-20"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-037",
+    "old_title": "锁定人评",
+    "work_packages": [
+      "WP-20"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-038",
+    "old_title": "发起裁判校准",
+    "work_packages": [
+      "WP-19"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-039",
+    "old_title": "审批裁判资格",
+    "work_packages": [
+      "WP-19"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-040",
+    "old_title": "读取统一结果",
+    "work_packages": [
+      "WP-21"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-041",
+    "old_title": "生成报告",
+    "work_packages": [
+      "WP-22"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-042",
+    "old_title": "记录业务验收",
+    "work_packages": [
+      "WP-21"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-043",
+    "old_title": "实验对比",
+    "work_packages": [
+      "WP-30"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-044",
+    "old_title": "建立问题证据关联",
+    "work_packages": [
+      "WP-31"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-045",
+    "old_title": "同步外部缺陷",
+    "work_packages": [
+      "WP-31"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-046",
+    "old_title": "持续评测订阅",
+    "work_packages": [
+      "WP-31"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-047",
+    "old_title": "受理外部事件",
+    "work_packages": [
+      "WP-23"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-048",
+    "old_title": "生成助手建议",
+    "work_packages": [
+      "WP-32"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-049",
+    "old_title": "采纳建议到草稿",
+    "work_packages": [
+      "WP-32"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-050",
+    "old_title": "预算与用量查询",
+    "work_packages": [
+      "WP-26"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-051",
+    "old_title": "运行处置",
+    "work_packages": [
+      "WP-40"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-052",
+    "old_title": "查询异步操作",
+    "work_packages": [
+      "WP-02"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-053",
+    "old_title": "配置用途授权",
+    "work_packages": [
+      "WP-03"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-054",
+    "old_title": "撤销授权",
+    "work_packages": [
+      "WP-03"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-055",
+    "old_title": "审计检索",
+    "work_packages": [
+      "WP-23"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-056",
+    "old_title": "Worker领取",
+    "work_packages": [
+      "WP-10"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-057",
+    "old_title": "续租",
+    "work_packages": [
+      "WP-10"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-058",
+    "old_title": "登记动作意图",
+    "work_packages": [
+      "WP-11"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-059",
+    "old_title": "回收动作事实",
+    "work_packages": [
+      "WP-11"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-060",
+    "old_title": "申请文件暂存",
+    "work_packages": [
+      "WP-13"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-061",
+    "old_title": "提交材料",
+    "work_packages": [
+      "WP-13"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-062",
+    "old_title": "按用途读取材料",
+    "work_packages": [
+      "WP-13"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-063",
+    "old_title": "参考导入暂存",
+    "work_packages": [
+      "WP-08"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-064",
+    "old_title": "按用途解析参考",
+    "work_packages": [
+      "WP-08"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-065",
+    "old_title": "提交导入分片",
+    "work_packages": [
+      "WP-07"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-066",
+    "old_title": "提交候选评分",
+    "work_packages": [
+      "WP-18"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-067",
+    "old_title": "回收报告",
+    "work_packages": [
+      "WP-22"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-068",
+    "old_title": "引擎回执",
+    "work_packages": [
+      "WP-37"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-069",
+    "old_title": "保存执行检查点",
+    "work_packages": [
+      "WP-11"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-070",
+    "old_title": "记录用量",
+    "work_packages": [
+      "WP-26"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-071",
+    "old_title": "核验后释放环境",
+    "work_packages": [
+      "WP-10"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-072",
+    "old_title": "设置预算账户",
+    "work_packages": [
+      "WP-26"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-073",
+    "old_title": "登记可调度资源",
+    "work_packages": [
+      "WP-10"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-074",
+    "old_title": "获取任务增量事件",
+    "work_packages": [
+      "WP-23"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-075",
+    "old_title": "读取资产详情与使用位置",
+    "work_packages": [
+      "WP-06"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-076",
+    "old_title": "读取精确资产版本",
+    "work_packages": [
+      "WP-06"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-077",
+    "old_title": "查询评测对象",
+    "work_packages": [
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-078",
+    "old_title": "读取对象与接入能力",
+    "work_packages": [
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-079",
+    "old_title": "读取方案及生效来源",
+    "work_packages": [
+      "WP-14"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-080",
+    "old_title": "用户申请资料上传",
+    "work_packages": [
+      "WP-07"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-081",
+    "old_title": "用户确认上传文件",
+    "work_packages": [
+      "WP-07"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-082",
+    "old_title": "申请证据下载",
+    "work_packages": [
+      "WP-13"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-083",
+    "old_title": "查询资源与隔离状态",
+    "work_packages": [
+      "WP-10"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-084",
+    "old_title": "查询人工批次进度",
+    "work_packages": [
+      "WP-20"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-085",
+    "old_title": "查询报告制品与生成状态",
+    "work_packages": [
+      "WP-22"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-086",
+    "old_title": "取消任务及等待节点",
+    "work_packages": [
+      "WP-16"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-087",
+    "old_title": "创建小规模试评",
+    "work_packages": [
+      "WP-15"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-088",
+    "old_title": "查询试评记录",
+    "work_packages": [
+      "WP-15"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-089",
+    "old_title": "确认试评结果",
+    "work_packages": [
+      "WP-15"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-090",
+    "old_title": "提交抽检与质量审核",
+    "work_packages": [
+      "WP-20"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-091",
+    "old_title": "数据集资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-092",
+    "old_title": "独立参考资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-093",
+    "old_title": "时序回放资产资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-094",
+    "old_title": "场景模板资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-095",
+    "old_title": "用例资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-096",
+    "old_title": "用户模拟器资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-097",
+    "old_title": "故障脚本资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-098",
+    "old_title": "指标资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-099",
+    "old_title": "评分器资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-100",
+    "old_title": "评分规约资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-101",
+    "old_title": "检查包资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-102",
+    "old_title": "门禁与统计规则资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-103",
+    "old_title": "执行器资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-104",
+    "old_title": "适配器资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-105",
+    "old_title": "环境模板资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-106",
+    "old_title": "工具资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-107",
+    "old_title": "评测套件资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-108",
+    "old_title": "评测流程资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-109",
+    "old_title": "基线资产字段与复用闭环",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-110",
+    "old_title": "实现四类用途映射与参考隔离",
+    "work_packages": [
+      "WP-07"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-111",
+    "old_title": "实现计划DAG构造与两份数据投影",
+    "work_packages": [
+      "WP-15"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-112",
+    "old_title": "实现材料屏障与评分分支",
+    "work_packages": [
+      "WP-01",
+      "WP-14",
+      "WP-16"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-113",
+    "old_title": "实现公平领取与运行限额",
+    "work_packages": [
+      "WP-10",
+      "WP-26"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-114",
+    "old_title": "实现副作用未知核查与清理恢复",
+    "work_packages": [
+      "WP-11",
+      "WP-12",
+      "WP-27"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-115",
+    "old_title": "实现自动评分资格与单位规范化",
+    "work_packages": [
+      "WP-18",
+      "WP-19",
+      "WP-29"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-116",
+    "old_title": "实现确定性采用与结论聚合",
+    "work_packages": [
+      "WP-21",
+      "WP-22",
+      "WP-24"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-117",
+    "old_title": "实现独立分组统计与可比性",
+    "work_packages": [
+      "WP-21",
+      "WP-22",
+      "WP-24"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-118",
+    "old_title": "实现Outbox/Inbox与死信处置",
+    "work_packages": [
+      "WP-23",
+      "WP-31"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-119",
+    "old_title": "实现B2预算预留与在途用量核清",
+    "work_packages": [
+      "WP-10",
+      "WP-26"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-120",
+    "old_title": "接通API真实对象与流式记录",
+    "work_packages": [
+      "WP-11",
+      "WP-12",
+      "WP-27"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-121",
+    "old_title": "接通网页对象与文件生命周期",
+    "work_packages": [
+      "WP-11",
+      "WP-12",
+      "WP-27"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-122",
+    "old_title": "实现车载点位注入和独立读回",
+    "work_packages": [
+      "WP-11",
+      "WP-12",
+      "WP-27"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-123",
+    "old_title": "接通专用VM容器执行服务",
+    "work_packages": [
+      "WP-11",
+      "WP-12",
+      "WP-27"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-124",
+    "old_title": "接通SDK隔离运行",
+    "work_packages": [
+      "WP-11",
+      "WP-12",
+      "WP-27"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-125",
+    "old_title": "接通可执行程序包隔离运行",
+    "work_packages": [
+      "WP-11",
+      "WP-12",
+      "WP-27"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-126",
+    "old_title": "OpenCompass版本与适用组合验证",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-127",
+    "old_title": "OpenCompass执行桥接",
+    "work_packages": [
+      "WP-11",
+      "WP-12",
+      "WP-27"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-128",
+    "old_title": "OpenCompass隔离评分桥接",
+    "work_packages": [
+      "WP-18",
+      "WP-19",
+      "WP-29"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-129",
+    "old_title": "AgentCompass版本与适用组合验证",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-130",
+    "old_title": "AgentCompass执行桥接",
+    "work_packages": [
+      "WP-11",
+      "WP-12",
+      "WP-27"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-131",
+    "old_title": "AgentCompass隔离评分桥接",
+    "work_packages": [
+      "WP-18",
+      "WP-19",
+      "WP-29"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-132",
+    "old_title": "Ragas版本与适用组合验证",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-133",
+    "old_title": "Ragas隔离评分桥接",
+    "work_packages": [
+      "WP-18",
+      "WP-19",
+      "WP-29"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-134",
+    "old_title": "Office PDF闭环验收",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-135",
+    "old_title": "RAG应用闭环验收",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-136",
+    "old_title": "车载场景闭环验收",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-137",
+    "old_title": "独立人工与已有记录闭环验收",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-138",
+    "old_title": "五种方式及适用组合验收",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-139",
+    "old_title": "备份恢复和故障演练",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-140",
+    "old_title": "混合负载与容量验收",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-141",
+    "old_title": "身份参考及出口安全验收",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-142",
+    "old_title": "试评执行与人工试判闭环",
+    "work_packages": [
+      "WP-15"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-143",
+    "old_title": "多轮模拟用户与分支覆盖",
+    "work_packages": [
+      "WP-11",
+      "WP-12",
+      "WP-27"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-144",
+    "old_title": "多Agent成员过程与整体结果",
+    "work_packages": [
+      "WP-13"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-145",
+    "old_title": "模型逐例与分类检测时序指标",
+    "work_packages": [
+      "WP-18",
+      "WP-19",
+      "WP-29"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-146",
+    "old_title": "微调收益与能力回退对照",
+    "work_packages": [
+      "WP-21",
+      "WP-22",
+      "WP-24"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-147",
+    "old_title": "量化质量与资源双维对照",
+    "work_packages": [
+      "WP-21",
+      "WP-22",
+      "WP-24"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-148",
+    "old_title": "目标设备冷热时延及资源采样",
+    "work_packages": [
+      "WP-11",
+      "WP-12",
+      "WP-27"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-149",
+    "old_title": "AI Factory生成发布与业务两层验证",
+    "work_packages": [
+      "WP-01",
+      "WP-14",
+      "WP-16"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-150",
+    "old_title": "摘要与结构化抽取评测",
+    "work_packages": [
+      "WP-18",
+      "WP-19",
+      "WP-29"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-151",
+    "old_title": "五类标签与披露历史治理",
+    "work_packages": [
+      "WP-06",
+      "WP-09"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-152",
+    "old_title": "权限包匹配迁移与停用",
+    "work_packages": [
+      "WP-03",
+      "WP-25"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-153",
+    "old_title": "协作待办与讨论交接",
+    "work_packages": [
+      "WP-32"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-154",
+    "old_title": "效率基线与分批真实对象验收",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  },
+  {
+    "old_id": "DEV-155",
+    "old_title": "上线前全链路回归和交付",
+    "work_packages": [
+      "WP-01"
+    ],
+    "treatment": "并入功能工作包；原条目不再独立估算或计完成率"
+  }
+]

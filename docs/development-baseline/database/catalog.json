@@ -1,0 +1,6563 @@
+[
+  {
+    "name": "policy.project",
+    "owner": "权限管理",
+    "description": "项目边界",
+    "columns": [
+      {
+        "name": "name",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "项目名称"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ACTIVE或DISABLED"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "policy.membership",
+    "owner": "权限管理",
+    "description": "SSO主体的项目角色和独立性",
+    "columns": [
+      {
+        "name": "principal_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "不可变SSO主体标识"
+      },
+      {
+        "name": "person_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "同一真实人员的规范标识"
+      },
+      {
+        "name": "role_code",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "角色编码"
+      },
+      {
+        "name": "enabled",
+        "type": "boolean",
+        "nullable": false,
+        "ref": null,
+        "description": "是否生效"
+      },
+      {
+        "name": "policy_version",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "授权版本"
+      }
+    ],
+    "unique": [
+      "principal_id,role_code"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "policy.permission_grant",
+    "owner": "权限管理",
+    "description": "按用途和资源范围授权",
+    "columns": [
+      {
+        "name": "subject",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "服务或真实用户"
+      },
+      {
+        "name": "purpose",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "IMPORT、EXECUTE、SCORE、REVIEW等"
+      },
+      {
+        "name": "resource_scope",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "固定资源范围"
+      },
+      {
+        "name": "expires_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "到期时间"
+      },
+      {
+        "name": "revoked_at",
+        "type": "timestamptz",
+        "nullable": true,
+        "ref": null,
+        "description": "撤权时间"
+      },
+      {
+        "name": "policy_version",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "授权版本"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "access.idempotency_receipt",
+    "owner": "API接口",
+    "description": "命令受理与原响应回放",
+    "columns": [
+      {
+        "name": "principal_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "调用者"
+      },
+      {
+        "name": "route",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "命令路径"
+      },
+      {
+        "name": "intent_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "客户端稳定幂等键"
+      },
+      {
+        "name": "request_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "规范化请求摘要"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PENDING或DONE"
+      },
+      {
+        "name": "status_code",
+        "type": "integer",
+        "nullable": true,
+        "ref": null,
+        "description": "原HTTP状态"
+      },
+      {
+        "name": "response",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "脱敏响应"
+      },
+      {
+        "name": "retain_until",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "保留截止"
+      }
+    ],
+    "unique": [
+      "principal_id,route,intent_key"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "registry.asset",
+    "owner": "资产管理",
+    "description": "19类资产统一身份",
+    "columns": [
+      {
+        "name": "kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "受控19类枚举"
+      },
+      {
+        "name": "name",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "显示名称"
+      },
+      {
+        "name": "owner_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "维护负责人"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ACTIVE或ARCHIVED"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "kind IN ('dataset','reference','replay','scenario','case','simulator','fault','metric','scorer','rubric','check','gate','executor','adapter','environment','tool','suite','pipeline','baseline')"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "registry.asset_draft",
+    "owner": "资产管理",
+    "description": "可修改草稿；发布不直接改草稿内容",
+    "columns": [
+      {
+        "name": "asset_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset",
+        "description": "资产身份"
+      },
+      {
+        "name": "schema_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "字段规范"
+      },
+      {
+        "name": "payload",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "经类型Schema约束的内容"
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "内容摘要"
+      }
+    ],
+    "unique": [
+      "asset_id"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "registry.asset_version",
+    "owner": "资产管理",
+    "description": "不可变内容版本",
+    "columns": [
+      {
+        "name": "asset_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset",
+        "description": "所属资产"
+      },
+      {
+        "name": "version_no",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "递增版本"
+      },
+      {
+        "name": "schema_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "字段规范"
+      },
+      {
+        "name": "payload",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "固定类型内容"
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "摘要"
+      },
+      {
+        "name": "created_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "创建者"
+      }
+    ],
+    "unique": [
+      "asset_id,version_no"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "registry.asset_dependency",
+    "owner": "资产管理",
+    "description": "精确版本依赖",
+    "columns": [
+      {
+        "name": "version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "引用方"
+      },
+      {
+        "name": "dependency_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "被引用版本"
+      },
+      {
+        "name": "purpose",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "INPUT、REFERENCE、EXECUTOR等"
+      }
+    ],
+    "unique": [
+      "version_id,dependency_id,purpose"
+    ],
+    "checks": [
+      "version_id <> dependency_id"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "registry.confirmation",
+    "owner": "资产管理",
+    "description": "技术/业务两人确认",
+    "columns": [
+      {
+        "name": "version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "目标固定版本"
+      },
+      {
+        "name": "role",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "TECHNICAL或BUSINESS"
+      },
+      {
+        "name": "principal_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "账号"
+      },
+      {
+        "name": "person_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "真实人员"
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "确认摘要"
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "APPROVE或REJECT"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "说明"
+      }
+    ],
+    "unique": [
+      "version_id,role,principal_id"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "registry.asset_release",
+    "owner": "资产管理",
+    "description": "版本发布/停用状态",
+    "columns": [
+      {
+        "name": "version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "版本"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PUBLISHED、DISABLED、ARCHIVED"
+      },
+      {
+        "name": "released_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "发布时间"
+      },
+      {
+        "name": "technical_confirmation_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.confirmation",
+        "description": "技术确认"
+      },
+      {
+        "name": "business_confirmation_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.confirmation",
+        "description": "业务确认"
+      }
+    ],
+    "unique": [
+      "version_id"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "registry.sample",
+    "owner": "资产管理",
+    "description": "系统样本身份与来源分组",
+    "columns": [
+      {
+        "name": "dataset_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "数据集版本"
+      },
+      {
+        "name": "source_namespace",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "来源命名空间"
+      },
+      {
+        "name": "source_sample_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "来源标识"
+      },
+      {
+        "name": "group_key",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "相关样本分组"
+      },
+      {
+        "name": "inputs",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "输入"
+      },
+      {
+        "name": "metadata",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "标签与来源；无参考正文"
+      }
+    ],
+    "unique": [
+      "dataset_version_id,source_namespace,source_sample_id"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "registry.object_version",
+    "owner": "资产管理",
+    "description": "被测对象固定身份与版本",
+    "columns": [
+      {
+        "name": "object_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "对象身份"
+      },
+      {
+        "name": "version_label",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "业务版本"
+      },
+      {
+        "name": "object_type",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "MODEL、AGENT或APPLICATION"
+      },
+      {
+        "name": "delivery_form",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "交付形态"
+      },
+      {
+        "name": "dependency_manifest",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "模型/知识库/提示词等版本"
+      },
+      {
+        "name": "record_origin",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PROJECT、SYSTEM_EXAMPLE、USER_FROM_EXAMPLE"
+      }
+    ],
+    "unique": [
+      "object_key,version_label"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "registry.access_profile",
+    "owner": "资产管理",
+    "description": "接入方式固定配置",
+    "columns": [
+      {
+        "name": "object_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.object_version",
+        "description": "对象版本"
+      },
+      {
+        "name": "method",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "五种自动接入方式"
+      },
+      {
+        "name": "version_no",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "配置版本"
+      },
+      {
+        "name": "endpoint_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "获准端点引用"
+      },
+      {
+        "name": "credential_ref",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "凭据引用，非明文"
+      },
+      {
+        "name": "request_mapping_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "输入映射所在资产版本"
+      },
+      {
+        "name": "result_mapping_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "返回映射所在资产版本"
+      },
+      {
+        "name": "capabilities",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "六动作、流式、文件及可观测能力"
+      },
+      {
+        "name": "scope_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "资格范围摘要"
+      },
+      {
+        "name": "executor_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "executor固定版本"
+      },
+      {
+        "name": "adapter_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "adapter固定版本"
+      },
+      {
+        "name": "environment_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "environment固定版本"
+      }
+    ],
+    "unique": [
+      "object_version_id,method,version_no"
+    ],
+    "checks": [
+      "method IN ('API','WEB','CONTAINER','EXECUTABLE','SDK')"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "registry.validation",
+    "owner": "资产管理",
+    "description": "执行/接入能力资格记录",
+    "columns": [
+      {
+        "name": "access_profile_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.access_profile",
+        "description": "接入版本"
+      },
+      {
+        "name": "asset_version_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.asset_version",
+        "description": "执行/评分能力版本"
+      },
+      {
+        "name": "scope_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "验证范围"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PENDING、VALID、REVOKED、EXPIRED"
+      },
+      {
+        "name": "evidence_set",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "验证报告和样例引用"
+      },
+      {
+        "name": "valid_until",
+        "type": "timestamptz",
+        "nullable": true,
+        "ref": null,
+        "description": "有效期"
+      },
+      {
+        "name": "approved_by",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "审核人"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "num_nonnulls(access_profile_id,asset_version_id) >= 1"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "registry.engine_binding",
+    "owner": "资产管理",
+    "description": "引擎接入系统登记",
+    "columns": [
+      {
+        "name": "engine_name",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "opencompass、agentcompass、ragas等"
+      },
+      {
+        "name": "release",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "发行版"
+      },
+      {
+        "name": "commit_sha",
+        "type": "char(40)",
+        "nullable": false,
+        "ref": null,
+        "description": "完整源码提交"
+      },
+      {
+        "name": "image_digest",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "固定镜像摘要"
+      },
+      {
+        "name": "adapter_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "桥接组件版本"
+      },
+      {
+        "name": "lock_digest",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "依赖锁摘要"
+      },
+      {
+        "name": "qualification_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.validation",
+        "description": "验证记录"
+      },
+      {
+        "name": "capability_set",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "获准对象/任务/指标/环境组合"
+      },
+      {
+        "name": "enabled",
+        "type": "boolean",
+        "nullable": false,
+        "ref": null,
+        "description": "可否新采用"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "ingestion.import_job",
+    "owner": "数据处理",
+    "description": "导入/已有记录接收作业",
+    "columns": [
+      {
+        "name": "kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ASSET或RECORD"
+      },
+      {
+        "name": "source_file_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "已授权文件引用"
+      },
+      {
+        "name": "parser_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "固定解析器"
+      },
+      {
+        "name": "mapping_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "固定映射"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "QUEUED、RUNNING、PARTIAL、COMPLETED、FAILED"
+      },
+      {
+        "name": "total_rows",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "总行数"
+      },
+      {
+        "name": "accepted_rows",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "接收行数"
+      },
+      {
+        "name": "source_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "文件摘要"
+      },
+      {
+        "name": "flow_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.flow_instance",
+        "description": "正式路径必须绑定flow；非正式/未启动草稿为空"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "kind <> 'RECORD' OR flow_id IS NOT NULL"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "ingestion.import_row",
+    "owner": "数据处理",
+    "description": "逐行校验与可重试回执",
+    "columns": [
+      {
+        "name": "job_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "ingestion.import_job",
+        "description": "导入作业"
+      },
+      {
+        "name": "row_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "来源稳定行标识"
+      },
+      {
+        "name": "payload_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "该行摘要"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ACCEPTED或REJECTED"
+      },
+      {
+        "name": "errors",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "字段路径/原因"
+      },
+      {
+        "name": "sample_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.sample",
+        "description": "成功映射样本"
+      }
+    ],
+    "unique": [
+      "job_id,row_key"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "workflow.task",
+    "owner": "流程编排",
+    "description": "统一评测任务台账",
+    "columns": [
+      {
+        "name": "title",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "任务名"
+      },
+      {
+        "name": "goal",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "评测目标与需求说明"
+      },
+      {
+        "name": "owner_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "评测负责人"
+      },
+      {
+        "name": "business_owner_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "业务负责人"
+      },
+      {
+        "name": "object_version_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.object_version",
+        "description": "FORMAL_SCORE、AUTO/MANUAL实际采集或REFERENCE_LOCK材料来源OBJECT_EXECUTION时固定；纯参考准备可空"
+      },
+      {
+        "name": "source_system",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "UI、API、CI等"
+      },
+      {
+        "name": "source_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "原请求稳定标识"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "工作流状态；与结论分离"
+      },
+      {
+        "name": "record_origin",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "项目或示例来源"
+      }
+    ],
+    "unique": [
+      "source_system,source_key"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "planning.plan_revision",
+    "owner": "方案管理",
+    "description": "可追溯的方案修订",
+    "columns": [
+      {
+        "name": "task_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.task",
+        "description": "任务"
+      },
+      {
+        "name": "revision_no",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "修订号"
+      },
+      {
+        "name": "acquisition_mode",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "AUTO、MANUAL、EXISTING_RECORDS"
+      },
+      {
+        "name": "scoring_mode",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "AUTO、MANUAL、MIXED"
+      },
+      {
+        "name": "config",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "引用与覆盖规则"
+      },
+      {
+        "name": "config_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "规范化配置摘要"
+      },
+      {
+        "name": "recorded_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "保存人"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "DRAFT/BLOCKED/READY/FROZEN"
+      }
+    ],
+    "unique": [
+      "task_id,revision_no"
+    ],
+    "checks": [
+      "state IN ('DRAFT','BLOCKED','READY','FROZEN')",
+      "state IN ('DRAFT','BLOCKED') OR (acquisition_mode IS NOT NULL AND scoring_mode IS NOT NULL)"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "planning.preflight",
+    "owner": "方案管理",
+    "description": "检查结果不执行对象",
+    "columns": [
+      {
+        "name": "plan_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.plan_revision",
+        "description": "方案"
+      },
+      {
+        "name": "config_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "检查配置"
+      },
+      {
+        "name": "dependency_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "当前资格/授权/依赖摘要"
+      },
+      {
+        "name": "gaps",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "阻断与提示"
+      },
+      {
+        "name": "valid_until",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "检查有效期"
+      },
+      {
+        "name": "passed",
+        "type": "boolean",
+        "nullable": false,
+        "ref": null,
+        "description": "是否可冻结"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "planning.plan_confirmation",
+    "owner": "方案管理",
+    "description": "方案确认绑定摘要",
+    "columns": [
+      {
+        "name": "plan_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.plan_revision",
+        "description": "修订"
+      },
+      {
+        "name": "principal_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "确认主体"
+      },
+      {
+        "name": "person_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "真实人员"
+      },
+      {
+        "name": "role",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "职责"
+      },
+      {
+        "name": "config_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "确认摘要"
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "决定"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "planning.manifest",
+    "owner": "方案管理",
+    "description": "冻结清单唯一记录",
+    "columns": [
+      {
+        "name": "plan_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.plan_revision",
+        "description": "冻结修订"
+      },
+      {
+        "name": "preflight_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.preflight",
+        "description": "检查结果"
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "冻结摘要"
+      },
+      {
+        "name": "control_bundle",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "仅控制角色可读；完整精确引用"
+      },
+      {
+        "name": "frozen_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "冻结人"
+      }
+    ],
+    "unique": [
+      "plan_id"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "planning.manifest_binding",
+    "owner": "方案管理",
+    "description": "固定资产与引擎绑定",
+    "columns": [
+      {
+        "name": "manifest_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.manifest",
+        "description": "清单"
+      },
+      {
+        "name": "asset_version_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.asset_version",
+        "description": "精确资产"
+      },
+      {
+        "name": "engine_binding_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.engine_binding",
+        "description": "精确引擎"
+      },
+      {
+        "name": "purpose",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "使用阶段"
+      },
+      {
+        "name": "config_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "参数摘要"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "num_nonnulls(asset_version_id,engine_binding_id) = 1"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "planning.mandatory_scope",
+    "owner": "方案管理",
+    "description": "唯一适用集合与批准记录",
+    "columns": [
+      {
+        "name": "manifest_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.manifest",
+        "description": "清单"
+      },
+      {
+        "name": "original_set",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "原必测集合"
+      },
+      {
+        "name": "exclusions",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "事前批准排除项"
+      },
+      {
+        "name": "effective_set",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "有效集合"
+      },
+      {
+        "name": "scope_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "对象/用途/规则/数据范围"
+      },
+      {
+        "name": "approval_refs",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "批准记录引用"
+      }
+    ],
+    "unique": [
+      "manifest_id"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "planning.evaluation_unit",
+    "owner": "方案管理",
+    "description": "统计/执行最小关联单元",
+    "columns": [
+      {
+        "name": "manifest_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.manifest",
+        "description": "清单"
+      },
+      {
+        "name": "sample_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.sample",
+        "description": "样本"
+      },
+      {
+        "name": "case_version_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.asset_version",
+        "description": "用例"
+      },
+      {
+        "name": "unit_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "稳定组合键"
+      },
+      {
+        "name": "repeat_no",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "计划重复编号"
+      },
+      {
+        "name": "group_key",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "统计分组"
+      },
+      {
+        "name": "required_metrics",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "固定适用指标"
+      }
+    ],
+    "unique": [
+      "manifest_id,unit_key,repeat_no"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "workflow.flow_instance",
+    "owner": "流程编排",
+    "description": "持久流程实例",
+    "columns": [
+      {
+        "name": "task_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.task",
+        "description": "任务"
+      },
+      {
+        "name": "manifest_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.manifest",
+        "description": "冻结清单"
+      },
+      {
+        "name": "start_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "稳定启动意图"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "READY、RUNNING、WAITING、CANCEL_REQUESTED、ENDED"
+      }
+    ],
+    "unique": [
+      "task_id,start_key"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "workflow.run",
+    "owner": "流程编排",
+    "description": "只有真实对象执行才建立",
+    "columns": [
+      {
+        "name": "flow_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.flow_instance",
+        "description": "流程"
+      },
+      {
+        "name": "run_no",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "运行编号"
+      },
+      {
+        "name": "ended_at",
+        "type": "timestamptz",
+        "nullable": true,
+        "ref": null,
+        "description": "已核实结束时间"
+      },
+      {
+        "name": "execution_status",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "QUEUED/PREPARING/RUNNING/COLLECTING/SCORING/WAITING_REVIEW/WAITING/CANCELLING/RECONCILING/COMPLETED/CANCELLED/ERROR"
+      },
+      {
+        "name": "cleanup_status",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PENDING/CLEANED/FAILED_ISOLATED/NOT_APPLICABLE"
+      }
+    ],
+    "unique": [
+      "flow_id",
+      "flow_id,run_no"
+    ],
+    "checks": [
+      "execution_status IN ('QUEUED','PREPARING','RUNNING','COLLECTING','SCORING','WAITING_REVIEW','WAITING','CANCELLING','RECONCILING','COMPLETED','CANCELLED','ERROR')",
+      "cleanup_status IN ('PENDING','CLEANED','FAILED_ISOLATED','NOT_APPLICABLE')"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "workflow.node_instance",
+    "owner": "流程编排",
+    "description": "冻结DAG节点与材料屏障",
+    "columns": [
+      {
+        "name": "flow_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.flow_instance",
+        "description": "流程"
+      },
+      {
+        "name": "unit_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "planning.evaluation_unit",
+        "description": "单元；整批节点可空"
+      },
+      {
+        "name": "node_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "冻结节点唯一键"
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "IMPORT、EXECUTE、SCORE、REVIEW、REPORT等"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "WAITING、READY、RUNNING、SUCCEEDED、FAILED、CANCELLED"
+      },
+      {
+        "name": "dependencies",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "前驱node_key"
+      },
+      {
+        "name": "required_materials",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "材料屏障"
+      }
+    ],
+    "unique": [
+      "flow_id,node_key"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "workflow.trial",
+    "owner": "流程编排",
+    "description": "计划中的真实执行轮次",
+    "columns": [
+      {
+        "name": "run_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.run",
+        "description": "实际运行"
+      },
+      {
+        "name": "unit_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.evaluation_unit",
+        "description": "单元"
+      },
+      {
+        "name": "trial_no",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "轮次"
+      }
+    ],
+    "unique": [
+      "run_id,unit_id,trial_no"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "dispatch.work_item",
+    "owner": "任务调度",
+    "description": "可领取工作项",
+    "columns": [
+      {
+        "name": "node_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.node_instance",
+        "description": "正式流程节点；独立导入/验证可空"
+      },
+      {
+        "name": "owner_kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "work-routing.json受控领域表名；按kind唯一归属，禁止Worker指定"
+      },
+      {
+        "name": "owner_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "责任模块记录；由受控Port校验存在"
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "工作类型"
+      },
+      {
+        "name": "spec_ref",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "冻结工作规格精确引用；由owner关联校验"
+      },
+      {
+        "name": "logical_intent",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "逻辑工作键"
+      },
+      {
+        "name": "capability_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "所需版本/能力"
+      },
+      {
+        "name": "priority",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "项目内优先级"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "QUEUED、LEASED、SUCCEEDED、FAILED、CANCELLED"
+      },
+      {
+        "name": "available_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "最早领取"
+      },
+      {
+        "name": "max_attempts",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "技术尝试上限"
+      }
+    ],
+    "unique": [
+      "kind,logical_intent"
+    ],
+    "checks": [
+      "kind IN ('IMPORT','VALIDATION','PILOT','CALIBRATION','SCORE','REPORT','EXECUTE')"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "dispatch.work_attempt",
+    "owner": "任务调度",
+    "description": "技术处理尝试；不是独立样本",
+    "columns": [
+      {
+        "name": "work_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.work_item",
+        "description": "工作"
+      },
+      {
+        "name": "attempt_no",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "技术重试号"
+      },
+      {
+        "name": "worker_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "进程身份"
+      },
+      {
+        "name": "epoch",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "当前工作代次"
+      },
+      {
+        "name": "expires_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "租约截止"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "LEASED、RUNNING、COMPLETED、LOST"
+      },
+      {
+        "name": "receipt_hash",
+        "type": "char(64)",
+        "nullable": true,
+        "ref": null,
+        "description": "终态回执摘要"
+      },
+      {
+        "name": "generation",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "恢复代号"
+      },
+      {
+        "name": "last_sequence",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "最大心跳序列"
+      },
+      {
+        "name": "heartbeat_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "同序列载荷摘要"
+      }
+    ],
+    "unique": [
+      "work_id,attempt_no"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "dispatch.attempt",
+    "owner": "任务调度",
+    "description": "真实对象调用尝试",
+    "columns": [
+      {
+        "name": "trial_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.trial",
+        "description": "真实轮次"
+      },
+      {
+        "name": "work_attempt_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.work_attempt",
+        "description": "技术执行关联"
+      },
+      {
+        "name": "attempt_no",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "实际尝试号"
+      },
+      {
+        "name": "started_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "开始"
+      },
+      {
+        "name": "manual_execution_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.manual_execution",
+        "description": "人工来源"
+      }
+    ],
+    "unique": [
+      "trial_id,attempt_no"
+    ],
+    "checks": [
+      "num_nonnulls(work_attempt_id,manual_execution_id)=1"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "dispatch.resource",
+    "owner": "任务调度",
+    "description": "设备/环境/并发槽位",
+    "columns": [
+      {
+        "name": "resource_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "资源唯一标识"
+      },
+      {
+        "name": "environment_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "固定环境资产版本"
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "DEVICE、BROWSER、MODEL等"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "AVAILABLE、LEASED、QUARANTINED"
+      },
+      {
+        "name": "epoch",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "只增代次"
+      },
+      {
+        "name": "capabilities",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "资源能力"
+      }
+    ],
+    "unique": [
+      "resource_key"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "dispatch.resource_lease",
+    "owner": "任务调度",
+    "description": "由服务端签发的使用权",
+    "columns": [
+      {
+        "name": "resource_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.resource",
+        "description": "资源"
+      },
+      {
+        "name": "holder",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "持有者"
+      },
+      {
+        "name": "work_attempt_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.work_attempt",
+        "description": "工作尝试"
+      },
+      {
+        "name": "epoch",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "资源代次"
+      },
+      {
+        "name": "expires_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "到期"
+      },
+      {
+        "name": "token_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "令牌摘要"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ACTIVE、EXPIRED、RELEASED、QUARANTINED"
+      },
+      {
+        "name": "manual_execution_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.manual_execution",
+        "description": "人工使用者"
+      },
+      {
+        "name": "generation",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "恢复代号"
+      }
+    ],
+    "unique": [
+      "resource_id,epoch"
+    ],
+    "checks": [
+      "num_nonnulls(work_attempt_id,manual_execution_id)=1"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "workflow.external_action",
+    "owner": "流程编排",
+    "description": "先落意图再调用外部对象",
+    "columns": [
+      {
+        "name": "attempt_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.attempt",
+        "description": "实际尝试"
+      },
+      {
+        "name": "validation_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.validation",
+        "description": "独立验证来源；与attempt二选一"
+      },
+      {
+        "name": "logical_action_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "副作用意图键"
+      },
+      {
+        "name": "intent_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "内容摘要"
+      },
+      {
+        "name": "lease_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.resource_lease",
+        "description": "涉及独占环境的授权"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PREPARED、SUBMITTED、UNKNOWN、SUCCEEDED、FAILED、CANCEL_REQUESTED、CANCELLED"
+      },
+      {
+        "name": "external_job_id",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "外部作业"
+      },
+      {
+        "name": "allowed_scope",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "获准动作"
+      },
+      {
+        "name": "pilot_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "planning.pilot",
+        "description": "独立试评来源"
+      },
+      {
+        "name": "flow_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.flow_instance",
+        "description": "正式动作键的稳定组成；技术attempt不进入键"
+      },
+      {
+        "name": "unit_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "planning.evaluation_unit",
+        "description": "正式动作键的稳定组成；技术attempt不进入键"
+      },
+      {
+        "name": "logical_trial_no",
+        "type": "integer",
+        "nullable": true,
+        "ref": null,
+        "description": "正式动作键的稳定组成；技术attempt不进入键"
+      },
+      {
+        "name": "step_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "正式动作键的稳定组成；技术attempt不进入键"
+      },
+      {
+        "name": "logical_action_sequence",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "正式动作键的稳定组成；技术attempt不进入键"
+      }
+    ],
+    "unique": [
+      "logical_action_key"
+    ],
+    "checks": [
+      "num_nonnulls(attempt_id,validation_id,pilot_id)=1",
+      "(attempt_id IS NOT NULL) = (flow_id IS NOT NULL AND unit_id IS NOT NULL AND logical_trial_no IS NOT NULL)",
+      "logical_action_sequence >= 0"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "workflow.action_receipt",
+    "owner": "流程编排",
+    "description": "追加原始回执与迟到事实",
+    "columns": [
+      {
+        "name": "action_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.external_action",
+        "description": "动作"
+      },
+      {
+        "name": "source_event_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "来源事件"
+      },
+      {
+        "name": "sequence",
+        "type": "bigint",
+        "nullable": true,
+        "ref": null,
+        "description": "来源序号"
+      },
+      {
+        "name": "occurred_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "来源时间"
+      },
+      {
+        "name": "payload_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "原始摘要"
+      },
+      {
+        "name": "raw_state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "原始状态"
+      },
+      {
+        "name": "mapping_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "已批准语义映射"
+      },
+      {
+        "name": "accepted_for_progress",
+        "type": "boolean",
+        "nullable": false,
+        "ref": null,
+        "description": "是否可推进当前流程"
+      }
+    ],
+    "unique": [
+      "action_id,source_event_id"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "workflow.runtime_checkpoint",
+    "owner": "流程编排",
+    "description": "执行事实保存与控制恢复",
+    "columns": [
+      {
+        "name": "node_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.node_instance",
+        "description": "节点"
+      },
+      {
+        "name": "step_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "冻结步骤"
+      },
+      {
+        "name": "checkpoint_version",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "CAS版本"
+      },
+      {
+        "name": "resume_key",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "恢复幂等键"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "WAITING、RESUMING、RESUMED、BLOCKED"
+      },
+      {
+        "name": "state_ref",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "材料、环境状态和已完成动作"
+      },
+      {
+        "name": "cleanup_required",
+        "type": "boolean",
+        "nullable": false,
+        "ref": null,
+        "description": "是否尚有清理项"
+      }
+    ],
+    "unique": [
+      "node_id,step_id,checkpoint_version"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "dispatch.engine_invocation",
+    "owner": "任务调度",
+    "description": "框架阶段调用账本",
+    "columns": [
+      {
+        "name": "work_attempt_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.work_attempt",
+        "description": "技术尝试"
+      },
+      {
+        "name": "binding_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.engine_binding",
+        "description": "固定引擎"
+      },
+      {
+        "name": "phase",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "EXECUTION或SCORING"
+      },
+      {
+        "name": "external_job_id",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "引擎作业"
+      },
+      {
+        "name": "raw_state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "原始状态"
+      },
+      {
+        "name": "mapping_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "状态映射"
+      },
+      {
+        "name": "last_sequence",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "最后接受序号"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "dispatch.engine_unit_map",
+    "owner": "任务调度",
+    "description": "乱序结果按显式标识关联",
+    "columns": [
+      {
+        "name": "invocation_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.engine_invocation",
+        "description": "调用"
+      },
+      {
+        "name": "engine_task_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "框架任务键"
+      },
+      {
+        "name": "unit_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "planning.evaluation_unit",
+        "description": "单元"
+      },
+      {
+        "name": "sample_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.sample",
+        "description": "样本"
+      },
+      {
+        "name": "attempt_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.attempt",
+        "description": "真实尝试"
+      },
+      {
+        "name": "source_evidence_set",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "已有材料关系"
+      },
+      {
+        "name": "context_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "evidence.context",
+        "description": "材料上下文"
+      }
+    ],
+    "unique": [
+      "invocation_id,engine_task_key"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "evidence.upload",
+    "owner": "证据管理",
+    "description": "S3暂存与数据库提交协议",
+    "columns": [
+      {
+        "name": "owner_scope",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "工作/用途"
+      },
+      {
+        "name": "object_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "服务端分配存储键"
+      },
+      {
+        "name": "expected_sha256",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "声明摘要"
+      },
+      {
+        "name": "expected_bytes",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "声明长度"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "CREATED、UPLOADED、VERIFIED、COMMITTED、EXPIRED"
+      },
+      {
+        "name": "expires_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "临时凭据截止"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "evidence.file_object",
+    "owner": "证据管理",
+    "description": "已验证的不可变字节索引",
+    "columns": [
+      {
+        "name": "object_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "存储键"
+      },
+      {
+        "name": "storage_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "存储版本"
+      },
+      {
+        "name": "sha256",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "实测摘要"
+      },
+      {
+        "name": "byte_size",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "实测大小"
+      },
+      {
+        "name": "media_type",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "检验后类型"
+      },
+      {
+        "name": "security_scan",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "扫描状态"
+      }
+    ],
+    "unique": [
+      "object_key,storage_version"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "evidence.record",
+    "owner": "证据管理",
+    "description": "实际材料与来源证明",
+    "columns": [
+      {
+        "name": "unit_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "planning.evaluation_unit",
+        "description": "评测单元"
+      },
+      {
+        "name": "attempt_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.attempt",
+        "description": "真实执行可空"
+      },
+      {
+        "name": "file_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "evidence.file_object",
+        "description": "原文件"
+      },
+      {
+        "name": "source_namespace",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "来源系统"
+      },
+      {
+        "name": "source_record_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "来源记录"
+      },
+      {
+        "name": "source_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "来源版本"
+      },
+      {
+        "name": "source_kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "REAL、REPLAY或SYNTHETIC；本设计建议枚举"
+      },
+      {
+        "name": "actual",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "实际输出及观测"
+      },
+      {
+        "name": "completeness",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "COMPLETE、PARTIAL、INVALID"
+      },
+      {
+        "name": "supersedes_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "evidence.record",
+        "description": "更正前记录"
+      },
+      {
+        "name": "context_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "evidence.context",
+        "description": "材料上下文"
+      }
+    ],
+    "unique": [
+      "context_id,source_namespace,source_record_id,source_version"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "evidence.injection_observation",
+    "owner": "证据管理",
+    "description": "注入有效性和独立前后状态",
+    "columns": [
+      {
+        "name": "record_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "evidence.record",
+        "description": "结果记录"
+      },
+      {
+        "name": "approval_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "批准"
+      },
+      {
+        "name": "point_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "点位"
+      },
+      {
+        "name": "rule_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "规则"
+      },
+      {
+        "name": "replay_version_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.asset_version",
+        "description": "回放"
+      },
+      {
+        "name": "time_window",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "时钟基准和窗口"
+      },
+      {
+        "name": "hit_status",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "HIT、MISS、UNKNOWN"
+      },
+      {
+        "name": "before_state",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "独立前态"
+      },
+      {
+        "name": "after_state",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "独立后态"
+      },
+      {
+        "name": "reset_evidence_ref",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "复位证据"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "reference.item",
+    "owner": "参考数据管理",
+    "description": "独立参考正文不进执行域",
+    "columns": [
+      {
+        "name": "version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "参考资产版本"
+      },
+      {
+        "name": "sample_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.sample",
+        "description": "关联样本"
+      },
+      {
+        "name": "sealed_object_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "受控密文对象"
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "摘要"
+      },
+      {
+        "name": "disclosure_state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "SEALED、DISCLOSED、RETIRED"
+      },
+      {
+        "name": "source_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "参考来源"
+      }
+    ],
+    "unique": [
+      "version_id,sample_id"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "reference.stage",
+    "owner": "参考数据管理",
+    "description": "导入参考暂存；未完成关联不可读取",
+    "columns": [
+      {
+        "name": "import_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "ingestion.import_job",
+        "description": "所属导入"
+      },
+      {
+        "name": "row_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "来源行标识"
+      },
+      {
+        "name": "sealed_object_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "仅参考服务可读对象"
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "字节摘要"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "STAGED、ATTACHED、EXPIRED"
+      },
+      {
+        "name": "expires_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "孤儿回收时刻"
+      },
+      {
+        "name": "item_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "reference.item",
+        "description": "完成关联的正式参考"
+      }
+    ],
+    "unique": [
+      "import_id,row_key"
+    ],
+    "checks": [
+      "state IN ('STAGED','ATTACHED','EXPIRED')",
+      "(state='ATTACHED') = (item_id IS NOT NULL)"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "reference.access_log",
+    "owner": "参考数据管理",
+    "description": "按用途披露审计",
+    "columns": [
+      {
+        "name": "item_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "reference.item",
+        "description": "参考"
+      },
+      {
+        "name": "grant_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "policy.permission_grant",
+        "description": "用途授权"
+      },
+      {
+        "name": "subject",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "访问身份"
+      },
+      {
+        "name": "purpose",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "访问目的"
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ALLOW或DENY"
+      },
+      {
+        "name": "trace_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "链路关联"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "assessment.score_job",
+    "owner": "自动评分",
+    "description": "明确评分来源和配置",
+    "columns": [
+      {
+        "name": "manifest_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.manifest",
+        "description": "清单"
+      },
+      {
+        "name": "unit_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.evaluation_unit",
+        "description": "单元"
+      },
+      {
+        "name": "metric_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "指标"
+      },
+      {
+        "name": "scorer_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "评分实现"
+      },
+      {
+        "name": "round_no",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "重评分轮次"
+      },
+      {
+        "name": "material_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "材料集合摘要"
+      },
+      {
+        "name": "config_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "评分配置"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "QUEUED、RUNNING、COMPLETED、FAILED"
+      },
+      {
+        "name": "flow_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.flow_instance",
+        "description": "唯一正式启动归属；禁止跨flow采用"
+      }
+    ],
+    "unique": [
+      "flow_id,unit_id,metric_version_id,round_no,material_hash,config_hash"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "assessment.score_result",
+    "owner": "自动评分",
+    "description": "单项观察、有效性和判定分开",
+    "columns": [
+      {
+        "name": "job_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "assessment.score_job",
+        "description": "评分作业"
+      },
+      {
+        "name": "invocation_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.engine_invocation",
+        "description": "框架调用"
+      },
+      {
+        "name": "raw_value",
+        "type": "numeric",
+        "nullable": true,
+        "ref": null,
+        "description": "原值；无效可空"
+      },
+      {
+        "name": "raw_unit",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "原单位"
+      },
+      {
+        "name": "value",
+        "type": "numeric",
+        "nullable": true,
+        "ref": null,
+        "description": "规范值"
+      },
+      {
+        "name": "value_bool",
+        "type": "boolean",
+        "nullable": true,
+        "ref": null,
+        "description": "布尔指标规范值"
+      },
+      {
+        "name": "raw_value_json",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "非数值原始观察"
+      },
+      {
+        "name": "unit",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "规范单位"
+      },
+      {
+        "name": "validity",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "VALID或INVALID"
+      },
+      {
+        "name": "judgment",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PASS、FAIL、NA、UNKNOWN"
+      },
+      {
+        "name": "reason_code",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "无效/不能判定原因"
+      },
+      {
+        "name": "mapping_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "单位映射版本"
+      },
+      {
+        "name": "rationale",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "可披露理由与依据"
+      },
+      {
+        "name": "qualification_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "资格版本"
+      }
+    ],
+    "unique": [
+      "job_id"
+    ],
+    "checks": [
+      "(validity='VALID' OR reason_code IS NOT NULL)",
+      "num_nonnulls(value,value_bool) <= 1",
+      "value IS NULL OR value NOT IN ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "assessment.score_evidence",
+    "owner": "自动评分",
+    "description": "评分与实际证据多对多",
+    "columns": [
+      {
+        "name": "score_result_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "assessment.score_result",
+        "description": "分数"
+      },
+      {
+        "name": "record_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "evidence.record",
+        "description": "证据"
+      },
+      {
+        "name": "purpose",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ANSWER、TRACE、STATE等"
+      }
+    ],
+    "unique": [
+      "score_result_id,record_id,purpose"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "assessment.calibration",
+    "owner": "自动评分",
+    "description": "开发/封存验收/漂移的分离",
+    "columns": [
+      {
+        "name": "scorer_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "裁判版本"
+      },
+      {
+        "name": "reference_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "参考版本"
+      },
+      {
+        "name": "purpose",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "DEV、QUALIFICATION或DRIFT"
+      },
+      {
+        "name": "split_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "独立划分摘要"
+      },
+      {
+        "name": "statistics",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "按冻结方法计算统计"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "DRAFT、RUNNING、REVIEW、LOCKED"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "assessment.qualification",
+    "owner": "自动评分",
+    "description": "裁判资格按范围生效",
+    "columns": [
+      {
+        "name": "scorer_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "裁判"
+      },
+      {
+        "name": "calibration_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "assessment.calibration",
+        "description": "资格依据"
+      },
+      {
+        "name": "scope_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "对象/任务/指标适用范围"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "VALID、SUSPENDED、REVOKED、EXPIRED"
+      },
+      {
+        "name": "valid_until",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "截止"
+      },
+      {
+        "name": "approved_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "审核人"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "review.batch",
+    "owner": "人工评测",
+    "description": "评分/校准参考等用途严格区分",
+    "columns": [
+      {
+        "name": "manifest_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "planning.manifest",
+        "description": "正式评分清单"
+      },
+      {
+        "name": "task_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.task",
+        "description": "统一任务"
+      },
+      {
+        "name": "protocol_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "固定规约"
+      },
+      {
+        "name": "round_no",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "轮次"
+      },
+      {
+        "name": "material_refs",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "固定材料引用和用途授权范围"
+      },
+      {
+        "name": "material_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "材料摘要"
+      },
+      {
+        "name": "purpose",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "FORMAL_SCORE或REFERENCE_LOCK"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "DRAFT/READY/IN_REVIEW/ARBITRATION/PENDING_AUDIT/LOCKED/CANCELLED"
+      },
+      {
+        "name": "flow_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.flow_instance",
+        "description": "正式路径必须绑定flow；非正式/未启动草稿为空"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "purpose IN ('FORMAL_SCORE','REFERENCE_LOCK')",
+      "state IN ('DRAFT','CANCELLED') OR manifest_id IS NOT NULL",
+      "state IN ('DRAFT','READY','IN_REVIEW','ARBITRATION','PENDING_AUDIT','LOCKED','CANCELLED')",
+      "state IN ('DRAFT','CANCELLED') OR (manifest_id IS NOT NULL AND flow_id IS NOT NULL)"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "review.assignment",
+    "owner": "人工评测",
+    "description": "盲评人员分配与冲突检查",
+    "columns": [
+      {
+        "name": "batch_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "review.batch",
+        "description": "批次"
+      },
+      {
+        "name": "reviewer_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "账号"
+      },
+      {
+        "name": "person_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "真实人员"
+      },
+      {
+        "name": "blind_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "展示匿名键"
+      },
+      {
+        "name": "unit_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.evaluation_unit",
+        "description": "正式评分及参考锁定均属于冻结单元"
+      },
+      {
+        "name": "submitted_opinion_ids",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "提交的逐指标精确修订id；草稿不进入此集合"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PENDING/IN_REVIEW/SUBMITTED/ARBITRATION/RESOLVED"
+      }
+    ],
+    "unique": [
+      "batch_id,unit_id,person_key"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "review.opinion",
+    "owner": "人工评测",
+    "description": "追加意见修订",
+    "columns": [
+      {
+        "name": "assignment_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "review.assignment",
+        "description": "分配"
+      },
+      {
+        "name": "revision_no",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "意见修订"
+      },
+      {
+        "name": "metric_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "指标"
+      },
+      {
+        "name": "value",
+        "type": "numeric",
+        "nullable": true,
+        "ref": null,
+        "description": "数值"
+      },
+      {
+        "name": "judgment",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PASS、FAIL、NA、UNKNOWN"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "依据"
+      },
+      {
+        "name": "material_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "所见材料摘要"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "DRAFT/SUBMITTED；追加新修订，旧记录不变"
+      },
+      {
+        "name": "metric_result",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "完整HumanMetricOpinion；不丢布尔/证据/原因/有效性"
+      },
+      {
+        "name": "supersedes_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "review.opinion",
+        "description": "上一修订"
+      }
+    ],
+    "unique": [
+      "assignment_id,revision_no,metric_version_id"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "review.locked_result",
+    "owner": "人工评测",
+    "description": "仲裁、抽检、审核后固定结果",
+    "columns": [
+      {
+        "name": "batch_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "review.batch",
+        "description": "批次"
+      },
+      {
+        "name": "round_no",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "锁定轮次"
+      },
+      {
+        "name": "result_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "固定意见集合"
+      },
+      {
+        "name": "adopted_opinions",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "采用意见版本及仲裁依据"
+      },
+      {
+        "name": "checks",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "独立性/抽检/审核检查"
+      },
+      {
+        "name": "locked_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "锁定主体"
+      }
+    ],
+    "unique": [
+      "batch_id,round_no"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "results.snapshot",
+    "owner": "结果与报告",
+    "description": "不可变结果与分母",
+    "columns": [
+      {
+        "name": "manifest_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.manifest",
+        "description": "清单"
+      },
+      {
+        "name": "selection_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "精确采用集合"
+      },
+      {
+        "name": "quality_conclusion",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "正式对象质量PASS/BLOCK/INCONCLUSIVE；非质量路径不创建正式快照"
+      },
+      {
+        "name": "gating_configured",
+        "type": "boolean",
+        "nullable": false,
+        "ref": null,
+        "description": "是否配置通过标准"
+      },
+      {
+        "name": "reason_codes",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "结论依据"
+      },
+      {
+        "name": "coverage",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "分子分母/独立组/排除依据"
+      },
+      {
+        "name": "statistics",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "统计方法、区间及种子"
+      },
+      {
+        "name": "supersedes_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "results.snapshot",
+        "description": "新快照更正关系"
+      },
+      {
+        "name": "flow_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.flow_instance",
+        "description": "唯一正式启动归属；禁止跨flow采用"
+      },
+      {
+        "name": "run_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.run",
+        "description": "存在实际执行时绑定该flow的真实run；已有记录为空"
+      },
+      {
+        "name": "published_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "创建事务提交即发布；不可变",
+        "default": "clock_timestamp()"
+      },
+      {
+        "name": "publication_state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "本期只持久化已发布快照",
+        "default": "'PUBLISHED'"
+      }
+    ],
+    "unique": [
+      "flow_id,selection_hash"
+    ],
+    "checks": [
+      "quality_conclusion IN ('PASS','BLOCK','INCONCLUSIVE')",
+      "publication_state = 'PUBLISHED'"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "results.adoption",
+    "owner": "结果与报告",
+    "description": "自动/人评的明确采用关系",
+    "columns": [
+      {
+        "name": "snapshot_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "results.snapshot",
+        "description": "快照"
+      },
+      {
+        "name": "unit_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.evaluation_unit",
+        "description": "单元"
+      },
+      {
+        "name": "metric_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "指标"
+      },
+      {
+        "name": "score_result_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "assessment.score_result",
+        "description": "自动来源"
+      },
+      {
+        "name": "review_result_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "review.locked_result",
+        "description": "人工来源"
+      },
+      {
+        "name": "adoption_rule_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "采用规则版本"
+      }
+    ],
+    "unique": [
+      "snapshot_id,unit_id,metric_version_id"
+    ],
+    "checks": [
+      "num_nonnulls(score_result_id,review_result_id) = 1"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "results.report",
+    "owner": "结果与报告",
+    "description": "报告生成失败不影响质量快照",
+    "columns": [
+      {
+        "name": "snapshot_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "results.snapshot",
+        "description": "快照"
+      },
+      {
+        "name": "template_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "模板所在流程资产"
+      },
+      {
+        "name": "format",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "HTML、PDF等"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "QUEUED、RUNNING、READY、FAILED"
+      },
+      {
+        "name": "file_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "evidence.file_object",
+        "description": "输出文件"
+      },
+      {
+        "name": "disclosure_scope_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "导出授权范围"
+      }
+    ],
+    "unique": [
+      "snapshot_id,template_version_id,format,disclosure_scope_hash"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "results.acceptance",
+    "owner": "结果与报告",
+    "description": "业务决定与质量分离",
+    "columns": [
+      {
+        "name": "report_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "results.report",
+        "description": "报告"
+      },
+      {
+        "name": "snapshot_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "results.snapshot",
+        "description": "快照"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "理由"
+      },
+      {
+        "name": "conditions",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "附条件/适用范围"
+      },
+      {
+        "name": "accepted_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "业务主体"
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ACCEPTED/RETURNED/CONDITIONAL"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "results.comparison",
+    "owner": "结果与报告",
+    "description": "相同口径版本比较",
+    "columns": [
+      {
+        "name": "baseline_snapshot_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "results.snapshot",
+        "description": "基线"
+      },
+      {
+        "name": "candidate_snapshot_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "results.snapshot",
+        "description": "候选"
+      },
+      {
+        "name": "comparability",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "对象/数据/规则/环境差异"
+      },
+      {
+        "name": "method_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "统计方法"
+      },
+      {
+        "name": "result",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "差值与不确定性"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "COMPARABLE、PARTIAL、NOT_COMPARABLE"
+      },
+      {
+        "name": "declared_variables",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "事前声明变量与值"
+      },
+      {
+        "name": "pairing_keys",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "稳定配对键"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "integration.issue_link",
+    "owner": "消息与集成",
+    "description": "外部缺陷为主状态",
+    "columns": [
+      {
+        "name": "snapshot_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "results.snapshot",
+        "description": "来源快照"
+      },
+      {
+        "name": "record_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "evidence.record",
+        "description": "问题证据"
+      },
+      {
+        "name": "external_system",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "缺陷系统"
+      },
+      {
+        "name": "external_issue_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "外部编号"
+      },
+      {
+        "name": "external_state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "原状态"
+      },
+      {
+        "name": "sync_state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "同步状态"
+      }
+    ],
+    "unique": [
+      "external_system,external_issue_id,snapshot_id"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "integration.subscription",
+    "owner": "消息与集成",
+    "description": "持续评测触发规则",
+    "columns": [
+      {
+        "name": "name",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "订阅名"
+      },
+      {
+        "name": "trigger_type",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "SCHEDULE、VERSION、WEBHOOK、FEEDBACK"
+      },
+      {
+        "name": "rule_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "固定触发/套件规则"
+      },
+      {
+        "name": "enabled",
+        "type": "boolean",
+        "nullable": false,
+        "ref": null,
+        "description": "开关"
+      },
+      {
+        "name": "config",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "获准对象范围与去抖窗口"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "integration.trigger_receipt",
+    "owner": "消息与集成",
+    "description": "入口去重与新任务关联",
+    "columns": [
+      {
+        "name": "subscription_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "integration.subscription",
+        "description": "订阅"
+      },
+      {
+        "name": "source_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "来源稳定事件"
+      },
+      {
+        "name": "payload_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "内容摘要"
+      },
+      {
+        "name": "task_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.task",
+        "description": "生成任务"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "RECEIVED、ACCEPTED、REJECTED"
+      }
+    ],
+    "unique": [
+      "subscription_id,source_key"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "integration.outbox",
+    "owner": "消息与集成",
+    "description": "业务事务内写入事件",
+    "columns": [
+      {
+        "name": "event_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "全局事件"
+      },
+      {
+        "name": "event_type",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "受控类型"
+      },
+      {
+        "name": "aggregate_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "所属聚合"
+      },
+      {
+        "name": "aggregate_version",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "版本"
+      },
+      {
+        "name": "payload",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "只含获准引用"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PENDING、SENT、DEAD"
+      },
+      {
+        "name": "attempts",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "投递次数"
+      },
+      {
+        "name": "next_attempt_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "下次投递"
+      },
+      {
+        "name": "aggregate_type",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "EventEnvelope/2.0持久字段"
+      },
+      {
+        "name": "correlation_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "EventEnvelope/2.0持久字段"
+      },
+      {
+        "name": "causation_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": null,
+        "description": "EventEnvelope/2.0持久字段"
+      },
+      {
+        "name": "schema_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "EventEnvelope/2.0持久字段",
+        "default": "'2.0'"
+      },
+      {
+        "name": "occurred_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "EventEnvelope/2.0持久字段",
+        "default": "clock_timestamp()"
+      }
+    ],
+    "unique": [
+      "event_id"
+    ],
+    "checks": [
+      "schema_version='2.0'"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "integration.inbox",
+    "owner": "消息与集成",
+    "description": "逐消费者独立幂等",
+    "columns": [
+      {
+        "name": "consumer",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "稳定消费者名"
+      },
+      {
+        "name": "event_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "事件"
+      },
+      {
+        "name": "payload_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "摘要"
+      },
+      {
+        "name": "processed_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "处理提交时刻"
+      }
+    ],
+    "unique": [
+      "consumer,event_id"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "integration.delivery",
+    "owner": "消息与集成",
+    "description": "外部结果回执",
+    "columns": [
+      {
+        "name": "event_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "来源事件"
+      },
+      {
+        "name": "destination_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "获准回调端点"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PENDING、ACKED、DEAD"
+      },
+      {
+        "name": "attempts",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "尝试次数"
+      },
+      {
+        "name": "last_status",
+        "type": "integer",
+        "nullable": true,
+        "ref": null,
+        "description": "HTTP状态"
+      },
+      {
+        "name": "next_attempt_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "重试时刻"
+      }
+    ],
+    "unique": [
+      "event_id,destination_ref"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "assistance.proposal",
+    "owner": "AI助手",
+    "description": "建议与用户采纳的草稿差异",
+    "columns": [
+      {
+        "name": "task_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.task",
+        "description": "上下文任务"
+      },
+      {
+        "name": "target_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "目标草稿"
+      },
+      {
+        "name": "target_version",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "CAS基线"
+      },
+      {
+        "name": "model_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "获准模型"
+      },
+      {
+        "name": "diff",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "受约束差异"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PROPOSED、ADOPTED、REJECTED、STALE"
+      },
+      {
+        "name": "adopted_by",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "实际采纳人"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "dispatch.budget_account",
+    "owner": "任务调度",
+    "description": "B2费用预留账本",
+    "columns": [
+      {
+        "name": "account_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "项目/范围唯一标识"
+      },
+      {
+        "name": "currency",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "币种"
+      },
+      {
+        "name": "pricing_ref",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "批准价格与估算规则版本"
+      },
+      {
+        "name": "limit_amount",
+        "type": "numeric",
+        "nullable": false,
+        "ref": null,
+        "description": "批准上限"
+      },
+      {
+        "name": "reserved_amount",
+        "type": "numeric",
+        "nullable": false,
+        "ref": null,
+        "description": "尚未释放预留"
+      },
+      {
+        "name": "settled_amount",
+        "type": "numeric",
+        "nullable": false,
+        "ref": null,
+        "description": "已确认费用"
+      },
+      {
+        "name": "unknown_usage",
+        "type": "boolean",
+        "nullable": false,
+        "ref": null,
+        "description": "是否存在未核费用"
+      },
+      {
+        "name": "cycle_start",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "周期开始"
+      },
+      {
+        "name": "cycle_end",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "周期结束"
+      },
+      {
+        "name": "provisional_amount",
+        "type": "numeric",
+        "nullable": false,
+        "ref": null,
+        "description": "暂计金额"
+      }
+    ],
+    "unique": [
+      "account_key,cycle_start"
+    ],
+    "checks": [
+      "limit_amount >= 0",
+      "reserved_amount >= 0",
+      "settled_amount >= 0",
+      "provisional_amount >= 0",
+      "cycle_end > cycle_start"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "dispatch.reservation",
+    "owner": "任务调度",
+    "description": "启动受理同事务预留",
+    "columns": [
+      {
+        "name": "account_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.budget_account",
+        "description": "预算"
+      },
+      {
+        "name": "flow_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.flow_instance",
+        "description": "流程"
+      },
+      {
+        "name": "reservation_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "稳定意图"
+      },
+      {
+        "name": "amount",
+        "type": "numeric",
+        "nullable": false,
+        "ref": null,
+        "description": "预留"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "RESERVED、SETTLED、RELEASED"
+      },
+      {
+        "name": "pricing_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "计价版本"
+      }
+    ],
+    "unique": [
+      "reservation_key"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "dispatch.usage_entry",
+    "owner": "任务调度",
+    "description": "追加用量，不补零费用；供应商冲正为上线后预留",
+    "columns": [
+      {
+        "name": "source_system",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "来源"
+      },
+      {
+        "name": "source_event_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "计费事件"
+      },
+      {
+        "name": "flow_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.flow_instance",
+        "description": "流程"
+      },
+      {
+        "name": "work_attempt_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.work_attempt",
+        "description": "技术调用"
+      },
+      {
+        "name": "category",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "OBJECT、JUDGE、EMBEDDING、SIMULATOR、RESOURCE"
+      },
+      {
+        "name": "quantity",
+        "type": "numeric",
+        "nullable": false,
+        "ref": null,
+        "description": "数量"
+      },
+      {
+        "name": "unit",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "单位"
+      },
+      {
+        "name": "amount",
+        "type": "numeric",
+        "nullable": true,
+        "ref": null,
+        "description": "未知费用为空"
+      },
+      {
+        "name": "currency",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "币种"
+      },
+      {
+        "name": "reverses_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.usage_entry",
+        "description": "上线后扩展预留；B1—B3禁止写入"
+      },
+      {
+        "name": "reservation_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.reservation",
+        "description": "预留归属"
+      },
+      {
+        "name": "account_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.budget_account",
+        "description": "预算归属"
+      },
+      {
+        "name": "task_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.task",
+        "description": "业务任务"
+      },
+      {
+        "name": "review_batch_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "review.batch",
+        "description": "人工工时批次"
+      },
+      {
+        "name": "charge_item",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "来源事件计费项"
+      },
+      {
+        "name": "price_version",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "价格固定版本"
+      },
+      {
+        "name": "pricing_state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "UNPRICED/PROVISIONAL/CONFIRMED"
+      },
+      {
+        "name": "supersedes_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.usage_entry",
+        "description": "未知费用补价关联原记录"
+      }
+    ],
+    "unique": [
+      "source_system,source_event_id,charge_item"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "ops.audit_event",
+    "owner": "运维监控",
+    "description": "关键操作不可变审计",
+    "columns": [
+      {
+        "name": "event_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "稳定审计标识"
+      },
+      {
+        "name": "subject",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "用户/服务"
+      },
+      {
+        "name": "action",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "操作"
+      },
+      {
+        "name": "resource_ref",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "资源引用"
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "结果"
+      },
+      {
+        "name": "trace_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "追踪"
+      },
+      {
+        "name": "payload",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "脱敏摘要"
+      }
+    ],
+    "unique": [
+      "event_id"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "ops.operation",
+    "owner": "运维监控",
+    "description": "排空/隔离/核查/补投操作",
+    "columns": [
+      {
+        "name": "kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "DRAIN、ISOLATE、RECONCILE、REPLAY"
+      },
+      {
+        "name": "scope",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "明确操作范围"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "原因"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ACCEPTED、RUNNING、COMPLETED、FAILED"
+      },
+      {
+        "name": "requested_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "发起人"
+      },
+      {
+        "name": "result",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "处理结果"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "review.arbitration",
+    "owner": "人工评测",
+    "description": "锁定前独立仲裁记录",
+    "columns": [
+      {
+        "name": "batch_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "review.batch",
+        "description": "批次"
+      },
+      {
+        "name": "opinion_refs",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "固定冲突意见"
+      },
+      {
+        "name": "decisions",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "逐项采用与理由"
+      },
+      {
+        "name": "arbitrator_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "真实仲裁主体"
+      },
+      {
+        "name": "material_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "材料摘要"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "results.diagnosis",
+    "owner": "结果与报告",
+    "description": "事实、假设与问题关联",
+    "columns": [
+      {
+        "name": "snapshot_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "results.snapshot",
+        "description": "来源快照"
+      },
+      {
+        "name": "evidence_refs",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "精确证据"
+      },
+      {
+        "name": "facts",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "可核验事实"
+      },
+      {
+        "name": "hypotheses",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "候选原因"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "OPEN、CONFIRMED、DISMISSED"
+      },
+      {
+        "name": "reviewed_by",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "确认者"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "planning.pilot",
+    "owner": "方案管理",
+    "description": "候选或草稿的小规模试评；不得作为正式验收",
+    "columns": [
+      {
+        "name": "plan_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "planning.plan_revision",
+        "description": "方案试评"
+      },
+      {
+        "name": "asset_version_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.asset_version",
+        "description": "候选试评"
+      },
+      {
+        "name": "config_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "受试配置摘要"
+      },
+      {
+        "name": "spec",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "固定样例、方式、人员、限额、授权和判据"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "QUEUED、RUNNING、REVIEW、COMPLETED、FAILED、CANCELLED"
+      },
+      {
+        "name": "result",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "正反例及缺记录故障逐项验证结果"
+      },
+      {
+        "name": "completed_by",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "完成确认主体"
+      },
+      {
+        "name": "material_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "试评材料固定摘要"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "num_nonnulls(plan_id,asset_version_id) = 1"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "review.audit_decision",
+    "owner": "人工评测",
+    "description": "必要抽检和质量审核的独立追加记录",
+    "columns": [
+      {
+        "name": "batch_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "review.batch",
+        "description": "批次"
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "SAMPLING或QUALITY_REVIEW"
+      },
+      {
+        "name": "selection_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "受审意见与材料集合"
+      },
+      {
+        "name": "sample_refs",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "抽样规则及选中项；审核时为全量结果引用"
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "APPROVE、REJECT或RETURN"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "判断依据"
+      },
+      {
+        "name": "person_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "服务器解析真实审核人"
+      },
+      {
+        "name": "supersedes_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "review.audit_decision",
+        "description": "更正前记录"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "kind IN ('SAMPLING','QUALITY_REVIEW')",
+      "decision IN ('APPROVE','REJECT','RETURN')"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "evidence.context",
+    "owner": "证据管理",
+    "description": "独立材料归属；正式覆盖仅FORMAL",
+    "columns": [
+      {
+        "name": "unit_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "planning.evaluation_unit",
+        "description": "正式单元"
+      },
+      {
+        "name": "pilot_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "planning.pilot",
+        "description": "试评"
+      },
+      {
+        "name": "validation_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.validation",
+        "description": "验证"
+      },
+      {
+        "name": "calibration_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "assessment.calibration",
+        "description": "自动技术校准"
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "FORMAL/PILOT/VALIDATION/CALIBRATION"
+      },
+      {
+        "name": "item_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "上下文内稳定样例键"
+      },
+      {
+        "name": "flow_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.flow_instance",
+        "description": "正式路径必须绑定flow；非正式/未启动草稿为空"
+      },
+      {
+        "name": "manifest_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "planning.manifest",
+        "description": "FORMAL由服务端从flow/unit一致解析"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "num_nonnulls(unit_id,pilot_id,validation_id,calibration_id)=1",
+      "(kind='FORMAL')=(unit_id IS NOT NULL)",
+      "(kind='PILOT')=(pilot_id IS NOT NULL)",
+      "(kind='VALIDATION')=(validation_id IS NOT NULL)",
+      "(kind='CALIBRATION')=(calibration_id IS NOT NULL)",
+      "(kind='FORMAL') = (flow_id IS NOT NULL AND manifest_id IS NOT NULL)",
+      "kind='FORMAL' OR (flow_id IS NULL AND manifest_id IS NULL)"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "workflow.manual_execution",
+    "owner": "流程编排",
+    "description": "人工真实采集，不制造Worker",
+    "columns": [
+      {
+        "name": "trial_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.trial",
+        "description": "真实计划试验"
+      },
+      {
+        "name": "assignee_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "服务端真实操作员"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ASSIGNED/RUNNING/RECONCILING/COMPLETED/CANCELLED"
+      },
+      {
+        "name": "environment_version_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.asset_version",
+        "description": "实际环境"
+      },
+      {
+        "name": "resource_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.resource",
+        "description": "需排他设备时"
+      },
+      {
+        "name": "started_at",
+        "type": "timestamptz",
+        "nullable": true,
+        "ref": null,
+        "description": "真实开始"
+      },
+      {
+        "name": "ended_at",
+        "type": "timestamptz",
+        "nullable": true,
+        "ref": null,
+        "description": "真实结束"
+      },
+      {
+        "name": "last_heartbeat_sequence",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "首次为-1，接受序号从0开始",
+        "default": "-1"
+      },
+      {
+        "name": "last_heartbeat_hash",
+        "type": "char(64)",
+        "nullable": true,
+        "ref": null,
+        "description": "同序号重放判定"
+      }
+    ],
+    "unique": [
+      "trial_id"
+    ],
+    "checks": [
+      "last_heartbeat_sequence >= -1"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "dispatch.attempt_completion",
+    "owner": "任务调度",
+    "description": "开始事实与终态事实分离；重复相同回执返回原结果",
+    "columns": [
+      {
+        "name": "attempt_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.attempt",
+        "description": "真实尝试"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "SUCCEEDED/FAILED/CANCELLED/UNKNOWN"
+      },
+      {
+        "name": "ended_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "实际结束"
+      },
+      {
+        "name": "receipt_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "终态事实摘要"
+      },
+      {
+        "name": "evidence_refs",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "证据精确引用"
+      },
+      {
+        "name": "cleanup_status",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PENDING/CLEANED/FAILED_ISOLATED/NOT_APPLICABLE"
+      },
+      {
+        "name": "revision",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "追加核查修订"
+      },
+      {
+        "name": "supersedes_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.attempt_completion",
+        "description": "被核查的旧终态事实"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "核查依据或首次完成原因"
+      }
+    ],
+    "unique": [
+      "attempt_id,revision"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "workflow.manual_step",
+    "owner": "流程编排",
+    "description": "人工步骤追加事实",
+    "columns": [
+      {
+        "name": "manual_execution_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.manual_execution",
+        "description": "任务"
+      },
+      {
+        "name": "sequence",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "递增步骤号"
+      },
+      {
+        "name": "action",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "实际动作"
+      },
+      {
+        "name": "occurred_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "实际时间"
+      },
+      {
+        "name": "outcome",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "观察结果"
+      },
+      {
+        "name": "evidence_ids",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "材料ID"
+      },
+      {
+        "name": "payload_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "去重摘要"
+      }
+    ],
+    "unique": [
+      "manual_execution_id,sequence"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "access.operation_job",
+    "owner": "API接口",
+    "description": "所有202唯一状态入口；ops.operation仅领域操作",
+    "columns": [
+      {
+        "name": "owner_kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "受控领域类型"
+      },
+      {
+        "name": "owner_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "按注册表同项目校验；禁止客户端自由设置"
+      },
+      {
+        "name": "progress",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "完成/总数/阶段"
+      },
+      {
+        "name": "result_ref",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "类型化领域结果引用"
+      },
+      {
+        "name": "error",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "Error合同"
+      },
+      {
+        "name": "requested_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "原调用身份"
+      },
+      {
+        "name": "intent_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "原幂等键"
+      },
+      {
+        "name": "correlation_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "请求追踪"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "QUEUED/RUNNING/SUCCEEDED/FAILED/CANCELLED"
+      },
+      {
+        "name": "command_type",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "operation-registry唯一命令类型；非Worker kind"
+      },
+      {
+        "name": "payload_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "同意图异内容冲突"
+      },
+      {
+        "name": "requester_kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "USER、INTEGRATION、SERVICE"
+      },
+      {
+        "name": "subscription_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "integration.subscription",
+        "description": "集成服务查询仅本订阅触发回执"
+      },
+      {
+        "name": "contract_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "完成条件注册版本",
+        "default": "'2026-12-01'"
+      }
+    ],
+    "unique": [
+      "requested_by,command_type,intent_key"
+    ],
+    "checks": [
+      "state IN ('QUEUED','RUNNING','SUCCEEDED','FAILED','CANCELLED')",
+      "requester_kind IN ('USER','INTEGRATION','SERVICE')",
+      "requester_kind <> 'INTEGRATION' OR (command_type='TRIGGER_ACCEPT' AND subscription_id IS NOT NULL)",
+      "((command_type='IMPORT' AND owner_kind='ingestion.import_job') OR (command_type='VALIDATION' AND owner_kind='registry.validation') OR (command_type='PILOT' AND owner_kind='planning.pilot') OR (command_type='CALIBRATION' AND owner_kind='assessment.calibration') OR (command_type='SCORE' AND owner_kind='assessment.score_job') OR (command_type='REPORT' AND owner_kind='results.report') OR (command_type='FLOW_START' AND owner_kind='workflow.flow_instance') OR (command_type='RUN_CANCEL' AND owner_kind='workflow.run') OR (command_type='TASK_CANCEL' AND owner_kind='workflow.task') OR (command_type='CHECKPOINT_RESUME' AND owner_kind='workflow.runtime_checkpoint') OR (command_type='REVIEW_BATCH_CREATE' AND owner_kind='review.batch') OR (command_type='REVIEW_AUDIT_APPEND' AND owner_kind='review.audit_decision') OR (command_type='ISSUE_SYNC' AND owner_kind='integration.delivery') OR (command_type='TRIGGER_ACCEPT' AND owner_kind='integration.trigger_receipt') OR (command_type='PROPOSAL_GENERATE' AND owner_kind='assistance.proposal') OR (command_type='OPS' AND owner_kind='ops.operation'))"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "assessment.calibration_result",
+    "owner": "自动评分",
+    "description": "独立技术校准结果；不依赖正式score_job",
+    "columns": [
+      {
+        "name": "calibration_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "assessment.calibration",
+        "description": "技术作业"
+      },
+      {
+        "name": "work_attempt_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.work_attempt",
+        "description": "租约来源"
+      },
+      {
+        "name": "result",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "CalibrationResult完整载荷"
+      },
+      {
+        "name": "result_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "规范摘要"
+      }
+    ],
+    "unique": [
+      "calibration_id,work_attempt_id"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "dispatch.budget_ledger",
+    "owner": "任务调度",
+    "description": "预算追加账本；余额字段为同事务缓存",
+    "columns": [
+      {
+        "name": "account_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.budget_account",
+        "description": "账户"
+      },
+      {
+        "name": "reservation_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.reservation",
+        "description": "预留"
+      },
+      {
+        "name": "usage_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.usage_entry",
+        "description": "原始用量"
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "RESERVE/PROVISION/CONFIRM/RELEASE/ADJUST_LIMIT"
+      },
+      {
+        "name": "delta_reserved",
+        "type": "numeric",
+        "nullable": false,
+        "ref": null,
+        "description": "未消耗预留变化"
+      },
+      {
+        "name": "delta_provisional",
+        "type": "numeric",
+        "nullable": false,
+        "ref": null,
+        "description": "暂计变化"
+      },
+      {
+        "name": "delta_confirmed",
+        "type": "numeric",
+        "nullable": false,
+        "ref": null,
+        "description": "确认变化"
+      },
+      {
+        "name": "intent_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "业务唯一键"
+      },
+      {
+        "name": "price_version",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "计价版本"
+      },
+      {
+        "name": "valuation_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.usage_valuation",
+        "description": "计价修订"
+      }
+    ],
+    "unique": [
+      "account_id,intent_key"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "policy.permission_pack_version",
+    "owner": "权限管理",
+    "description": "版本化权限包",
+    "columns": [
+      {
+        "name": "pack_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "稳定包身份"
+      },
+      {
+        "name": "version",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "版本"
+      },
+      {
+        "name": "payload",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "PermissionPack"
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "内容摘要"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "DRAFT/PUBLISHED/DISABLED"
+      },
+      {
+        "name": "published_by",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "发布人"
+      }
+    ],
+    "unique": [
+      "pack_key,version"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "policy.match_rule_version",
+    "owner": "权限管理",
+    "description": "匹配规则独立发布",
+    "columns": [
+      {
+        "name": "rule_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "身份"
+      },
+      {
+        "name": "version",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "版本"
+      },
+      {
+        "name": "department",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "部门条件"
+      },
+      {
+        "name": "business_type",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "业务类型条件"
+      },
+      {
+        "name": "priority",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "同级显式优先级"
+      },
+      {
+        "name": "pack_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "policy.permission_pack_version",
+        "description": "精确包"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "DRAFT/PUBLISHED/DISABLED"
+      }
+    ],
+    "unique": [
+      "rule_key,version"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "policy.task_binding",
+    "owner": "权限管理",
+    "description": "任务精确绑定及人员",
+    "columns": [
+      {
+        "name": "task_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.task",
+        "description": "任务"
+      },
+      {
+        "name": "pack_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "policy.permission_pack_version",
+        "description": "包"
+      },
+      {
+        "name": "rule_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "policy.match_rule_version",
+        "description": "匹配规则"
+      },
+      {
+        "name": "assignments",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "职能→SSO person_key与主体"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ACTIVE/SUPERSEDED"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "绑定或迁移依据"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "workflow.task_relation",
+    "owner": "流程编排",
+    "description": "AI Factory及重测父子关系",
+    "columns": [
+      {
+        "name": "parent_task_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.task",
+        "description": "父任务"
+      },
+      {
+        "name": "child_task_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.task",
+        "description": "子任务"
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "FACTORY_GENERATION/GENERATED_AGENT/RETEST"
+      },
+      {
+        "name": "object_version_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.object_version",
+        "description": "派生对象版本"
+      }
+    ],
+    "unique": [
+      "parent_task_id,child_task_id,kind"
+    ],
+    "checks": [
+      "parent_task_id <> child_task_id"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "results.baseline_promotion",
+    "owner": "结果与报告",
+    "description": "分析参照与正式基线分开",
+    "columns": [
+      {
+        "name": "snapshot_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "results.snapshot",
+        "description": "合格快照"
+      },
+      {
+        "name": "scope_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "批准范围"
+      },
+      {
+        "name": "gate_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "绝对门槛"
+      },
+      {
+        "name": "approved_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "获准业务主体"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "提升依据"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "results.trend_selection",
+    "owner": "结果与报告",
+    "description": "可复现趋势选择快照",
+    "columns": [
+      {
+        "name": "window_start",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "窗口"
+      },
+      {
+        "name": "window_end",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "截止"
+      },
+      {
+        "name": "selection_rule",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "比较单元、固定过滤与最新规则"
+      },
+      {
+        "name": "selected_snapshot_ids",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "每个运行明确快照"
+      },
+      {
+        "name": "selection_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "选择摘要"
+      },
+      {
+        "name": "counts",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "分子分母求和不平均百分数"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "assistance.work_item",
+    "owner": "AI助手",
+    "description": "协作事项与交接",
+    "columns": [
+      {
+        "name": "task_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.task",
+        "description": "关联任务"
+      },
+      {
+        "name": "revision_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "当前配置摘要"
+      },
+      {
+        "name": "assignee_id",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "接收人"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "OPEN/ASSIGNED/DONE/SUPERSEDED"
+      },
+      {
+        "name": "visibility",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PRIVATE/SHARED"
+      },
+      {
+        "name": "owner_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "创建者"
+      },
+      {
+        "name": "content",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "讨论与建议；不含审批事实"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "results.feedback",
+    "owner": "结果与报告",
+    "description": "反馈先分类确认再回归候选",
+    "columns": [
+      {
+        "name": "snapshot_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "results.snapshot",
+        "description": "原快照"
+      },
+      {
+        "name": "task_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.task",
+        "description": "任务"
+      },
+      {
+        "name": "category",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PRODUCT/REQUIREMENT/DATA/SCORING/PLATFORM"
+      },
+      {
+        "name": "evidence_ids",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "事实来源"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "NEW/CONFIRMED/DISMISSED/CANDIDATE"
+      },
+      {
+        "name": "reviewed_by",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "确认人"
+      },
+      {
+        "name": "candidate_version_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.asset_version",
+        "description": "仅候选资产"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "evidence.availability",
+    "owner": "证据管理",
+    "description": "暂不可读与确认失效分开",
+    "columns": [
+      {
+        "name": "record_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "evidence.record",
+        "description": "证据"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "AVAILABLE/TEMPORARILY_UNAVAILABLE/INVALID"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "诊断原因"
+      },
+      {
+        "name": "checked_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "检查时间"
+      }
+    ],
+    "unique": [
+      "record_id"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "assessment.validity_decision",
+    "owner": "自动评分",
+    "description": "确认有效性更正追加；人工来源由人工评测Port写入",
+    "columns": [
+      {
+        "name": "score_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "assessment.score_result",
+        "description": "自动分数"
+      },
+      {
+        "name": "opinion_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "review.opinion",
+        "description": "人工意见"
+      },
+      {
+        "name": "validity",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "VALID/INVALID/PENDING"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "已确认事实"
+      },
+      {
+        "name": "evidence_ids",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "核查依据"
+      },
+      {
+        "name": "supersedes_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "assessment.validity_decision",
+        "description": "旧判定"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "num_nonnulls(score_id,opinion_id)=1"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "dispatch.usage_valuation",
+    "owner": "任务调度",
+    "description": "未知用量补价与暂计转确认",
+    "columns": [
+      {
+        "name": "usage_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.usage_entry",
+        "description": "原始不可变事件"
+      },
+      {
+        "name": "revision",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "补价修订"
+      },
+      {
+        "name": "price_version",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "价目版本"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PROVISIONAL/CONFIRMED"
+      },
+      {
+        "name": "amount",
+        "type": "numeric",
+        "nullable": false,
+        "ref": null,
+        "description": "本次完整金额"
+      },
+      {
+        "name": "currency",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "币种"
+      },
+      {
+        "name": "supersedes_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.usage_valuation",
+        "description": "旧计价"
+      }
+    ],
+    "unique": [
+      "usage_id,revision"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "review.pilot_assignment",
+    "owner": "人工评测",
+    "description": "冻结前试评分派；不依赖正式manifest/unit",
+    "columns": [
+      {
+        "name": "pilot_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.pilot",
+        "description": "试评"
+      },
+      {
+        "name": "item_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "试评样例"
+      },
+      {
+        "name": "person_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "真实评审"
+      },
+      {
+        "name": "principal_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "账号"
+      },
+      {
+        "name": "blind_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "盲评标识"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PENDING/SUBMITTED"
+      }
+    ],
+    "unique": [
+      "pilot_id,item_key,person_key"
+    ],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "review.pilot_opinion",
+    "owner": "人工评测",
+    "description": "真实试评意见追加",
+    "columns": [
+      {
+        "name": "assignment_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "review.pilot_assignment",
+        "description": "试评分派"
+      },
+      {
+        "name": "revision",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "意见修订"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "DRAFT/SUBMITTED"
+      },
+      {
+        "name": "material_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "试评材料摘要"
+      },
+      {
+        "name": "metrics",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "HumanMetricOpinion列表"
+      },
+      {
+        "name": "submitted_at",
+        "type": "timestamptz",
+        "nullable": true,
+        "ref": null,
+        "description": "提交时间"
+      }
+    ],
+    "unique": [
+      "assignment_id,revision"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "dispatch.cleanup_record",
+    "owner": "任务调度",
+    "description": "清理核验追加事实，与尝试终态独立",
+    "columns": [
+      {
+        "name": "attempt_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.attempt",
+        "description": "真实尝试"
+      },
+      {
+        "name": "revision",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "清理修订"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PENDING/CLEANED/FAILED_ISOLATED/NOT_APPLICABLE"
+      },
+      {
+        "name": "evidence_ids",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "复位或不适用依据"
+      },
+      {
+        "name": "supersedes_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.cleanup_record",
+        "description": "旧清理事实"
+      },
+      {
+        "name": "verified_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "获准主体"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "处置依据"
+      },
+      {
+        "name": "work_attempt_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.work_attempt",
+        "description": "独立技术工作；正式尝试二选一"
+      },
+      {
+        "name": "lease_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.resource_lease",
+        "description": "实际清理资源租约"
+      }
+    ],
+    "unique": [
+      "attempt_id,revision",
+      "work_attempt_id,revision"
+    ],
+    "checks": [
+      "num_nonnulls(attempt_id,work_attempt_id)=1"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "assessment.calibration_spec",
+    "owner": "自动评分",
+    "description": "启动时固定的技术校准规格；所有结果按此验证",
+    "columns": [
+      {
+        "name": "calibration_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "assessment.calibration",
+        "description": "校准作业"
+      },
+      {
+        "name": "spec",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "CalibrationSpec完整且经Schema验证"
+      },
+      {
+        "name": "config_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "执行指纹"
+      },
+      {
+        "name": "material_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "材料版本与样本集合摘要"
+      },
+      {
+        "name": "scope_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "资格范围"
+      },
+      {
+        "name": "split_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "划分摘要"
+      },
+      {
+        "name": "statistics_rule_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "统计规则精确版本"
+      }
+    ],
+    "unique": [
+      "calibration_id"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "registry.validation_spec",
+    "owner": "资产管理",
+    "description": "接入验证固定输入",
+    "columns": [
+      {
+        "name": "validation_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.validation",
+        "description": "验证"
+      },
+      {
+        "name": "bundle",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "不含临时令牌的ValidationBundle输入投影"
+      },
+      {
+        "name": "config_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "固定接入/检查项版本"
+      },
+      {
+        "name": "material_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "样例输入摘要"
+      }
+    ],
+    "unique": [
+      "validation_id"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "review.pilot_resolution",
+    "owner": "人工评测",
+    "description": "试评分歧处置在完成事务追加",
+    "columns": [
+      {
+        "name": "pilot_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "planning.pilot",
+        "description": "试评"
+      },
+      {
+        "name": "opinion_ids",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "同样例两位SUBMITTED意见"
+      },
+      {
+        "name": "item_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "样例"
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "CONSENSUS_AFTER_REVIEW/STANDARD_CHANGE_REQUIRED/INSUFFICIENT_MATERIAL"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "处置依据"
+      },
+      {
+        "name": "config_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "当前配置"
+      },
+      {
+        "name": "evidence_ids",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "依据"
+      },
+      {
+        "name": "approved_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "服务端当前获准审批主体"
+      },
+      {
+        "name": "person_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "真实人员"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "ingestion.reference_attachment",
+    "owner": "数据处理",
+    "description": "主库候选事务的参考待关联意图；跨服务补交，不持有参考正文",
+    "columns": [
+      {
+        "name": "import_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "ingestion.import_job",
+        "description": ""
+      },
+      {
+        "name": "row_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "stage_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "reference服务返回的远端暂存ID"
+      },
+      {
+        "name": "sample_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.sample",
+        "description": ""
+      },
+      {
+        "name": "reference_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": ""
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "item_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": null,
+        "description": "远端关联回执，成功后记录"
+      },
+      {
+        "name": "attempts",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "",
+        "default": "0"
+      },
+      {
+        "name": "next_attempt_at",
+        "type": "timestamptz",
+        "nullable": true,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "last_error",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": ""
+      }
+    ],
+    "unique": [
+      "import_id,row_key"
+    ],
+    "checks": [
+      "state IN ('PENDING','ATTACHED','FAILED')",
+      "(state='ATTACHED') = (item_id IS NOT NULL)"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "reference.link_receipt",
+    "owner": "参考数据管理",
+    "description": "人工参考候选关联的不可变幂等回执；reference本地事务",
+    "columns": [
+      {
+        "name": "locked_result_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "review.locked_result",
+        "description": ""
+      },
+      {
+        "name": "reference_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": ""
+      },
+      {
+        "name": "sample_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.sample",
+        "description": ""
+      },
+      {
+        "name": "item_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "reference.item",
+        "description": ""
+      },
+      {
+        "name": "source_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "payload_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      }
+    ],
+    "unique": [
+      "locked_result_id,reference_version_id,sample_id"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "dispatch.effort_entry",
+    "owner": "任务调度",
+    "description": "真实用户有效工时；更正追加，等待不计",
+    "columns": [
+      {
+        "name": "task_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.task",
+        "description": ""
+      },
+      {
+        "name": "flow_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.flow_instance",
+        "description": ""
+      },
+      {
+        "name": "recorded_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "activity",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "duration_minutes",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "activity_date",
+        "type": "date",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "source",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "source_ref",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "notes",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "supersedes_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.effort_entry",
+        "description": ""
+      },
+      {
+        "name": "source_entry_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "由Idempotency-Key保存的稳定提交键；更正使用新键"
+      }
+    ],
+    "unique": [
+      "recorded_by,source_entry_key",
+      "supersedes_id"
+    ],
+    "checks": [
+      "activity IN ('PREPARATION','VERIFICATION','REVIEW','EXCEPTION','REWORK','MAINTENANCE')",
+      "duration_minutes > 0 AND duration_minutes <= 1440",
+      "source IN ('MANUAL','TIMESHEET')",
+      "supersedes_id IS NULL OR supersedes_id <> id"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "dispatch.effort_confirmation",
+    "owner": "任务调度",
+    "description": "业务负责人对人工工时的追加核实决定；按entry/revision串行",
+    "columns": [
+      {
+        "name": "entry_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.effort_entry",
+        "description": ""
+      },
+      {
+        "name": "revision",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "confirmed_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "policy_version",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      }
+    ],
+    "unique": [
+      "entry_id,revision"
+    ],
+    "checks": [
+      "revision > 0",
+      "decision IN ('ACCEPTED','RETURNED')"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "dispatch.engine_receipt",
+    "owner": "任务调度",
+    "description": "引擎回执不可变账本；按已绑定invocation.phase分派事实",
+    "columns": [
+      {
+        "name": "invocation_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.engine_invocation",
+        "description": ""
+      },
+      {
+        "name": "source_event_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "sequence",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "payload_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "work_attempt_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.work_attempt",
+        "description": ""
+      },
+      {
+        "name": "generation",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "epoch",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "raw_state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "receipt_payload",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      },
+      {
+        "name": "accepted_for_progress",
+        "type": "boolean",
+        "nullable": false,
+        "ref": null,
+        "description": ""
+      }
+    ],
+    "unique": [
+      "invocation_id,source_event_id",
+      "invocation_id,sequence"
+    ],
+    "checks": [
+      "sequence >= 0"
+    ],
+    "immutable": true
+  }
+]

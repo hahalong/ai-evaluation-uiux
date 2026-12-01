@@ -1,0 +1,102 @@
+{
+  "plan": {
+    "table": "planning.plan_revision",
+    "column": "state",
+    "values": [
+      "DRAFT",
+      "BLOCKED",
+      "READY",
+      "FROZEN"
+    ]
+  },
+  "review_batch": {
+    "table": "review.batch",
+    "column": "state",
+    "values": [
+      "DRAFT",
+      "READY",
+      "IN_REVIEW",
+      "ARBITRATION",
+      "PENDING_AUDIT",
+      "LOCKED",
+      "CANCELLED"
+    ]
+  },
+  "run": {
+    "table": "workflow.run",
+    "column": "execution_status",
+    "values": [
+      "QUEUED",
+      "PREPARING",
+      "RUNNING",
+      "COLLECTING",
+      "SCORING",
+      "WAITING_REVIEW",
+      "WAITING",
+      "CANCELLING",
+      "RECONCILING",
+      "COMPLETED",
+      "CANCELLED",
+      "ERROR"
+    ]
+  },
+  "cleanup": {
+    "table": "workflow.run",
+    "column": "cleanup_status",
+    "values": [
+      "PENDING",
+      "CLEANED",
+      "FAILED_ISOLATED",
+      "NOT_APPLICABLE"
+    ]
+  },
+  "operation": {
+    "table": "access.operation_job",
+    "column": "state",
+    "values": [
+      "QUEUED",
+      "RUNNING",
+      "SUCCEEDED",
+      "FAILED",
+      "CANCELLED"
+    ]
+  },
+  "work_kind": {
+    "table": "dispatch.work_item",
+    "column": "kind",
+    "values": [
+      "IMPORT",
+      "VALIDATION",
+      "PILOT",
+      "CALIBRATION",
+      "SCORE",
+      "REPORT",
+      "EXECUTE"
+    ]
+  },
+  "snapshot_publication": {
+    "table": "results.snapshot",
+    "column": "publication_state",
+    "values": [
+      "PUBLISHED"
+    ],
+    "rule": "insert transaction commits publication; immutable"
+  },
+  "reference_stage": {
+    "table": "reference.stage",
+    "column": "state",
+    "values": [
+      "STAGED",
+      "ATTACHED",
+      "EXPIRED"
+    ]
+  },
+  "effort_decision": {
+    "table": "dispatch.effort_confirmation",
+    "column": "decision",
+    "values": [
+      "ACCEPTED",
+      "RETURNED"
+    ]
+  }
+}

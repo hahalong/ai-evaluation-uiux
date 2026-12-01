@@ -1,0 +1,1074 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-01",
+  "round": 2,
+  "source": {
+    "main_prd_url": "https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd",
+    "version": "V1.3 整合评审稿（人工评测与配置简化修订）",
+    "body_date": "2026-11-21",
+    "design_basis": "当前详细设计附录 F 与 46 工作包；主 PRD 本轮已读范围见评审源笔记",
+    "acceptance_id_basis": "AC 编号沿用当前设计工作包中的主 PRD 追踪；不声称本轮逐字重读全部 AC 原文"
+  },
+  "coverage": {
+    "summary_requirements": 32,
+    "work_packages": 46,
+    "fine_grained_fr_status": "当前文件是 32 项功能总览追踪，不代表 88 项细化 FR 已逐项核验或验收；WP-01 维护细化来源及验收记录。"
+  },
+  "rules": [
+    "主责包交付可观察场景结果，支持包提供基础能力，验收包组织对应阶段真实验证。",
+    "dependencies 是实现/集成合同依赖；formal_gates 是对应正式节点的输入条件，二者不得混用。",
+    "阶段与能力优先级分开；条件引擎仅在批准组合后加入验收，不改变既定对象能力的必交范围。",
+    "验收状态以实际证据为准；当前各工作包未开始。"
+  ],
+  "requirements": [
+    {
+      "id": "F-01",
+      "name": "对象身份与版本",
+      "phase": "B1；B2/B3 扩展",
+      "primary_work_packages": [
+        "WP-09"
+      ],
+      "supporting_work_packages": [
+        "WP-06",
+        "WP-11",
+        "WP-27",
+        "WP-33",
+        "WP-34",
+        "WP-35"
+      ],
+      "acceptance_work_packages": [
+        "WP-24",
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-02"
+      ],
+      "design_sections": [
+        "§4.4"
+      ],
+      "design_anchors": [
+        "s20"
+      ],
+      "acceptance_criteria": [
+        "对象与接入版本分别固定，版本、授权和能力可追踪；未登记资格不能直接用于正式执行。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-02",
+      "name": "资产导入",
+      "phase": "B1",
+      "primary_work_packages": [
+        "WP-07"
+      ],
+      "supporting_work_packages": [
+        "WP-06",
+        "WP-08",
+        "WP-13",
+        "WP-15"
+      ],
+      "acceptance_work_packages": [
+        "WP-24"
+      ],
+      "acceptance_ids": [
+        "AC-04"
+      ],
+      "design_sections": [
+        "§4.2",
+        "§4.3",
+        "§5.2"
+      ],
+      "design_anchors": [
+        "s18",
+        "s19",
+        "s23"
+      ],
+      "acceptance_criteria": [
+        "同来源行同摘要回放，异摘要冲突；成功行不重复，错误行可修复，参考用途隔离。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-03",
+      "name": "资产版本",
+      "phase": "B1",
+      "primary_work_packages": [
+        "WP-06"
+      ],
+      "supporting_work_packages": [
+        "WP-03",
+        "WP-07"
+      ],
+      "acceptance_work_packages": [
+        "WP-24"
+      ],
+      "acceptance_ids": [
+        "AC-04"
+      ],
+      "design_sections": [
+        "§4.1",
+        "§4.2"
+      ],
+      "design_anchors": [
+        "s17",
+        "s18"
+      ],
+      "acceptance_criteria": [
+        "草稿可缺项，候选完整；两位不同真实人员确认同一摘要后发布，停用不改变历史引用。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-04",
+      "name": "五类数据治理标签",
+      "phase": "B1 隔离；B2 完整治理",
+      "primary_work_packages": [
+        "WP-06"
+      ],
+      "supporting_work_packages": [
+        "WP-03",
+        "WP-07",
+        "WP-08",
+        "WP-09",
+        "WP-25"
+      ],
+      "acceptance_work_packages": [
+        "WP-24",
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-10",
+        "AC-16"
+      ],
+      "design_sections": [
+        "§6.8"
+      ],
+      "design_anchors": [
+        "s35"
+      ],
+      "acceptance_criteria": [
+        "B1 隔离开发/调参与封存材料；B2 管理五类主标签、允许用途、披露和权限；改标签不恢复盲态，同源组不跨独立集合。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-05",
+      "name": "方案与冻结",
+      "phase": "B1",
+      "primary_work_packages": [
+        "WP-14",
+        "WP-15"
+      ],
+      "supporting_work_packages": [
+        "WP-03",
+        "WP-06",
+        "WP-08",
+        "WP-10",
+        "WP-13"
+      ],
+      "acceptance_work_packages": [
+        "WP-24"
+      ],
+      "acceptance_ids": [
+        "AC-04"
+      ],
+      "design_sections": [
+        "§5.1",
+        "§5.2"
+      ],
+      "design_anchors": [
+        "s22",
+        "s23"
+      ],
+      "acceptance_criteria": [
+        "不完整草稿可保存；所选分支预检、试评及确认后冻结，修改使确认失效，冻结清单不可覆盖。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-06",
+      "name": "扩展任务类型",
+      "phase": "B2",
+      "primary_work_packages": [
+        "WP-28",
+        "WP-29"
+      ],
+      "supporting_work_packages": [
+        "WP-06",
+        "WP-15",
+        "WP-18",
+        "WP-20"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-05",
+        "AC-08",
+        "AC-20"
+      ],
+      "design_sections": [
+        "§4.1",
+        "§5.1",
+        "§6.7"
+      ],
+      "design_anchors": [
+        "s17",
+        "s22",
+        "s34"
+      ],
+      "acceptance_criteria": [
+        "新场景通过版本化策略和资产扩展，仍遵守统一材料、评分、证据和结果合同。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-07",
+      "name": "执行保障",
+      "phase": "B1 基础；B3 加固",
+      "primary_work_packages": [
+        "WP-10",
+        "WP-11",
+        "WP-16",
+        "WP-40"
+      ],
+      "supporting_work_packages": [
+        "WP-05",
+        "WP-12",
+        "WP-13",
+        "WP-17",
+        "WP-26",
+        "WP-27",
+        "WP-33"
+      ],
+      "acceptance_work_packages": [
+        "WP-24",
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-03",
+        "AC-12",
+        "AC-15"
+      ],
+      "design_sections": [
+        "§5.3",
+        "§5.4",
+        "§5.5",
+        "§18.5",
+        "§18.13"
+      ],
+      "design_anchors": [
+        "s24",
+        "s25",
+        "s26",
+        "s75",
+        "s83"
+      ],
+      "acceptance_criteria": [
+        "唯一租约持有者执行；未知副作用先核查，取消不当终态，清理未核清不释放；恢复后旧代际不能继续动作。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-08",
+      "name": "样本、评测记录与产出",
+      "phase": "B1",
+      "primary_work_packages": [
+        "WP-13",
+        "WP-17"
+      ],
+      "supporting_work_packages": [
+        "WP-07",
+        "WP-16",
+        "WP-21",
+        "WP-22"
+      ],
+      "acceptance_work_packages": [
+        "WP-24"
+      ],
+      "acceptance_ids": [
+        "AC-09",
+        "AC-12"
+      ],
+      "design_sections": [
+        "§3.1",
+        "§6.1"
+      ],
+      "design_anchors": [
+        "s12",
+        "s28"
+      ],
+      "acceptance_criteria": [
+        "自动、人工和已有记录保存真实来源，已有记录不造 attempt；证据用途和当前访问权限可核查。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-09",
+      "name": "模型评测",
+      "phase": "B3",
+      "primary_work_packages": [
+        "WP-34"
+      ],
+      "supporting_work_packages": [
+        "WP-15",
+        "WP-18",
+        "WP-19",
+        "WP-30",
+        "WP-35"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-17"
+      ],
+      "design_sections": [
+        "§6.7"
+      ],
+      "design_anchors": [
+        "s34"
+      ],
+      "acceptance_criteria": [
+        "固定模型版本、输入、评分和对照条件；质量、时延与资源分别报告，无有效对照不宣称提升。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-10",
+      "name": "单 Agent 评测",
+      "phase": "B1",
+      "primary_work_packages": [
+        "WP-11",
+        "WP-12"
+      ],
+      "supporting_work_packages": [
+        "WP-09",
+        "WP-13",
+        "WP-15",
+        "WP-18",
+        "WP-20",
+        "WP-21"
+      ],
+      "acceptance_work_packages": [
+        "WP-24"
+      ],
+      "acceptance_ids": [
+        "AC-05"
+      ],
+      "design_sections": [
+        "§6.7"
+      ],
+      "design_anchors": [
+        "s34"
+      ],
+      "acceptance_criteria": [
+        "真实对象完成任务，过程动作与独立终态可验证，不能用自报成功代替环境或产物核查。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-11",
+      "name": "多轮与模拟用户",
+      "phase": "B2",
+      "primary_work_packages": [
+        "WP-28"
+      ],
+      "supporting_work_packages": [
+        "WP-13",
+        "WP-15",
+        "WP-16",
+        "WP-18"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-05"
+      ],
+      "design_sections": [
+        "§6.7"
+      ],
+      "design_anchors": [
+        "s34"
+      ],
+      "acceptance_criteria": [
+        "固定轮次上限、模拟用户版本及终止规则，模拟用户看不到封存答案，保留完整轮次和独立终态。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-12",
+      "name": "多 Agent 评测",
+      "phase": "B2",
+      "primary_work_packages": [
+        "WP-28"
+      ],
+      "supporting_work_packages": [
+        "WP-13",
+        "WP-15",
+        "WP-16",
+        "WP-18"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-08"
+      ],
+      "design_sections": [
+        "§6.7"
+      ],
+      "design_anchors": [
+        "s34"
+      ],
+      "acceptance_criteria": [
+        "消息、工具、成员和交接可按稳定标识关联；缺成员过程可给整体结果但不能通过过程验收。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-13",
+      "name": "Office Agent PDF 评测",
+      "phase": "B1 PDF",
+      "primary_work_packages": [
+        "WP-12"
+      ],
+      "supporting_work_packages": [
+        "WP-01",
+        "WP-09",
+        "WP-13",
+        "WP-18",
+        "WP-20",
+        "WP-21"
+      ],
+      "acceptance_work_packages": [
+        "WP-24"
+      ],
+      "acceptance_ids": [
+        "AC-06"
+      ],
+      "design_sections": [
+        "§6.7"
+      ],
+      "design_anchors": [
+        "s34"
+      ],
+      "acceptance_criteria": [
+        "真实 PDF 工作流与产物可核验，文件处理/动作权限/异常恢复按该场景的已批准范围验证。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-14",
+      "name": "AI Factory 两层评测",
+      "phase": "B3",
+      "primary_work_packages": [
+        "WP-36"
+      ],
+      "supporting_work_packages": [
+        "WP-12",
+        "WP-14",
+        "WP-16",
+        "WP-28",
+        "WP-33"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-07"
+      ],
+      "design_sections": [
+        "§6.7"
+      ],
+      "design_anchors": [
+        "s34"
+      ],
+      "acceptance_criteria": [
+        "Factory 生成发布与生成 Agent 实际业务两层分别验收，保存两层版本关系，外部发布审批不由平台替代。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-15",
+      "name": "非 Agent 应用评测",
+      "phase": "B1 RAG；B2 摘要/抽取",
+      "primary_work_packages": [
+        "WP-46",
+        "WP-29"
+      ],
+      "supporting_work_packages": [
+        "WP-09",
+        "WP-13",
+        "WP-18",
+        "WP-19",
+        "WP-21"
+      ],
+      "acceptance_work_packages": [
+        "WP-24",
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-20"
+      ],
+      "design_sections": [
+        "§6.7",
+        "§7.2"
+      ],
+      "design_anchors": [
+        "s34",
+        "s38"
+      ],
+      "acceptance_criteria": [
+        "B1 RAG 保存真实回答及检索上下文；B2 摘要/抽取按适用规则评分；标注缺失、未知与不适用单列。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-16",
+      "name": "评分组合",
+      "phase": "B1",
+      "primary_work_packages": [
+        "WP-18",
+        "WP-20",
+        "WP-21"
+      ],
+      "supporting_work_packages": [
+        "WP-15",
+        "WP-19"
+      ],
+      "acceptance_work_packages": [
+        "WP-24"
+      ],
+      "acceptance_ids": [
+        "AC-09"
+      ],
+      "design_sections": [
+        "§6.2",
+        "§6.3",
+        "§6.5"
+      ],
+      "design_anchors": [
+        "s29",
+        "s30",
+        "s32"
+      ],
+      "acceptance_criteria": [
+        "逐指标确定自动、人工或混合来源；必要人评完成前 INCONCLUSIVE，未选自动不算评分故障。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-17",
+      "name": "裁判校准",
+      "phase": "B1 基础；B2 扩展",
+      "primary_work_packages": [
+        "WP-19"
+      ],
+      "supporting_work_packages": [
+        "WP-08",
+        "WP-10",
+        "WP-13",
+        "WP-18",
+        "WP-20"
+      ],
+      "acceptance_work_packages": [
+        "WP-24",
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-09"
+      ],
+      "design_sections": [
+        "§6.4"
+      ],
+      "design_anchors": [
+        "s31"
+      ],
+      "acceptance_criteria": [
+        "开发、调参与封存验收隔离；服务端复算一致性及严重错误，技术校准完成不自动授予正式资格。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-18",
+      "name": "人工评测",
+      "phase": "B1 基础；B2 策略配置",
+      "primary_work_packages": [
+        "WP-20"
+      ],
+      "supporting_work_packages": [
+        "WP-03",
+        "WP-13",
+        "WP-15",
+        "WP-17",
+        "WP-21"
+      ],
+      "acceptance_work_packages": [
+        "WP-24",
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-09"
+      ],
+      "design_sections": [
+        "§6.3"
+      ],
+      "design_anchors": [
+        "s30"
+      ],
+      "acceptance_criteria": [
+        "至少两位独立初评，独立仲裁、适用抽检和质量审核完成后锁定；无 run/无 P06 的对象评测仍可直接形成结果。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-19",
+      "name": "评分作业",
+      "phase": "B1",
+      "primary_work_packages": [
+        "WP-18"
+      ],
+      "supporting_work_packages": [
+        "WP-10",
+        "WP-13",
+        "WP-15",
+        "WP-16",
+        "WP-19"
+      ],
+      "acceptance_work_packages": [
+        "WP-24"
+      ],
+      "acceptance_ids": [
+        "AC-09",
+        "AC-12"
+      ],
+      "design_sections": [
+        "§6.2"
+      ],
+      "design_anchors": [
+        "s29"
+      ],
+      "acceptance_criteria": [
+        "评分绑定固定指标、材料、资格和轮次；故障保留无效或未知，重评分不重跑对象或覆盖旧结果。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-20",
+      "name": "报告与快照",
+      "phase": "B1",
+      "primary_work_packages": [
+        "WP-21",
+        "WP-22"
+      ],
+      "supporting_work_packages": [
+        "WP-13",
+        "WP-18",
+        "WP-20"
+      ],
+      "acceptance_work_packages": [
+        "WP-24"
+      ],
+      "acceptance_ids": [
+        "AC-09",
+        "AC-13"
+      ],
+      "design_sections": [
+        "§6.5",
+        "§6.6"
+      ],
+      "design_anchors": [
+        "s32",
+        "s33"
+      ],
+      "acceptance_criteria": [
+        "页面、API、报告和 CI 引用同一不可变快照；报告失败只重试制品；业务验收不更改质量结论。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-21",
+      "name": "实验对比",
+      "phase": "B2",
+      "primary_work_packages": [
+        "WP-30"
+      ],
+      "supporting_work_packages": [
+        "WP-13",
+        "WP-21",
+        "WP-22"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-13"
+      ],
+      "design_sections": [
+        "§6.6"
+      ],
+      "design_anchors": [
+        "s33"
+      ],
+      "acceptance_criteria": [
+        "先声明变量并固定其他条件，材料不足或未配对说明限制；分析参照与正式基线准入分开。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-22",
+      "name": "问题诊断",
+      "phase": "B2",
+      "primary_work_packages": [
+        "WP-31"
+      ],
+      "supporting_work_packages": [
+        "WP-13",
+        "WP-21",
+        "WP-23",
+        "WP-30"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-13"
+      ],
+      "design_sections": [
+        "§6.6",
+        "§8.2"
+      ],
+      "design_anchors": [
+        "s33",
+        "s42"
+      ],
+      "acceptance_criteria": [
+        "事实与假设分开，缺依据不推断根因；外部缺陷超时先查，状态和关闭权留原系统。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-23",
+      "name": "持续评测基础",
+      "phase": "B2",
+      "primary_work_packages": [
+        "WP-31"
+      ],
+      "supporting_work_packages": [
+        "WP-21",
+        "WP-23",
+        "WP-26",
+        "WP-30"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-13"
+      ],
+      "design_sections": [
+        "§8.2"
+      ],
+      "design_anchors": [
+        "s42"
+      ],
+      "acceptance_criteria": [
+        "变更触发仍走授权、预算、预检和冻结；人工任务不伪装自动完成，保留 BLOCK/INCONCLUSIVE。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-24",
+      "name": "AI 辅助 S1",
+      "phase": "B2",
+      "primary_work_packages": [
+        "WP-32"
+      ],
+      "supporting_work_packages": [
+        "WP-03",
+        "WP-14",
+        "WP-23",
+        "WP-25",
+        "WP-45"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-14"
+      ],
+      "design_sections": [
+        "§8.3"
+      ],
+      "design_anchors": [
+        "s43"
+      ],
+      "acceptance_criteria": [
+        "建议使用获准上下文；生成不改草稿，用户采纳校验权限与版本，不执行冻结、发布或验收批准。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-25",
+      "name": "人机协作",
+      "phase": "B2",
+      "primary_work_packages": [
+        "WP-32"
+      ],
+      "supporting_work_packages": [
+        "WP-03",
+        "WP-14",
+        "WP-23",
+        "WP-25"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-14"
+      ],
+      "design_sections": [
+        "§8.3"
+      ],
+      "design_anchors": [
+        "s43"
+      ],
+      "acceptance_criteria": [
+        "私有内容仅经显式共享进入协作事项；交接核验接收人权限和当前修订，讨论不是业务批准。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-26",
+      "name": "权限与角色流程",
+      "phase": "B1 基础；B2 多包管理",
+      "primary_work_packages": [
+        "WP-03",
+        "WP-25"
+      ],
+      "supporting_work_packages": [
+        "WP-14",
+        "WP-15",
+        "WP-20"
+      ],
+      "acceptance_work_packages": [
+        "WP-24",
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-10",
+        "AC-16"
+      ],
+      "design_sections": [
+        "§3.3",
+        "§6.8",
+        "§11"
+      ],
+      "design_anchors": [
+        "s14",
+        "s35",
+        "s53"
+      ],
+      "acceptance_criteria": [
+        "B1 固定可执行基础包、流程和真实责任人；B2 多包匹配冲突阻断，准备期迁移使受影响确认失效。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-27",
+      "name": "微调版本评测",
+      "phase": "B3",
+      "primary_work_packages": [
+        "WP-34"
+      ],
+      "supporting_work_packages": [
+        "WP-15",
+        "WP-18",
+        "WP-21",
+        "WP-30"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-17"
+      ],
+      "design_sections": [
+        "§6.7"
+      ],
+      "design_anchors": [
+        "s34"
+      ],
+      "acceptance_criteria": [
+        "基准/微调谱系和独立评测材料固定，配对比较并说明变化因素，不能将训练数据命中当泛化提升。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-28",
+      "name": "量化版本评测",
+      "phase": "B3",
+      "primary_work_packages": [
+        "WP-34"
+      ],
+      "supporting_work_packages": [
+        "WP-15",
+        "WP-18",
+        "WP-21",
+        "WP-30"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-18"
+      ],
+      "design_sections": [
+        "§6.7"
+      ],
+      "design_anchors": [
+        "s34"
+      ],
+      "acceptance_criteria": [
+        "量化参数、运行时、输入和测量条件可追踪，质量损失与资源速度分别报告；缺测量不补零。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-29",
+      "name": "端侧模型评测",
+      "phase": "B3",
+      "primary_work_packages": [
+        "WP-35"
+      ],
+      "supporting_work_packages": [
+        "WP-10",
+        "WP-13",
+        "WP-33",
+        "WP-34"
+      ],
+      "acceptance_work_packages": [
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-19"
+      ],
+      "design_sections": [
+        "§6.7"
+      ],
+      "design_anchors": [
+        "s34"
+      ],
+      "acceptance_criteria": [
+        "实机/仿真/服务器结果区分，固定预热负载及窗口，断连复位失败隔离，缺实测不报实机通过。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-30",
+      "name": "需求受理",
+      "phase": "B1",
+      "primary_work_packages": [
+        "WP-14"
+      ],
+      "supporting_work_packages": [
+        "WP-03",
+        "WP-04",
+        "WP-06",
+        "WP-09",
+        "WP-15"
+      ],
+      "acceptance_work_packages": [
+        "WP-24"
+      ],
+      "acceptance_ids": [
+        "AC-01",
+        "AC-04"
+      ],
+      "design_sections": [
+        "§4.4",
+        "§5.1"
+      ],
+      "design_anchors": [
+        "s20",
+        "s22"
+      ],
+      "acceptance_criteria": [
+        "UI/API/CI 同源幂等受理，目标不完整可保存，示例浏览不自动创建正式任务。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-31",
+      "name": "预算与资源",
+      "phase": "B1 用量；B2 预算",
+      "primary_work_packages": [
+        "WP-45",
+        "WP-26",
+        "WP-10"
+      ],
+      "supporting_work_packages": [
+        "WP-16",
+        "WP-23"
+      ],
+      "acceptance_work_packages": [
+        "WP-24",
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-12"
+      ],
+      "design_sections": [
+        "§8.1"
+      ],
+      "design_anchors": [
+        "s41"
+      ],
+      "acceptance_criteria": [
+        "B1 记录真实用量及经核实人工工时，无价不补零；B2 事务预留并核查在途费用，资源清理后才可重用。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    },
+    {
+      "id": "F-32",
+      "name": "运行保障与审计",
+      "phase": "B1 基础；B3 生产恢复",
+      "primary_work_packages": [
+        "WP-05",
+        "WP-23",
+        "WP-40"
+      ],
+      "supporting_work_packages": [
+        "WP-02",
+        "WP-03",
+        "WP-10",
+        "WP-13"
+      ],
+      "acceptance_work_packages": [
+        "WP-24",
+        "WP-41"
+      ],
+      "acceptance_ids": [
+        "AC-11",
+        "AC-12",
+        "AC-15"
+      ],
+      "design_sections": [
+        "§8.4",
+        "§11",
+        "§12"
+      ],
+      "design_anchors": [
+        "s44",
+        "s53",
+        "s57"
+      ],
+      "acceptance_criteria": [
+        "内网限制和隔离实际生效，关键操作追加审计，备份恢复后核查租约/动作/消息并重新启动，禁止旧代际继续执行。"
+      ],
+      "evidence_status": "验收场景已定义；尚未执行"
+    }
+  ]
+}

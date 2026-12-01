@@ -1,0 +1,183 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI评测平台开发基线 V1.3</title><style>body{margin:0;background:#f3f6fa;color:#19354c;font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{max-width:1200px;margin:auto;padding:28px 24px 70px}h1{font-size:32px}h2{font-size:25px;margin-top:42px}a{color:#126298}table{border-collapse:collapse;width:100%;background:white}th,td{border:1px solid #d7e3eb;padding:12px;text-align:left;vertical-align:top}pre{overflow:auto;background:#eef3f7;padding:16px}code{overflow-wrap:anywhere}nav{display:flex;gap:16px;flex-wrap:wrap;border-bottom:1px solid #d7e3eb;padding-bottom:16px}.table-wrap{overflow:auto}details{margin:16px 0;padding:16px;background:white;border:1px solid #d7e3eb;border-radius:8px}summary{cursor:pointer;font-weight:600}.baseline-banner{padding:14px 18px;border-left:4px solid #277ba8;background:#e5f0f7}a:focus-visible,summary:focus-visible{outline:3px solid #277ba8;outline-offset:4px}@media(max-width:650px){main{padding:16px}h1{font-size:27px}table{min-width:680px}}</style></head><body><main><nav class="doc-site-nav" aria-label="设计文档导航"><a href="documents.html">文档中心</a><a href="development.html" aria-current="page">开发基线</a><a href="overview.html">概要设计</a><a href="index.html">详细设计</a><a href="tasks.html">开发任务</a><a href="review.html">澄清与评审</a><a href="engineering.html">工程规范</a></nav><h1>AI 评测平台开发基线 V1.3</h1>
+<p>2026-12-01。本文是开发、联调和验收的统一入口。版本范围包括概要设计、详细设计、114 个 HTTP 合同、模块 Port 与事件协议、数据库字典、46 个工作包及工程规范。它定义应实现的行为；工作包状态和实际测试证据另行记录。</p>
+<h2>交付范围与顺序</h2>
+<p><strong>B1 先交付可独立工作的闭环。</strong> 任务草稿可缺项；方案按自动采集、人工采集或已有记录分别准备。每个指标选择自动或人工评分，混合方式从规则派生。试评、只读预检、确认、冻结之后启动正式流程，最终生成同一套可追溯快照，供页面、报告、API 与业务验收使用。纯人工流程无需经过自动评分。B1 同时包含权限包最低实现、独立人工仲裁与抽检、真实用量及工时、RAG 最低闭环和真实任务收益基线。</p>
+<p><strong>B2/B3 按场景与工作包扩展。</strong> 多轮、多 Agent、应用场景、预算、持续评测、模型谱系、端侧和 Factory 双层等能力的主责包与阶段见<a href="index.html#s416">需求追踪表</a>和<a href="tasks.html">开发任务</a>。OpenCompass、AgentCompass、Ragas 封装是按资格启用的条件包；没有启用这些框架不阻断平台自有或人工流程。B4 汇总试用和收益确认。估算是实现与验证工时，日历日期在具名投入和依赖窗口确认后承诺。</p>
+<p>不在本期交付供应商财务对账、退款冲正、封账与分摊；助手只生成有依据的建议，采纳仍走当前用户权限和正常业务命令。实际对象改造和企业外部系统由对应技术负责人负责，平台以批准的接入合同联调。</p>
+<h2>角色与交付责任</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>角色</th>
+<th>应采取的动作</th>
+<th>完成结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>产品/评测负责人</td>
+<td>维护适用需求、精确对象与资产、方案及验收场景；协调缺口</td>
+<td>可冻结范围、逐项工作包与证据入口</td>
+</tr>
+<tr>
+<td>业务负责人</td>
+<td>核对真实任务基线、人工工时和业务验收；记录退回理由/条件</td>
+<td>独立确认记录，不覆盖技术质量</td>
+</tr>
+<tr>
+<td>对象技术负责人</td>
+<td>提供接口能力、环境、身份、真实副作用及复位观察方式</td>
+<td>接入验证和环境就绪记录</td>
+</tr>
+<tr>
+<td>评审员/仲裁人/质量审核人</td>
+<td>依冻结协议独立提交意见、处理分歧、完成必要抽检与锁定</td>
+<td>精确版本的锁定结果，盲态与独立性可查</td>
+</tr>
+<tr>
+<td>模块开发负责人</td>
+<td>依唯一写入权实现 Port、领域事务、迁移与错误恢复</td>
+<td>同源合同、代码及该工作包验证证据</td>
+</tr>
+<tr>
+<td>测试负责人</td>
+<td>按验收矩阵执行正常、缺项、撤权、重放、冲突与恢复场景</td>
+<td>请求、数据库事实、出口结果可对应的记录</td>
+</tr>
+<tr>
+<td>运维负责人</td>
+<td>配置获准端点/凭据、隔离、恢复及发布回滚</td>
+<td>就绪证据和演练结果；不代做业务验收</td>
+</tr>
+</tbody>
+</table></div>
+<p>任务业务负责人和评测负责人由不同真实人员承担。其余授权、盲态和审核条件在对应<a href="index.html#s35">领域规则</a>与<a href="index.html#s76">人工流程</a>中定义。</p>
+<h2>从需求到验收</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>主责及输入</th>
+<th>输出与通过条件</th>
+<th>未满足时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 受理/准备</td>
+<td>评测负责人记录目标、对象、来源和材料；允许缺项</td>
+<td>task 与 PlanDraftConfig 可保存，缺口可定位</td>
+<td>保留草稿，不假设默认对象或评分方式</td>
+</tr>
+<tr>
+<td>2. 小规模试评</td>
+<td>适用参与人检查正例、反例、缺证据及故障</td>
+<td>固定配置摘要与真实试评结果；人工标准分歧已处理</td>
+<td>修订方案/标准后重做受影响试评</td>
+</tr>
+<tr>
+<td>3. 预检/确认/冻结</td>
+<td>方案模块只读检查所选路径；获准责任人确认</td>
+<td>READY、有效 preflight_id/config_hash、不可变 manifest</td>
+<td>BLOCKED 列字段/责任/入口；不占资源</td>
+</tr>
+<tr>
+<td>4. 正式启动</td>
+<td>编排复核权限资格，创建 flow</td>
+<td>精确清单、节点及本次材料归属</td>
+<td>禁止启动或等待适用资源；不伪造运行</td>
+</tr>
+<tr>
+<td>5. 采集/评分</td>
+<td>所选执行、既有材料和评分模块按用途提交</td>
+<td>真实证据、候选分数或锁定人工结果</td>
+<td>UNKNOWN/INVALID/待人工保留；副作用先核查</td>
+</tr>
+<tr>
+<td>6. 汇总发布</td>
+<td>P08 校验正式采用集合</td>
+<td>原子提交不可变 snapshot；按规则为 PASS/BLOCK/INCONCLUSIVE</td>
+<td>缺口进入结论和责任入口，不挑较优旧快照</td>
+</tr>
+<tr>
+<td>7. 验收/改进</td>
+<td>业务负责人验收；相关人员诊断和回归</td>
+<td>验收独立记录；反馈形成新版本与新正式流程</td>
+<td>退回/附条件不改历史快照；导出失败不阻断验收</td>
+</tr>
+</tbody>
+</table></div>
+<p>具体事务、幂等及恢复分别见详细设计<a href="index.html#s13">§3</a>、<a href="index.html#s21">§5</a>、<a href="index.html#s27">§6</a>和<a href="index.html#s70">§18</a>。正式结论只在<a href="index.html#s32">§6.5</a>定义，其他出口引用同一 snapshot。</p>
+<p>REFERENCE_LOCK 使用统一任务和准备流程，但终点是锁定参考、精确候选关联及按资产规则发布，不进入对象质量快照。纯参考整理不要求虚构对象；实际采集对象材料时仍固定对象、执行事实和适用授权。</p>
+<h2>开发进入条件与验收证据</h2>
+<p>研发可按已定合同并行实现不依赖真实环境的能力。Q 项只在其对应正式节点前阻断；例如对象接入资格阻断该对象真实启动，人员名单阻断其人工批次 READY，批准阈值阻断其正式冻结，企业端点阻断相应集成联调。WP-01 记录这些条件，不能把全部基础开发挂起。技术选型、版本锁定、目录边界、CI 和发布步骤沿用<a href="engineering.html">工程规范</a>。</p>
+<p>每个工作包的完成证据应同时满足：实现合同和迁移已评审；适用自动检查通过；真实联调有请求与结果；验收条件有明确观察结果。尚未执行写“待执行”，不使用设计评审记录代替运行证据。新增功能导致的工时增量由负责人复核后更新排期。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>必测场景</th>
+<th>期望观察结果</th>
+<th>责任包</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>只填目标保存方案；非法类型保存</td>
+<td>缺项可回读，非法值拒绝；缺项不能冻结</td>
+<td>WP-04/14/15</td>
+</tr>
+<tr>
+<td>同清单启动两次；同键重放；原流程重试</td>
+<td>两次新意图的 flow 分离；重放回原 flow；技术重试不重做已成功副作用</td>
+<td>WP-10/16/18/21</td>
+</tr>
+<tr>
+<td>已有记录→独立人评→锁定→汇总</td>
+<td>无假 run/attempt，不等待自动评分；真实锁定结果直达 P08</td>
+<td>WP-08/19/20/21/24</td>
+</tr>
+<tr>
+<td>人评未完但已知强制失败；完成后失败</td>
+<td>先 INCONCLUSIVE 且保留失败，再 BLOCK；各出口 snapshot 一致</td>
+<td>WP-20/21/24</td>
+</tr>
+<tr>
+<td>各 202 受理、回执丢失及查询</td>
+<td>全部有合法 owner、完成条件和当前授权；不越权查别人的订阅</td>
+<td>WP-02 及领域主责包</td>
+</tr>
+<tr>
+<td>参考暂存后任一事务失败</td>
+<td>原键恢复、精确关联、无半发布；关联完成前不得发布资产</td>
+<td>WP-08，WP-06/07/20 联调</td>
+</tr>
+<tr>
+<td>人工设备租约到期/转派；验证与试评占资源</td>
+<td>所有路径有 grants；旧操作者不能续租或释放新代次，进入核查/隔离</td>
+<td>WP-10/11/15/17</td>
+</tr>
+<tr>
+<td>work 完成重放/乱序；撤权事件延迟</td>
+<td>每 kind 唯一处理人，无重复推进；敏感命令实时鉴权</td>
+<td>WP-10/16/23</td>
+</tr>
+<tr>
+<td>工时提交、退回、更正、无费率</td>
+<td>确认绑定精确条目，待确认更正不抹旧事实；等待单列，无费率不记零成本</td>
+<td>WP-45/24/41/44</td>
+</tr>
+<tr>
+<td>快照事务失败、报告失败及证据暂不可读</td>
+<td>无半发布；只重试报告；不改历史有效性或质量</td>
+<td>WP-13/21/22</td>
+</tr>
+</tbody>
+</table></div>
+<h2>统一规则、来源与执行材料</h2>
+<ul>
+<li><a href="index.html">详细设计及可读机器合同</a>：附录 B 为 HTTP，C 为完整 Schema/状态，D 为数据库，E 为事件/Port/插件协议，F 为需求与工作包追踪。所有这些页面使用同一仓库版本生成。</li>
+<li><a href="tasks.html">工作包</a>：46 包的责任、阶段、依赖、输入、验收及条件启用；<a href="overview.html">概要设计</a>解释五层/16 个模块；<a href="engineering.html">工程规范</a>定义具体落地方式。</li>
+<li><a href="review.html#convergence-review">本轮评审与修订记录</a>：两位 GPT-6-Astra Max 独立首审、三方修订、最终交叉复核，最多三轮；记录源覆盖及未执行的运行验证。</li>
+<li><a href="https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd">主 PRD V1.3</a>：正文日期 2026-11-21。当前页实际核实的条款、沿用条款和设计裁定分开登记；本轮没有把 32 项总览冒充全部 88 条 FR 的当前全文复核。</li>
+<li>仓库源：<code>docs/development-baseline</code> 保存正文规则、HTTP/事件/状态、数据库、工作包与生成清单；<code>docs/interface-directory</code> 保存接口归属和插件封装协议。详细内容直接在线阅读，不另建附件下载入口。</li>
+</ul></main></body></html>

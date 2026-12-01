@@ -1,0 +1,759 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "MultiTurn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "simulator": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "script": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "max_turns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "visible_context_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stop_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "withdrawal_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        }
+      },
+      "required": [
+        "simulator",
+        "script",
+        "seed",
+        "max_turns",
+        "visible_context_ref",
+        "stop_rule",
+        "withdrawal_rule"
+      ]
+    },
+    "MultiAgent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "system_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "member_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "member_id",
+              "role"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 10000
+        },
+        "session_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent_call_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observability": {
+          "enum": [
+            "BLACK_BOX",
+            "MEMBER_PROCESS"
+          ]
+        },
+        "equivalent_paths_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        }
+      },
+      "required": [
+        "system_version",
+        "members",
+        "session_key",
+        "message_key",
+        "parent_call_key",
+        "observability",
+        "equivalent_paths_rule"
+      ]
+    },
+    "Model": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "variant": {
+          "enum": [
+            "BASE",
+            "FINETUNED",
+            "QUANTIZED",
+            "EDGE"
+          ]
+        },
+        "artifact": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "source_model": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "data_independence_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preprocess": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "postprocess": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "inference_parameters": {
+          "type": "object"
+        },
+        "comparison_conditions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        }
+      },
+      "required": [
+        "variant",
+        "artifact",
+        "data_independence_ref",
+        "preprocess",
+        "postprocess",
+        "inference_parameters",
+        "comparison_conditions"
+      ]
+    },
+    "Quantized": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_model": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "quantization_method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "precision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "calibration_dataset": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "hardware_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runtime": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "quality_tolerance_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "resource_measurement_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        }
+      },
+      "required": [
+        "source_model",
+        "quantization_method",
+        "precision",
+        "calibration_dataset",
+        "hardware_ref",
+        "runtime",
+        "quality_tolerance_rule",
+        "resource_measurement_rule"
+      ]
+    },
+    "Edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "deployment_artifact": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "device_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hardware": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runtime": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "warmup_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "load_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "sampling_window_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "required_measurements": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "COLD_LATENCY",
+              "HOT_LATENCY",
+              "THROUGHPUT",
+              "MEMORY",
+              "POWER",
+              "DROPPED_FRAMES"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 10000
+        },
+        "device_state_evidence_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "deployment_artifact",
+        "device_id",
+        "hardware",
+        "runtime",
+        "warmup_rule",
+        "load_rule",
+        "sampling_window_rule",
+        "required_measurements",
+        "device_state_evidence_ref"
+      ]
+    },
+    "AIFactory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "factory_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "requirement_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approved_test_project": {
+          "type": "string",
+          "minLength": 1
+        },
+        "publication_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generated_object_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "content_hash"
+          ]
+        },
+        "generation_task_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "business_task_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "generation_snapshot_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "business_snapshot_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "factory_version",
+        "requirement_ref",
+        "approved_test_project",
+        "generation_task_id"
+      ]
+    }
+  },
+  "description": "对象策略设计合同；策略适用组合由Planner校验。未完成阶段的引用缺失须保留原因，不伪造快照。"
+}

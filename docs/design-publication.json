@@ -1,137 +1,153 @@
 {
-  "date": "2026-11-26",
+  "date": "2026-12-01",
   "sources": [
     {
       "page": "overview.html",
       "title": "概要设计",
-      "version": "V2.4",
-      "source_file": "AI评测平台概要设计说明书_V2.4.html",
-      "source_sha256": "e35c014fd853d402b49c89870d8eb63fd121b60f75017302bfe2ad73dcdd1857",
-      "published_sha256": "5c813b1825afc82c04b8d54f44ef8af395a1444a4fbdc57a552ae48e5649a4b6"
+      "version": "V2.5",
+      "source_file": "dist/design/overview.html",
+      "source_sha256": "fb04723736ff07f90a8350fd1e2e5b3c13e48cd8ce769def071d4b8dc9a35017",
+      "published_sha256": "fb04723736ff07f90a8350fd1e2e5b3c13e48cd8ce769def071d4b8dc9a35017"
     },
     {
       "page": "index.html",
       "title": "详细设计",
-      "version": "V1.2 · ER修订版",
-      "source_file": "AI评测平台详细设计说明书_V1.2.html",
-      "source_sha256": "32d8a5a92a0d7a38af3ecbfa742f0b606d21abf15678c44b68bd8bce14f1e191",
-      "published_sha256": "eac8a0d980cfc898223ef80cd36a251fc0f7f216748c470f3a1b0e9128e22272"
+      "version": "V1.3",
+      "source_file": "docs/development-baseline/rules.md",
+      "source_sha256": "21db9b36f0975de0965a2498af5142191f9e1697696575d2b4e7be0d4093e780",
+      "published_sha256": "51acc59c6e1130b4f94f82eab48d2810f84bcb7045158e2a192b9726bd743807"
     },
     {
       "page": "tasks.html",
       "title": "开发任务拆分",
-      "version": "V1.2",
-      "source_file": "AI评测平台开发任务拆分_V1.2.html",
-      "source_sha256": "ede0964412b9a3284bf9235b83d8653001f92ca870e6c97150c34fd393408fdb",
-      "published_sha256": "c9aa4f18c34732981f38f391cc6242c8052040b45d8080c638383feb9649076b"
+      "version": "V1.3",
+      "source_file": "docs/development-baseline/tasks/tasks.json",
+      "source_sha256": "aa4f0026e54fca38a7bb8afcad28e55010064792614327dde6c0ba3821ff00d2",
+      "published_sha256": "b2a14fc1479117f217beeaedd5d3dc991de653dcf8872930b6e488b6876f19cf"
     },
     {
       "page": "review.html",
       "title": "需求澄清与评审记录",
-      "version": "V1.2",
-      "source_file": "AI评测平台需求澄清与评审记录_V1.2.html",
-      "source_sha256": "dc729b40e47cc6c55cdd8190cc425738bda6c4230897cef574f3ef1e2f56e60a",
-      "published_sha256": "e041f922253bb784da6342df298b1b8bd18fbc4a9592cc4d9ed7297fd75f64f1"
+      "version": "V1.3",
+      "source_file": "docs/development-baseline/review.md",
+      "source_sha256": "8d6aef0703471829b34744cef5cd46d9b0a3530d899ab92ed4b5f448eb5deaed",
+      "published_sha256": "d46a672a7711caf1b4ac1a07c65f3da6097a37f70d7227bd200c17f7c5e861ca"
     },
     {
       "page": "engineering.html",
       "title": "技术栈与开发规范",
-      "version": "V1.1",
+      "version": "V1.2",
       "source_file": "docs/engineering-baseline/技术栈基线与开发规范.md",
-      "source_sha256": "fbbffed4a7b4733f2c71413bd9185eed96c304414839d27c41b79a857f5404d5",
-      "published_sha256": "e38b5e8053ac0bbc8f3ebbd5333707ff3d23d8259c807194fe0df8557da48ec6"
+      "source_sha256": "2104cae501f62f892d5a69e63e3c6b65f016246aaa4afee6128acd591efc1e84",
+      "published_sha256": "1f835a518a15f8961c5823dc75eb664e8c3354d0cba070fac4d5317b1a5572c3"
+    },
+    {
+      "page": "development.html",
+      "title": "开发基线与验收",
+      "version": "V1.3",
+      "source_file": "docs/development-baseline/development.md",
+      "source_sha256": "ccc81934d92edd7b3e144983cda1d58fc54532361dd129aa18b88c1cd1da62ca",
+      "published_sha256": "ec82bd3effac1ef5b0d96e960451b798ba514077b00e138bf1b6af7e79609572"
     }
   ],
   "checks": [
     {
-      "page": "index.html",
-      "bytes": 1736378,
-      "svg": 17,
-      "anchors_and_local_links": "passed",
-      "no_download_controls": "passed"
-    },
-    {
-      "page": "review.html",
-      "bytes": 31250,
+      "page": "development.html",
+      "bytes": 11548,
       "svg": 0,
-      "anchors_and_local_links": "passed",
-      "no_download_controls": "passed"
-    },
-    {
-      "page": "tasks.html",
-      "bytes": 69021,
-      "svg": 0,
-      "anchors_and_local_links": "passed",
-      "no_download_controls": "passed"
+      "anchors_and_local_links": "passed by validate-development-baseline.py",
+      "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "documents.html",
-      "bytes": 3438,
+      "bytes": 3714,
       "svg": 0,
-      "anchors_and_local_links": "passed",
-      "no_download_controls": "passed"
-    },
-    {
-      "page": "overview.html",
-      "bytes": 393891,
-      "svg": 30,
-      "anchors_and_local_links": "passed",
-      "no_download_controls": "passed"
+      "anchors_and_local_links": "passed by validate-development-baseline.py",
+      "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "engineering.html",
-      "bytes": 57652,
+      "bytes": 57536,
       "svg": 0,
-      "anchors_and_local_links": "passed",
-      "no_download_controls": "passed"
+      "anchors_and_local_links": "passed by validate-development-baseline.py",
+      "no_download_controls": "passed by validate-development-baseline.py"
+    },
+    {
+      "page": "index.html",
+      "bytes": 2734211,
+      "svg": 13,
+      "anchors_and_local_links": "passed by validate-development-baseline.py",
+      "no_download_controls": "passed by validate-development-baseline.py"
+    },
+    {
+      "page": "overview.html",
+      "bytes": 401538,
+      "svg": 30,
+      "anchors_and_local_links": "passed by validate-development-baseline.py",
+      "no_download_controls": "passed by validate-development-baseline.py"
+    },
+    {
+      "page": "review.html",
+      "bytes": 38906,
+      "svg": 0,
+      "anchors_and_local_links": "passed by validate-development-baseline.py",
+      "no_download_controls": "passed by validate-development-baseline.py"
+    },
+    {
+      "page": "tasks.html",
+      "bytes": 120152,
+      "svg": 0,
+      "anchors_and_local_links": "passed by validate-development-baseline.py",
+      "no_download_controls": "passed by validate-development-baseline.py"
     }
   ],
   "publication_policy": "在线阅读；不提供附件、CSV、图源或打包下载入口。公开网页及Git历史不提供防保存保证。",
   "interface_directory": {
-    "HTTP": 108,
-    "internal": 182,
+    "HTTP": 114,
+    "internal": 188,
     "external_adapters": 12,
     "events": 17,
-    "total_rows": 398,
+    "total_rows": 414,
     "original_CT_groups": 46,
     "modules": 16,
-    "technical_questions": 8,
+    "technical_questions": 0,
     "product_modules": 15,
     "product_fields": [
       "提供方产品模块",
       "调用方产品模块"
     ],
-    "updated": "2026-11-28",
+    "updated": "2026-12-01",
     "coverage": {
-      "http_count": 108,
+      "http_count": 114,
       "ct_groups": 46,
       "event_count": 17,
       "modules": 16,
       "original_count": 180,
-      "total": 398,
+      "total": 414,
       "kinds": {
-        "HTTP": 108,
-        "内部接口": 182,
+        "HTTP": 114,
+        "内部接口": 188,
         "外部适配": 12,
         "消息事件": 17,
         "Worker协议": 1,
         "插件接口": 18,
         "基础设施接口": 23,
-        "消息处理接口": 37
+        "消息处理接口": 41
       },
       "scope": "现有16个技术模块的公开交互边界、产品策略/插件契约、外部及基础设施协议；不逐项列无调用边界的私有辅助函数。",
       "verification": "设计清单覆盖核对，不是代码实现或联调通过声明"
     },
     "interface_kinds": {
-      "HTTP": 108,
-      "内部接口": 182,
+      "HTTP": 114,
+      "内部接口": 188,
       "外部适配": 12,
       "消息事件": 17,
       "Worker协议": 1,
       "插件接口": 18,
       "基础设施接口": 23,
-      "消息处理接口": 37
-    }
+      "消息处理接口": 41
+    },
+    "decisions": 8
   },
   "engineering_supplement": {
     "date": "2026-12-01",
@@ -171,5 +187,13 @@
       "additional_terms": 19,
       "section": "term-other"
     }
+  },
+  "development_baseline": {
+    "version": "1.3",
+    "date": "2026-12-01",
+    "review_rounds": 3,
+    "entry": "development.html",
+    "manifest": "docs/development-baseline/manifest.json",
+    "runtime_validation": "See validation.json and work package evidence; not a deployed backend acceptance"
   }
 }

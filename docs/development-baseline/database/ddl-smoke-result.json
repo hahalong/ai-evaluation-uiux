@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "runtime": "PostgreSQL 19.0 (PGlite 0.6.1) on wasm32-unknown-emscripten, compiled by emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.13 (e13ee988ce3d87a738dd8f3661d02223308c412a), 32-bit",
+  "scope": "isolated PostgreSQL WASM DDL/constraint smoke; not target PostgreSQL 17 or service authorization/concurrency acceptance",
+  "checks_passed": 15,
+  "checks": [
+    "105-table fresh DDL executes",
+    "partial plan draft persists without acquisition/scoring modes",
+    "incomplete plan cannot become READY",
+    "same manifest/unit/material has distinct jobs per formal flow",
+    "cross-flow adoption rejected",
+    "same-flow adoption accepted",
+    "published snapshot cannot be overwritten",
+    "unstarted batch can be cancelled without fake flow",
+    "cancel cannot clear a formal batch binding",
+    "accepted original counts",
+    "pending correction retains accepted original",
+    "parallel correction branch rejected",
+    "returned correction retains accepted original",
+    "accepted descendant replaces whole ancestor chain exactly once",
+    "replayed source entry cannot double count"
+  ]
+}

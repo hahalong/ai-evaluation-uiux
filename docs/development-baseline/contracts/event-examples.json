@@ -1,0 +1,692 @@
+[
+  {
+    "type": "AssetPublished",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "AssetPublished",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "asset_version_id": "00000000-0000-4000-8000-000000000001",
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "aggregate_type": "AssetPublished"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "AssetPublished",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "asset_version_id": "00000000-0000-4000-8000-000000000001",
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "aggregate_type": "AssetPublished"
+    }
+  },
+  {
+    "type": "import.completed",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "import.completed",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "import_id": "00000000-0000-4000-8000-000000000001",
+        "accepted_count": 1,
+        "candidate_version_ids": []
+      },
+      "aggregate_type": "import"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "import.completed",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "import_id": "00000000-0000-4000-8000-000000000001",
+        "accepted_count": 1,
+        "candidate_version_ids": []
+      },
+      "aggregate_type": "import"
+    }
+  },
+  {
+    "type": "plan.frozen",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "plan.frozen",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "manifest_id": "00000000-0000-4000-8000-000000000001",
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "aggregate_type": "plan"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "plan.frozen",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "manifest_id": "00000000-0000-4000-8000-000000000001",
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "aggregate_type": "plan"
+    }
+  },
+  {
+    "type": "work.completed",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "work.completed",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "work_id": "00000000-0000-4000-8000-000000000001",
+        "work_attempt_id": "00000000-0000-4000-8000-000000000001",
+        "owner_kind": "assessment.score_job",
+        "owner_id": "00000000-0000-4000-8000-000000000001",
+        "status": "SUCCEEDED",
+        "result_kind": "SCORE",
+        "result_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "kind": "SCORE",
+        "result_ref": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "work"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "work.completed",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "work_id": "00000000-0000-4000-8000-000000000001",
+        "work_attempt_id": "00000000-0000-4000-8000-000000000001",
+        "owner_kind": "assessment.score_job",
+        "owner_id": "00000000-0000-4000-8000-000000000001",
+        "status": "SUCCEEDED",
+        "result_kind": "SCORE",
+        "result_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "kind": "SCORE",
+        "result_ref": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "work"
+    }
+  },
+  {
+    "type": "node.completed",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "node.completed",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "flow_id": "00000000-0000-4000-8000-000000000001",
+        "node_id": "00000000-0000-4000-8000-000000000001",
+        "node_version": 1
+      },
+      "aggregate_type": "node"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "node.completed",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "flow_id": "00000000-0000-4000-8000-000000000001",
+        "node_id": "00000000-0000-4000-8000-000000000001",
+        "node_version": 1
+      },
+      "aggregate_type": "node"
+    }
+  },
+  {
+    "type": "run.started",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "run.started",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "run_id": "00000000-0000-4000-8000-000000000001",
+        "execution_status": "example",
+        "flow_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "run"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "run.started",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "run_id": "00000000-0000-4000-8000-000000000001",
+        "execution_status": "example",
+        "flow_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "run"
+    }
+  },
+  {
+    "type": "run.ended",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "run.ended",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "run_id": "00000000-0000-4000-8000-000000000001",
+        "execution_status": "example",
+        "cleanup_status": "example",
+        "ended_at": "example",
+        "flow_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "run"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "run.ended",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "run_id": "00000000-0000-4000-8000-000000000001",
+        "execution_status": "example",
+        "cleanup_status": "example",
+        "ended_at": "example",
+        "flow_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "run"
+    }
+  },
+  {
+    "type": "evidence.recorded",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "evidence.recorded",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "evidence_id": "00000000-0000-4000-8000-000000000001",
+        "context": {
+          "kind": "FORMAL",
+          "unit_id": "00000000-0000-4000-8000-000000000001",
+          "item_key": "example",
+          "flow_id": "00000000-0000-4000-8000-000000000001"
+        },
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "aggregate_type": "evidence"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "evidence.recorded",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "evidence_id": "00000000-0000-4000-8000-000000000001",
+        "context": {
+          "kind": "FORMAL",
+          "unit_id": "00000000-0000-4000-8000-000000000001",
+          "item_key": "example",
+          "flow_id": "00000000-0000-4000-8000-000000000001"
+        },
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "aggregate_type": "evidence"
+    }
+  },
+  {
+    "type": "score.completed",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "score.completed",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "score_job_id": "00000000-0000-4000-8000-000000000001",
+        "score_result_id": "00000000-0000-4000-8000-000000000001",
+        "validity": "example",
+        "flow_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "score"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "score.completed",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "score_job_id": "00000000-0000-4000-8000-000000000001",
+        "score_result_id": "00000000-0000-4000-8000-000000000001",
+        "validity": "example",
+        "flow_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "score"
+    }
+  },
+  {
+    "type": "review.required",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "review.required",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "manifest_id": "00000000-0000-4000-8000-000000000001",
+        "unit_id": "00000000-0000-4000-8000-000000000001",
+        "review_rule_ref": "example",
+        "flow_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "review"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "review.required",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "manifest_id": "00000000-0000-4000-8000-000000000001",
+        "unit_id": "00000000-0000-4000-8000-000000000001",
+        "review_rule_ref": "example",
+        "flow_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "review"
+    }
+  },
+  {
+    "type": "review.completed",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "review.completed",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "task_id": "00000000-0000-4000-8000-000000000001",
+        "manifest_id": "00000000-0000-4000-8000-000000000001",
+        "batch_id": "00000000-0000-4000-8000-000000000001",
+        "round": 1,
+        "locked_result_id": "00000000-0000-4000-8000-000000000001",
+        "purpose": "FORMAL_SCORE",
+        "flow_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "review"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "review.completed",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "task_id": "00000000-0000-4000-8000-000000000001",
+        "manifest_id": "00000000-0000-4000-8000-000000000001",
+        "batch_id": "00000000-0000-4000-8000-000000000001",
+        "round": 1,
+        "locked_result_id": "00000000-0000-4000-8000-000000000001",
+        "purpose": "FORMAL_SCORE",
+        "flow_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "review"
+    }
+  },
+  {
+    "type": "snapshot.published",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "snapshot.published",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "snapshot_id": "00000000-0000-4000-8000-000000000001",
+        "manifest_id": "00000000-0000-4000-8000-000000000001",
+        "selection_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "flow_id": "00000000-0000-4000-8000-000000000001",
+        "published_at": "2026-11-24T00:00:00Z"
+      },
+      "aggregate_type": "snapshot"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "snapshot.published",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "snapshot_id": "00000000-0000-4000-8000-000000000001",
+        "manifest_id": "00000000-0000-4000-8000-000000000001",
+        "selection_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "flow_id": "00000000-0000-4000-8000-000000000001",
+        "published_at": "2026-11-24T00:00:00Z"
+      },
+      "aggregate_type": "snapshot"
+    }
+  },
+  {
+    "type": "pack.revoked",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "pack.revoked",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "grant_id": "00000000-0000-4000-8000-000000000001",
+        "policy_version": 1,
+        "revoked_at": "example"
+      },
+      "aggregate_type": "pack"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "pack.revoked",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "grant_id": "00000000-0000-4000-8000-000000000001",
+        "policy_version": 1,
+        "revoked_at": "example"
+      },
+      "aggregate_type": "pack"
+    }
+  },
+  {
+    "type": "usage.recorded",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "usage.recorded",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "usage_id": "00000000-0000-4000-8000-000000000001",
+        "source_event_key": "example",
+        "quantity": "example",
+        "unit": "example"
+      },
+      "aggregate_type": "usage"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "usage.recorded",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "usage_id": "00000000-0000-4000-8000-000000000001",
+        "source_event_key": "example",
+        "quantity": "example",
+        "unit": "example"
+      },
+      "aggregate_type": "usage"
+    }
+  },
+  {
+    "type": "budget.exhausted",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "budget.exhausted",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "usage_id": "00000000-0000-4000-8000-000000000001",
+        "account_id": "00000000-0000-4000-8000-000000000001",
+        "work_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "budget"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "budget.exhausted",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "usage_id": "00000000-0000-4000-8000-000000000001",
+        "account_id": "00000000-0000-4000-8000-000000000001",
+        "work_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "aggregate_type": "budget"
+    }
+  },
+  {
+    "type": "qualification.changed",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "qualification.changed",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "qualification_id": "00000000-0000-4000-8000-000000000001",
+        "scope_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "state": "example"
+      },
+      "aggregate_type": "qualification"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "qualification.changed",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "qualification_id": "00000000-0000-4000-8000-000000000001",
+        "scope_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "state": "example"
+      },
+      "aggregate_type": "qualification"
+    }
+  },
+  {
+    "type": "audit.append.requested",
+    "valid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "audit.append.requested",
+      "schema_version": "2.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "audit_id": "00000000-0000-4000-8000-000000000001",
+        "subject": "example",
+        "action": "example",
+        "resource_ref": "example",
+        "decision": "example"
+      },
+      "aggregate_type": "audit"
+    },
+    "invalid_reason": "schema_version changed to unsupported major",
+    "invalid": {
+      "event_id": "00000000-0000-4000-8000-000000000001",
+      "source_system": "example",
+      "event_type": "audit.append.requested",
+      "schema_version": "3.0",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_id": "00000000-0000-4000-8000-000000000001",
+      "aggregate_version": 1,
+      "occurred_at": "2026-11-24T00:00:00Z",
+      "correlation_id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+        "audit_id": "00000000-0000-4000-8000-000000000001",
+        "subject": "example",
+        "action": "example",
+        "resource_ref": "example",
+        "decision": "example"
+      },
+      "aggregate_type": "audit"
+    }
+  }
+]

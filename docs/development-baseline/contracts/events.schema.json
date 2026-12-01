@@ -1,0 +1,1988 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "AssetPublished": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "AssetPublished"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "asset_version_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "asset_version_id",
+            "content_hash"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "import.completed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "import.completed"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "import_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "accepted_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "candidate_version_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "maxItems": 10000
+            }
+          },
+          "required": [
+            "import_id",
+            "accepted_count",
+            "candidate_version_ids"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "plan.frozen": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "plan.frozen"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "manifest_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "manifest_id",
+            "content_hash"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "work.completed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "work.completed"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "work_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "work_attempt_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "owner_kind": {
+              "type": "string",
+              "enum": [
+                "ingestion.import_job",
+                "registry.validation",
+                "planning.pilot",
+                "assessment.calibration",
+                "assessment.score_job",
+                "results.report",
+                "workflow.run"
+              ]
+            },
+            "owner_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "SUCCEEDED",
+                "FAILED",
+                "CANCELLED"
+              ]
+            },
+            "result_kind": {
+              "type": "string",
+              "enum": [
+                "IMPORT",
+                "VALIDATION",
+                "PILOT",
+                "CALIBRATION",
+                "SCORE",
+                "REPORT",
+                "EXECUTE"
+              ]
+            },
+            "result_ref": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "result_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "IMPORT",
+                "VALIDATION",
+                "PILOT",
+                "CALIBRATION",
+                "SCORE",
+                "REPORT",
+                "EXECUTE"
+              ]
+            },
+            "node_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "flow_id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "work_id",
+            "work_attempt_id",
+            "owner_kind",
+            "owner_id",
+            "status",
+            "result_kind",
+            "result_hash",
+            "kind"
+          ],
+          "description": "",
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "IMPORT"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "owner_kind": {
+                    "const": "ingestion.import_job"
+                  },
+                  "result_kind": {
+                    "const": "IMPORT"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "VALIDATION"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "owner_kind": {
+                    "const": "registry.validation"
+                  },
+                  "result_kind": {
+                    "const": "VALIDATION"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "PILOT"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "owner_kind": {
+                    "const": "planning.pilot"
+                  },
+                  "result_kind": {
+                    "const": "PILOT"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "CALIBRATION"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "owner_kind": {
+                    "const": "assessment.calibration"
+                  },
+                  "result_kind": {
+                    "const": "CALIBRATION"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "SCORE"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "owner_kind": {
+                    "const": "assessment.score_job"
+                  },
+                  "result_kind": {
+                    "const": "SCORE"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "REPORT"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "owner_kind": {
+                    "const": "results.report"
+                  },
+                  "result_kind": {
+                    "const": "REPORT"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "EXECUTE"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "owner_kind": {
+                    "const": "workflow.run"
+                  },
+                  "result_kind": {
+                    "const": "EXECUTE"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "const": "SUCCEEDED"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "required": [
+                  "result_ref"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "node.completed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "node.completed"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "flow_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "node_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "node_version": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "flow_id",
+            "node_id",
+            "node_version"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "run.started": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "run.started"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "run_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "execution_status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "flow_id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "run_id",
+            "execution_status",
+            "flow_id"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "run.ended": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "run.ended"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "run_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "execution_status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "cleanup_status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "ended_at": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "flow_id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "run_id",
+            "execution_status",
+            "cleanup_status",
+            "ended_at",
+            "flow_id"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "evidence.recorded": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "evidence.recorded"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "evidence_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "context": {
+              "$ref": "#/$defs/EvidenceContext"
+            },
+            "content_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "evidence_id",
+            "context",
+            "content_hash"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "score.completed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "score.completed"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "score_job_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "score_result_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "validity": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "flow_id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "score_job_id",
+            "score_result_id",
+            "validity",
+            "flow_id"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "review.required": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "review.required"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "manifest_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "unit_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "review_rule_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "flow_id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "manifest_id",
+            "unit_id",
+            "review_rule_ref",
+            "flow_id"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "review.completed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "review.completed"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "task_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "manifest_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "batch_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "round": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "locked_result_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "purpose": {
+              "type": "string",
+              "enum": [
+                "FORMAL_SCORE",
+                "REFERENCE_LOCK"
+              ]
+            },
+            "flow_id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "task_id",
+            "manifest_id",
+            "batch_id",
+            "round",
+            "locked_result_id",
+            "purpose",
+            "flow_id"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "snapshot.published": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "snapshot.published"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "snapshot_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "manifest_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "selection_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "flow_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "published_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "snapshot_id",
+            "manifest_id",
+            "selection_hash",
+            "flow_id",
+            "published_at"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "pack.revoked": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "pack.revoked"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "grant_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "policy_version": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "revoked_at": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "grant_id",
+            "policy_version",
+            "revoked_at"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "usage.recorded": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "usage.recorded"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "usage_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "source_event_key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "quantity": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "usage_id",
+            "source_event_key",
+            "quantity",
+            "unit"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "budget.exhausted": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "budget.exhausted"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "usage_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "account_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "work_id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "usage_id",
+            "account_id",
+            "work_id"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "qualification.changed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "qualification.changed"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "qualification_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "scope_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "state": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "qualification_id",
+            "scope_hash",
+            "state"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "audit.append.requested": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "audit.append.requested"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "audit_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "action": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "resource_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "decision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "audit_id",
+            "subject",
+            "action",
+            "resource_ref",
+            "decision"
+          ],
+          "description": ""
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": ""
+    },
+    "EvidenceContext": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "FORMAL"
+            },
+            "unit_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "item_key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "flow_id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "kind",
+            "unit_id",
+            "item_key",
+            "flow_id"
+          ],
+          "description": ""
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "PILOT"
+            },
+            "pilot_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "item_key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "kind",
+            "pilot_id",
+            "item_key"
+          ],
+          "description": ""
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "VALIDATION"
+            },
+            "validation_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "item_key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "kind",
+            "validation_id",
+            "item_key"
+          ],
+          "description": ""
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "CALIBRATION"
+            },
+            "calibration_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "item_key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "kind",
+            "calibration_id",
+            "item_key"
+          ],
+          "description": ""
+        }
+      ]
+    }
+  }
+}

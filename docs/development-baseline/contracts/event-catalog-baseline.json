@@ -1,0 +1,92 @@
+[
+  {
+    "type": "AssetPublished",
+    "producer": "资产管理",
+    "consumers": "plan_compiler.dependency/assessment.compatibility/integration.subscription",
+    "semantics": "版本/hash；不更新旧清单"
+  },
+  {
+    "type": "import.completed",
+    "producer": "数据处理",
+    "consumers": "registry.candidate/workflow.material",
+    "semantics": "import/候选版本/回执；扩展事件"
+  },
+  {
+    "type": "plan.frozen",
+    "producer": "方案管理",
+    "consumers": "workflow.prepare/operations.audit",
+    "semantics": "manifest/hash；不自动启动正式评测"
+  },
+  {
+    "type": "work.completed",
+    "producer": "任务调度",
+    "consumers": "work.import.ingestion/work.validation.registry/work.pilot.plan_compiler/work.calibration.assessment/work.score.assessment/work.report.aggregation/work.execute.workflow",
+    "semantics": "work/kind/结果引用；技术扩展；按kind唯一负责"
+  },
+  {
+    "type": "node.completed",
+    "producer": "流程编排",
+    "consumers": "workflow.dependency",
+    "semantics": "flow/node/unit/version；技术扩展"
+  },
+  {
+    "type": "run.started / run.ended",
+    "producer": "流程编排",
+    "consumers": "dispatch.usage/aggregation.progress/operations.audit",
+    "semantics": "执行/清理状态分别保存"
+  },
+  {
+    "type": "evidence.recorded",
+    "producer": "证据管理",
+    "consumers": "workflow.material/aggregation.coverage",
+    "semantics": "精确证据/unit；只有流程编排派发后续评分"
+  },
+  {
+    "type": "score.completed",
+    "producer": "自动评分",
+    "consumers": "workflow.score/aggregation.result",
+    "semantics": "评分作业/结果版本/有效性"
+  },
+  {
+    "type": "review.required",
+    "producer": "自动评分",
+    "consumers": "workflow.review",
+    "semantics": "只按冻结必要复核规则创建人评"
+  },
+  {
+    "type": "review.completed",
+    "producer": "人工评测",
+    "consumers": "workflow.review/aggregation.result/registry.reference_candidate",
+    "semantics": "purpose/round/锁定结果；无run也有效"
+  },
+  {
+    "type": "snapshot.published",
+    "producer": "结果与报告",
+    "consumers": "integration.subscription/access_api.progress",
+    "semantics": "snapshot_id；所有消费读取同一快照"
+  },
+  {
+    "type": "pack.revoked",
+    "producer": "权限管理",
+    "consumers": "access_api.authorization_cache/policy.authorization_cache/dispatch.authorization_cache/reference.authorization_cache/workflow.stop_new_actions",
+    "semantics": "撤销引用/版本/时刻；事件加速清理，当前授权仍即时查"
+  },
+  {
+    "type": "usage.recorded / budget.exhausted",
+    "producer": "任务调度",
+    "consumers": "aggregation.cost/workflow.stop_dispatch",
+    "semantics": "用量不再次创建；B2预算到顶仍保留核查"
+  },
+  {
+    "type": "qualification.changed",
+    "producer": "自动评分",
+    "consumers": "plan_compiler.qualification/workflow.qualification/aggregation.qualification",
+    "semantics": "范围/版本；阻断新用、历史影响另立记录"
+  },
+  {
+    "type": "audit.append.requested",
+    "producer": "各模块事务Outbox",
+    "consumers": "operations.audit",
+    "semantics": "audit_id/主体/动作/结果；幂等追加"
+  }
+]

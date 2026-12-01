@@ -185,7 +185,7 @@ def render(data):
  def table(headers,rs):return '<div class="table-wrap"><table><thead><tr>'+''.join('<th scope="col">'+E(x)+'</th>' for x in headers)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+x+'</td>' for x in row)+'</tr>' for row in rs)+'</tbody></table></div>'
  out=['<section id="interface-directory"><h3>3.5 全模块接口清单与交互依赖索引</h3>',
  '<p><strong>范围：</strong>覆盖现有16个技术模块的HTTP入口、应用Port、领域协作、消息及消费处理器、Worker下发与回执、产品策略/插件、外部系统及基础设施协议。私有辅助函数不作为模块接口；跨模块不得通过直读业务表替代公开接口。下方为设计清单，不代表代码已实现或联调已通过。</p>',
- '<p><strong>本次补齐：</strong>保留原108项HTTP、46组CT追踪及17类事件；明确HTTP到应用服务的入口，新增规划器、Agent/模型/应用执行、模拟器、多Agent交接、引擎具体实现及基础设施边界。每行标注来源和契约状态；“设计补充”表示本次明确的设计签名，不伪装为已有实现；未决项单列。</p>',
+ '<p><strong>本次补齐：</strong>保留原108项HTTP、46组CT追踪及17类事件；明确HTTP到应用服务的入口，新增规划器、Agent/模型/应用执行、模拟器、多Agent交接、引擎具体实现及基础设施边界。每行标注来源和契约状态；“设计补充”表示本次明确的设计签名，不伪装为已有实现；技术裁定与启用条件单列。</p>',
  '<p id="iface-product-help"><strong>方向：</strong>提供方按方法实际能力归属，调用方列直接依赖模块；同技术模块内的不同组件也明确展示。公共EngineExecution契约与AgentCompass具体实现分别列出，不把所有实现归为公共，也不把所有使用者当成提供方。事件行是生产→消费；消息处理接口行是消息与集成→所属消费者处理器。产品筛选不替代技术模块依赖。<strong>搜索：</strong>六个条件取交集；Agent评测/Agent 评测等价，P04按编号精确匹配；关键词也搜索输入输出、组件、协议和场景。所有类型默认可见。</p>']
  out+=['<div class="iface-controls"><label>关键词<input id="iface-query" type="search" placeholder="接口 / 产品编号、模块名、路径或场景"></label>']
  for id,name in [('provider','提供／生产模块'),('caller','调用／消费模块')]:out.append('<label>'+name+'<select id="iface-'+id+'"><option value="">全部</option>'+''.join('<option>'+E(x)+'</option>' for x in modules)+'</select></label>')
@@ -238,9 +238,9 @@ def render(data):
    if any(x in old for x in r.get('related',[])) and r['id'] not in ids:ids.append(r['id'])
   ct.append([c,'、'.join(link(by[x]) for x in ids)])
  out.append(table(['原契约','本清单条目及应用/实现契约'],ct)+'</details>')
- out.append('<details open id="interface-open-questions"><summary>接口待明确项（'+str(len(data['questions']))+'项）</summary><p>清单完整性与契约确定性分别核对。下列问题没有因补入一行而自动关闭；需要同时更新原HTTP/CT、DTO、测试和实现。</p>')
- out.append(table(['编号／范围','待明确问题','责任模块','当前处理'],[[E(q[0]+' '+q[1]),E(q[2]),E(q[3]),E(q[4])] for q in data['questions']])+'</details>')
- cov=data['coverage'];out.append('<p id="interface-coverage-summary"><strong>覆盖核对：</strong>'+str(len(rows))+'条设计交互记录；16/16技术模块双向建账；108/108 HTTP入口均定位到应用Port；46/46 CT组可追踪；17/17事件均列消费处理器。新增公开方法须同步此清单与模块测试。'+E(cov['verification'])+'。</p>')
+ out.append('<details open id="interface-open-questions"><summary>接口裁定与启用条件</summary><p>原8项技术问题已转为明确设计；实际环境、引擎版本与资格在对应工作包验证后启用，不阻断无关开发。</p>')
+ out.append(table(['编号／范围','已定设计','责任模块','合同位置'],[[E(q[0]+' '+q[1]),E(q[2]),E(q[3]),E(q[4])] for q in data.get('decisions',[])])+'</details>')
+ cov=data['coverage'];out.append('<p id="interface-coverage-summary"><strong>覆盖核对：</strong>'+str(len(rows))+'条设计交互记录；16/16技术模块双向建账；HTTP入口均定位到应用Port；46/46 CT组可追踪；17/17事件均列消费处理器。新增公开方法须同步此清单与模块测试。'+E(cov['verification'])+'。</p>')
  out.append('</section>')
  return ''.join(out)
 
@@ -256,6 +256,10 @@ def publish(data):
    c=cts.get(r['id'].split('.')[0]);parts=c[4].split('→',1) if c else []
    if len(parts)==2:r['inputs']=parts[0].strip();r['outputs']=parts[1].strip();r['note']+=' 输入输出沿用原CT组约束；涉及多操作的精确签名仍以待明确项为准。'
  data['ct_contract_sources']=cts
+ import importlib.util
+ spec=importlib.util.spec_from_file_location('convergence',R/'scripts/converge-interface-decisions.py')
+ convergence=importlib.util.module_from_spec(spec);spec.loader.exec_module(convergence)
+ data=convergence.apply(data,code_boundary)
  (D/'inventory.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
  (D/'coverage.json').write_text(json.dumps(data['coverage'],ensure_ascii=False,indent=2)+'\n')
  p=R/'dist/design/index.html';s=p.read_text()
@@ -280,6 +284,6 @@ def publish(data):
   if x['page']=='index.html':x['published_sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
  for x in v['checks']:
   if x['page']=='index.html':x['bytes']=p.stat().st_size
- v['interface_directory'].update({'product_modules':15,'product_fields':['提供方产品模块','调用方产品模块'],'updated':'2026-11-28','coverage':data['coverage'],'total_rows':len(data['rows']),'internal':data['coverage']['kinds']['内部接口'],'external_adapters':data['coverage']['kinds']['外部适配'],'technical_questions':len(data['questions']),'interface_kinds':data['coverage']['kinds']})
+ v['interface_directory'].update({'product_modules':15,'product_fields':['提供方产品模块','调用方产品模块'],'updated':'2026-12-01','HTTP':data['coverage']['http_count'],'coverage':data['coverage'],'total_rows':len(data['rows']),'internal':data['coverage']['kinds']['内部接口'],'external_adapters':data['coverage']['kinds']['外部适配'],'technical_questions':len(data['questions']),'interface_kinds':data['coverage']['kinds']})
  manifest.write_text(json.dumps(v,ensure_ascii=False,indent=2)+'\n')
  print(json.dumps(data['coverage'],ensure_ascii=False))

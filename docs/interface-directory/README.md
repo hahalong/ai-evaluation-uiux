@@ -1,46 +1,25 @@
-# 全模块接口与交互依赖清单
+# 全模块接口与交互依赖清单 V1.3
 
-修订日期：2026-11-28。发布入口：`dist/design/index.html#interface-directory`。
+修订日期：2026-12-01。在线入口为 `dist/design/index.html#interface-directory`，开发入口为 `dist/design/development.html`。
 
-## 范围和计数
+当前414条交互记录：114 HTTP、188内部Port、12外部适配、17事件、1 Worker协议、18插件接口、23基础设施接口、41按模块列示的消息处理接口。计数不代表已实现能力；同一能力可以有HTTP与应用Port两层。work.completed按kind细分的7个语义消费者及独立队列见 `docs/development-baseline/contracts/work-routing.json`。
 
-覆盖当前概要/详细设计的16个技术模块：HTTP入口、服务内应用Port、领域协作、产品类型策略、执行/评分插件、Worker协议、消息及消费处理器、外部系统与基础设施协议。没有公开调用边界的私有辅助函数不纳入接口清单。计数是交互记录数，不是去重后的业务能力数，也不是已实现的接口数。
+原HTTP编号和路径保留，新增op109—114补齐参考关联、人工续租和工时提交/确认/查询。CT01—46保持追踪组编号，组合签名已拆为单一方法和写入责任。IF-Q01—08转为IF-D01—08设计裁定；真实端点、引擎版本、build_digest和资格在对应工作包完成后启用。
 
-当前共398条：HTTP 108、内部接口182、外部适配12、消息事件17、Worker协议1、插件接口18、基础设施接口23、消息处理接口37。
+## 来源与生成
 
-原180条没有删除、重编号或改动HTTP路径。106个应用入口补充显式Port签名；另两个复用既有CT11.1、CT19.1。HTTP和应用Port是传输与业务入口的两层关系，不要求新增网络请求或重复操作。CT01补齐控制端权限校验依赖；CT19补齐op055网关到投影Port的直接调用。
+- `base.json` 是原180条历史索引，只用作编号/路径追踪输入，不是当前完整合同。
+- `http-dto-index.json` 从当前OpenAPI重建；`inventory.json`、`coverage.json` 是完整生成台账。
+- `scripts/update-interface-products.py` 保留P01—P15映射；`complete-interface-inventory.py` 补齐Port、插件和基础设施；`converge-interface-decisions.py` 最后应用本轮明确裁定。
+- `plugin-contracts.schema.json` 固定平台生命周期与评分封装；不宣称第三方原生SDK有相同方法。
+- 开发基线中的 `contracts/interface-directory.json` 只是同源镜像，不独立维护。HTTP字段、事件和状态由开发基线机器源生成在线附录B—E。
 
-## 来源与确定性
+## 边界
 
-- `base.json`：原108项HTTP、46组CT追踪、17类事件及原接口问题。
-- `http-dto-index.json`：从当前详细设计附录B提取的108项输入/响应类型；字段约束仍链接原合同。
-- `update-interface-products.py`：既有接口的产品归属映射。
-- `complete-interface-inventory.py`：新增设计契约、事件处理器和模块/产品覆盖索引；CT输入输出读取概要设计原表。
-- `inventory.json`、`coverage.json`：生成的完整台账和覆盖统计。
+P03模型、P04 Agent、P05应用策略与执行分别提供类型能力，公共EngineExecution只定义通用协议。自动评分P06统一计算候选；P08独立采用结果；同进程查询Port无业务验收写权。计算Worker无数据库/MQ凭据，参考数据跨独立服务使用HTTPS、本地事务及稳定键恢复。
 
-“已有定义”指原设计已有合同，不等于实现通过。“设计补充”是本次明确的公开方法与边界，不伪装为原有代码、第三方原生方法或获准身份。保持主PRD P01—P15名称以及概要五层/16技术模块，不新造产品模块。
+每个语义事件消费者独立队列/Inbox；work完成消息只读取已提交owner事实，不再次终结owner。缓存撤权订阅者已登记，实时权威鉴权不依赖消息必达。
 
-未决8项继续公开：原IF-Q01—06保持；IF-Q07记录新增封装DTO/引擎版本及资格验证，IF-Q08记录参考关联跨进程路径与外部企业配置。存在问题的入口、处理器在行内标注待明确，不能仅凭计数判定可开发或已联调。
+## 检查
 
-## 关键纠正
-
-原表把技术实现的受益产品当作提供方；随后又将类型实现全部抹成公共能力，两次处理均不完整。现在区分公共契约、具体类型实现和服务调用：
-
-- 公共EngineExecution契约保留CT38，不硬归属P04。
-- P04明确提供AgentPlanner、AgentExecutor、多轮运行、模拟用户、成员交接、终态观测、恢复以及AgentCompass封装实现；接口所在技术模块和直接调用组件分别列出。
-- P03模型策略/执行/OpenCompass、P05应用策略/执行同步补齐。
-- Ragas/OpenCompass/AgentCompass评分封装归自动评分P06；场景使用产品不是评分服务所有者。
-- 每个事件增加对应的消费处理器；消息生产→消费与处理器调用方向分开。work.kind和撤权订阅仍保留未决项。
-- 模块附录A同步链接本清单，避免原CT摘要被误认为完整接口清单。
-
-## 搜索和导航
-
-两方向产品字段及关键词统一处理中英文排版空格、大小写、全角字符；P编号精确匹配。所有8类接口默认可见，六个筛选条件取交集。关键词包含接口/组件/来源/输入输出/约束。模块64个快捷按钮可按提供/调用/生产/消费筛选；跨筛选跳转关联接口会清除阻挡目标的筛选。在线阅读，不提供下载入口。
-
-## 验证
-
-`tests/interface-completeness.test.cjs`检查原合同保留、唯一ID、108个HTTP应用边界、16模块双向覆盖、17事件逐消费者对应、类型专有能力、Worker与参考边界、页面锚点和发布统计。
-
-`tests/interface-directory.test.cjs`检查15产品的双向查询、中文英文空格/全角等价、编号误匹配、技术模块交集、空结果、重置、模块快捷入口及详情展开。全仓库测试当前176项。
-
-生成：`python3 scripts/update-interface-products.py`。生成器必须幂等。发布后还需用真实浏览器验证过滤结果、详情展开和跨筛选关联跳转。
+接口、产品、模块、调用方向及关键词六条件取交集；重置恢复414条。测试覆盖编号、单一归属、114 HTTP应用Port、模块双向依赖、消息处理、产品过滤、关联导航及无下载入口。生成与版本摘要流程见 `docs/development-baseline/README.md`。

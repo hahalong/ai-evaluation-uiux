@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "role": {
+      "enum": [
+        "api",
+        "control",
+        "worker-gateway",
+        "reference-api",
+        "worker"
+      ]
+    },
+    "generation": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "oidc_issuer": {
+      "type": "string",
+      "format": "uri"
+    },
+    "oidc_audience": {
+      "type": "string"
+    },
+    "database_secret_file": {
+      "type": "string"
+    },
+    "service_key_file": {
+      "type": "string"
+    },
+    "egress_policy_version": {
+      "type": "string"
+    },
+    "object_store_endpoint": {
+      "type": "string",
+      "format": "uri"
+    }
+  },
+  "required": [
+    "role",
+    "generation",
+    "service_key_file",
+    "egress_policy_version"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "enum": [
+              "api",
+              "control"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "database_secret_file",
+          "oidc_issuer",
+          "oidc_audience"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "worker"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "database_secret_file"
+          ]
+        }
+      }
+    }
+  ]
+}

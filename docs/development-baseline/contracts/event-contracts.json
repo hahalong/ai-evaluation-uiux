@@ -1,0 +1,1001 @@
+[
+  {
+    "type": "AssetPublished",
+    "producer": "资产管理",
+    "consumers": "plan_compiler.dependency/assessment.compatibility/integration.subscription",
+    "semantics": "版本/hash；不更新旧清单",
+    "routing_group": "EV01",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "asset_version_id",
+      "content_hash"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "AssetPublished",
+        "required_fields": [
+          "asset_version_id",
+          "content_hash"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/AssetPublished",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "AssetPublished",
+        "consumer_name": "plan_compiler.dependency",
+        "queue": "eval.plan_compiler.dependency.v2",
+        "routing_key": "AssetPublished",
+        "dlq": "eval.plan_compiler.dependency.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "AssetPublished",
+        "consumer_name": "assessment.compatibility",
+        "queue": "eval.assessment.compatibility.v2",
+        "routing_key": "AssetPublished",
+        "dlq": "eval.assessment.compatibility.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "AssetPublished",
+        "consumer_name": "integration.subscription",
+        "queue": "eval.integration.subscription.v2",
+        "routing_key": "AssetPublished",
+        "dlq": "eval.integration.subscription.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  },
+  {
+    "type": "import.completed",
+    "producer": "数据处理",
+    "consumers": "registry.candidate/workflow.material",
+    "semantics": "import/候选版本/回执；扩展事件",
+    "routing_group": "EV02",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "accepted_count",
+      "candidate_version_ids",
+      "import_id"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "import.completed",
+        "required_fields": [
+          "import_id",
+          "accepted_count",
+          "candidate_version_ids"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/import.completed",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "import.completed",
+        "consumer_name": "registry.candidate",
+        "queue": "eval.registry.candidate.v2",
+        "routing_key": "import.completed",
+        "dlq": "eval.registry.candidate.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "import.completed",
+        "consumer_name": "workflow.material",
+        "queue": "eval.workflow.material.v2",
+        "routing_key": "import.completed",
+        "dlq": "eval.workflow.material.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  },
+  {
+    "type": "plan.frozen",
+    "producer": "方案管理",
+    "consumers": "workflow.prepare/operations.audit",
+    "semantics": "manifest/hash；不自动启动正式评测",
+    "routing_group": "EV03",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "content_hash",
+      "manifest_id"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "plan.frozen",
+        "required_fields": [
+          "manifest_id",
+          "content_hash"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/plan.frozen",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "plan.frozen",
+        "consumer_name": "workflow.prepare",
+        "queue": "eval.workflow.prepare.v2",
+        "routing_key": "plan.frozen",
+        "dlq": "eval.workflow.prepare.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "plan.frozen",
+        "consumer_name": "operations.audit",
+        "queue": "eval.operations.audit.v2",
+        "routing_key": "plan.frozen",
+        "dlq": "eval.operations.audit.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  },
+  {
+    "type": "work.completed",
+    "producer": "任务调度",
+    "consumers": "work.import.ingestion/work.validation.registry/work.pilot.plan_compiler/work.calibration.assessment/work.score.assessment/work.report.aggregation/work.execute.workflow",
+    "semantics": "work/kind/结果引用；技术扩展；按kind唯一负责",
+    "routing_group": "EV04",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "kind",
+      "owner_id",
+      "owner_kind",
+      "result_hash",
+      "result_kind",
+      "status",
+      "work_attempt_id",
+      "work_id"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "work.completed",
+        "required_fields": [
+          "work_id",
+          "work_attempt_id",
+          "owner_kind",
+          "owner_id",
+          "status",
+          "result_kind",
+          "result_hash",
+          "kind"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/work.completed",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "kind": "IMPORT",
+        "module": "数据处理",
+        "owner_kind": "ingestion.import_job",
+        "consumer_name": "work.import.ingestion",
+        "queue": "eval.work.import.ingestion.v2",
+        "routing_key": "work.completed.import",
+        "completion_port": "ingestion.complete_work",
+        "event_handler": "ingestion.on_work_completed",
+        "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+        "dlq": "eval.work.import.ingestion.v2.dlq"
+      },
+      {
+        "kind": "VALIDATION",
+        "module": "资产管理",
+        "owner_kind": "registry.validation",
+        "consumer_name": "work.validation.registry",
+        "queue": "eval.work.validation.registry.v2",
+        "routing_key": "work.completed.validation",
+        "completion_port": "registry.complete_work",
+        "event_handler": "registry.on_work_completed",
+        "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+        "dlq": "eval.work.validation.registry.v2.dlq"
+      },
+      {
+        "kind": "PILOT",
+        "module": "方案管理",
+        "owner_kind": "planning.pilot",
+        "consumer_name": "work.pilot.plan_compiler",
+        "queue": "eval.work.pilot.plan_compiler.v2",
+        "routing_key": "work.completed.pilot",
+        "completion_port": "plan_compiler.complete_work",
+        "event_handler": "plan_compiler.on_work_completed",
+        "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+        "dlq": "eval.work.pilot.plan_compiler.v2.dlq"
+      },
+      {
+        "kind": "CALIBRATION",
+        "module": "自动评分",
+        "owner_kind": "assessment.calibration",
+        "consumer_name": "work.calibration.assessment",
+        "queue": "eval.work.calibration.assessment.v2",
+        "routing_key": "work.completed.calibration",
+        "completion_port": "assessment.complete_work",
+        "event_handler": "assessment.on_work_completed",
+        "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+        "dlq": "eval.work.calibration.assessment.v2.dlq"
+      },
+      {
+        "kind": "SCORE",
+        "module": "自动评分",
+        "owner_kind": "assessment.score_job",
+        "consumer_name": "work.score.assessment",
+        "queue": "eval.work.score.assessment.v2",
+        "routing_key": "work.completed.score",
+        "completion_port": "assessment.complete_work",
+        "event_handler": "assessment.on_work_completed",
+        "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+        "dlq": "eval.work.score.assessment.v2.dlq"
+      },
+      {
+        "kind": "REPORT",
+        "module": "结果与报告",
+        "owner_kind": "results.report",
+        "consumer_name": "work.report.aggregation",
+        "queue": "eval.work.report.aggregation.v2",
+        "routing_key": "work.completed.report",
+        "completion_port": "aggregation.complete_work",
+        "event_handler": "aggregation.on_work_completed",
+        "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+        "dlq": "eval.work.report.aggregation.v2.dlq"
+      },
+      {
+        "kind": "EXECUTE",
+        "module": "流程编排",
+        "owner_kind": "workflow.run",
+        "consumer_name": "work.execute.workflow",
+        "queue": "eval.work.execute.workflow.v2",
+        "routing_key": "work.completed.execute",
+        "completion_port": "workflow.complete_work",
+        "event_handler": "workflow.on_work_completed",
+        "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+        "dlq": "eval.work.execute.workflow.v2.dlq"
+      }
+    ]
+  },
+  {
+    "type": "node.completed",
+    "producer": "流程编排",
+    "consumers": "workflow.dependency",
+    "semantics": "flow/node/unit/version；技术扩展",
+    "routing_group": "EV05",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "flow_id",
+      "node_id",
+      "node_version"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "node.completed",
+        "required_fields": [
+          "flow_id",
+          "node_id",
+          "node_version"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/node.completed",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "node.completed",
+        "consumer_name": "workflow.dependency",
+        "queue": "eval.workflow.dependency.v2",
+        "routing_key": "node.completed",
+        "dlq": "eval.workflow.dependency.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  },
+  {
+    "type": "run.started / run.ended",
+    "producer": "流程编排",
+    "consumers": "dispatch.usage/aggregation.progress/operations.audit",
+    "semantics": "执行/清理状态分别保存",
+    "routing_group": "EV06",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "cleanup_status",
+      "ended_at",
+      "execution_status",
+      "flow_id",
+      "run_id"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "run.started",
+        "required_fields": [
+          "run_id",
+          "execution_status",
+          "flow_id"
+        ]
+      },
+      {
+        "event_type": "run.ended",
+        "required_fields": [
+          "run_id",
+          "execution_status",
+          "cleanup_status",
+          "ended_at",
+          "flow_id"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/run.ended",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "run.started",
+        "consumer_name": "dispatch.usage",
+        "queue": "eval.dispatch.usage.v2",
+        "routing_key": "run.started",
+        "dlq": "eval.dispatch.usage.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "run.started",
+        "consumer_name": "aggregation.progress",
+        "queue": "eval.aggregation.progress.v2",
+        "routing_key": "run.started",
+        "dlq": "eval.aggregation.progress.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "run.started",
+        "consumer_name": "operations.audit",
+        "queue": "eval.operations.audit.v2",
+        "routing_key": "run.started",
+        "dlq": "eval.operations.audit.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "run.ended",
+        "consumer_name": "dispatch.usage",
+        "queue": "eval.dispatch.usage.v2",
+        "routing_key": "run.ended",
+        "dlq": "eval.dispatch.usage.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "run.ended",
+        "consumer_name": "aggregation.progress",
+        "queue": "eval.aggregation.progress.v2",
+        "routing_key": "run.ended",
+        "dlq": "eval.aggregation.progress.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "run.ended",
+        "consumer_name": "operations.audit",
+        "queue": "eval.operations.audit.v2",
+        "routing_key": "run.ended",
+        "dlq": "eval.operations.audit.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  },
+  {
+    "type": "evidence.recorded",
+    "producer": "证据管理",
+    "consumers": "workflow.material/aggregation.coverage",
+    "semantics": "精确证据/unit；只有流程编排派发后续评分",
+    "routing_group": "EV07",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "content_hash",
+      "context",
+      "evidence_id"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "evidence.recorded",
+        "required_fields": [
+          "evidence_id",
+          "context",
+          "content_hash"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/evidence.recorded",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "evidence.recorded",
+        "consumer_name": "workflow.material",
+        "queue": "eval.workflow.material.v2",
+        "routing_key": "evidence.recorded",
+        "dlq": "eval.workflow.material.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "evidence.recorded",
+        "consumer_name": "aggregation.coverage",
+        "queue": "eval.aggregation.coverage.v2",
+        "routing_key": "evidence.recorded",
+        "dlq": "eval.aggregation.coverage.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  },
+  {
+    "type": "score.completed",
+    "producer": "自动评分",
+    "consumers": "workflow.score/aggregation.result",
+    "semantics": "评分作业/结果版本/有效性",
+    "routing_group": "EV08",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "flow_id",
+      "score_job_id",
+      "score_result_id",
+      "validity"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "score.completed",
+        "required_fields": [
+          "score_job_id",
+          "score_result_id",
+          "validity",
+          "flow_id"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/score.completed",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "score.completed",
+        "consumer_name": "workflow.score",
+        "queue": "eval.workflow.score.v2",
+        "routing_key": "score.completed",
+        "dlq": "eval.workflow.score.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "score.completed",
+        "consumer_name": "aggregation.result",
+        "queue": "eval.aggregation.result.v2",
+        "routing_key": "score.completed",
+        "dlq": "eval.aggregation.result.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  },
+  {
+    "type": "review.required",
+    "producer": "自动评分",
+    "consumers": "workflow.review",
+    "semantics": "只按冻结必要复核规则创建人评",
+    "routing_group": "EV09",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "flow_id",
+      "manifest_id",
+      "review_rule_ref",
+      "unit_id"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "review.required",
+        "required_fields": [
+          "manifest_id",
+          "unit_id",
+          "review_rule_ref",
+          "flow_id"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/review.required",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "review.required",
+        "consumer_name": "workflow.review",
+        "queue": "eval.workflow.review.v2",
+        "routing_key": "review.required",
+        "dlq": "eval.workflow.review.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  },
+  {
+    "type": "review.completed",
+    "producer": "人工评测",
+    "consumers": "workflow.review/aggregation.result/registry.reference_candidate",
+    "semantics": "purpose/round/锁定结果；无run也有效",
+    "routing_group": "EV10",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "batch_id",
+      "flow_id",
+      "locked_result_id",
+      "manifest_id",
+      "purpose",
+      "round",
+      "task_id"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "review.completed",
+        "required_fields": [
+          "task_id",
+          "manifest_id",
+          "batch_id",
+          "round",
+          "locked_result_id",
+          "purpose",
+          "flow_id"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/review.completed",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "review.completed",
+        "consumer_name": "workflow.review",
+        "queue": "eval.workflow.review.v2",
+        "routing_key": "review.completed",
+        "dlq": "eval.workflow.review.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "review.completed",
+        "consumer_name": "aggregation.result",
+        "queue": "eval.aggregation.result.v2",
+        "routing_key": "review.completed",
+        "dlq": "eval.aggregation.result.v2.dlq",
+        "condition": "purpose=FORMAL_SCORE"
+      },
+      {
+        "event_type": "review.completed",
+        "consumer_name": "registry.reference_candidate",
+        "queue": "eval.registry.reference_candidate.v2",
+        "routing_key": "review.completed",
+        "dlq": "eval.registry.reference_candidate.v2.dlq",
+        "condition": "purpose=REFERENCE_LOCK"
+      }
+    ]
+  },
+  {
+    "type": "snapshot.published",
+    "producer": "结果与报告",
+    "consumers": "integration.subscription/access_api.progress",
+    "semantics": "snapshot_id；所有消费读取同一快照",
+    "routing_group": "EV11",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "flow_id",
+      "manifest_id",
+      "published_at",
+      "selection_hash",
+      "snapshot_id"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "snapshot.published",
+        "required_fields": [
+          "snapshot_id",
+          "manifest_id",
+          "selection_hash",
+          "flow_id",
+          "published_at"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/snapshot.published",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "snapshot.published",
+        "consumer_name": "integration.subscription",
+        "queue": "eval.integration.subscription.v2",
+        "routing_key": "snapshot.published",
+        "dlq": "eval.integration.subscription.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "snapshot.published",
+        "consumer_name": "access_api.progress",
+        "queue": "eval.access_api.progress.v2",
+        "routing_key": "snapshot.published",
+        "dlq": "eval.access_api.progress.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  },
+  {
+    "type": "pack.revoked",
+    "producer": "权限管理",
+    "consumers": "access_api.authorization_cache/policy.authorization_cache/dispatch.authorization_cache/reference.authorization_cache/workflow.stop_new_actions",
+    "semantics": "撤销引用/版本/时刻；事件加速清理，当前授权仍即时查",
+    "routing_group": "EV12",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "grant_id",
+      "policy_version",
+      "revoked_at"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "pack.revoked",
+        "required_fields": [
+          "grant_id",
+          "policy_version",
+          "revoked_at"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/pack.revoked",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "pack.revoked",
+        "consumer_name": "access_api.authorization_cache",
+        "queue": "eval.access_api.authorization_cache.v2",
+        "routing_key": "pack.revoked",
+        "dlq": "eval.access_api.authorization_cache.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "pack.revoked",
+        "consumer_name": "policy.authorization_cache",
+        "queue": "eval.policy.authorization_cache.v2",
+        "routing_key": "pack.revoked",
+        "dlq": "eval.policy.authorization_cache.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "pack.revoked",
+        "consumer_name": "dispatch.authorization_cache",
+        "queue": "eval.dispatch.authorization_cache.v2",
+        "routing_key": "pack.revoked",
+        "dlq": "eval.dispatch.authorization_cache.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "pack.revoked",
+        "consumer_name": "reference.authorization_cache",
+        "queue": "eval.reference.authorization_cache.v2",
+        "routing_key": "pack.revoked",
+        "dlq": "eval.reference.authorization_cache.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "pack.revoked",
+        "consumer_name": "workflow.stop_new_actions",
+        "queue": "eval.workflow.stop_new_actions.v2",
+        "routing_key": "pack.revoked",
+        "dlq": "eval.workflow.stop_new_actions.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  },
+  {
+    "type": "usage.recorded / budget.exhausted",
+    "producer": "任务调度",
+    "consumers": "aggregation.cost/workflow.stop_dispatch",
+    "semantics": "用量不再次创建；B2预算到顶仍保留核查",
+    "routing_group": "EV13",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "account_id",
+      "quantity",
+      "source_event_key",
+      "unit",
+      "usage_id",
+      "work_id"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "usage.recorded",
+        "required_fields": [
+          "usage_id",
+          "source_event_key",
+          "quantity",
+          "unit"
+        ]
+      },
+      {
+        "event_type": "budget.exhausted",
+        "required_fields": [
+          "usage_id",
+          "account_id",
+          "work_id"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/budget.exhausted",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "usage.recorded",
+        "consumer_name": "aggregation.cost",
+        "queue": "eval.aggregation.cost.v2",
+        "routing_key": "usage.recorded",
+        "dlq": "eval.aggregation.cost.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "budget.exhausted",
+        "consumer_name": "workflow.stop_dispatch",
+        "queue": "eval.workflow.stop_dispatch.v2",
+        "routing_key": "budget.exhausted",
+        "dlq": "eval.workflow.stop_dispatch.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  },
+  {
+    "type": "qualification.changed",
+    "producer": "自动评分",
+    "consumers": "plan_compiler.qualification/workflow.qualification/aggregation.qualification",
+    "semantics": "范围/版本；阻断新用、历史影响另立记录",
+    "routing_group": "EV14",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "qualification_id",
+      "scope_hash",
+      "state"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "qualification.changed",
+        "required_fields": [
+          "qualification_id",
+          "scope_hash",
+          "state"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/qualification.changed",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "qualification.changed",
+        "consumer_name": "plan_compiler.qualification",
+        "queue": "eval.plan_compiler.qualification.v2",
+        "routing_key": "qualification.changed",
+        "dlq": "eval.plan_compiler.qualification.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "qualification.changed",
+        "consumer_name": "workflow.qualification",
+        "queue": "eval.workflow.qualification.v2",
+        "routing_key": "qualification.changed",
+        "dlq": "eval.workflow.qualification.v2.dlq",
+        "condition": "current source scope matches"
+      },
+      {
+        "event_type": "qualification.changed",
+        "consumer_name": "aggregation.qualification",
+        "queue": "eval.aggregation.qualification.v2",
+        "routing_key": "qualification.changed",
+        "dlq": "eval.aggregation.qualification.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  },
+  {
+    "type": "audit.append.requested",
+    "producer": "各模块事务Outbox",
+    "consumers": "operations.audit",
+    "semantics": "audit_id/主体/动作/结果；幂等追加",
+    "routing_group": "EV15",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "action",
+      "audit_id",
+      "decision",
+      "resource_ref",
+      "subject"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "audit.append.requested",
+        "required_fields": [
+          "audit_id",
+          "subject",
+          "action",
+          "resource_ref",
+          "decision"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/audit.append.requested",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "audit.append.requested",
+        "consumer_name": "operations.audit",
+        "queue": "eval.operations.audit.v2",
+        "routing_key": "audit.append.requested",
+        "dlq": "eval.operations.audit.v2.dlq",
+        "condition": "current source scope matches"
+      }
+    ]
+  }
+]

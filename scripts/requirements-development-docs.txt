@@ -1,0 +1,4 @@
+beautifulsoup4==4.15.0
+Markdown==3.11.4
+jsonschema==4.26.0
+pglast==8.9

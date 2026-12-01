@@ -1,0 +1,37 @@
+{
+  "total": 46,
+  "phase": {
+    "B0": {
+      "tasks": 3,
+      "hours_low": 136,
+      "hours_high": 232
+    },
+    "B1": {
+      "tasks": 23,
+      "hours_low": 1872,
+      "hours_high": 3040
+    },
+    "B2": {
+      "tasks": 8,
+      "hours_low": 616,
+      "hours_high": 1032
+    },
+    "B3": {
+      "tasks": 9,
+      "hours_low": 752,
+      "hours_high": 1280
+    },
+    "B4": {
+      "tasks": 3,
+      "hours_low": 240,
+      "hours_high": 456
+    }
+  },
+  "hours_low": 3616,
+  "hours_high": 6040,
+  "conditional": 3,
+  "updated_at": "2026-12-01",
+  "round": 2,
+  "estimate_status": "保留原估算；本轮细化增量待负责人排期前复核。",
+  "phase_semantics": "phase 为原工作包首批交付归属；delivery_slices 列明后续批次扩展，状态分别核验。"
+}

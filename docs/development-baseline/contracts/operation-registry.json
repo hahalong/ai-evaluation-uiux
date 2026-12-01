@@ -1,0 +1,240 @@
+{
+  "schema_version": "1.0",
+  "idempotency_key": [
+    "project_id",
+    "requested_by",
+    "command_type",
+    "intent_key"
+  ],
+  "rules": [
+    "受理事务同时写owner、operation、审计和Outbox",
+    "同幂等键异payload_hash冲突",
+    "查询投影可由持久事实重建",
+    "命令状态不替代领域状态或质量"
+  ],
+  "commands": [
+    {
+      "operation_ids": [
+        "op009",
+        "op011"
+      ],
+      "command_type": "IMPORT",
+      "owner_kind": "ingestion.import_job",
+      "completion_condition": "逐行处理结束，成功/拒绝/部分结果持久化",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op014"
+      ],
+      "command_type": "VALIDATION",
+      "owner_kind": "registry.validation",
+      "completion_condition": "验证报告与必需证据持久化；不等于资格批准",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op080"
+      ],
+      "command_type": "PILOT",
+      "owner_kind": "planning.pilot",
+      "completion_condition": "试评完成屏障通过且pilot.state=COMPLETED；FAILED/CANCELLED映射相应operation终态",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op031"
+      ],
+      "command_type": "CALIBRATION",
+      "owner_kind": "assessment.calibration",
+      "completion_condition": "校准结果持久化；资格另行批准",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [],
+      "command_type": "SCORE",
+      "owner_kind": "assessment.score_job",
+      "completion_condition": "适用评分完成屏障通过，结果持久化",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op034"
+      ],
+      "command_type": "REPORT",
+      "owner_kind": "results.report",
+      "completion_condition": "制品摘要与快照引用持久化；不改变质量",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op022"
+      ],
+      "command_type": "FLOW_START",
+      "owner_kind": "workflow.flow_instance",
+      "completion_condition": "flow、适用run及初始节点/工作已受理；运行继续由flow/run查询",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op023"
+      ],
+      "command_type": "RUN_CANCEL",
+      "owner_kind": "workflow.run",
+      "completion_condition": "停止新动作；在途已核查，资源已清理或隔离，取消终态持久化",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op079"
+      ],
+      "command_type": "TASK_CANCEL",
+      "owner_kind": "workflow.task",
+      "completion_condition": "目标任务全部适用flow停止新动作且核查/清理或隔离完成",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op024"
+      ],
+      "command_type": "CHECKPOINT_RESUME",
+      "owner_kind": "workflow.runtime_checkpoint",
+      "completion_condition": "当前权限/版本守卫通过，恢复决定和继续节点持久化",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op025"
+      ],
+      "command_type": "REVIEW_BATCH_CREATE",
+      "owner_kind": "review.batch",
+      "completion_condition": "批次创建持久化；不等待评审完成或锁定",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op083"
+      ],
+      "command_type": "REVIEW_AUDIT_APPEND",
+      "owner_kind": "review.audit_decision",
+      "completion_condition": "审核意见持久化；不直接锁定正式结果",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op038"
+      ],
+      "command_type": "ISSUE_SYNC",
+      "owner_kind": "integration.delivery",
+      "completion_condition": "外部确认或query核实已持久化；未知保持处理中",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op040"
+      ],
+      "command_type": "TRIGGER_ACCEPT",
+      "owner_kind": "integration.trigger_receipt",
+      "completion_condition": "验签/去重及触发记录/后续任务关联持久化",
+      "query_subject": "绑定同一subscription的integration服务，只读自身trigger receipt",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op041"
+      ],
+      "command_type": "PROPOSAL_GENERATE",
+      "owner_kind": "assistance.proposal",
+      "completion_condition": "建议及上下文摘要持久化；不表示采纳/批准",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op044"
+      ],
+      "command_type": "OPS",
+      "owner_kind": "ops.operation",
+      "completion_condition": "该处置命令规定的独立完成证据持久化",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ]
+    }
+  ]
+}

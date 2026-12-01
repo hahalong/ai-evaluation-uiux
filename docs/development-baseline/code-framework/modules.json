@@ -1,0 +1,194 @@
+[
+  {
+    "module": "API接口",
+    "path": "packages/backend/src/eval_platform/access_api",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "入口与评测控制",
+    "classes": "Router → DTOValidator → IdempotencyMiddleware → ApplicationPort；TaskProjection/SsePresenter统一状态展示"
+  },
+  {
+    "module": "权限管理",
+    "path": "packages/backend/src/eval_platform/policy",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "平台基础设施",
+    "classes": "IdentityResolver、PolicyService.require、PurposeGrantVerifier、PersonIndependenceChecker"
+  },
+  {
+    "module": "资产管理",
+    "path": "packages/backend/src/eval_platform/registry",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "统一资产与评测记录层；资产准备规则属于核心能力层",
+    "classes": "AssetDraftService、VersionService、ReleaseService、ObjectRegistry、AccessProfileRegistry、EngineBindingResolver"
+  },
+  {
+    "module": "数据处理",
+    "path": "packages/backend/src/eval_platform/ingestion",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "AI评测核心能力层；运行转换库供执行适配层复用",
+    "classes": "ParserRegistry、MappingEngine、RowValidator、ImportCommitService；转换纯函数与控制事务分离"
+  },
+  {
+    "module": "方案管理",
+    "path": "packages/backend/src/eval_platform/plan_compiler",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "入口与评测控制；类型策略属于核心能力层；清单保存属于记录层",
+    "classes": "EffectiveConfigResolver、DependencyResolver、Model/Agent/ApplicationPlanner、MandatoryScopeResolver、FreezeService"
+  },
+  {
+    "module": "流程编排",
+    "path": "packages/backend/src/eval_platform/workflow",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "入口与评测控制；持久化与恢复机制使用平台基础设施",
+    "classes": "TaskService、FlowService、DependencyBarrier、ActionLedgerService、CheckpointService、CancellationCoordinator"
+  },
+  {
+    "module": "任务调度",
+    "path": "packages/backend/src/eval_platform/dispatch",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "平台基础设施",
+    "classes": "FairProjectSelector、CapabilityMatcher、LeaseService、WorkClaimService、ResourceService、BudgetLedger"
+  },
+  {
+    "module": "执行器",
+    "path": "packages/backend/src/eval_platform/execution",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "执行适配层",
+    "classes": "ExecutorLifecycle、ApiAdapter、WebAdapter、RemoteContainerAdapter、SdkAdapter、ExecutableAdapter、ArtifactCollector"
+  },
+  {
+    "module": "证据管理",
+    "path": "packages/backend/src/eval_platform/evidence",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "统一资产与评测记录层",
+    "classes": "UploadService、ObjectVerifier、EvidenceCommitService、ProjectionService、DownloadGrantService"
+  },
+  {
+    "module": "自动评分",
+    "path": "packages/backend/src/eval_platform/assessment",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "AI评测核心能力层；正式评分记录保存属于记录层",
+    "classes": "ScoreJobService、QualificationService、MetricNormalizer、RuleScorer、ModelJudge、EngineScoringAdapter"
+  },
+  {
+    "module": "人工评测",
+    "path": "packages/backend/src/eval_platform/review",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "AI评测核心能力层；待办入口协作入口与评测控制",
+    "classes": "BatchService、AssignmentService、BlindProjection、OpinionService、ArbitrationService、LockService"
+  },
+  {
+    "module": "结果与报告",
+    "path": "packages/backend/src/eval_platform/aggregation",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "入口与评测控制＋AI评测核心能力层＋统一资产与评测记录层",
+    "classes": "AdoptionResolver、CoverageCalculator、QualityDecider、SnapshotService、ReportService、ComparisonService、DiagnosisService"
+  },
+  {
+    "module": "消息与集成",
+    "path": "packages/backend/src/eval_platform/integration",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "平台基础设施＋AI评测核心能力层；触发入口协作入口与评测控制",
+    "classes": "OutboxPublisher、InboxHandler、WebhookVerifier、TriggerService、IssueAdapter、DeliveryService"
+  },
+  {
+    "module": "AI助手",
+    "path": "packages/backend/src/eval_platform/assistance",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "入口旁的配套协作能力",
+    "classes": "ContextProjector、ProposalGenerator、ProposalValidator、AdoptionService"
+  },
+  {
+    "module": "运维监控",
+    "path": "packages/backend/src/eval_platform/operations",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "平台基础设施",
+    "classes": "AuditService、MetricsExporter、RecoveryOperationService、AlertRouter"
+  },
+  {
+    "module": "参考数据管理",
+    "path": "packages/backend/src/eval_platform/reference",
+    "subdirs": [
+      "domain",
+      "application",
+      "ports",
+      "infrastructure"
+    ],
+    "layer": "统一资产与评测记录层",
+    "classes": "ReferenceStageService、ReferenceResolver、DisclosurePolicy、ReferenceAuditService"
+  }
+]

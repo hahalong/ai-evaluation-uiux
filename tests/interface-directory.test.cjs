@@ -24,12 +24,12 @@ function setup(){
 }
 test('interface product mapping preserves original HTTP rows and PRD names; objects differ from assets',()=>{
  assert.equal(fixture.length,inventory.rows.length);assert(fixture.every(r=>r.cells===9));
- assert.equal(inventory.rows.filter(r=>r.kind==='HTTP').length,108);assert.equal(Object.keys(inventory.products).length,15);
+ assert.equal(inventory.rows.filter(r=>r.kind==='HTTP').length,114);assert.equal(Object.keys(inventory.products).length,15);
  const byId=Object.fromEntries(inventory.rows.map(r=>[r.id,r]));
  for(const [id,owner] of [['op002','P01'],['op012','P02'],['op036','P09'],['op037','P10'],['op096','P11']])assert.deepEqual(byId[id].product_providers,[owner]);
  assert.deepEqual(byId['CT16.1'].product_providers,[]);
  assert.deepEqual(byId['EV09.review.required'].product_callers,['P02']);
- assert.equal(inventory.questions.length,8);
+ assert.equal(inventory.questions.length,0);
  for(const r of fixture)assert(r.meta.product_providers&&r.meta.product_callers);
  assert(page.includes('#interface-table tr[hidden]{display:none!important}'));
  assert(!/<a\b[^>]*\bdownload(?:=|\s|>)/i.test(page));
@@ -57,10 +57,10 @@ test('each product direction supports ID, Chinese name, and combined filters',()
 });
 test('technical filters, event direction, module shortcuts, empty state and reset remain functional',()=>{
  const s=setup();assert.equal(s.visible().length,inventory.rows.length);
- s.set('kind','HTTP');assert.equal(s.visible().length,108);
+ s.set('kind','HTTP');assert.equal(s.visible().length,114);
  s.set('kind','消息事件');assert.equal(s.visible().length,17);
- s.reset();s.set('provider','资产管理');assert.equal(s.visible().filter(r=>/^iface-(op|CT|EV)/.test(r.id)).length,22);
- s.set('caller','方案管理');assert.equal(s.visible().filter(r=>/^iface-(op|CT|EV)/.test(r.id)).length,4);
+ s.reset();s.set('provider','资产管理');assert.equal(s.visible().filter(r=>/^iface-(op|CT|EV)/.test(r.id)).length,21);
+ s.set('caller','方案管理');assert.deepEqual(s.visible().filter(r=>/^iface-(op|CT|EV)/.test(r.id)).map(r=>r.id),['iface-CT02-1','iface-CT37-1','iface-EV01-AssetPublished']);
  s.set('query','no-such-interface');assert.equal(s.visible().length,0);assert.equal(s.fields.empty.hidden,false);
  s.reset();assert.equal(s.visible().length,inventory.rows.length);assert(s.fields.empty.hidden);assert.equal(s.scroll.scrollTop,0);
  for(const b of s.buttons){s.set('product-provider','P15');b.listeners.click();assert.equal(s.fields['product-provider'].value,'');const role=b.dataset.ifaceRole;for(const r of s.visible()){const m=JSON.parse(r.dataset.iface);assert((['provide','publish'].includes(role)?m.providers:m.callers).includes(b.dataset.ifaceModule));assert.equal(m.kind==='消息事件',['publish','subscribe'].includes(role))}}
@@ -82,7 +82,7 @@ test('Chinese/English spacing is equivalent in keyword and both product searches
  s.fields.query.value='';s.fields.query.listeners.search();assert.equal(s.visible().length,inventory.rows.length);
  s.fields.query.value='Agent评测';s.fields.query.listeners.compositionend();assert(s.visible().length>0);
 });
-test('shared ports do not list all beneficiary products as owners; event producers and unresolved ownership remain explicit',()=>{
+test('shared ports do not list all beneficiary products as owners; event producers and decided ownership remain explicit',()=>{
  const byId=Object.fromEntries(inventory.rows.map(r=>[r.id,r]));
  for(let i=1;i<=6;i++){
   const row=byId['CT38.'+i];assert.deepEqual(row.product_providers,[]);
@@ -93,7 +93,7 @@ test('shared ports do not list all beneficiary products as owners; event produce
  for(const id of ['op054','op105','EV07.evidence.recorded'])assert.deepEqual(byId[id].product_providers,['P08']);
  for(const id of ['op080','op081','op082']){assert.deepEqual(byId[id].product_providers,['P02']);assert.deepEqual(byId[id].product_callers,['P01','P02'])}
  assert.equal(byId['EV15.audit.append.requested'].product_providers.length,15);
- assert(page.includes('归属/契约待明确，见说明'));assert.equal(byId['AP061'].status,'设计补充／归属待明确');
+ assert(page.includes('接口裁定与启用条件'));assert.deepEqual(byId['AP061'].providers,['任务调度']);assert.equal(inventory.decisions.length,8);
  const s=setup();s.set('product-provider','P04');assert(!s.visible().some(r=>r.id==='iface-CT38-1'));
  s.reset();s.set('product-caller','P04');assert(s.visible().some(r=>r.id==='iface-CT38-1'));
 });

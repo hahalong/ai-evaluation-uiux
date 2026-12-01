@@ -1,0 +1,27 @@
+{
+  "schema": "design-validation/1.0",
+  "date": "2026-12-01",
+  "http": 114,
+  "schemas": 300,
+  "tables": 105,
+  "work_packages": 46,
+  "traceability_rows": 32,
+  "async_http": 16,
+  "work_kinds": 7,
+  "pages": 7,
+  "inline_scripts": 5,
+  "checks": [
+    "JSON Schema syntax/local refs",
+    "PostgreSQL DDL parse",
+    "all async command owners",
+    "work completion uniqueness",
+    "API work package ownership",
+    "dependency DAG",
+    "generated catalog mirror",
+    "HTML local links and anchors",
+    "all schemas/states readable online",
+    "inline JavaScript syntax",
+    "no attachment downloads"
+  ],
+  "runtime_integration": "not executed; work package acceptance required"
+}

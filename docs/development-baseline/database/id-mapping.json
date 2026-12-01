@@ -1,0 +1,632 @@
+[
+  {
+    "table": "policy.project",
+    "physical_pk": "id",
+    "public_field": "project_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "policy.membership",
+    "physical_pk": "id",
+    "public_field": "membership_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "policy.permission_grant",
+    "physical_pk": "id",
+    "public_field": "permission_grant_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "access.idempotency_receipt",
+    "physical_pk": "id",
+    "public_field": "idempotency_receipt_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "registry.asset",
+    "physical_pk": "id",
+    "public_field": "asset_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "registry.asset_draft",
+    "physical_pk": "id",
+    "public_field": "asset_draft_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "registry.asset_version",
+    "physical_pk": "id",
+    "public_field": "asset_version_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "registry.asset_dependency",
+    "physical_pk": "id",
+    "public_field": "asset_dependency_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "registry.confirmation",
+    "physical_pk": "id",
+    "public_field": "confirmation_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "registry.asset_release",
+    "physical_pk": "id",
+    "public_field": "asset_release_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "registry.sample",
+    "physical_pk": "id",
+    "public_field": "sample_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "registry.object_version",
+    "physical_pk": "id",
+    "public_field": "object_version_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "registry.access_profile",
+    "physical_pk": "id",
+    "public_field": "access_profile_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "registry.validation",
+    "physical_pk": "id",
+    "public_field": "validation_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "registry.engine_binding",
+    "physical_pk": "id",
+    "public_field": "engine_binding_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "ingestion.import_job",
+    "physical_pk": "id",
+    "public_field": "import_job_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "ingestion.import_row",
+    "physical_pk": "id",
+    "public_field": "import_row_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "workflow.task",
+    "physical_pk": "id",
+    "public_field": "task_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "planning.plan_revision",
+    "physical_pk": "id",
+    "public_field": "plan_revision_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "planning.preflight",
+    "physical_pk": "id",
+    "public_field": "preflight_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "planning.plan_confirmation",
+    "physical_pk": "id",
+    "public_field": "plan_confirmation_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "planning.manifest",
+    "physical_pk": "id",
+    "public_field": "manifest_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "planning.manifest_binding",
+    "physical_pk": "id",
+    "public_field": "manifest_binding_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "planning.mandatory_scope",
+    "physical_pk": "id",
+    "public_field": "mandatory_scope_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "planning.evaluation_unit",
+    "physical_pk": "id",
+    "public_field": "evaluation_unit_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "workflow.flow_instance",
+    "physical_pk": "id",
+    "public_field": "flow_instance_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "workflow.run",
+    "physical_pk": "id",
+    "public_field": "run_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "workflow.node_instance",
+    "physical_pk": "id",
+    "public_field": "node_instance_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "workflow.trial",
+    "physical_pk": "id",
+    "public_field": "trial_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.work_item",
+    "physical_pk": "id",
+    "public_field": "work_item_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.work_attempt",
+    "physical_pk": "id",
+    "public_field": "work_attempt_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.attempt",
+    "physical_pk": "id",
+    "public_field": "attempt_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.resource",
+    "physical_pk": "id",
+    "public_field": "resource_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.resource_lease",
+    "physical_pk": "id",
+    "public_field": "resource_lease_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "workflow.external_action",
+    "physical_pk": "id",
+    "public_field": "external_action_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "workflow.action_receipt",
+    "physical_pk": "id",
+    "public_field": "action_receipt_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "workflow.runtime_checkpoint",
+    "physical_pk": "id",
+    "public_field": "runtime_checkpoint_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.engine_invocation",
+    "physical_pk": "id",
+    "public_field": "engine_invocation_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.engine_unit_map",
+    "physical_pk": "id",
+    "public_field": "engine_unit_map_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "evidence.upload",
+    "physical_pk": "id",
+    "public_field": "upload_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "evidence.file_object",
+    "physical_pk": "id",
+    "public_field": "file_object_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "evidence.record",
+    "physical_pk": "id",
+    "public_field": "record_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "evidence.injection_observation",
+    "physical_pk": "id",
+    "public_field": "injection_observation_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "reference.item",
+    "physical_pk": "id",
+    "public_field": "item_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "reference.stage",
+    "physical_pk": "id",
+    "public_field": "stage_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "reference.access_log",
+    "physical_pk": "id",
+    "public_field": "access_log_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "assessment.score_job",
+    "physical_pk": "id",
+    "public_field": "score_job_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "assessment.score_result",
+    "physical_pk": "id",
+    "public_field": "score_result_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "assessment.score_evidence",
+    "physical_pk": "id",
+    "public_field": "score_evidence_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "assessment.calibration",
+    "physical_pk": "id",
+    "public_field": "calibration_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "assessment.qualification",
+    "physical_pk": "id",
+    "public_field": "qualification_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "review.batch",
+    "physical_pk": "id",
+    "public_field": "batch_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "review.assignment",
+    "physical_pk": "id",
+    "public_field": "assignment_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "review.opinion",
+    "physical_pk": "id",
+    "public_field": "opinion_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "review.locked_result",
+    "physical_pk": "id",
+    "public_field": "locked_result_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "results.snapshot",
+    "physical_pk": "id",
+    "public_field": "snapshot_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "results.adoption",
+    "physical_pk": "id",
+    "public_field": "adoption_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "results.report",
+    "physical_pk": "id",
+    "public_field": "report_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "results.acceptance",
+    "physical_pk": "id",
+    "public_field": "acceptance_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "results.comparison",
+    "physical_pk": "id",
+    "public_field": "comparison_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "integration.issue_link",
+    "physical_pk": "id",
+    "public_field": "issue_link_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "integration.subscription",
+    "physical_pk": "id",
+    "public_field": "subscription_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "integration.trigger_receipt",
+    "physical_pk": "id",
+    "public_field": "trigger_receipt_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "integration.outbox",
+    "physical_pk": "id",
+    "public_field": "outbox_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "integration.inbox",
+    "physical_pk": "id",
+    "public_field": "inbox_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "integration.delivery",
+    "physical_pk": "id",
+    "public_field": "delivery_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "assistance.proposal",
+    "physical_pk": "id",
+    "public_field": "proposal_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.budget_account",
+    "physical_pk": "id",
+    "public_field": "budget_account_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.reservation",
+    "physical_pk": "id",
+    "public_field": "reservation_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.usage_entry",
+    "physical_pk": "id",
+    "public_field": "usage_entry_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "ops.audit_event",
+    "physical_pk": "id",
+    "public_field": "audit_event_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "ops.operation",
+    "physical_pk": "id",
+    "public_field": "operation_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "review.arbitration",
+    "physical_pk": "id",
+    "public_field": "arbitration_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "results.diagnosis",
+    "physical_pk": "id",
+    "public_field": "diagnosis_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "planning.pilot",
+    "physical_pk": "id",
+    "public_field": "pilot_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "review.audit_decision",
+    "physical_pk": "id",
+    "public_field": "audit_decision_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "evidence.context",
+    "physical_pk": "id",
+    "public_field": "context_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "workflow.manual_execution",
+    "physical_pk": "id",
+    "public_field": "manual_execution_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.attempt_completion",
+    "physical_pk": "id",
+    "public_field": "attempt_completion_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "workflow.manual_step",
+    "physical_pk": "id",
+    "public_field": "manual_step_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "access.operation_job",
+    "physical_pk": "id",
+    "public_field": "operation_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "assessment.calibration_result",
+    "physical_pk": "id",
+    "public_field": "calibration_result_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.budget_ledger",
+    "physical_pk": "id",
+    "public_field": "budget_ledger_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "policy.permission_pack_version",
+    "physical_pk": "id",
+    "public_field": "permission_pack_version_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "policy.match_rule_version",
+    "physical_pk": "id",
+    "public_field": "match_rule_version_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "policy.task_binding",
+    "physical_pk": "id",
+    "public_field": "task_binding_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "workflow.task_relation",
+    "physical_pk": "id",
+    "public_field": "task_relation_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "results.baseline_promotion",
+    "physical_pk": "id",
+    "public_field": "baseline_promotion_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "results.trend_selection",
+    "physical_pk": "id",
+    "public_field": "trend_selection_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "assistance.work_item",
+    "physical_pk": "id",
+    "public_field": "work_item_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "results.feedback",
+    "physical_pk": "id",
+    "public_field": "feedback_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "evidence.availability",
+    "physical_pk": "id",
+    "public_field": "availability_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "assessment.validity_decision",
+    "physical_pk": "id",
+    "public_field": "validity_decision_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "dispatch.usage_valuation",
+    "physical_pk": "id",
+    "public_field": "usage_valuation_id",
+    "rule": "同一UUID；ORM别名，不创建第二个身份；外部API沿用公共字典名称"
+  },
+  {
+    "table": "review.pilot_assignment",
+    "physical_pk": "id",
+    "public_field": "pilot_assignment_id",
+    "rule": "同一UUID；ORM别名，不新建第二身份"
+  },
+  {
+    "table": "review.pilot_opinion",
+    "physical_pk": "id",
+    "public_field": "pilot_opinion_id",
+    "rule": "同一UUID；ORM别名，不新建第二身份"
+  },
+  {
+    "table": "dispatch.cleanup_record",
+    "physical_pk": "id",
+    "public_field": "cleanup_record_id",
+    "rule": "同一UUID；ORM别名，不新建第二身份"
+  },
+  {
+    "table": "assessment.calibration_spec",
+    "physical_pk": "id",
+    "public_field": "calibration_spec_id",
+    "rule": "同一UUID；ORM别名，不新建第二身份"
+  },
+  {
+    "table": "registry.validation_spec",
+    "physical_pk": "id",
+    "public_field": "validation_spec_id",
+    "rule": "同一UUID；ORM别名，不新建第二身份"
+  },
+  {
+    "table": "review.pilot_resolution",
+    "physical_pk": "id",
+    "public_field": "pilot_resolution_id",
+    "rule": "同一UUID；ORM别名，不新建第二身份"
+  },
+  {
+    "table": "ingestion.reference_attachment",
+    "physical_pk": "id",
+    "public_field": "reference_attachment_id",
+    "rule": "同一UUID；ORM别名，不新建第二身份"
+  },
+  {
+    "table": "reference.link_receipt",
+    "physical_pk": "id",
+    "public_field": "link_receipt_id",
+    "rule": "同一UUID；ORM别名，不新建第二身份"
+  },
+  {
+    "table": "dispatch.effort_entry",
+    "physical_pk": "id",
+    "public_field": "effort_entry_id",
+    "rule": "同一UUID；ORM别名，不新建第二身份"
+  },
+  {
+    "table": "dispatch.effort_confirmation",
+    "physical_pk": "id",
+    "public_field": "effort_confirmation_id",
+    "rule": "同一UUID；ORM别名，不新建第二身份"
+  },
+  {
+    "table": "dispatch.engine_receipt",
+    "physical_pk": "id",
+    "public_field": "engine_receipt_id",
+    "rule": "同一UUID；ORM别名，不新建第二身份"
+  }
+]

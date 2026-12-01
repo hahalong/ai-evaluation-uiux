@@ -1,0 +1,808 @@
+[
+  {
+    "name": "automatic-agent",
+    "input": {
+      "object_version_id": "00000000-0000-4000-8000-000000000001",
+      "acquisition_mode": "AUTO",
+      "asset_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": "1",
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "scoring_rules": [
+        {
+          "metric_version_id": "00000000-0000-4000-8000-000000000001",
+          "mode": "AUTO",
+          "required_review": false,
+          "input_mapping": {},
+          "adoption_rule": "AUTO",
+          "scorer_version_id": "00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "mandatory_exclusions": [],
+      "effective_parameters": {},
+      "object_strategy": {
+        "kind": "Standard",
+        "evaluation_type": "AGENT"
+      },
+      "statistics": {
+        "sampling_unit": "SAMPLE",
+        "aggregation": "COUNT",
+        "weighting": "EQUAL",
+        "confidence_method": "example",
+        "minimum_n": 1,
+        "invalid_policy": "REPORT_SEPARATELY"
+      },
+      "material_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": "1",
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "purpose": "FORMAL_SCORE",
+      "access_profile_id": "00000000-0000-4000-8000-000000000001"
+    },
+    "output": {
+      "schema_version": "1.2",
+      "plan_revision_id": "00000000-0000-4000-8000-000000000001",
+      "config_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "compiler_version": "1.2",
+      "acquisition_mode": "AUTO",
+      "purpose": "FORMAL_SCORE",
+      "nodes": [
+        {
+          "key": "acquire",
+          "kind": "EXECUTE",
+          "depends_on": [],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "EvidenceContext/FORMAL",
+          "failure_policy": "WAIT_RECONCILE",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "key": "score",
+          "kind": "AUTO_SCORE",
+          "depends_on": [
+            "acquire"
+          ],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "MetricResult",
+          "failure_policy": "WAIT_HUMAN",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "key": "finish",
+          "kind": "AGGREGATE",
+          "depends_on": [
+            "score"
+          ],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "SnapshotView",
+          "failure_policy": "WAIT_HUMAN",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        }
+      ],
+      "effective_config": {
+        "object_version_id": "00000000-0000-4000-8000-000000000001",
+        "acquisition_mode": "AUTO",
+        "asset_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": "1",
+            "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "scoring_rules": [
+          {
+            "metric_version_id": "00000000-0000-4000-8000-000000000001",
+            "mode": "AUTO",
+            "required_review": false,
+            "input_mapping": {},
+            "adoption_rule": "AUTO",
+            "scorer_version_id": "00000000-0000-4000-8000-000000000001"
+          }
+        ],
+        "mandatory_exclusions": [],
+        "effective_parameters": {},
+        "object_strategy": {
+          "kind": "Standard",
+          "evaluation_type": "AGENT"
+        },
+        "statistics": {
+          "sampling_unit": "SAMPLE",
+          "aggregation": "COUNT",
+          "weighting": "EQUAL",
+          "confidence_method": "example",
+          "minimum_n": 1,
+          "invalid_policy": "REPORT_SEPARATELY"
+        },
+        "material_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": "1",
+            "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "purpose": "FORMAL_SCORE",
+        "access_profile_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "source_hashes": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    },
+    "note": "结构与规则示例；UUID为占位，非真实业务记录；hash需实现按算法重算"
+  },
+  {
+    "name": "manual-onsite",
+    "input": {
+      "object_version_id": "00000000-0000-4000-8000-000000000001",
+      "acquisition_mode": "MANUAL",
+      "asset_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": "1",
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "scoring_rules": [
+        {
+          "metric_version_id": "00000000-0000-4000-8000-000000000001",
+          "mode": "MANUAL",
+          "required_review": true,
+          "input_mapping": {},
+          "adoption_rule": "HUMAN"
+        }
+      ],
+      "mandatory_exclusions": [],
+      "effective_parameters": {},
+      "object_strategy": {
+        "kind": "Standard",
+        "evaluation_type": "AGENT"
+      },
+      "statistics": {
+        "sampling_unit": "SAMPLE",
+        "aggregation": "COUNT",
+        "weighting": "EQUAL",
+        "confidence_method": "example",
+        "minimum_n": 1,
+        "invalid_policy": "REPORT_SEPARATELY"
+      },
+      "material_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": "1",
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "purpose": "FORMAL_SCORE"
+    },
+    "output": {
+      "schema_version": "1.2",
+      "plan_revision_id": "00000000-0000-4000-8000-000000000001",
+      "config_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "compiler_version": "1.2",
+      "acquisition_mode": "MANUAL",
+      "purpose": "FORMAL_SCORE",
+      "nodes": [
+        {
+          "key": "acquire",
+          "kind": "MANUAL_EXECUTE",
+          "depends_on": [],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "EvidenceContext/FORMAL",
+          "failure_policy": "WAIT_RECONCILE",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "key": "score",
+          "kind": "HUMAN_REVIEW",
+          "depends_on": [
+            "acquire"
+          ],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "LockedReview",
+          "failure_policy": "WAIT_HUMAN",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "key": "finish",
+          "kind": "AGGREGATE",
+          "depends_on": [
+            "score"
+          ],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "SnapshotView",
+          "failure_policy": "WAIT_HUMAN",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        }
+      ],
+      "effective_config": {
+        "object_version_id": "00000000-0000-4000-8000-000000000001",
+        "acquisition_mode": "MANUAL",
+        "asset_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": "1",
+            "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "scoring_rules": [
+          {
+            "metric_version_id": "00000000-0000-4000-8000-000000000001",
+            "mode": "MANUAL",
+            "required_review": true,
+            "input_mapping": {},
+            "adoption_rule": "HUMAN"
+          }
+        ],
+        "mandatory_exclusions": [],
+        "effective_parameters": {},
+        "object_strategy": {
+          "kind": "Standard",
+          "evaluation_type": "AGENT"
+        },
+        "statistics": {
+          "sampling_unit": "SAMPLE",
+          "aggregation": "COUNT",
+          "weighting": "EQUAL",
+          "confidence_method": "example",
+          "minimum_n": 1,
+          "invalid_policy": "REPORT_SEPARATELY"
+        },
+        "material_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": "1",
+            "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "purpose": "FORMAL_SCORE"
+      },
+      "source_hashes": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    },
+    "note": "结构与规则示例；UUID为占位，非真实业务记录；hash需实现按算法重算"
+  },
+  {
+    "name": "existing-records",
+    "input": {
+      "object_version_id": "00000000-0000-4000-8000-000000000001",
+      "acquisition_mode": "EXISTING_RECORDS",
+      "asset_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": "1",
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "scoring_rules": [
+        {
+          "metric_version_id": "00000000-0000-4000-8000-000000000001",
+          "mode": "MANUAL",
+          "required_review": true,
+          "input_mapping": {},
+          "adoption_rule": "HUMAN"
+        }
+      ],
+      "mandatory_exclusions": [],
+      "effective_parameters": {},
+      "object_strategy": {
+        "kind": "Standard",
+        "evaluation_type": "RAG"
+      },
+      "statistics": {
+        "sampling_unit": "SAMPLE",
+        "aggregation": "COUNT",
+        "weighting": "EQUAL",
+        "confidence_method": "example",
+        "minimum_n": 1,
+        "invalid_policy": "REPORT_SEPARATELY"
+      },
+      "material_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": "1",
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "purpose": "FORMAL_SCORE"
+    },
+    "output": {
+      "schema_version": "1.2",
+      "plan_revision_id": "00000000-0000-4000-8000-000000000001",
+      "config_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "compiler_version": "1.2",
+      "acquisition_mode": "EXISTING_RECORDS",
+      "purpose": "FORMAL_SCORE",
+      "nodes": [
+        {
+          "key": "acquire",
+          "kind": "VERIFY_RECORD",
+          "depends_on": [],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "EvidenceContext/FORMAL",
+          "failure_policy": "WAIT_RECONCILE",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "key": "score",
+          "kind": "HUMAN_REVIEW",
+          "depends_on": [
+            "acquire"
+          ],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "LockedReview",
+          "failure_policy": "WAIT_HUMAN",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "key": "finish",
+          "kind": "AGGREGATE",
+          "depends_on": [
+            "score"
+          ],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "SnapshotView",
+          "failure_policy": "WAIT_HUMAN",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        }
+      ],
+      "effective_config": {
+        "object_version_id": "00000000-0000-4000-8000-000000000001",
+        "acquisition_mode": "EXISTING_RECORDS",
+        "asset_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": "1",
+            "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "scoring_rules": [
+          {
+            "metric_version_id": "00000000-0000-4000-8000-000000000001",
+            "mode": "MANUAL",
+            "required_review": true,
+            "input_mapping": {},
+            "adoption_rule": "HUMAN"
+          }
+        ],
+        "mandatory_exclusions": [],
+        "effective_parameters": {},
+        "object_strategy": {
+          "kind": "Standard",
+          "evaluation_type": "RAG"
+        },
+        "statistics": {
+          "sampling_unit": "SAMPLE",
+          "aggregation": "COUNT",
+          "weighting": "EQUAL",
+          "confidence_method": "example",
+          "minimum_n": 1,
+          "invalid_policy": "REPORT_SEPARATELY"
+        },
+        "material_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": "1",
+            "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "purpose": "FORMAL_SCORE"
+      },
+      "source_hashes": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    },
+    "note": "结构与规则示例；UUID为占位，非真实业务记录；hash需实现按算法重算"
+  },
+  {
+    "name": "model-comparison",
+    "input": {
+      "object_version_id": "00000000-0000-4000-8000-000000000001",
+      "acquisition_mode": "AUTO",
+      "asset_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": "1",
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "scoring_rules": [
+        {
+          "metric_version_id": "00000000-0000-4000-8000-000000000001",
+          "mode": "AUTO",
+          "required_review": false,
+          "input_mapping": {},
+          "adoption_rule": "AUTO",
+          "scorer_version_id": "00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "mandatory_exclusions": [],
+      "effective_parameters": {},
+      "object_strategy": {
+        "kind": "Standard",
+        "evaluation_type": "MODEL"
+      },
+      "statistics": {
+        "sampling_unit": "SAMPLE",
+        "aggregation": "COUNT",
+        "weighting": "EQUAL",
+        "confidence_method": "example",
+        "minimum_n": 1,
+        "invalid_policy": "REPORT_SEPARATELY"
+      },
+      "material_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": "1",
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "purpose": "FORMAL_SCORE",
+      "access_profile_id": "00000000-0000-4000-8000-000000000001"
+    },
+    "output": {
+      "schema_version": "1.2",
+      "plan_revision_id": "00000000-0000-4000-8000-000000000001",
+      "config_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "compiler_version": "1.2",
+      "acquisition_mode": "AUTO",
+      "purpose": "FORMAL_SCORE",
+      "nodes": [
+        {
+          "key": "acquire",
+          "kind": "EXECUTE",
+          "depends_on": [],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "EvidenceContext/FORMAL",
+          "failure_policy": "WAIT_RECONCILE",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "key": "score",
+          "kind": "AUTO_SCORE",
+          "depends_on": [
+            "acquire"
+          ],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "MetricResult",
+          "failure_policy": "WAIT_HUMAN",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "key": "finish",
+          "kind": "AGGREGATE",
+          "depends_on": [
+            "score"
+          ],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "SnapshotView",
+          "failure_policy": "WAIT_HUMAN",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        }
+      ],
+      "effective_config": {
+        "object_version_id": "00000000-0000-4000-8000-000000000001",
+        "acquisition_mode": "AUTO",
+        "asset_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": "1",
+            "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "scoring_rules": [
+          {
+            "metric_version_id": "00000000-0000-4000-8000-000000000001",
+            "mode": "AUTO",
+            "required_review": false,
+            "input_mapping": {},
+            "adoption_rule": "AUTO",
+            "scorer_version_id": "00000000-0000-4000-8000-000000000001"
+          }
+        ],
+        "mandatory_exclusions": [],
+        "effective_parameters": {},
+        "object_strategy": {
+          "kind": "Standard",
+          "evaluation_type": "MODEL"
+        },
+        "statistics": {
+          "sampling_unit": "SAMPLE",
+          "aggregation": "COUNT",
+          "weighting": "EQUAL",
+          "confidence_method": "example",
+          "minimum_n": 1,
+          "invalid_policy": "REPORT_SEPARATELY"
+        },
+        "material_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": "1",
+            "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "purpose": "FORMAL_SCORE",
+        "access_profile_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "source_hashes": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    },
+    "note": "结构与规则示例；UUID为占位，非真实业务记录；hash需实现按算法重算"
+  },
+  {
+    "name": "reference-lock",
+    "input": {
+      "acquisition_mode": "EXISTING_RECORDS",
+      "asset_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": "1",
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "scoring_rules": [
+        {
+          "metric_version_id": "00000000-0000-4000-8000-000000000001",
+          "mode": "MANUAL",
+          "required_review": true,
+          "input_mapping": {},
+          "adoption_rule": "HUMAN"
+        }
+      ],
+      "mandatory_exclusions": [],
+      "effective_parameters": {},
+      "statistics": {
+        "sampling_unit": "SAMPLE",
+        "aggregation": "COUNT",
+        "weighting": "EQUAL",
+        "confidence_method": "example",
+        "minimum_n": 1,
+        "invalid_policy": "REPORT_SEPARATELY"
+      },
+      "material_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": "1",
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "purpose": "REFERENCE_LOCK",
+      "reference_material_origin": "REFERENCE_PREPARATION",
+      "reference_candidate_ref": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "version": "1",
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "reference_sample_ids": [
+        "00000000-0000-4000-8000-000000000001"
+      ],
+      "review_protocol_ref": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "version": "1",
+        "content_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    "output": {
+      "schema_version": "1.2",
+      "plan_revision_id": "00000000-0000-4000-8000-000000000001",
+      "config_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "compiler_version": "1.2",
+      "acquisition_mode": "EXISTING_RECORDS",
+      "purpose": "REFERENCE_LOCK",
+      "nodes": [
+        {
+          "key": "acquire",
+          "kind": "VERIFY_RECORD",
+          "depends_on": [],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "EvidenceContext/FORMAL",
+          "failure_policy": "WAIT_RECONCILE",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "key": "score",
+          "kind": "HUMAN_REVIEW",
+          "depends_on": [
+            "acquire"
+          ],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "LockedReview",
+          "failure_policy": "WAIT_HUMAN",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "key": "finish",
+          "kind": "REFERENCE_PUBLISH",
+          "depends_on": [
+            "score"
+          ],
+          "input_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": "1",
+              "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "output_contract": "ReferenceVersion",
+          "failure_policy": "WAIT_HUMAN",
+          "scoring_rule_ids": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        }
+      ],
+      "effective_config": {
+        "acquisition_mode": "EXISTING_RECORDS",
+        "asset_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": "1",
+            "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "scoring_rules": [
+          {
+            "metric_version_id": "00000000-0000-4000-8000-000000000001",
+            "mode": "MANUAL",
+            "required_review": true,
+            "input_mapping": {},
+            "adoption_rule": "HUMAN"
+          }
+        ],
+        "mandatory_exclusions": [],
+        "effective_parameters": {},
+        "statistics": {
+          "sampling_unit": "SAMPLE",
+          "aggregation": "COUNT",
+          "weighting": "EQUAL",
+          "confidence_method": "example",
+          "minimum_n": 1,
+          "invalid_policy": "REPORT_SEPARATELY"
+        },
+        "material_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": "1",
+            "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "purpose": "REFERENCE_LOCK",
+        "reference_material_origin": "REFERENCE_PREPARATION",
+        "reference_candidate_ref": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": "1",
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "reference_sample_ids": [
+          "00000000-0000-4000-8000-000000000001"
+        ],
+        "review_protocol_ref": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "version": "1",
+          "content_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      },
+      "source_hashes": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    },
+    "note": "结构与规则示例；UUID为占位，非真实业务记录；hash需实现按算法重算"
+  }
+]
