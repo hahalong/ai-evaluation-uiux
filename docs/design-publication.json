@@ -7,7 +7,7 @@
       "version": "V2.4",
       "source_file": "AI评测平台概要设计说明书_V2.4.html",
       "source_sha256": "e35c014fd853d402b49c89870d8eb63fd121b60f75017302bfe2ad73dcdd1857",
-      "published_sha256": "8b5315b6336d3d3b4d69c1e4fe2a1402dd61c717bc2f94c90d7aa268f747fea3"
+      "published_sha256": "1b7d1fcc1604cd79e97b5bb4dc799fddd9f07006ed20c3bdd2e0f9ce25b9c824"
     },
     {
       "page": "index.html",
@@ -15,7 +15,7 @@
       "version": "V1.2 · ER修订版",
       "source_file": "AI评测平台详细设计说明书_V1.2.html",
       "source_sha256": "32d8a5a92a0d7a38af3ecbfa742f0b606d21abf15678c44b68bd8bce14f1e191",
-      "published_sha256": "b9cc03a70877f2d77a7e60ded9f6b615db23ad1861e960d307e57f8df0abde85"
+      "published_sha256": "165b435e8ea5b7f3ff79ffb52b05657a25fe6d4fde06ac149345407a55cd341f"
     },
     {
       "page": "tasks.html",
@@ -45,7 +45,7 @@
   "checks": [
     {
       "page": "index.html",
-      "bytes": 1736296,
+      "bytes": 1736360,
       "svg": 17,
       "anchors_and_local_links": "passed",
       "no_download_controls": "passed"
