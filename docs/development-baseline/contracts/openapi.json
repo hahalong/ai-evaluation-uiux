@@ -7687,7 +7687,7 @@
       "post": {
         "operationId": "op054",
         "summary": "提交材料",
-        "description": "实测字节/hash/扫描通过再登记；来源同号异内容冲突",
+        "description": "实测字节/hash/扫描通过再登记；来源同号异内容冲突；EX09设备测量按source_kind=DEVICE_MEASUREMENT验证冻结计划、租约和材料上下文，raw_file_id由服务端补齐。",
         "tags": [
           "证据管理"
         ],
@@ -15395,6 +15395,15 @@
           "flow_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "device_measurement_plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceMeasurementPlan"
+            },
+            "minItems": 1,
+            "maxItems": 10000,
+            "description": "仅所选执行策略需要设备测量时携带；由控制端投影冻结计划，不改变现有工作kind或HTTP领取入口。"
           }
         },
         "required": [
@@ -15418,7 +15427,10 @@
           "material_hash",
           "flow_id"
         ],
-        "description": "额外字段禁止。无expected/reference/hidden rubric。inputs由输入用途Schema二次校验，不能把完整控制清单嵌套其中"
+        "description": "额外字段禁止。无expected/reference/hidden rubric。inputs由输入用途Schema二次校验，不能把完整控制清单嵌套其中",
+        "x-server-guards": [
+          "device_measurement_plans的plan_key唯一，设备和对象均与冻结manifest及resource_grants匹配；未授权或未冻结的测量计划不下发。"
+        ]
       },
       "ScoringBundle": {
         "type": "object",
@@ -19656,7 +19668,7 @@
           "actual": {
             "type": "object",
             "additionalProperties": true,
-            "description": "仅用于本字段声明的扩展结构；须通过引用的版本Schema校验，不可解释为代码。"
+            "description": "仅用于本字段声明的扩展结构；须通过引用的版本Schema校验，不可解释为代码。 source_kind=DEVICE_MEASUREMENT时必须符合DeviceMeasurement，材料登记后服务端补齐raw_file_id。"
           },
           "context": {
             "$ref": "#/components/schemas/EvidenceContext"
@@ -19676,7 +19688,68 @@
           "context",
           "content_hash"
         ],
-        "description": "context FORMAL关联的unit与attempt必须同一trial；技术上下文只可由对应work owner提交。服务端解析context_id和冗余unit_id，同事务校验，不接受客户端直接指定context_id。"
+        "description": "context FORMAL关联的unit与attempt必须同一trial；技术上下文只可由对应work owner提交。服务端解析context_id和冗余unit_id，同事务校验，不接受客户端直接指定context_id。",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "source_kind": {
+                  "const": "DEVICE_MEASUREMENT"
+                }
+              },
+              "required": [
+                "source_kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "attempt_id"
+              ],
+              "properties": {
+                "source_namespace": {
+                  "const": "EX09"
+                },
+                "source_version": {
+                  "const": "device-measurement/1.0"
+                },
+                "actual": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/DeviceMeasurement"
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "raw_file_id"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "context": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/EvidenceContext"
+                    },
+                    {
+                      "properties": {
+                        "kind": {
+                          "const": "FORMAL"
+                        }
+                      }
+                    }
+                  ],
+                  "description": "当前EXECUTE工作的FORMAL上下文；unit_id和flow_id必须与ExecutionBundle一致。不把独立试评/验证/校准伪装为正式执行。"
+                }
+              }
+            }
+          }
+        ],
+        "x-server-guards": [
+          "EX09测量必须使用source_kind=DEVICE_MEASUREMENT及本Schema分支；按当前work grant解析真正的工作/attempt、冻结manifest、所选plan_key与资源租约，不接受改source_kind规避校验。",
+          "校验DeviceMeasurement及执行包守卫、FORMAL context与attempt归属；测量发生窗口须处于获准租约范围且工作epoch/generation有效。计划、设备、对象、上下文不符拒绝登记；已采集但不可用的测量按UNAVAILABLE保留。",
+          "DEVICE_MEASUREMENT分支：服务端验证upload_id、实际字节/hash/扫描，创建或复用file_object后补actual.raw_file_id=file_object.id；由evidence模块同事务写evidence.record.actual/context_id/file_id；此分支Worker提交raw_file_id一律拒绝，其他已有source_kind仍沿原合同。"
+        ]
       },
       "op054Response": {
         "type": "object",
@@ -23242,6 +23315,15 @@
               "pattern": "^[a-f0-9]{64}$"
             },
             "maxItems": 10000
+          },
+          "device_measurement_plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceMeasurementPlan"
+            },
+            "minItems": 1,
+            "maxItems": 10000,
+            "description": "由ModelPlanner按批准量化/端侧规则生成的固定测量计划；FreezeService随PlanIR写入planning.manifest.control_bundle。执行时只向获准unit投影适用子集，计划/采样参数变化须重新预检、确认并冻结新修订。"
           }
         },
         "required": [
@@ -23255,7 +23337,11 @@
           "effective_config",
           "source_hashes"
         ],
-        "description": ""
+        "description": "",
+        "x-server-guards": [
+          "AUTO路径需要设备测量时，ModelPlanner必须产生device_measurement_plans；每个plan_key唯一，对象/设备/采集器/runtime/采样规则与effective_config中的批准精确版本一致。",
+          "FreezeService把PlanIR.device_measurement_plans原样纳入planning.manifest.control_bundle及冻结内容摘要；ExecutionBundle.device_measurement_plans只能是此冻结数组对当前unit的授权投影，不得由派发或Worker补写/覆盖。MANUAL或EXISTING_RECORDS不得据此生成EX09自动执行节点。"
+        ]
       },
       "EvidenceContext": {
         "oneOf": [
@@ -25174,7 +25260,8 @@
               "MEMORY_BYTES",
               "POWER_W",
               "FPS",
-              "THROUGHPUT"
+              "THROUGHPUT",
+              "DROPPED_FRAMES"
             ]
           },
           "samples": {
@@ -25201,10 +25288,49 @@
           },
           "raw_file_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "readOnly": true,
+            "description": "仅由证据服务完成op054字节/hash/扫描核验后，以该upload_id解析的file_object.id补齐；插件输出和Worker请求不得自填。"
           },
           "calibration_ref": {
             "$ref": "#/components/schemas/VersionRef"
+          },
+          "plan_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "measurement_kind": {
+            "type": "string",
+            "enum": [
+              "COLD_LATENCY",
+              "HOT_LATENCY",
+              "THROUGHPUT",
+              "MEMORY",
+              "POWER",
+              "DROPPED_FRAMES",
+              "FPS"
+            ]
+          },
+          "collection_mode": {
+            "type": "string",
+            "enum": [
+              "REAL_DEVICE",
+              "SIMULATION",
+              "OFFLINE"
+            ]
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "UNAVAILABLE"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
           }
         },
         "required": [
@@ -25217,9 +25343,176 @@
           "clock_source",
           "metric",
           "samples",
-          "raw_file_id"
+          "plan_key",
+          "measurement_kind",
+          "collection_mode",
+          "availability"
         ],
-        "description": ""
+        "description": "EX09原始测量事实，非评分结果。窗口及样本使用实际采集值；metric声明单位（LATENCY_MS毫秒、MEMORY_BYTES字节、POWER_W瓦、FPS帧/秒、THROUGHPUT完成数/秒、DROPPED_FRAMES丢帧数）。同一指标的冷/热测量由measurement_kind区分。登记前无raw_file_id，登记后由证据服务补齐。",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "COLD_LATENCY"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "LATENCY_MS"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "HOT_LATENCY"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "LATENCY_MS"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "THROUGHPUT"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "THROUGHPUT"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "MEMORY"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "MEMORY_BYTES"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "POWER"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "POWER_W"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "DROPPED_FRAMES"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "DROPPED_FRAMES"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "availability": {
+                  "const": "AVAILABLE"
+                }
+              },
+              "required": [
+                "availability"
+              ]
+            },
+            "then": {
+              "properties": {
+                "samples": {
+                  "minItems": 1
+                }
+              }
+            },
+            "else": {
+              "required": [
+                "reason_code"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "FPS"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "FPS"
+                }
+              }
+            }
+          }
+        ],
+        "x-server-guards": [
+          "DeviceMeasurement的plan_key、device_id、object_version_id、runtime_version、warmup_count、clock_source、measurement_kind、metric和collection_mode必须匹配当前冻结测量计划；runtime_version等于计划runtime_ref.version。",
+          "AVAILABLE要求实际窗口结束晚于开始，采样offset_ms严格递增、落在实际窗口内，样本数不超过批准max_samples，采样覆盖/间隔满足冻结规则且数值有限。窗口断采、时钟异常或工况变化时仅可提交UNAVAILABLE及原因，保留原始产物，不补零、不记有效覆盖。",
+          "raw_file_id由证据服务在同一登记事务补齐并等于evidence.record.file_id；不能由Worker选择其他文件。"
+        ]
       },
       "FactoryLink": {
         "type": "object",
@@ -27505,6 +27798,359 @@
           "items"
         ],
         "description": ""
+      },
+      "DeviceMeasurementPlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "collector_ref": {
+            "$ref": "#/components/schemas/VersionRef"
+          },
+          "object_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "device_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "runtime_ref": {
+            "$ref": "#/components/schemas/VersionRef"
+          },
+          "collection_mode": {
+            "type": "string",
+            "enum": [
+              "REAL_DEVICE",
+              "SIMULATION",
+              "OFFLINE"
+            ]
+          },
+          "measurement_kind": {
+            "type": "string",
+            "enum": [
+              "COLD_LATENCY",
+              "HOT_LATENCY",
+              "THROUGHPUT",
+              "MEMORY",
+              "POWER",
+              "DROPPED_FRAMES",
+              "FPS"
+            ]
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "LATENCY_MS",
+              "THROUGHPUT",
+              "MEMORY_BYTES",
+              "POWER_W",
+              "DROPPED_FRAMES",
+              "FPS"
+            ]
+          },
+          "warmup_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "load_rule_ref": {
+            "$ref": "#/components/schemas/VersionRef"
+          },
+          "window_duration_ms": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sampling_interval_ms": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_samples": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "clock_source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "plan_key",
+          "collector_ref",
+          "object_version_id",
+          "device_id",
+          "runtime_ref",
+          "collection_mode",
+          "measurement_kind",
+          "metric",
+          "warmup_count",
+          "load_rule_ref",
+          "window_duration_ms",
+          "sampling_interval_ms",
+          "max_samples",
+          "clock_source"
+        ],
+        "description": "由控制端从已冻结量化/端侧策略及批准采样规则解析的单项测量计划，随现有ExecutionBundle下发。只含执行所需参数，不含评分阈值或封存参考；plan_key在同一manifest内唯一。 冻结位置为PlanIR.device_measurement_plans → planning.manifest.control_bundle；执行投影位置为ExecutionBundle.device_measurement_plans。",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "COLD_LATENCY"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "LATENCY_MS"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "HOT_LATENCY"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "LATENCY_MS"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "THROUGHPUT"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "THROUGHPUT"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "MEMORY"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "MEMORY_BYTES"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "POWER"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "POWER_W"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "DROPPED_FRAMES"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "DROPPED_FRAMES"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "measurement_kind": {
+                  "const": "FPS"
+                }
+              },
+              "required": [
+                "measurement_kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "metric": {
+                  "const": "FPS"
+                }
+              }
+            }
+          }
+        ],
+        "x-server-guards": [
+          "控制端只能从当前冻结manifest解析本结构；固定collector/runtime/负载规则的精确版本和摘要，不由Worker补默认值或解析latest。",
+          "window_duration_ms、sampling_interval_ms、max_samples必须满足已批准采样规则和资源租约时限；所选设备/采集器不支持时返回能力缺口，不下发替代测量。",
+          "collection_mode按实际采集环境固定；SIMULATION/OFFLINE材料不能满足REAL_DEVICE的验收要求。"
+        ]
+      },
+      "DeviceMeasurementCollectInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "bundle": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExecutionBundle"
+              },
+              {
+                "required": [
+                  "device_measurement_plans"
+                ]
+              }
+            ]
+          },
+          "plan_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "resource_grant": {
+            "$ref": "#/components/schemas/ResourceGrant"
+          },
+          "context": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceContext"
+              },
+              {
+                "properties": {
+                  "kind": {
+                    "const": "FORMAL"
+                  }
+                }
+              }
+            ],
+            "description": "当前EXECUTE工作的FORMAL上下文；unit_id和flow_id必须与ExecutionBundle一致。不把独立试评/验证/校准伪装为正式执行。"
+          }
+        },
+        "required": [
+          "bundle",
+          "plan_key",
+          "resource_grant",
+          "context"
+        ],
+        "description": "EX09内部插件输入；运行库传入现有执行包及从其中选择的设备租约，不创建额外网络调用或设备授权。",
+        "x-server-guards": [
+          "plan_key必须命中bundle.device_measurement_plans恰一项；所有采样参数取该项，插件不接受另行覆盖。",
+          "resource_grant必须逐字段等于bundle.resource_grants中的一项，且resource_id映射到计划device_id；generation/epoch/有效期与当前工作及租约一致。授权失效停止新的采样，保留已发生事实。",
+          "context必须为FORMAL且unit_id/flow_id与bundle一致；attempt_id使用bundle.attempt_id，不能伪造独立技术上下文或其他任务材料。"
+        ]
+      },
+      "DeviceMeasurementCollection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "measurement": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeviceMeasurement"
+              },
+              {
+                "not": {
+                  "required": [
+                    "raw_file_id"
+                  ]
+                }
+              }
+            ]
+          },
+          "context": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceContext"
+              },
+              {
+                "properties": {
+                  "kind": {
+                    "const": "FORMAL"
+                  }
+                }
+              }
+            ],
+            "description": "当前EXECUTE工作的FORMAL上下文；unit_id和flow_id必须与ExecutionBundle一致。不把独立试评/验证/校准伪装为正式执行。"
+          },
+          "raw_artifact_path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "raw_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "raw_byte_size": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "measurement",
+          "context",
+          "raw_artifact_path",
+          "raw_sha256",
+          "raw_byte_size"
+        ],
+        "description": "EX09返回实际测量、材料上下文和本地原始产物。raw_artifact_path仅为当前工作批准目录内的相对路径，禁止任意URL/越界路径；EX08验证路径后经op053上传，再调用op054登记。没有主库/MQ写入。",
+        "x-server-guards": [
+          "返回context必须与输入一致；measurement来自所选冻结计划及实际采样。采集失败保留UNAVAILABLE原因及原始日志；无法产生材料时走现有工作失败回执，不伪造0值测量。",
+          "运行库经EX08检查原始产物路径/大小后调用op053，上传字节并调用op054：source_namespace=EX09，source_kind=DEVICE_MEASUREMENT，source_version=device-measurement/1.0，source_record_id使用attempt_id/plan_key/window_start组成的稳定键，actual=measurement，context原样，attempt_id来自bundle，content_hash=raw_sha256。",
+          "op054成功才取得正式evidence_id；未知提交结果沿同一来源键/幂等键查询或重试，不重复采集或创建第二份事实。"
+        ]
       }
     },
     "securitySchemes": {

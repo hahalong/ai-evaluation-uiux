@@ -74,6 +74,9 @@ for name in api['components']['schemas']:assert 'schema-'+name in ids['index.htm
 text=pages['index.html'].get_text(' ',strip=True)
 for state in read(D/'contracts/states.json').values():
     for value in state['values']:assert value in text
-result={'schema':'design-validation/1.0','date':'2026-12-01','http':114,'schemas':len(api['components']['schemas']),'tables':len(read(D/'database/catalog.json')),'work_packages':46,'traceability_rows':32,'async_http':len(registered),'work_kinds':7,'pages':len(pages),'inline_scripts':scripts,'checks':['JSON Schema syntax/local refs','PostgreSQL DDL parse','all async command owners','work completion uniqueness','API work package ownership','dependency DAG','generated catalog mirror','HTML local links and anchors','all schemas/states readable online','inline JavaScript syntax','no attachment downloads'],'runtime_integration':'not executed; work package acceptance required'}
+import runpy
+architecture_validation=runpy.run_path(str(R/'scripts/validate-architecture-mapping.py'),run_name='__main__')['result']
+result={'schema':'design-validation/1.0','date':'2026-12-02','http':114,'schemas':len(api['components']['schemas']),'tables':len(read(D/'database/catalog.json')),'work_packages':46,'traceability_rows':32,'async_http':len(registered),'work_kinds':7,'pages':len(pages),'inline_scripts':scripts,'checks':['JSON Schema syntax/local refs','PostgreSQL DDL parse','all async command owners','work completion uniqueness','API work package ownership','dependency DAG','generated catalog mirror','HTML local links and anchors','all schemas/states readable online','inline JavaScript syntax','no attachment downloads'],'runtime_integration':'not executed; work package acceptance required'}
+result['architecture_mapping']=architecture_validation
 (D/'validation.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
 print(json.dumps(result,ensure_ascii=False))

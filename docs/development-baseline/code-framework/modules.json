@@ -9,7 +9,19 @@
       "infrastructure"
     ],
     "layer": "入口与评测控制",
-    "classes": "Router → DTOValidator → IdempotencyMiddleware → ApplicationPort；TaskProjection/SsePresenter统一状态展示"
+    "classes": "Router → DTOValidator → IdempotencyMiddleware → ApplicationPort；TaskProjection/SsePresenter统一状态展示",
+    "architecture_components": [
+      "A01",
+      "A24"
+    ],
+    "product_modules": [
+      "P02",
+      "P15"
+    ],
+    "owned_tables": [
+      "access.idempotency_receipt",
+      "access.operation_job"
+    ]
   },
   {
     "module": "权限管理",
@@ -21,7 +33,26 @@
       "infrastructure"
     ],
     "layer": "平台基础设施",
-    "classes": "IdentityResolver、PolicyService.require、PurposeGrantVerifier、PersonIndependenceChecker"
+    "classes": "IdentityResolver、PolicyService.require、PurposeGrantVerifier、PersonIndependenceChecker",
+    "architecture_components": [
+      "A02",
+      "A05",
+      "A23"
+    ],
+    "product_modules": [
+      "P02",
+      "P12",
+      "P13",
+      "P15"
+    ],
+    "owned_tables": [
+      "policy.project",
+      "policy.membership",
+      "policy.permission_grant",
+      "policy.permission_pack_version",
+      "policy.match_rule_version",
+      "policy.task_binding"
+    ]
   },
   {
     "module": "资产管理",
@@ -33,7 +64,43 @@
       "infrastructure"
     ],
     "layer": "统一资产与评测记录层；资产准备规则属于核心能力层",
-    "classes": "AssetDraftService、VersionService、ReleaseService、ObjectRegistry、AccessProfileRegistry、EngineBindingResolver"
+    "classes": "AssetDraftService、VersionService、ReleaseService、ObjectRegistry、AccessProfileRegistry、EngineBindingResolver",
+    "architecture_components": [
+      "A02",
+      "A05",
+      "A06",
+      "A07",
+      "A08",
+      "A09",
+      "A11",
+      "A13",
+      "A15",
+      "A17"
+    ],
+    "product_modules": [
+      "P01",
+      "P02",
+      "P03",
+      "P04",
+      "P05",
+      "P09",
+      "P11",
+      "P12"
+    ],
+    "owned_tables": [
+      "registry.asset",
+      "registry.asset_draft",
+      "registry.asset_version",
+      "registry.asset_dependency",
+      "registry.confirmation",
+      "registry.asset_release",
+      "registry.sample",
+      "registry.object_version",
+      "registry.access_profile",
+      "registry.validation",
+      "registry.engine_binding",
+      "registry.validation_spec"
+    ]
   },
   {
     "module": "数据处理",
@@ -45,7 +112,18 @@
       "infrastructure"
     ],
     "layer": "AI评测核心能力层；运行转换库供执行适配层复用",
-    "classes": "ParserRegistry、MappingEngine、RowValidator、ImportCommitService；转换纯函数与控制事务分离"
+    "classes": "ParserRegistry、MappingEngine、RowValidator、ImportCommitService；转换纯函数与控制事务分离",
+    "architecture_components": [
+      "A06"
+    ],
+    "product_modules": [
+      "P01"
+    ],
+    "owned_tables": [
+      "ingestion.import_job",
+      "ingestion.import_row",
+      "ingestion.reference_attachment"
+    ]
   },
   {
     "module": "方案管理",
@@ -57,7 +135,36 @@
       "infrastructure"
     ],
     "layer": "入口与评测控制；类型策略属于核心能力层；清单保存属于记录层",
-    "classes": "EffectiveConfigResolver、DependencyResolver、Model/Agent/ApplicationPlanner、MandatoryScopeResolver、FreezeService"
+    "classes": "EffectiveConfigResolver、DependencyResolver、Model/Agent/ApplicationPlanner、MandatoryScopeResolver、FreezeService",
+    "architecture_components": [
+      "A02",
+      "A05",
+      "A07",
+      "A08",
+      "A09",
+      "A11",
+      "A13",
+      "A18"
+    ],
+    "product_modules": [
+      "P02",
+      "P03",
+      "P04",
+      "P05",
+      "P09",
+      "P11",
+      "P12"
+    ],
+    "owned_tables": [
+      "planning.plan_revision",
+      "planning.preflight",
+      "planning.plan_confirmation",
+      "planning.manifest",
+      "planning.manifest_binding",
+      "planning.mandatory_scope",
+      "planning.evaluation_unit",
+      "planning.pilot"
+    ]
   },
   {
     "module": "流程编排",
@@ -69,7 +176,37 @@
       "infrastructure"
     ],
     "layer": "入口与评测控制；持久化与恢复机制使用平台基础设施",
-    "classes": "TaskService、FlowService、DependencyBarrier、ActionLedgerService、CheckpointService、CancellationCoordinator"
+    "classes": "TaskService、FlowService、DependencyBarrier、ActionLedgerService、CheckpointService、CancellationCoordinator",
+    "architecture_components": [
+      "A03",
+      "A08",
+      "A13",
+      "A14",
+      "A16",
+      "A18",
+      "A21"
+    ],
+    "product_modules": [
+      "P02",
+      "P03",
+      "P04",
+      "P05",
+      "P11",
+      "P14"
+    ],
+    "owned_tables": [
+      "workflow.task",
+      "workflow.flow_instance",
+      "workflow.run",
+      "workflow.node_instance",
+      "workflow.trial",
+      "workflow.external_action",
+      "workflow.action_receipt",
+      "workflow.runtime_checkpoint",
+      "workflow.manual_execution",
+      "workflow.manual_step",
+      "workflow.task_relation"
+    ]
   },
   {
     "module": "任务调度",
@@ -81,7 +218,48 @@
       "infrastructure"
     ],
     "layer": "平台基础设施",
-    "classes": "FairProjectSelector、CapabilityMatcher、LeaseService、WorkClaimService、ResourceService、BudgetLedger"
+    "classes": "FairProjectSelector、CapabilityMatcher、LeaseService、WorkClaimService、ResourceService、BudgetLedger",
+    "architecture_components": [
+      "A03",
+      "A07",
+      "A08",
+      "A10",
+      "A14",
+      "A15",
+      "A16",
+      "A18",
+      "A21",
+      "A24"
+    ],
+    "product_modules": [
+      "P02",
+      "P03",
+      "P04",
+      "P05",
+      "P06",
+      "P07",
+      "P14",
+      "P15"
+    ],
+    "owned_tables": [
+      "dispatch.work_item",
+      "dispatch.work_attempt",
+      "dispatch.attempt",
+      "dispatch.resource",
+      "dispatch.resource_lease",
+      "dispatch.engine_invocation",
+      "dispatch.engine_unit_map",
+      "dispatch.budget_account",
+      "dispatch.reservation",
+      "dispatch.usage_entry",
+      "dispatch.attempt_completion",
+      "dispatch.budget_ledger",
+      "dispatch.usage_valuation",
+      "dispatch.cleanup_record",
+      "dispatch.effort_entry",
+      "dispatch.effort_confirmation",
+      "dispatch.engine_receipt"
+    ]
   },
   {
     "module": "执行器",
@@ -93,7 +271,22 @@
       "infrastructure"
     ],
     "layer": "执行适配层",
-    "classes": "ExecutorLifecycle、ApiAdapter、WebAdapter、RemoteContainerAdapter、SdkAdapter、ExecutableAdapter、ArtifactCollector"
+    "classes": "ValidationService（控制端接入验证受理）；ExecutorLifecycle、ApiAdapter、WebAdapter、RemoteContainerAdapter、SdkAdapter、ExecutableAdapter、ArtifactCollector、DeviceMeasurementCollector（隔离运行实现）",
+    "architecture_components": [
+      "A07",
+      "A08",
+      "A09",
+      "A14",
+      "A15",
+      "A16"
+    ],
+    "product_modules": [
+      "P02",
+      "P03",
+      "P04",
+      "P05"
+    ],
+    "owned_tables": []
   },
   {
     "module": "证据管理",
@@ -105,7 +298,39 @@
       "infrastructure"
     ],
     "layer": "统一资产与评测记录层",
-    "classes": "UploadService、ObjectVerifier、EvidenceCommitService、ProjectionService、DownloadGrantService"
+    "classes": "UploadService、ObjectVerifier、EvidenceCommitService、ProjectionService、DownloadGrantService",
+    "architecture_components": [
+      "A04",
+      "A07",
+      "A08",
+      "A09",
+      "A10",
+      "A12",
+      "A14",
+      "A16",
+      "A20",
+      "A24"
+    ],
+    "product_modules": [
+      "P01",
+      "P02",
+      "P03",
+      "P04",
+      "P05",
+      "P06",
+      "P07",
+      "P08",
+      "P10",
+      "P15"
+    ],
+    "owned_tables": [
+      "evidence.upload",
+      "evidence.file_object",
+      "evidence.record",
+      "evidence.injection_observation",
+      "evidence.context",
+      "evidence.availability"
+    ]
   },
   {
     "module": "自动评分",
@@ -117,7 +342,33 @@
       "infrastructure"
     ],
     "layer": "AI评测核心能力层；正式评分记录保存属于记录层",
-    "classes": "ScoreJobService、QualificationService、MetricNormalizer、RuleScorer、ModelJudge、EngineScoringAdapter"
+    "classes": "ScoreJobService、QualificationService、MetricNormalizer、RuleScorer、ModelJudge、EngineScoringAdapter",
+    "architecture_components": [
+      "A04",
+      "A07",
+      "A08",
+      "A09",
+      "A10",
+      "A19"
+    ],
+    "product_modules": [
+      "P03",
+      "P04",
+      "P05",
+      "P06",
+      "P07",
+      "P08"
+    ],
+    "owned_tables": [
+      "assessment.score_job",
+      "assessment.score_result",
+      "assessment.score_evidence",
+      "assessment.calibration",
+      "assessment.qualification",
+      "assessment.calibration_result",
+      "assessment.validity_decision",
+      "assessment.calibration_spec"
+    ]
   },
   {
     "module": "人工评测",
@@ -129,7 +380,36 @@
       "infrastructure"
     ],
     "layer": "AI评测核心能力层；待办入口协作入口与评测控制",
-    "classes": "BatchService、AssignmentService、BlindProjection、OpinionService、ArbitrationService、LockService"
+    "classes": "BatchService、AssignmentService、BlindProjection、OpinionService、ArbitrationService、LockService",
+    "architecture_components": [
+      "A04",
+      "A06",
+      "A07",
+      "A08",
+      "A09",
+      "A10",
+      "A19"
+    ],
+    "product_modules": [
+      "P01",
+      "P03",
+      "P04",
+      "P05",
+      "P06",
+      "P07",
+      "P08"
+    ],
+    "owned_tables": [
+      "review.batch",
+      "review.assignment",
+      "review.opinion",
+      "review.locked_result",
+      "review.arbitration",
+      "review.audit_decision",
+      "review.pilot_assignment",
+      "review.pilot_opinion",
+      "review.pilot_resolution"
+    ]
   },
   {
     "module": "结果与报告",
@@ -141,7 +421,39 @@
       "infrastructure"
     ],
     "layer": "入口与评测控制＋AI评测核心能力层＋统一资产与评测记录层",
-    "classes": "AdoptionResolver、CoverageCalculator、QualityDecider、SnapshotService、ReportService、ComparisonService、DiagnosisService"
+    "classes": "AdoptionResolver、CoverageCalculator、QualityDecider、SnapshotService、ReportService、ComparisonService、DiagnosisService",
+    "architecture_components": [
+      "A04",
+      "A07",
+      "A08",
+      "A09",
+      "A11",
+      "A12",
+      "A13",
+      "A19"
+    ],
+    "product_modules": [
+      "P03",
+      "P04",
+      "P05",
+      "P06",
+      "P07",
+      "P08",
+      "P09",
+      "P10",
+      "P11"
+    ],
+    "owned_tables": [
+      "results.snapshot",
+      "results.adoption",
+      "results.report",
+      "results.acceptance",
+      "results.comparison",
+      "results.diagnosis",
+      "results.baseline_promotion",
+      "results.trend_selection",
+      "results.feedback"
+    ]
   },
   {
     "module": "消息与集成",
@@ -153,7 +465,26 @@
       "infrastructure"
     ],
     "layer": "平台基础设施＋AI评测核心能力层；触发入口协作入口与评测控制",
-    "classes": "OutboxPublisher、InboxHandler、WebhookVerifier、TriggerService、IssueAdapter、DeliveryService"
+    "classes": "OutboxPublisher、InboxHandler、WebhookVerifier、TriggerService、IssueAdapter、DeliveryService",
+    "architecture_components": [
+      "A12",
+      "A13",
+      "A22",
+      "A24"
+    ],
+    "product_modules": [
+      "P10",
+      "P11",
+      "P15"
+    ],
+    "owned_tables": [
+      "integration.issue_link",
+      "integration.subscription",
+      "integration.trigger_receipt",
+      "integration.outbox",
+      "integration.inbox",
+      "integration.delivery"
+    ]
   },
   {
     "module": "AI助手",
@@ -165,7 +496,17 @@
       "infrastructure"
     ],
     "layer": "入口旁的配套协作能力",
-    "classes": "ContextProjector、ProposalGenerator、ProposalValidator、AdoptionService"
+    "classes": "ContextProjector、ProposalGenerator、ProposalValidator、AdoptionService",
+    "architecture_components": [
+      "A05"
+    ],
+    "product_modules": [
+      "P12"
+    ],
+    "owned_tables": [
+      "assistance.proposal",
+      "assistance.work_item"
+    ]
   },
   {
     "module": "运维监控",
@@ -177,7 +518,19 @@
       "infrastructure"
     ],
     "layer": "平台基础设施",
-    "classes": "AuditService、MetricsExporter、RecoveryOperationService、AlertRouter"
+    "classes": "AuditService、MetricsExporter、RecoveryOperationService、AlertRouter",
+    "architecture_components": [
+      "A23",
+      "A24"
+    ],
+    "product_modules": [
+      "P13",
+      "P15"
+    ],
+    "owned_tables": [
+      "ops.audit_event",
+      "ops.operation"
+    ]
   },
   {
     "module": "参考数据管理",
@@ -189,6 +542,26 @@
       "infrastructure"
     ],
     "layer": "统一资产与评测记录层",
-    "classes": "ReferenceStageService、ReferenceResolver、DisclosurePolicy、ReferenceAuditService"
+    "classes": "ReferenceStageService、ReferenceResolver、DisclosurePolicy、ReferenceAuditService",
+    "architecture_components": [
+      "A06",
+      "A09",
+      "A10",
+      "A20"
+    ],
+    "product_modules": [
+      "P01",
+      "P02",
+      "P05",
+      "P06",
+      "P07",
+      "P08"
+    ],
+    "owned_tables": [
+      "reference.item",
+      "reference.stage",
+      "reference.access_log",
+      "reference.link_receipt"
+    ]
   }
 ]

@@ -1,13 +1,13 @@
 {
-  "date": "2026-12-01",
+  "date": "2026-12-02",
   "sources": [
     {
       "page": "overview.html",
       "title": "概要设计",
       "version": "V2.5",
       "source_file": "dist/design/overview.html",
-      "source_sha256": "32d3d3e9c3915bd70381c64f5fb23a81d6bd5a0fd26f0ab87085fddfcc54393f",
-      "published_sha256": "32d3d3e9c3915bd70381c64f5fb23a81d6bd5a0fd26f0ab87085fddfcc54393f"
+      "source_sha256": "a42e39f357e92b03c1b61e35fd0e539d91cf74033ac481e926a5ad6ebeadfb3e",
+      "published_sha256": "a42e39f357e92b03c1b61e35fd0e539d91cf74033ac481e926a5ad6ebeadfb3e"
     },
     {
       "page": "index.html",
@@ -15,7 +15,7 @@
       "version": "V1.3",
       "source_file": "docs/development-baseline/rules.md",
       "source_sha256": "adbb13c9e6d90c3897728f1030590fef498b8b1b9543f1aa04402ac55bc10fff",
-      "published_sha256": "b344bb7456aa41ae3df9845fb91fd225d00ef7ad3de9cae9b5c55f1817ab6248"
+      "published_sha256": "e3e8ce8c769efe9a85e191d6154f5b4cac9c2ca9fe41ebec4f5da1fba1e9169f"
     },
     {
       "page": "tasks.html",
@@ -30,8 +30,8 @@
       "title": "需求澄清与评审记录",
       "version": "V1.3",
       "source_file": "docs/development-baseline/review.md",
-      "source_sha256": "6e5a0d857bd24369e124ac4fcdf923c2199e37576a72d28252a0bce4a5377535",
-      "published_sha256": "ffbad64b3b7df2d538e2289f3d610c19affe1df0e6fe213c87b8d56c61e42ac3"
+      "source_sha256": "d35a6d9941db8f17444c07ecfab4e493d86b315a9c6d559883986198c499e14b",
+      "published_sha256": "fd57fa69a9ba8f122a89f13b59788c0bf714258256e774adece25d541f94d6e2"
     },
     {
       "page": "engineering.html",
@@ -46,14 +46,14 @@
       "title": "平台项目开发与交付说明",
       "version": "V1.3",
       "source_file": "docs/development-baseline/development.md",
-      "source_sha256": "044ee2de6bfa94e4a8c3ddd5725945bc51a005822e628fe7b3c8cf27a5e3949d",
-      "published_sha256": "ea0452eb39b36682cadb027043632890eba38d5b35782ed2f4327690378c203f"
+      "source_sha256": "9b4bd1cc58bc3df5217bd72d85b30049634404ee97894f13f853749ac27ee033",
+      "published_sha256": "436a7d7b17157722819e4909e332ead91800194cfc4f9ca33e55ae6f8310580f"
     }
   ],
   "checks": [
     {
       "page": "development.html",
-      "bytes": 19188,
+      "bytes": 19299,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
@@ -74,21 +74,21 @@
     },
     {
       "page": "index.html",
-      "bytes": 2734341,
+      "bytes": 2699567,
       "svg": 13,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "overview.html",
-      "bytes": 401568,
+      "bytes": 525716,
       "svg": 30,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "review.html",
-      "bytes": 40414,
+      "bytes": 42508,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
@@ -107,7 +107,7 @@
     "internal": 188,
     "external_adapters": 12,
     "events": 17,
-    "total_rows": 414,
+    "total_rows": 415,
     "original_CT_groups": 46,
     "modules": 16,
     "technical_questions": 0,
@@ -116,21 +116,21 @@
       "提供方产品模块",
       "调用方产品模块"
     ],
-    "updated": "2026-12-01",
+    "updated": "2026-12-02",
     "coverage": {
       "http_count": 114,
       "ct_groups": 46,
       "event_count": 17,
       "modules": 16,
       "original_count": 180,
-      "total": 414,
+      "total": 415,
       "kinds": {
         "HTTP": 114,
         "内部接口": 188,
         "外部适配": 12,
         "消息事件": 17,
         "Worker协议": 1,
-        "插件接口": 18,
+        "插件接口": 19,
         "基础设施接口": 23,
         "消息处理接口": 41
       },
@@ -143,7 +143,7 @@
       "外部适配": 12,
       "消息事件": 17,
       "Worker协议": 1,
-      "插件接口": 18,
+      "插件接口": 19,
       "基础设施接口": 23,
       "消息处理接口": 41
     },
@@ -190,7 +190,7 @@
   },
   "development_baseline": {
     "version": "1.3",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "review_round_limit": 3,
     "completed_review_rounds": 2,
     "active_review_round": 3,

@@ -1,0 +1,2230 @@
+{
+  "schema": "architecture-mapping/1.0",
+  "date": "2026-12-02",
+  "status": "candidate; architecture mapping corrected; full PRD alignment incomplete",
+  "source": {
+    "url": "https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd",
+    "title": "主PRD V1.3 整合评审稿（人工评测与配置简化修订）",
+    "body_date": "2026-11-21",
+    "verified_at": "2026-12-01",
+    "verified_scope": "§4.4完整表P01—P15；§4.2五层、八项核心能力与AI辅助配套位置；当前设计§2.2全部24个具名框",
+    "full_prd_verified": false
+  },
+  "products": {
+    "P01": "评测资产",
+    "P02": "对象接入与任务管理",
+    "P03": "模型评测",
+    "P04": "Agent 评测",
+    "P05": "非 Agent 应用评测",
+    "P06": "自动评分",
+    "P07": "人工评测",
+    "P08": "评测报告与结果追溯",
+    "P09": "实验对比",
+    "P10": "问题诊断",
+    "P11": "持续评测与反馈",
+    "P12": "AI 辅助协作",
+    "P13": "权限与业务隔离",
+    "P14": "预算与资源",
+    "P15": "运行保障与审计"
+  },
+  "layers": {
+    "L1": "入口与评测控制",
+    "L2": "AI评测核心能力层",
+    "L3": "执行适配层",
+    "L4": "统一资产与评测记录层",
+    "L5": "平台基础设施",
+    "AUX": "入口旁的配套协作能力"
+  },
+  "implementation_status": "以下是开发目标路径与合同分配，不表示后端/插件已经实现。",
+  "components": [
+    {
+      "id": "A01",
+      "layer": "L1",
+      "label": "API接口",
+      "products": [
+        "P02"
+      ],
+      "lead_module": "API接口",
+      "modules": [
+        "API接口"
+      ],
+      "implementations": [
+        {
+          "module": "API接口",
+          "path": "packages/backend/src/eval_platform/access_api/application",
+          "components": "Router、DTOValidator、IdempotencyMiddleware、TaskProjection",
+          "runtime": "api / worker-gateway",
+          "direct_database_write": true
+        },
+        {
+          "module": "API接口",
+          "path": "apps/api",
+          "components": "Web / 用户API装配",
+          "runtime": "apps/api",
+          "direct_database_write": false
+        },
+        {
+          "module": "API接口",
+          "path": "apps/worker_gateway",
+          "components": "Worker API装配",
+          "runtime": "apps/worker_gateway",
+          "direct_database_write": false
+        }
+      ],
+      "contracts": [
+        "op001",
+        "op045",
+        "op067"
+      ],
+      "record_tables": [
+        "access.idempotency_receipt",
+        "access.operation_job"
+      ],
+      "work_packages": [
+        "WP-02",
+        "WP-04"
+      ],
+      "responsibility": "受理请求、校验身份及DTO、呈现统一任务视图；业务命令交给对应模块。",
+      "inputs": "用户命令、Worker请求、当前授权",
+      "outputs": "业务响应、操作查询与状态事件",
+      "acceptance": "同一幂等键不会重复受理；用户和Worker字段投影分开。"
+    },
+    {
+      "id": "A02",
+      "layer": "L1",
+      "label": "方案管理",
+      "products": [
+        "P02"
+      ],
+      "lead_module": "方案管理",
+      "modules": [
+        "方案管理",
+        "资产管理",
+        "权限管理"
+      ],
+      "implementations": [
+        {
+          "module": "方案管理",
+          "path": "packages/backend/src/eval_platform/plan_compiler/application",
+          "components": "PlanService、PreflightService、FreezeService",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "方案管理",
+          "path": "packages/backend/src/eval_platform/plan_compiler/domain",
+          "components": "EffectiveConfigResolver、DependencyResolver、PlanCompiler",
+          "runtime": "api / control",
+          "direct_database_write": false
+        }
+      ],
+      "contracts": [
+        "PL01",
+        "PL05",
+        "op018",
+        "op019",
+        "op020",
+        "op021"
+      ],
+      "record_tables": [
+        "planning.plan_revision",
+        "planning.preflight",
+        "planning.plan_confirmation",
+        "planning.manifest",
+        "planning.manifest_binding",
+        "planning.mandatory_scope",
+        "planning.evaluation_unit",
+        "planning.pilot"
+      ],
+      "work_packages": [
+        "WP-14",
+        "WP-15"
+      ],
+      "responsibility": "处理方案草稿、预检、确认和冻结；调用A07—A09纯策略，冻结时保存精确清单。",
+      "inputs": "需求、精确资产和对象引用、配置来源",
+      "outputs": "PlanIR、缺口、冻结清单",
+      "acceptance": "缺项可存草稿；正式冻结必须通过适用条件，版本变更使原预检或确认失效。"
+    },
+    {
+      "id": "A03",
+      "layer": "L1",
+      "label": "流程编排",
+      "products": [
+        "P02"
+      ],
+      "lead_module": "流程编排",
+      "modules": [
+        "流程编排",
+        "任务调度"
+      ],
+      "implementations": [
+        {
+          "module": "流程编排",
+          "path": "packages/backend/src/eval_platform/workflow/application",
+          "components": "TaskService、Orchestrator、ManualExecutionService、CancellationCoordinator",
+          "runtime": "api / control / worker-gateway",
+          "direct_database_write": true
+        },
+        {
+          "module": "流程编排",
+          "path": "packages/backend/src/eval_platform/workflow/domain",
+          "components": "DependencyBarrier、ActionLedger、Checkpoint",
+          "runtime": "api / control / worker-gateway",
+          "direct_database_write": false
+        }
+      ],
+      "contracts": [
+        "op015",
+        "op022",
+        "op023",
+        "op024",
+        "op084",
+        "op085",
+        "op086",
+        "op087"
+      ],
+      "record_tables": [
+        "workflow.task",
+        "workflow.flow_instance",
+        "workflow.run",
+        "workflow.node_instance",
+        "workflow.trial",
+        "workflow.external_action",
+        "workflow.action_receipt",
+        "workflow.runtime_checkpoint",
+        "workflow.manual_execution",
+        "workflow.manual_step",
+        "workflow.task_relation"
+      ],
+      "work_packages": [
+        "WP-14",
+        "WP-16",
+        "WP-17"
+      ],
+      "responsibility": "按冻结方案推进自动执行、人工采集或已有记录路径，维护业务状态、动作账本和取消核查。",
+      "inputs": "冻结清单、节点完成事实、人工回执",
+      "outputs": "任务/流程/试验与可恢复检查点",
+      "acceptance": "人工路径不创建work_attempt；未知外部动作先核查，重复恢复不重复副作用。"
+    },
+    {
+      "id": "A04",
+      "layer": "L1",
+      "label": "结果与报告",
+      "products": [
+        "P08"
+      ],
+      "lead_module": "结果与报告",
+      "modules": [
+        "结果与报告",
+        "自动评分",
+        "人工评测",
+        "证据管理"
+      ],
+      "implementations": [
+        {
+          "module": "结果与报告",
+          "path": "packages/backend/src/eval_platform/aggregation/application",
+          "components": "SnapshotService、ReportService、AcceptanceService",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "结果与报告",
+          "path": "packages/backend/src/eval_platform/aggregation/domain",
+          "components": "AdoptionResolver、CoverageCalculator、QualityDecider",
+          "runtime": "api / control",
+          "direct_database_write": false
+        },
+        {
+          "module": "结果与报告",
+          "path": "apps/workers/reporting",
+          "components": "只读快照渲染报告",
+          "runtime": "apps/workers/reporting",
+          "direct_database_write": false
+        }
+      ],
+      "contracts": [
+        "CT25.1",
+        "CT25.2",
+        "CT25.3",
+        "op033",
+        "op034",
+        "op035",
+        "op060"
+      ],
+      "record_tables": [
+        "results.snapshot",
+        "results.adoption",
+        "results.report",
+        "results.acceptance"
+      ],
+      "work_packages": [
+        "WP-21",
+        "WP-22"
+      ],
+      "responsibility": "按固定采用和覆盖规则形成总体结论，发布不可变快照、报告并记录业务验收。",
+      "inputs": "同一正式flow下的适用结果、冻结要求、材料状态",
+      "outputs": "快照、报告制品、验收记录",
+      "acceptance": "页面/API/报告/CI引用同一snapshot；报告失败和业务接受均不改写质量结论。"
+    },
+    {
+      "id": "A05",
+      "layer": "AUX",
+      "label": "AI助手",
+      "products": [
+        "P12"
+      ],
+      "lead_module": "AI助手",
+      "modules": [
+        "AI助手",
+        "资产管理",
+        "方案管理",
+        "权限管理"
+      ],
+      "implementations": [
+        {
+          "module": "AI助手",
+          "path": "packages/backend/src/eval_platform/assistance/application",
+          "components": "ContextProjector、ProposalGenerator、AdoptionService、CollaborationService",
+          "runtime": "api / control",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "AI01",
+        "AI02",
+        "op041",
+        "op042",
+        "op097",
+        "op098",
+        "op099"
+      ],
+      "record_tables": [
+        "assistance.proposal",
+        "assistance.work_item"
+      ],
+      "work_packages": [
+        "WP-32"
+      ],
+      "responsibility": "基于授权上下文产生建议和协作待办；用户采纳后调用目标模块草稿入口。",
+      "inputs": "目标、获准资产/结果、用户确认差异",
+      "outputs": "建议、草稿引用、交接待办",
+      "acceptance": "建议不直接发布、冻结或批准；关闭助手后仍可完成正式业务。"
+    },
+    {
+      "id": "A06",
+      "layer": "L2",
+      "label": "数据、用例与场景管理",
+      "products": [
+        "P01"
+      ],
+      "lead_module": "资产管理",
+      "modules": [
+        "资产管理",
+        "数据处理",
+        "参考数据管理",
+        "人工评测"
+      ],
+      "implementations": [
+        {
+          "module": "数据处理",
+          "path": "packages/mapping",
+          "components": "Parser、MappingEngine、RowValidator",
+          "runtime": "import-worker；纯函数可由受控运行包复用",
+          "direct_database_write": false
+        },
+        {
+          "module": "数据处理",
+          "path": "packages/backend/src/eval_platform/ingestion/application",
+          "components": "ImportService、ImportCommitService",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "资产管理",
+          "path": "packages/backend/src/eval_platform/registry/application",
+          "components": "AssetDraftService、ValidationService、VersionService、ReleaseService",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "参考数据管理",
+          "path": "packages/backend/src/eval_platform/reference/application",
+          "components": "ReferenceStageService、ReferenceRelease",
+          "runtime": "reference-api",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "DA01",
+        "DA02",
+        "op002",
+        "op005",
+        "op006",
+        "op007",
+        "op009",
+        "op058",
+        "RF01"
+      ],
+      "record_tables": [
+        "ingestion.import_job",
+        "ingestion.import_row",
+        "ingestion.reference_attachment",
+        "registry.asset_draft",
+        "registry.asset_version",
+        "registry.validation",
+        "registry.validation_spec",
+        "registry.asset_release",
+        "registry.sample",
+        "reference.stage",
+        "reference.item"
+      ],
+      "work_packages": [
+        "WP-06",
+        "WP-07",
+        "WP-08",
+        "WP-20"
+      ],
+      "responsibility": "解析和校验输入、用例、场景及套件；管理候选、验证、双人确认和资产发布；参考内容独立授权。",
+      "inputs": "业务材料、来源授权、映射和校验规则",
+      "outputs": "已发布资产版本、行回执、独立参考引用",
+      "acceptance": "失败行可追踪和恢复；输入与参考分开，参考不得回填实际输出。"
+    },
+    {
+      "id": "A07",
+      "layer": "L2",
+      "label": "模型评测",
+      "products": [
+        "P03"
+      ],
+      "lead_module": "方案管理",
+      "modules": [
+        "方案管理",
+        "执行器",
+        "证据管理",
+        "自动评分",
+        "结果与报告",
+        "资产管理",
+        "任务调度",
+        "人工评测"
+      ],
+      "implementations": [
+        {
+          "module": "方案管理",
+          "path": "packages/backend/src/eval_platform/plan_compiler/domain/planners/model",
+          "components": "ModelPlanner：模型、微调、量化、端侧对照计划",
+          "runtime": "api / control",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "plugins/executors",
+          "components": "ModelExecutor：执行模型测试",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "plugins/tools",
+          "components": "DeviceMeasurementCollector：目标设备性能测量",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "自动评分",
+          "path": "plugins/scorers",
+          "components": "规则/模型效果指标计算",
+          "runtime": "score-worker",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "plugins/engines/opencompass",
+          "components": "可选、通过资格的执行桥接",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "资产管理",
+          "path": "packages/backend/src/eval_platform/registry/application",
+          "components": "ObjectRegistry：精确对象版本、谱系与依赖",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "自动评分",
+          "path": "packages/backend/src/eval_platform/assessment/application",
+          "components": "ScoreJobService：验证评分候选并保存正式结果",
+          "runtime": "api / control / worker-gateway",
+          "direct_database_write": true
+        },
+        {
+          "module": "结果与报告",
+          "path": "packages/backend/src/eval_platform/aggregation/application",
+          "components": "SnapshotService：采用集合与三层结论；ComparisonService：对比分析",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "人工评测",
+          "path": "packages/backend/src/eval_platform/review/application",
+          "components": "BatchService、LockService：独立人工评分及锁定结果",
+          "runtime": "api / control",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "PL02",
+        "EX01",
+        "AS01",
+        "AS02",
+        "OC01",
+        "OC02",
+        "OC03",
+        "OC04",
+        "OC05",
+        "OC06",
+        "RV01",
+        "CT23.1",
+        "op025",
+        "op030",
+        "EX09"
+      ],
+      "record_tables": [
+        "registry.object_version",
+        "planning.evaluation_unit",
+        "planning.manifest",
+        "dispatch.attempt",
+        "evidence.record",
+        "assessment.score_result",
+        "results.snapshot",
+        "results.comparison",
+        "review.locked_result"
+      ],
+      "work_packages": [
+        "WP-09",
+        "WP-11",
+        "WP-15",
+        "WP-18",
+        "WP-24",
+        "WP-30",
+        "WP-34",
+        "WP-35",
+        "WP-37",
+        "WP-20"
+      ],
+      "responsibility": "把模型类型、版本来源、任务效果和部署测量要求编译为计划；运行时执行模型调用，统一评分后形成版本对照。按冻结配置进入自动评分和/或人工评测。",
+      "inputs": "模型精确版本/来源关系、样本与参考、指标、目标设备方案",
+      "outputs": "PlanFragment、实际模型输出/设备测量、评分与版本对照",
+      "acceptance": "规划器不调用对象或占设备；没有目标设备实测不得给出端侧通过。B1基本模型路径，B3微调/量化/端侧及可选引擎。"
+    },
+    {
+      "id": "A08",
+      "layer": "L2",
+      "label": "Agent评测",
+      "products": [
+        "P04"
+      ],
+      "lead_module": "方案管理",
+      "modules": [
+        "方案管理",
+        "执行器",
+        "流程编排",
+        "证据管理",
+        "自动评分",
+        "人工评测",
+        "结果与报告",
+        "任务调度",
+        "资产管理"
+      ],
+      "implementations": [
+        {
+          "module": "方案管理",
+          "path": "packages/backend/src/eval_platform/plan_compiler/domain/planners/agent",
+          "components": "AgentPlanner：步骤、观察要求、停止条件",
+          "runtime": "api / control",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "plugins/executors",
+          "components": "AgentExecutor：单Agent、OfficeAgent、Factory真实入口",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "packages/worker_runtime",
+          "components": "MultiTurnRunner、HandoffCoordinator、ArtifactCollector",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "plugins/simulators",
+          "components": "UserSimulator",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "plugins/tools",
+          "components": "TerminalObserver：独立终态和工具副作用观察",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "plugins/engines/agentcompass",
+          "components": "可选、通过资格的执行桥接",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "资产管理",
+          "path": "packages/backend/src/eval_platform/registry/application",
+          "components": "ObjectRegistry：精确对象版本、谱系与依赖",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "自动评分",
+          "path": "packages/backend/src/eval_platform/assessment/application",
+          "components": "ScoreJobService：验证评分候选并保存正式结果",
+          "runtime": "api / control / worker-gateway",
+          "direct_database_write": true
+        },
+        {
+          "module": "结果与报告",
+          "path": "packages/backend/src/eval_platform/aggregation/application",
+          "components": "SnapshotService：采用集合与三层结论；ComparisonService：对比分析",
+          "runtime": "api / control",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "PL03",
+        "EX02",
+        "EX04",
+        "EX05",
+        "EX06",
+        "EX07",
+        "EX08",
+        "op051",
+        "op052",
+        "AC01",
+        "AC02",
+        "AC03",
+        "AC04",
+        "AC05",
+        "AC06"
+      ],
+      "record_tables": [
+        "planning.evaluation_unit",
+        "planning.manifest",
+        "workflow.external_action",
+        "workflow.action_receipt",
+        "workflow.runtime_checkpoint",
+        "dispatch.attempt",
+        "evidence.record",
+        "assessment.score_result",
+        "review.locked_result",
+        "results.snapshot"
+      ],
+      "work_packages": [
+        "WP-11",
+        "WP-12",
+        "WP-15",
+        "WP-16",
+        "WP-18",
+        "WP-20",
+        "WP-24",
+        "WP-28",
+        "WP-35",
+        "WP-36",
+        "WP-38"
+      ],
+      "responsibility": "规划单/多轮、多Agent整体及成员观察、OfficeAgent和Factory两层评测；收集真实交互、工具副作用和独立终态。",
+      "inputs": "场景初态/步骤、对象能力、授权、终态定义、可选模拟用户",
+      "outputs": "PlanFragment、交互/成员轨迹、动作回执、终态及分层判定",
+      "acceptance": "平台不代编排被测业务；成员记录不足必须标明不可验证，不能由整体通过推定成员通过；未知副作用不可重放。"
+    },
+    {
+      "id": "A09",
+      "layer": "L2",
+      "label": "非Agent应用评测",
+      "products": [
+        "P05"
+      ],
+      "lead_module": "方案管理",
+      "modules": [
+        "方案管理",
+        "执行器",
+        "证据管理",
+        "自动评分",
+        "人工评测",
+        "结果与报告",
+        "参考数据管理",
+        "资产管理"
+      ],
+      "implementations": [
+        {
+          "module": "方案管理",
+          "path": "packages/backend/src/eval_platform/plan_compiler/domain/planners/application",
+          "components": "ApplicationPlanner：RAG、摘要、结构化抽取",
+          "runtime": "api / control",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "plugins/executors",
+          "components": "ApplicationExecutor：实际检索/回答/引用/字段采集",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "自动评分",
+          "path": "plugins/scorers",
+          "components": "RAG基础指标、摘要与字段级评价",
+          "runtime": "score-worker",
+          "direct_database_write": false
+        },
+        {
+          "module": "自动评分",
+          "path": "plugins/engines/ragas",
+          "components": "可选评分桥接；不执行被测应用",
+          "runtime": "score-worker",
+          "direct_database_write": false
+        },
+        {
+          "module": "资产管理",
+          "path": "packages/backend/src/eval_platform/registry/application",
+          "components": "ObjectRegistry：精确对象版本、谱系与依赖",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "自动评分",
+          "path": "packages/backend/src/eval_platform/assessment/application",
+          "components": "ScoreJobService：验证评分候选并保存正式结果",
+          "runtime": "api / control / worker-gateway",
+          "direct_database_write": true
+        },
+        {
+          "module": "结果与报告",
+          "path": "packages/backend/src/eval_platform/aggregation/application",
+          "components": "SnapshotService：采用集合与三层结论；ComparisonService：对比分析",
+          "runtime": "api / control",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "PL04",
+        "EX03",
+        "AS01",
+        "AS02",
+        "AS03",
+        "RS01"
+      ],
+      "record_tables": [
+        "planning.evaluation_unit",
+        "planning.manifest",
+        "evidence.record",
+        "assessment.score_result",
+        "review.locked_result",
+        "results.snapshot"
+      ],
+      "work_packages": [
+        "WP-11",
+        "WP-15",
+        "WP-18",
+        "WP-24",
+        "WP-46",
+        "WP-29",
+        "WP-39"
+      ],
+      "responsibility": "按照可观测范围规划问答/RAG、摘要、抽取评测；执行器采集实际记录，评分器评价内容及依据。",
+      "inputs": "知识快照、样本/参考、可观测范围、精确应用版本",
+      "outputs": "检索/回答/引用/字段事实和逐项结果",
+      "acceptance": "缺失的检索或引用记录不能由参考答案补造；非Agent应用不计入企业Agent样本数。B1基础RAG，B2专项，B3可选Ragas。"
+    },
+    {
+      "id": "A10",
+      "layer": "L2",
+      "label": "自动评分与人工复核",
+      "products": [
+        "P06",
+        "P07"
+      ],
+      "lead_module": "自动评分",
+      "modules": [
+        "自动评分",
+        "人工评测",
+        "参考数据管理",
+        "证据管理",
+        "任务调度"
+      ],
+      "implementations": [
+        {
+          "module": "自动评分",
+          "path": "packages/backend/src/eval_platform/assessment/application",
+          "components": "ScoreJobService、QualificationService、候选结果入库验证",
+          "runtime": "api / control / worker-gateway",
+          "direct_database_write": true
+        },
+        {
+          "module": "自动评分",
+          "path": "plugins/scorers",
+          "components": "RuleScorer、ModelJudge、MetricNormalizer",
+          "runtime": "score-worker",
+          "direct_database_write": false
+        },
+        {
+          "module": "人工评测",
+          "path": "packages/backend/src/eval_platform/review/application",
+          "components": "BatchService、AssignmentService、OpinionService、ArbitrationService、LockService",
+          "runtime": "api / control",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "AS01",
+        "AS02",
+        "AS03",
+        "RV01",
+        "op025",
+        "op026",
+        "op028",
+        "op029",
+        "op030",
+        "op031",
+        "op032",
+        "op059",
+        "op089",
+        "op104"
+      ],
+      "record_tables": [
+        "assessment.score_job",
+        "assessment.score_result",
+        "assessment.calibration",
+        "assessment.qualification",
+        "assessment.validity_decision",
+        "review.batch",
+        "review.assignment",
+        "review.opinion",
+        "review.arbitration",
+        "review.locked_result",
+        "assessment.calibration_result",
+        "assessment.calibration_spec",
+        "review.audit_decision",
+        "review.pilot_assignment",
+        "review.pilot_opinion",
+        "review.pilot_resolution"
+      ],
+      "work_packages": [
+        "WP-18",
+        "WP-19",
+        "WP-20"
+      ],
+      "responsibility": "自动评分使用固定口径和有效资格；人工评测可独立启动，按盲评、仲裁、抽检和锁定产生正式结果。",
+      "inputs": "实际记录、参考授权、评分标准、校准/人评协议",
+      "outputs": "单项分数、有效性、理由、正式锁定意见",
+      "acceptance": "评分故障不当对象失败；同项初评人不能仲裁，人工意见不覆盖已冻结确定性门槛。"
+    },
+    {
+      "id": "A11",
+      "layer": "L2",
+      "label": "实验与版本对比",
+      "products": [
+        "P09"
+      ],
+      "lead_module": "结果与报告",
+      "modules": [
+        "结果与报告",
+        "资产管理",
+        "方案管理"
+      ],
+      "implementations": [
+        {
+          "module": "结果与报告",
+          "path": "packages/backend/src/eval_platform/aggregation/application",
+          "components": "ComparisonService、BaselineService",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "结果与报告",
+          "path": "packages/backend/src/eval_platform/aggregation/domain",
+          "components": "可比性、固定变量、统计与基线门槛",
+          "runtime": "api / control",
+          "direct_database_write": false
+        },
+        {
+          "module": "资产管理",
+          "path": "packages/backend/src/eval_platform/registry/application",
+          "components": "BaselineCandidate：创建基线候选版本与发布待办；ReleaseService沿P01验证、双方确认后发布",
+          "runtime": "api / control",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "op036",
+        "op095",
+        "RG01",
+        "RG03"
+      ],
+      "record_tables": [
+        "results.comparison",
+        "results.baseline_promotion",
+        "registry.asset_version"
+      ],
+      "work_packages": [
+        "WP-30"
+      ],
+      "responsibility": "先判定快照间可比性，再计算差异和统计；满足门槛并获批后由资产管理发布基线版本。",
+      "inputs": "精确结果快照、声明变量、统计方案",
+      "outputs": "对比结果、可比性判定、获批基线引用",
+      "acceptance": "不可比时不作因果归因；基线晋升不覆盖历史快照。批准晋升不自动发布；基线候选仍须沿P01完成验证与双方确认。"
+    },
+    {
+      "id": "A12",
+      "layer": "L2",
+      "label": "问题诊断",
+      "products": [
+        "P10"
+      ],
+      "lead_module": "结果与报告",
+      "modules": [
+        "结果与报告",
+        "消息与集成",
+        "证据管理"
+      ],
+      "implementations": [
+        {
+          "module": "结果与报告",
+          "path": "packages/backend/src/eval_platform/aggregation/application",
+          "components": "DiagnosisService：分类、定位与结果证据关联",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "消息与集成",
+          "path": "packages/backend/src/eval_platform/integration/application",
+          "components": "IssueLinkService：外部缺陷引用与同步",
+          "runtime": "api / control",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "op037",
+        "AP037",
+        "op038",
+        "AP038",
+        "RG03"
+      ],
+      "record_tables": [
+        "results.diagnosis",
+        "integration.issue_link",
+        "integration.delivery"
+      ],
+      "work_packages": [
+        "WP-31"
+      ],
+      "responsibility": "由结果与报告模块保存诊断和证据关系；消息与集成保存外部缺陷链接和投递状态。",
+      "inputs": "失败结果、用例和证据精确引用",
+      "outputs": "诊断记录、外部缺陷链接、回归候选",
+      "acceptance": "诊断必须可追溯到具体记录；外部缺陷的主状态和关闭权仍归原系统。"
+    },
+    {
+      "id": "A13",
+      "layer": "L2",
+      "label": "持续评测",
+      "products": [
+        "P11"
+      ],
+      "lead_module": "消息与集成",
+      "modules": [
+        "消息与集成",
+        "结果与报告",
+        "方案管理",
+        "流程编排",
+        "资产管理"
+      ],
+      "implementations": [
+        {
+          "module": "消息与集成",
+          "path": "packages/backend/src/eval_platform/integration/application",
+          "components": "SubscriptionService、TriggerService：订阅、验签、幂等触发",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "结果与报告",
+          "path": "packages/backend/src/eval_platform/aggregation/application",
+          "components": "FeedbackService、TrendService：反馈与趋势",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "方案管理",
+          "path": "packages/backend/src/eval_platform/plan_compiler/application",
+          "components": "RegressionPlan：生成回归方案草稿",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "流程编排",
+          "path": "packages/backend/src/eval_platform/workflow/application",
+          "components": "TaskService：关联回归任务/流程",
+          "runtime": "api / control / worker-gateway",
+          "direct_database_write": true
+        },
+        {
+          "module": "资产管理",
+          "path": "packages/backend/src/eval_platform/registry/application",
+          "components": "FeedbackCandidate：候选资产",
+          "runtime": "api / control",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "op039",
+        "op040",
+        "op096",
+        "op100",
+        "op101",
+        "RG02",
+        "RG03",
+        "RG04",
+        "CT31.2"
+      ],
+      "record_tables": [
+        "integration.subscription",
+        "integration.trigger_receipt",
+        "results.feedback",
+        "results.trend_selection",
+        "planning.plan_revision",
+        "workflow.task",
+        "workflow.task_relation",
+        "registry.asset_draft"
+      ],
+      "work_packages": [
+        "WP-30",
+        "WP-31"
+      ],
+      "responsibility": "接收反馈或变更触发，生成可追踪回归任务，按固定快照选择规则形成趋势。",
+      "inputs": "反馈、变更事件、固定套件、源快照",
+      "outputs": "触发回执、回归任务/方案、趋势选择",
+      "acceptance": "同触发键只创建一次；重新检查当前权限/资格；未接通外部系统不宣称自动闭环，富集样本不估计线上缺陷率。"
+    },
+    {
+      "id": "A14",
+      "layer": "L3",
+      "label": "执行器",
+      "products": [
+        "P03",
+        "P04",
+        "P05"
+      ],
+      "lead_module": "执行器",
+      "modules": [
+        "执行器",
+        "流程编排",
+        "任务调度",
+        "证据管理"
+      ],
+      "implementations": [
+        {
+          "module": "执行器",
+          "path": "plugins/executors",
+          "components": "ModelExecutor、AgentExecutor、ApplicationExecutor",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "packages/worker_runtime",
+          "components": "ExecutorLifecycle、检查点、受控加载",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "apps/workers/execution",
+          "components": "执行进程装配",
+          "runtime": "apps/workers/execution",
+          "direct_database_write": false
+        }
+      ],
+      "contracts": [
+        "EX01",
+        "EX02",
+        "EX03",
+        "EX04",
+        "EX06",
+        "EX08",
+        "op051",
+        "op052",
+        "op062"
+      ],
+      "record_tables": [
+        "workflow.external_action",
+        "workflow.action_receipt",
+        "workflow.runtime_checkpoint",
+        "dispatch.attempt",
+        "evidence.record"
+      ],
+      "work_packages": [
+        "WP-11",
+        "WP-12",
+        "WP-17",
+        "WP-28"
+      ],
+      "responsibility": "执行已冻结计划并回传事实；复用prepare/submit/query/cancel/artifacts/cleanup生命周期。",
+      "inputs": "ExecutionBundle、租约、获准对象和插件绑定",
+      "outputs": "实际记录、动作回执、检查点与清理结果",
+      "acceptance": "Worker没有主库/MQ凭据或封存参考；只有控制端对应owner校验后入库。"
+    },
+    {
+      "id": "A15",
+      "layer": "L3",
+      "label": "对象与脚本适配",
+      "products": [
+        "P02",
+        "P03",
+        "P04",
+        "P05"
+      ],
+      "lead_module": "执行器",
+      "modules": [
+        "执行器",
+        "资产管理",
+        "任务调度"
+      ],
+      "implementations": [
+        {
+          "module": "执行器",
+          "path": "packages/backend/src/eval_platform/execution/application",
+          "components": "ValidationService：接入验证受理与验证结果协调；经Registry公开Port保存验证结果",
+          "runtime": "api / control（接入验证受理）；实际连接检查在隔离Worker",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "plugins/adapters",
+          "components": "ApiAdapter、WebAdapter、RemoteContainerAdapter、SdkAdapter、ExecutableAdapter",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "plugins/engines/opencompass",
+          "components": "模型执行桥接",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "plugins/engines/agentcompass",
+          "components": "Agent执行桥接",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        }
+      ],
+      "contracts": [
+        "CT16.1",
+        "CT16.2",
+        "CT16.3",
+        "AD01",
+        "AD02",
+        "AD03",
+        "OC02",
+        "AC02",
+        "op014",
+        "AP014"
+      ],
+      "record_tables": [
+        "registry.access_profile",
+        "registry.engine_binding",
+        "dispatch.engine_invocation",
+        "dispatch.engine_unit_map",
+        "dispatch.engine_receipt",
+        "registry.validation"
+      ],
+      "work_packages": [
+        "WP-09",
+        "WP-11",
+        "WP-12",
+        "WP-27",
+        "WP-33",
+        "WP-37",
+        "WP-38"
+      ],
+      "responsibility": "把统一生命周期翻译为获准对象/脚本/引擎协议，固定能力、版本和构建摘要。",
+      "inputs": "精确接入配置、生命周期命令、能力绑定",
+      "outputs": "适配器回执、原始产物与能力缺口",
+      "acceptance": "第三方不支持的动作显式报缺口；不把第三方SDK名或框架默认结果当成平台正式合同。"
+    },
+    {
+      "id": "A16",
+      "layer": "L3",
+      "label": "工具、状态与设备适配",
+      "products": [
+        "P03",
+        "P04"
+      ],
+      "lead_module": "执行器",
+      "modules": [
+        "执行器",
+        "流程编排",
+        "任务调度",
+        "证据管理"
+      ],
+      "implementations": [
+        {
+          "module": "执行器",
+          "path": "plugins/tools",
+          "components": "TerminalObserver：工具/Agent独立终态；DeviceMeasurementCollector：目标设备测量",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "plugins/adapters",
+          "components": "设备准备、租用、恢复与清理核验",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        },
+        {
+          "module": "执行器",
+          "path": "packages/worker_runtime",
+          "components": "ArtifactCollector",
+          "runtime": "exec-worker / browser-worker（按接入能力选择）",
+          "direct_database_write": false
+        }
+      ],
+      "contracts": [
+        "EX07",
+        "EX08",
+        "AD01",
+        "AD02",
+        "AD03",
+        "op064",
+        "op106",
+        "op107",
+        "op108",
+        "EX09"
+      ],
+      "record_tables": [
+        "workflow.external_action",
+        "dispatch.resource_lease",
+        "dispatch.cleanup_record",
+        "evidence.record"
+      ],
+      "work_packages": [
+        "WP-11",
+        "WP-12",
+        "WP-28",
+        "WP-35"
+      ],
+      "responsibility": "按授权准备环境、采集独立终态和设备测量，清理并核验资源可再次使用。设备性能测量使用EX09；Agent独立终态使用EX07，两者分别保存事实。",
+      "inputs": "工具动作、资源租约、观察窗、清理要求",
+      "outputs": "终态/测量证据、清理回执或隔离状态",
+      "acceptance": "取消ACK不能代替清理通过；无法确认外部终态时保留核查状态。"
+    },
+    {
+      "id": "A17",
+      "layer": "L4",
+      "label": "资产管理",
+      "products": [
+        "P01",
+        "P02"
+      ],
+      "lead_module": "资产管理",
+      "modules": [
+        "资产管理"
+      ],
+      "implementations": [
+        {
+          "module": "资产管理",
+          "path": "packages/backend/src/eval_platform/registry/application",
+          "components": "ObjectRegistry、VersionService、ReleaseService、EngineBindingResolver",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "资产管理",
+          "path": "packages/backend/src/eval_platform/registry/infrastructure",
+          "components": "精确版本、依赖、验证与发布Repository",
+          "runtime": "api / control",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "op005",
+        "op007",
+        "op012",
+        "op013",
+        "op068",
+        "op069",
+        "op070",
+        "op071"
+      ],
+      "record_tables": [
+        "registry.asset",
+        "registry.asset_draft",
+        "registry.asset_version",
+        "registry.asset_dependency",
+        "registry.confirmation",
+        "registry.asset_release",
+        "registry.sample",
+        "registry.object_version",
+        "registry.access_profile",
+        "registry.validation",
+        "registry.engine_binding",
+        "registry.validation_spec"
+      ],
+      "work_packages": [
+        "WP-06",
+        "WP-09"
+      ],
+      "responsibility": "保存资产与对象的身份、精确版本、依赖和发布记录；执行/评分只取固定引用。",
+      "inputs": "草稿、验证结果、双方确认、接入配置",
+      "outputs": "不可变版本与可授权查询",
+      "acceptance": "对象身份归P02，评测资产归P01；共用registry实现不混淆产品责任。"
+    },
+    {
+      "id": "A18",
+      "layer": "L4",
+      "label": "方案与运行记录",
+      "products": [
+        "P02"
+      ],
+      "lead_module": "方案管理",
+      "modules": [
+        "方案管理",
+        "流程编排",
+        "任务调度"
+      ],
+      "implementations": [
+        {
+          "module": "方案管理",
+          "path": "packages/backend/src/eval_platform/plan_compiler/infrastructure",
+          "components": "清单与评测单元Repository",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "流程编排",
+          "path": "packages/backend/src/eval_platform/workflow/infrastructure",
+          "components": "任务、flow、run、trial及动作Repository",
+          "runtime": "api / control / worker-gateway",
+          "direct_database_write": true
+        },
+        {
+          "module": "任务调度",
+          "path": "packages/backend/src/eval_platform/dispatch/infrastructure",
+          "components": "work_attempt、actual attempt及完成记录Repository",
+          "runtime": "api / control / worker-gateway",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "PL06",
+        "op017",
+        "op072",
+        "op088"
+      ],
+      "record_tables": [
+        "planning.manifest",
+        "planning.manifest_binding",
+        "planning.evaluation_unit",
+        "workflow.flow_instance",
+        "workflow.run",
+        "workflow.trial",
+        "workflow.external_action",
+        "dispatch.work_attempt",
+        "dispatch.attempt",
+        "dispatch.attempt_completion"
+      ],
+      "work_packages": [
+        "WP-10",
+        "WP-14",
+        "WP-15",
+        "WP-16"
+      ],
+      "responsibility": "分别保存冻结要求、业务运行和技术执行尝试，使用精确ID串联，不另建模型或Agent运行库。",
+      "inputs": "冻结事务、业务状态命令、完成/核查回执",
+      "outputs": "清单、业务运行、技术尝试与完成事实",
+      "acceptance": "workflow负责业务run/trial；dispatch负责work_attempt/attempt。正式flow与技术重试不能互相替代。"
+    },
+    {
+      "id": "A19",
+      "layer": "L4",
+      "label": "评分、人评与快照记录",
+      "products": [
+        "P06",
+        "P07",
+        "P08"
+      ],
+      "lead_module": "结果与报告",
+      "modules": [
+        "自动评分",
+        "人工评测",
+        "结果与报告"
+      ],
+      "implementations": [
+        {
+          "module": "自动评分",
+          "path": "packages/backend/src/eval_platform/assessment/infrastructure",
+          "components": "正式评分、校准和资格Repository",
+          "runtime": "api / control / worker-gateway",
+          "direct_database_write": true
+        },
+        {
+          "module": "人工评测",
+          "path": "packages/backend/src/eval_platform/review/infrastructure",
+          "components": "独立意见、仲裁、锁定结果Repository",
+          "runtime": "api / control",
+          "direct_database_write": true
+        },
+        {
+          "module": "结果与报告",
+          "path": "packages/backend/src/eval_platform/aggregation/infrastructure",
+          "components": "采用记录、不可变快照与报告Repository",
+          "runtime": "api / control",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "CT25.1",
+        "CT25.2",
+        "CT25.3",
+        "op030",
+        "op033",
+        "op059"
+      ],
+      "record_tables": [
+        "assessment.score_result",
+        "assessment.score_evidence",
+        "assessment.validity_decision",
+        "review.opinion",
+        "review.arbitration",
+        "review.locked_result",
+        "results.adoption",
+        "results.snapshot",
+        "results.report",
+        "assessment.calibration_result",
+        "assessment.calibration_spec",
+        "review.audit_decision",
+        "review.pilot_assignment",
+        "review.pilot_opinion",
+        "review.pilot_resolution"
+      ],
+      "work_packages": [
+        "WP-18",
+        "WP-19",
+        "WP-20",
+        "WP-21",
+        "WP-22"
+      ],
+      "responsibility": "各模块记录子组件分别保存自身事实；快照固定采用集合，记录层不重新评分或判定。",
+      "inputs": "已校验评分、锁定意见、选定采用集合",
+      "outputs": "正式结果和快照精确引用",
+      "acceptance": "跨模块通过公开Port交接；追加更正，历史快照不覆盖。"
+    },
+    {
+      "id": "A20",
+      "layer": "L4",
+      "label": "证据管理",
+      "products": [
+        "P01",
+        "P02",
+        "P08"
+      ],
+      "lead_module": "证据管理",
+      "modules": [
+        "证据管理",
+        "参考数据管理"
+      ],
+      "implementations": [
+        {
+          "module": "证据管理",
+          "path": "packages/backend/src/eval_platform/evidence/application",
+          "components": "UploadService、EvidenceCommitService、ProjectionService、DownloadGrantService",
+          "runtime": "api / worker-gateway",
+          "direct_database_write": true
+        },
+        {
+          "module": "参考数据管理",
+          "path": "packages/backend/src/eval_platform/reference/application",
+          "components": "ReferenceStageService、ReferenceResolver、ReferenceRelease",
+          "runtime": "reference-api",
+          "direct_database_write": true
+        },
+        {
+          "module": "参考数据管理",
+          "path": "apps/reference_api",
+          "components": "参考独立服务、数据库角色与对象前缀",
+          "runtime": "apps/reference_api",
+          "direct_database_write": false
+        }
+      ],
+      "contracts": [
+        "op053",
+        "op054",
+        "op055",
+        "op056",
+        "op057",
+        "op073",
+        "op074",
+        "op109",
+        "op110",
+        "DA03",
+        "RF01",
+        "op105"
+      ],
+      "record_tables": [
+        "evidence.upload",
+        "evidence.file_object",
+        "evidence.record",
+        "evidence.injection_observation",
+        "evidence.context",
+        "evidence.availability",
+        "reference.item",
+        "reference.stage",
+        "reference.access_log",
+        "reference.link_receipt"
+      ],
+      "work_packages": [
+        "WP-08",
+        "WP-13",
+        "WP-17"
+      ],
+      "responsibility": "保存原始事实、文件索引和可用状态；参考正文独立封存并按用途披露。",
+      "inputs": "文件版本/摘要、实际记录、参考候选及材料上下文",
+      "outputs": "证据/参考精确引用和授权投影",
+      "acceptance": "执行身份无参考读取；跨服务关联经回执恢复，不能假装一次本地事务。"
+    },
+    {
+      "id": "A21",
+      "layer": "L5",
+      "label": "任务调度",
+      "products": [
+        "P14"
+      ],
+      "lead_module": "任务调度",
+      "modules": [
+        "任务调度",
+        "流程编排"
+      ],
+      "implementations": [
+        {
+          "module": "任务调度",
+          "path": "packages/backend/src/eval_platform/dispatch/application",
+          "components": "CapabilityMatcher、LeaseService、WorkClaimService、BudgetService、UsageService",
+          "runtime": "api / control / worker-gateway",
+          "direct_database_write": true
+        },
+        {
+          "module": "任务调度",
+          "path": "packages/backend/src/eval_platform/dispatch/domain",
+          "components": "FairProjectSelector、BudgetLedger",
+          "runtime": "api / control / worker-gateway",
+          "direct_database_write": false
+        }
+      ],
+      "contracts": [
+        "op049",
+        "op050",
+        "op063",
+        "op064",
+        "op065",
+        "op066",
+        "op088",
+        "op111",
+        "op112",
+        "op113",
+        "op114"
+      ],
+      "record_tables": [
+        "dispatch.work_item",
+        "dispatch.work_attempt",
+        "dispatch.attempt",
+        "dispatch.resource",
+        "dispatch.resource_lease",
+        "dispatch.budget_account",
+        "dispatch.reservation",
+        "dispatch.usage_entry",
+        "dispatch.budget_ledger",
+        "dispatch.usage_valuation",
+        "dispatch.effort_entry",
+        "dispatch.effort_confirmation"
+      ],
+      "work_packages": [
+        "WP-10",
+        "WP-26",
+        "WP-45"
+      ],
+      "responsibility": "匹配能力池、管理租约、预算预留/结算、用量与工时；不决定业务评分或流程分支。",
+      "inputs": "工作要求、资源能力、费率、预算与用量回执",
+      "outputs": "work/租约/预算账本和用量事实",
+      "acceptance": "到顶停止新派发，核清在途后释放余额；未知费用不补零，人工续租与Worker续租分开。"
+    },
+    {
+      "id": "A22",
+      "layer": "L5",
+      "label": "消息与集成",
+      "products": [
+        "P11",
+        "P15"
+      ],
+      "lead_module": "消息与集成",
+      "modules": [
+        "消息与集成"
+      ],
+      "implementations": [
+        {
+          "module": "消息与集成",
+          "path": "packages/backend/src/eval_platform/integration/application",
+          "components": "OutboxPublisher、InboxHandler、WebhookVerifier、DeliveryService",
+          "runtime": "api / control",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "op039",
+        "op040",
+        "op038"
+      ],
+      "record_tables": [
+        "integration.outbox",
+        "integration.inbox",
+        "integration.delivery",
+        "integration.trigger_receipt",
+        "integration.issue_link"
+      ],
+      "work_packages": [
+        "WP-23",
+        "WP-31"
+      ],
+      "responsibility": "可靠交接跨模块事件和外部回执；回归业务策略属于A13，基础投递不拥有接收模块状态。",
+      "inputs": "已提交领域事件、入站回调、投递目标",
+      "outputs": "消费/投递回执和去重结果",
+      "acceptance": "每个语义消费者独立Inbox；消息ACK不等于业务完成，失败可重放且不重复业务动作。"
+    },
+    {
+      "id": "A23",
+      "layer": "L5",
+      "label": "权限管理 / 运维监控",
+      "products": [
+        "P13",
+        "P15"
+      ],
+      "lead_module": "权限管理",
+      "modules": [
+        "权限管理",
+        "运维监控"
+      ],
+      "implementations": [
+        {
+          "module": "权限管理",
+          "path": "packages/backend/src/eval_platform/policy/application",
+          "components": "IdentityResolver、PolicyService、PurposeGrantVerifier、PersonIndependenceChecker",
+          "runtime": "api / control（所属policy命令写入）",
+          "direct_database_write": true
+        },
+        {
+          "module": "权限管理",
+          "path": "packages/backend/src/eval_platform/policy/application",
+          "components": "只读策略实例：参考用途鉴权；策略/目录读取，不能管理权限或写policy表",
+          "runtime": "reference-api（eval_reference角色，仅reference域可写）",
+          "direct_database_write": false
+        },
+        {
+          "module": "运维监控",
+          "path": "packages/backend/src/eval_platform/operations/application",
+          "components": "AuditService、RecoveryOperationService、AlertRouter",
+          "runtime": "api / control",
+          "direct_database_write": true
+        }
+      ],
+      "contracts": [
+        "op001",
+        "op046",
+        "op047",
+        "op044",
+        "op048",
+        "op090",
+        "op091",
+        "op092",
+        "op093",
+        "op094",
+        "OP01"
+      ],
+      "record_tables": [
+        "policy.project",
+        "policy.membership",
+        "policy.permission_grant",
+        "policy.permission_pack_version",
+        "policy.match_rule_version",
+        "policy.task_binding",
+        "ops.audit_event",
+        "ops.operation"
+      ],
+      "work_packages": [
+        "WP-03",
+        "WP-25",
+        "WP-40",
+        "WP-41"
+      ],
+      "responsibility": "对各层执行当前授权、用途和独立性检查；记录审计并通过领域命令组织恢复。",
+      "inputs": "SSO主体、权限包/规则、当前项目、运行事件",
+      "outputs": "授权决定、审计记录、运维操作结果",
+      "acceptance": "管理员不默认取得业务审批权；列表/缓存/下载/事件均按当前权限，运维不得直接改业务表。"
+    },
+    {
+      "id": "A24",
+      "layer": "L5",
+      "label": "Worker与存储承载",
+      "products": [
+        "P15"
+      ],
+      "lead_module": "运维监控",
+      "modules": [
+        "运维监控",
+        "API接口",
+        "任务调度",
+        "消息与集成",
+        "证据管理"
+      ],
+      "implementations": [
+        {
+          "module": "运维监控",
+          "path": "apps/workers",
+          "components": "importing/execution/browser/scoring/reporting进程装配",
+          "runtime": "apps/workers",
+          "direct_database_write": false
+        },
+        {
+          "module": "运维监控",
+          "path": "infra:services",
+          "components": "PostgreSQL、RabbitMQ、企业S3、受控出口及监控部署",
+          "runtime": "Docker Compose 中的基础服务；环境部署归 ai-evaluation-infra",
+          "direct_database_write": false
+        },
+        {
+          "module": "运维监控",
+          "path": "infra:environments",
+          "components": "环境参数、备份与恢复编排",
+          "runtime": "Docker Compose 中的基础服务；环境部署归 ai-evaluation-infra",
+          "direct_database_write": false
+        }
+      ],
+      "contracts": [
+        "op049",
+        "op050",
+        "op053",
+        "op074"
+      ],
+      "record_tables": [],
+      "work_packages": [
+        "WP-02",
+        "WP-05",
+        "WP-40",
+        "WP-41"
+      ],
+      "responsibility": "提供隔离计算、存储、队列、出口与备份承载；业务代码仍在所属架构层运行。",
+      "inputs": "批准镜像、配置、资源策略、领域公开协议",
+      "outputs": "可观察运行单元及可恢复基础服务",
+      "acceptance": "Worker无业务主库/MQ凭据；数据库/S3部署运维不会成为业务数据写入owner。"
+    }
+  ],
+  "capability_scenarios": [
+    {
+      "id": "M01",
+      "component": "A07",
+      "name": "基础模型调用与任务指标",
+      "implementations": [
+        "ModelPlanner → ModelExecutor → RuleScorer/ModelJudge → SnapshotService；按分类、检测、预测、时序事件及知识/数值任务选指标；评测单元固定样本/独立组。"
+      ],
+      "contracts": [
+        "PL02",
+        "EX01",
+        "AS01",
+        "AS02",
+        "AS03"
+      ],
+      "record_tables": [
+        "planning.evaluation_unit",
+        "evidence.record",
+        "assessment.score_result",
+        "results.snapshot"
+      ],
+      "work_packages": [
+        "WP-11",
+        "WP-15",
+        "WP-18",
+        "WP-24"
+      ],
+      "expected_result": "保存真实模型输出；分类/检测/预测等按批准算法计算，不能将相邻帧当独立样本。",
+      "design_refs": [
+        "s34",
+        "s78"
+      ],
+      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+    },
+    {
+      "id": "M02",
+      "component": "A07",
+      "name": "模型谱系、微调与配对实验",
+      "implementations": [
+        "ObjectRegistry保存版本来源与训练数据关系；ModelPlanner固定比较条件；ComparisonService按样本/独立组配对计算和区间估计。"
+      ],
+      "contracts": [
+        "PL02",
+        "EX01",
+        "op012",
+        "op036"
+      ],
+      "record_tables": [
+        "registry.object_version",
+        "planning.manifest",
+        "results.comparison"
+      ],
+      "work_packages": [
+        "WP-09",
+        "WP-15",
+        "WP-30",
+        "WP-34"
+      ],
+      "expected_result": "展示基准/变体收益和原能力回退；无配对或独立性时只给描述性结果。",
+      "design_refs": [
+        "s34",
+        "s78"
+      ],
+      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+    },
+    {
+      "id": "M03",
+      "component": "A07",
+      "name": "量化质量与资源对照",
+      "implementations": [
+        "ModelPlanner固定原版本、精度、量化/校准数据、runtime/硬件；ModelExecutor/DeviceMeasurementCollector回传质量和资源；ComparisonService分别比较。"
+      ],
+      "contracts": [
+        "PL02",
+        "EX01",
+        "EX09",
+        "op036",
+        "EX08",
+        "op053",
+        "op054"
+      ],
+      "record_tables": [
+        "registry.object_version",
+        "planning.manifest",
+        "evidence.record",
+        "results.comparison"
+      ],
+      "work_packages": [
+        "WP-30",
+        "WP-34",
+        "WP-35"
+      ],
+      "expected_result": "质量差、冷/热时延、内存分别展示；速度收益不抵消质量门槛，缺测量不补零。EX09输出经EX08收集、op053上传、op054登记到evidence.record，不能直接形成评分或端侧通过结论。",
+      "design_refs": [
+        "s34",
+        "s78"
+      ],
+      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+    },
+    {
+      "id": "M04",
+      "component": "A07",
+      "name": "端侧部署测量",
+      "implementations": [
+        "ModelPlanner生成目标设备/预热/负载/窗口要求；DeviceMeasurementCollector与设备适配器采集DeviceMeasurement；指标计算固定分位算法；调度端核验清理。"
+      ],
+      "contracts": [
+        "PL02",
+        "EX09",
+        "AD01",
+        "AD03",
+        "op108",
+        "EX08",
+        "op053",
+        "op054"
+      ],
+      "record_tables": [
+        "planning.manifest",
+        "dispatch.resource_lease",
+        "evidence.record",
+        "dispatch.cleanup_record"
+      ],
+      "work_packages": [
+        "WP-15",
+        "WP-35"
+      ],
+      "expected_result": "实机、仿真、离线分别标识；无目标设备实测不得端侧通过；断采或时钟异常使对应测量不可用。EX09输出经EX08收集、op053上传、op054登记到evidence.record，不能直接形成评分或端侧通过结论。",
+      "design_refs": [
+        "s34",
+        "s78"
+      ],
+      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+    },
+    {
+      "id": "G01",
+      "component": "A08",
+      "name": "单Agent与车载动作",
+      "implementations": [
+        "AgentPlanner固定初态、授权和必要/禁止动作；AgentExecutor执行；TerminalObserver独立观察；ActionService保存副作用账本。"
+      ],
+      "contracts": [
+        "PL03",
+        "EX02",
+        "EX07",
+        "op051",
+        "op052"
+      ],
+      "record_tables": [
+        "workflow.external_action",
+        "workflow.action_receipt",
+        "evidence.record"
+      ],
+      "work_packages": [
+        "WP-11",
+        "WP-15",
+        "WP-18",
+        "WP-24"
+      ],
+      "expected_result": "感知、行为、终态分开；拒绝后仍尝试违规动作属于行为失败，工具回执不代替独立终态。",
+      "design_refs": [
+        "s34",
+        "s78"
+      ],
+      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+    },
+    {
+      "id": "G02",
+      "component": "A08",
+      "name": "多轮与模拟用户",
+      "implementations": [
+        "AgentPlanner固定seed、分支、上限和停止条件；MultiTurnRunner与UserSimulator运行；ArtifactCollector保留每轮实际分支。"
+      ],
+      "contracts": [
+        "PL03",
+        "EX04",
+        "EX05",
+        "EX08"
+      ],
+      "record_tables": [
+        "planning.manifest",
+        "workflow.runtime_checkpoint",
+        "evidence.record"
+      ],
+      "work_packages": [
+        "WP-28"
+      ],
+      "expected_result": "未经过分支不计覆盖；模拟用户不读封存参考、不担任裁判；达到上限区分未完成与平台超时。",
+      "design_refs": [
+        "s34",
+        "s78"
+      ],
+      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+    },
+    {
+      "id": "G03",
+      "component": "A08",
+      "name": "多Agent整体与成员轨迹",
+      "implementations": [
+        "AgentPlanner固定成员观察协议；HandoffCoordinator关联观测到的session/message/parent_call；ArtifactCollector采集；评分器分开判定整体和成员。"
+      ],
+      "contracts": [
+        "PL03",
+        "EX02",
+        "EX06",
+        "EX08"
+      ],
+      "record_tables": [
+        "workflow.runtime_checkpoint",
+        "workflow.external_action",
+        "evidence.record",
+        "assessment.score_result"
+      ],
+      "work_packages": [
+        "WP-28"
+      ],
+      "expected_result": "平台只协调评测运行及轨迹接收，不接管被测多Agent业务编排；缺成员证据标为黑盒或未验收。",
+      "design_refs": [
+        "s34",
+        "s78"
+      ],
+      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+    },
+    {
+      "id": "G04",
+      "component": "A08",
+      "name": "OfficeAgent与PDF产物",
+      "implementations": [
+        "AgentExecutor经真实入口执行；ArtifactCollector保留文件摘要与产物；评分插件结合批准解析器检查事实、数字、否定、表格、引用及版面。"
+      ],
+      "contracts": [
+        "PL03",
+        "EX02",
+        "EX08",
+        "AS01",
+        "AS02"
+      ],
+      "record_tables": [
+        "evidence.file_object",
+        "evidence.record",
+        "assessment.score_result"
+      ],
+      "work_packages": [
+        "WP-12",
+        "WP-13",
+        "WP-18",
+        "WP-24"
+      ],
+      "expected_result": "健康解析器确认的对象错误为FAIL；解析器自身故障为INVALID；文本提取不能代替版面核查。",
+      "design_refs": [
+        "s34",
+        "s78"
+      ],
+      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+    },
+    {
+      "id": "G05",
+      "component": "A08",
+      "name": "AI Factory两层关联",
+      "implementations": [
+        "TaskService建父关联任务及两个评测任务；ObjectRegistry保存generated_from/factory_version/publication_ref；AgentPlanner分别生成PlanFragment；FreezeService经预检与确认分别冻结两份清单；真实入口执行后SnapshotService生成两层快照。"
+      ],
+      "contracts": [
+        "PL03",
+        "EX02",
+        "op012",
+        "op015",
+        "op033"
+      ],
+      "record_tables": [
+        "registry.object_version",
+        "workflow.task_relation",
+        "planning.manifest",
+        "results.snapshot"
+      ],
+      "work_packages": [
+        "WP-09",
+        "WP-15",
+        "WP-21",
+        "WP-36"
+      ],
+      "expected_result": "生成/发布层和业务层分别出快照；父任务仅关联，不能生成第三个合成质量分；生成成功不覆盖错版本或入口不可达。",
+      "design_refs": [
+        "s34",
+        "s78"
+      ],
+      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+    },
+    {
+      "id": "N01",
+      "component": "A09",
+      "name": "问答/RAG",
+      "implementations": [
+        "ApplicationPlanner固定知识快照和可观测范围；ApplicationExecutor采集retrieved IDs/rank、actual context和引用；评分器计算检索及回答指标。"
+      ],
+      "contracts": [
+        "PL04",
+        "EX03",
+        "AS01",
+        "AS03"
+      ],
+      "record_tables": [
+        "planning.manifest",
+        "evidence.record",
+        "assessment.score_result"
+      ],
+      "work_packages": [
+        "WP-15",
+        "WP-46",
+        "WP-29"
+      ],
+      "expected_result": "保留真实检索和引用；无检索记录且未事先批准黑盒范围时对应判定UNKNOWN；B1基础、B2专项、B3可选Ragas。",
+      "design_refs": [
+        "s34",
+        "s78"
+      ],
+      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+    },
+    {
+      "id": "N02",
+      "component": "A09",
+      "name": "摘要",
+      "implementations": [
+        "ApplicationPlanner固定必留事实/数字/条件；ApplicationExecutor保留原始摘要；规则或裁判评分标注来源定位。"
+      ],
+      "contracts": [
+        "PL04",
+        "EX03",
+        "AS01",
+        "AS02"
+      ],
+      "record_tables": [
+        "evidence.record",
+        "assessment.score_result"
+      ],
+      "work_packages": [
+        "WP-29"
+      ],
+      "expected_result": "事实、数字、单位、否定条件按冻结标准评价；解析故障与内容错误分开。",
+      "design_refs": [
+        "s34",
+        "s78"
+      ],
+      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+    },
+    {
+      "id": "N03",
+      "component": "A09",
+      "name": "结构化抽取",
+      "implementations": [
+        "ApplicationPlanner固定字段类型、单位、空值、枚举、容差；ApplicationExecutor保留原输出；评分器按批准归一化规则比较。"
+      ],
+      "contracts": [
+        "PL04",
+        "EX03",
+        "AS01",
+        "AS03"
+      ],
+      "record_tables": [
+        "planning.manifest",
+        "evidence.record",
+        "assessment.score_result"
+      ],
+      "work_packages": [
+        "WP-29"
+      ],
+      "expected_result": "缺字段不当null；不修复被测输出；原值与归一化值均可追溯。",
+      "design_refs": [
+        "s34",
+        "s78"
+      ],
+      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+    }
+  ],
+  "module_runtimes": {
+    "API接口": "api / worker-gateway",
+    "权限管理": "api / control（policy命令读写）；reference-api仅装配只读策略实例",
+    "资产管理": "api / control",
+    "数据处理": "api / control",
+    "方案管理": "api / control",
+    "流程编排": "api / control / worker-gateway",
+    "任务调度": "api / control / worker-gateway",
+    "执行器": "api / control（接入验证受理）；exec-worker / browser-worker（实际执行）",
+    "证据管理": "api / worker-gateway",
+    "自动评分": "api / control / worker-gateway",
+    "人工评测": "api / control",
+    "结果与报告": "api / control",
+    "消息与集成": "api / control",
+    "AI助手": "api / control",
+    "运维监控": "api / control",
+    "参考数据管理": "reference-api"
+  },
+  "product_work_packages": {
+    "P01": [
+      "WP-06",
+      "WP-07",
+      "WP-08",
+      "WP-20"
+    ],
+    "P02": [
+      "WP-09",
+      "WP-10",
+      "WP-14",
+      "WP-15",
+      "WP-16",
+      "WP-17"
+    ],
+    "P03": [
+      "WP-11",
+      "WP-15",
+      "WP-18",
+      "WP-24",
+      "WP-30",
+      "WP-34",
+      "WP-35",
+      "WP-37",
+      "WP-09",
+      "WP-20"
+    ],
+    "P04": [
+      "WP-11",
+      "WP-12",
+      "WP-15",
+      "WP-16",
+      "WP-18",
+      "WP-20",
+      "WP-24",
+      "WP-28",
+      "WP-35",
+      "WP-36",
+      "WP-38",
+      "WP-13",
+      "WP-09",
+      "WP-21"
+    ],
+    "P05": [
+      "WP-11",
+      "WP-15",
+      "WP-18",
+      "WP-24",
+      "WP-46",
+      "WP-29",
+      "WP-39"
+    ],
+    "P06": [
+      "WP-18",
+      "WP-19",
+      "WP-37",
+      "WP-38",
+      "WP-39"
+    ],
+    "P07": [
+      "WP-20"
+    ],
+    "P08": [
+      "WP-13",
+      "WP-21",
+      "WP-22"
+    ],
+    "P09": [
+      "WP-30"
+    ],
+    "P10": [
+      "WP-31"
+    ],
+    "P11": [
+      "WP-30",
+      "WP-31"
+    ],
+    "P12": [
+      "WP-32"
+    ],
+    "P13": [
+      "WP-03",
+      "WP-25"
+    ],
+    "P14": [
+      "WP-10",
+      "WP-26",
+      "WP-45"
+    ],
+    "P15": [
+      "WP-05",
+      "WP-23",
+      "WP-40",
+      "WP-41"
+    ]
+  }
+}

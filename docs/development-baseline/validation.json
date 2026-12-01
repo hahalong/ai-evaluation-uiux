@@ -1,8 +1,8 @@
 {
   "schema": "design-validation/1.0",
-  "date": "2026-12-01",
+  "date": "2026-12-02",
   "http": 114,
-  "schemas": 300,
+  "schemas": 303,
   "tables": 105,
   "work_packages": 46,
   "traceability_rows": 32,
@@ -23,5 +23,24 @@
     "inline JavaScript syntax",
     "no attachment downloads"
   ],
-  "runtime_integration": "not executed; work package acceptance required"
+  "runtime_integration": "not executed; work package acceptance required",
+  "architecture_mapping": {
+    "products": 15,
+    "architecture_components": 24,
+    "core_capabilities": 8,
+    "technical_modules": 16,
+    "owned_tables": 105,
+    "object_scenarios": 12,
+    "checks": [
+      "product/component/module coverage",
+      "pure strategy and Worker write boundaries",
+      "contract and work-package references",
+      "unique physical table ownership",
+      "type-specific end-to-end components",
+      "specialist scenario mapping",
+      "both diagrams and tables use the same component set",
+      "appendix A table and HTTP completeness"
+    ],
+    "full_prd_alignment": "incomplete"
+  }
 }

@@ -33,7 +33,7 @@ def code_boundary(row):
  if id=='WF02' or id in ['EX04','EX06','EX08']:
   return 'ai-evaluation-platform: packages/worker_runtime（运行/恢复/产物采集）；apps/workers/execution（装配）；contracts/plugins 与 contracts/schemas（协议）；经网关回传'
  if id.startswith('EX'):
-  plug='simulators' if id=='EX05' else ('tools' if id=='EX07' else 'executors')
+  plug='simulators' if id=='EX05' else ('tools' if id in ['EX07','EX09'] else 'executors')
   return 'ai-evaluation-platform: plugins/'+plug+'（实现）；contracts/plugins（协议）；packages/worker_runtime（调用）；无DB/MQ凭据'
  if id in ['DA01','DA02']:
   return 'ai-evaluation-platform: packages/mapping（纯解析/映射/校验）；apps/workers/importing（装配）；后端 ingestion/application 负责提交；不在计算包持有Session'
@@ -94,6 +94,7 @@ def complete(data):
  ('EX06','HandoffCoordinator.accept','执行器','执行器','4','4','agent_id；session_id；message_id；parent_call；上下文范围；action_id','HandoffReceipt{duplicate, accepted, span_id, evidence_refs}','同message去重；成员副作用按action_id去重；缺成员证据仅报告黑盒','§6.7/18.8'),
  ('EX07','TerminalObserver.observe','执行器','执行器','4','4','动作关联ID；批准观察器版本；expected_state_projection；时间窗','Observation{observed_state, observed_at, source_ref, availability}','独立观测对象实际状态；接收执行所需目标投影，不接收封存评分参考；无观测返回UNKNOWN','§4.4/6.7/18.8'),
  ('EX08','ArtifactCollector.collect','执行器','执行器','2','3 4 5','invocation_id；允许文件目录/对象引用；大小限额；context','ArtifactManifest{file_refs, hashes, mime_types, provenance}','路径和大小白名单；经证据服务上传；只返回引用，不把产物当作有效评分','§4.4/7.3/附录A.8'),
+ ('EX09','DeviceMeasurementCollector.collect','执行器','执行器','3','3','DeviceMeasurementCollectInput：ExecutionBundle中按plan_key选定的冻结DeviceMeasurementPlan；同包ResourceGrant；FORMAL材料上下文；预热/负载/窗口/采样/时钟参数','DeviceMeasurementCollection{measurement:DeviceMeasurement, context, raw_artifact_path, raw_sha256, raw_byte_size}；raw_file_id由证据服务登记后补齐','只采集获准设备的实际测量，不调用设备侧新网络服务、不评分；EX07仍只负责Agent终态。采集断档/时钟异常标UNAVAILABLE并保留原因和原始产物，不填零；运行库经EX08/op053上传，按source_kind=DEVICE_MEASUREMENT调用op054，证据模块验证冻结计划/租约/上下文后写evidence.record.actual；Worker无DB/MQ凭据','§6.7/18.8/DeviceMeasurement/op054'),
  ('DA01','Parser.parse','数据处理','数据处理','1','1 2','文件引用；parser_version；encoding；限制；context','TypedRows{source_row, values, parse_errors}','Excel/JSON/JUnit等解析；禁外部实体与公式执行；来源行可追溯','§4.3/6.1/18.3'),
  ('DA02','RowValidator.validate','数据处理','数据处理','1','1 2','typed_row；schema_ref；mapping_ref；purpose','RowValidation{valid, field_errors, canonical_hash}','逐字段必填/类型/引用校验；不静默修复实测值；逐行回执','§4.3/18.2'),
  ('DA03','RecordImport.commit_context','证据管理','数据处理','8','2','EXISTING_RECORDS上下文；manifest_ref；来源/授权；file_refs；uow','EvidenceSetRef；逐条来源登记回执','无真实执行不造run/attempt；材料不能伪装实际采集','CT43/§6.1/18.3'),
@@ -112,8 +113,9 @@ def complete(data):
  ]
  for tup in specs:
   id,name,provider,caller,p,c,inp,out,rules,source=tup
-  stage='B2' if id in ['EX04','EX05','EX06'] else ('B1；专项按原批次扩展' if id in ['PL02','PL03','PL04','EX01','EX02','EX03'] else 'B1')
+  stage='B3' if id=='EX09' else ('B2' if id in ['EX04','EX05','EX06'] else ('B1；专项按原批次扩展' if id in ['PL02','PL03','PL04','EX01','EX02','EX03'] else 'B1'))
   x=add(id,name+'(ctx, input)',provider,caller,p,c,inp,out,rules,source,stage=stage)
+  if id=='EX09':x['kind']='插件接口';x['mode']='exec-worker内受控Python插件Port；无独立网络服务';x['related']=['PL02','EX01','EX08','op049','op053','op054']
   if id=='WF02':x['kind']='Worker协议';x['mode']='op049工作投影下发＋op062/op106回传';x['related']=['op024','op049','op062','op106']
   if id=='RF01':x['mode']='内部HTTPS命令；具体路径待明确';x['status']='设计补充／路径待明确';x['related']=['CT35.2']
   if id=='RG03':x['status']='设计补充／承载待明确';x['related']=['CT26.1']

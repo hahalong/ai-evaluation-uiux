@@ -697,7 +697,7 @@
     "ct": "CT18",
     "request": "op054Request",
     "response": "op054Response",
-    "behavior": "实测字节/hash/扫描通过再登记；来源同号异内容冲突",
+    "behavior": "实测字节/hash/扫描通过再登记；来源同号异内容冲突；EX09设备测量按source_kind=DEVICE_MEASUREMENT验证冻结计划、租约和材料上下文，raw_file_id由服务端补齐。",
     "auth": "worker",
     "async_": false
   },

@@ -193,6 +193,7 @@ EX05,"UserSimulator.next_turn(ctx, input)",执行器,执行器,同进程公开Po
 EX06,"HandoffCoordinator.accept(ctx, input)",执行器,执行器,同进程公开Port,agent_id；session_id；message_id；parent_call；上下文范围；action_id,"HandoffReceipt{duplicate, accepted, span_id, evidence_refs}",§6.7/18.8
 EX07,"TerminalObserver.observe(ctx, input)",执行器,执行器,同进程公开Port,动作关联ID；批准观察器版本；expected_state_projection；时间窗,"Observation{observed_state, observed_at, source_ref, availability}",§4.4/6.7/18.8
 EX08,"ArtifactCollector.collect(ctx, input)",执行器,执行器,同进程公开Port,invocation_id；允许文件目录/对象引用；大小限额；context,"ArtifactManifest{file_refs, hashes, mime_types, provenance}",§4.4/7.3/附录A.8
+EX09,"DeviceMeasurementCollector.collect(ctx, input)",执行器,执行器,exec-worker内受控Python插件Port；无独立网络服务,DeviceMeasurementCollectInput：ExecutionBundle中按plan_key选定的冻结DeviceMeasurementPlan；同包ResourceGrant；FORMAL材料上下文；预热/负载/窗口/采样/时钟参数,"DeviceMeasurementCollection{measurement:DeviceMeasurement, context, raw_artifact_path, raw_sha256, raw_byte_size}；raw_file_id由证据服务登记后补齐",§6.7/18.8/DeviceMeasurement/op054
 DA01,"Parser.parse(ctx, input)",数据处理,数据处理,同进程公开Port,文件引用；parser_version；encoding；限制；context,"TypedRows{source_row, values, parse_errors}",§4.3/6.1/18.3
 DA02,"RowValidator.validate(ctx, input)",数据处理,数据处理,同进程公开Port,typed_row；schema_ref；mapping_ref；purpose,"RowValidation{valid, field_errors, canonical_hash}",§4.3/18.2
 DA03,"RecordImport.commit_context(ctx, input)",证据管理,数据处理,同进程公开Port,EXISTING_RECORDS上下文；manifest_ref；来源/授权；file_refs；uow,EvidenceSetRef；逐条来源登记回执,CT43/§6.1/18.3

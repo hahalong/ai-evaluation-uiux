@@ -183,4 +183,6 @@ def integrate_pages():
 
 if __name__=='__main__':
     render_index();render_review();integrate_pages()
+    import runpy
+    runpy.run_path(str(R/'scripts/render-architecture-mapping.py'), run_name='__main__')
     print('Rendered reviewed rules, HTTP, schemas, states, database, events, traceability and development entry.')

@@ -2287,7 +2287,7 @@
         "结果与报告"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "实测字节/hash/扫描通过再登记；来源同号异内容冲突",
+      "scenario": "实测字节/hash/扫描通过再登记；来源同号异内容冲突；EX09设备测量按source_kind=DEVICE_MEASUREMENT验证冻结计划、租约和材料上下文，raw_file_id由服务端补齐。",
       "refs": [
         "CT18"
       ],
@@ -9622,7 +9622,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "实测字节/hash/扫描通过再登记；来源同号异内容冲突",
+      "scenario": "实测字节/hash/扫描通过再登记；来源同号异内容冲突；EX09设备测量按source_kind=DEVICE_MEASUREMENT验证冻结计划、租约和材料上下文，raw_file_id由服务端补齐。",
       "refs": [
         "op054"
       ],
@@ -12446,6 +12446,49 @@
       "component": "ArtifactCollector",
       "external_provider": "",
       "code_boundary": "ai-evaluation-platform: packages/worker_runtime（运行/恢复/产物采集）；apps/workers/execution（装配）；contracts/plugins 与 contracts/schemas（协议）；经网关回传"
+    },
+    {
+      "id": "EX09",
+      "name": "DeviceMeasurementCollector.collect(ctx, input)",
+      "operation": "DeviceMeasurementCollector.collect(ctx, input)",
+      "providers": [
+        "执行器"
+      ],
+      "callers": [
+        "执行器"
+      ],
+      "kind": "插件接口",
+      "mode": "exec-worker内受控Python插件Port；无独立网络服务",
+      "scenario": "只采集获准设备的实际测量，不调用设备侧新网络服务、不评分；EX07仍只负责Agent终态。采集断档/时钟异常标UNAVAILABLE并保留原因和原始产物，不填零；运行库经EX08/op053上传，按source_kind=DEVICE_MEASUREMENT调用op054，证据模块验证冻结计划/租约/上下文后写evidence.record.actual；Worker无DB/MQ凭据",
+      "refs": [
+        "§6.7/18.8/DeviceMeasurement/op054"
+      ],
+      "note": "平台封装合同由附录E插件协议定义；引擎版本/build_digest与支持能力在相应资格作业后登记，未批准绑定不得进入正式流程。",
+      "external": [],
+      "status": "设计补充",
+      "target": "contract-EX09",
+      "product_providers": [
+        "P03"
+      ],
+      "product_callers": [
+        "P03"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "DeviceMeasurementCollectInput：ExecutionBundle中按plan_key选定的冻结DeviceMeasurementPlan；同包ResourceGrant；FORMAL材料上下文；预热/负载/窗口/采样/时钟参数",
+      "outputs": "DeviceMeasurementCollection{measurement:DeviceMeasurement, context, raw_artifact_path, raw_sha256, raw_byte_size}；raw_file_id由证据服务登记后补齐",
+      "source": "§6.7/18.8/DeviceMeasurement/op054",
+      "stage": "B3",
+      "related": [
+        "PL02",
+        "EX01",
+        "EX08",
+        "op049",
+        "op053",
+        "op054"
+      ],
+      "component": "DeviceMeasurementCollector",
+      "external_provider": "",
+      "code_boundary": "ai-evaluation-platform: plugins/tools（实现）；contracts/plugins（协议）；packages/worker_runtime（调用）；无DB/MQ凭据"
     },
     {
       "id": "DA01",
@@ -16810,14 +16853,14 @@
     "event_count": 17,
     "modules": 16,
     "original_count": 180,
-    "total": 414,
+    "total": 415,
     "kinds": {
       "HTTP": 114,
       "内部接口": 188,
       "外部适配": 12,
       "消息事件": 17,
       "Worker协议": 1,
-      "插件接口": 18,
+      "插件接口": 19,
       "基础设施接口": 23,
       "消息处理接口": 41
     },
