@@ -1,0 +1,80 @@
+name: ${COMPOSE_PROJECT_NAME:-ai-eval-dev}
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:?Run prepare.py and provide an approved PostgreSQL 17 image}
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_admin_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./postgres/10-create-identities.sh:/docker-entrypoint-initdb.d/10-create-identities.sh:ro
+      - ./postgres/apply-schema.sh:/bootstrap/apply-schema.sh:ro
+      - ./postgres/runtime-grants.sql:/bootstrap/runtime-grants.sql:ro
+      - ../../development-baseline/database/schema.sql:/design/schema.sql:ro
+      - ../../development-baseline/database/roles.example.sql:/design/roles.sql:ro
+    secrets:
+      - pg_admin_password
+      - pg_migrate_password
+      - pg_api_password
+      - pg_control_password
+      - pg_gateway_password
+      - pg_reference_password
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U postgres -d eval_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+    stop_grace_period: 30s
+    networks: [dependencies]
+
+  rabbitmq:
+    image: ${RABBITMQ_IMAGE:?Run prepare.py and provide an approved RabbitMQ 4 image}
+    hostname: eval-rabbitmq
+    environment:
+      RABBITMQ_NODENAME: rabbit@eval-rabbitmq
+    ports:
+      - "127.0.0.1:${AMQP_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    secrets:
+      - rabbitmq_definitions
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_running]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    stop_grace_period: 30s
+    networks: [dependencies]
+
+networks:
+  dependencies: {}
+
+volumes:
+  pg_data: {}
+  rabbitmq_data: {}
+
+secrets:
+  pg_admin_password:
+    file: ./_local/pg_admin_password
+  pg_migrate_password:
+    file: ./_local/pg_migrate_password
+  pg_api_password:
+    file: ./_local/pg_api_password
+  pg_control_password:
+    file: ./_local/pg_control_password
+  pg_gateway_password:
+    file: ./_local/pg_gateway_password
+  pg_reference_password:
+    file: ./_local/pg_reference_password
+  rabbitmq_definitions:
+    file: ./_local/rabbitmq-definitions.json

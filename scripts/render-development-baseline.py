@@ -162,7 +162,7 @@ def integrate_pages():
             if old:old.decompose()
             grid.insert(0,nodes('<a class="card" href="development.html"><span>V1.3 '+LABEL+' · 平台建设入口</span><h2>平台项目开发与交付</h2><p>平台建设范围、团队分工、研发交付流程和平台验收；附平台需支持的对象评测业务流程。</p><b>打开文档 →</b></a>')[0])
             for a in grid.find_all('a',class_='card'):
-                versions={'overview.html':'V2.5','index.html':'V1.3','tasks.html':'V1.3','review.html':'V1.3','engineering.html':'V1.2'}
+                versions={'overview.html':'V2.5','index.html':'V1.3','tasks.html':'V1.3','review.html':'V1.3','engineering.html':'V1.3'}
                 if a.get('href') in versions:a.span.string=versions[a['href']]+' · 2026-12-02'
                 if a.get('href')=='review.html':a.p.string='本轮三方意见、修订和交叉复核，以及真实环境就绪条件。'
                 if a.get('href')=='tasks.html':
@@ -174,7 +174,7 @@ def integrate_pages():
             for x in s.find_all(string=True):
                 if x.parent.name in ('script','style','code'):continue
                 v=str(x).replace('V2.4','V2.5').replace('详细设计 V1.2','详细设计 V1.3').replace('开发任务 V1.2','开发任务 V1.3')
-                if page=='engineering.html':v=v.replace('V1.1 · 2026-12-01','V1.2 · 2026-12-01')
+                if page=='engineering.html':v=v.replace('V1.1 · 2026-12-01','V1.3 · 2026-12-02').replace('V1.2 · 2026-12-01','V1.3 · 2026-12-02')
                 if '2026-11-23 · 评测框架' in v:v='2026-12-01 · 三方评审修订 · 开发架构基线'
                 v=v.replace('AUTO_SCORE、REPORT','SCORE、REPORT').replace('enqueue(AUTO_SCORE)','enqueue(SCORE)').replace('IMPORT / VALIDATION / CALIBRATION / EXECUTE / AUTO_SCORE / REPORT','IMPORT / VALIDATION / PILOT / CALIBRATION / SCORE / REPORT / EXECUTE')
                 if v!=str(x):x.replace_with(v)

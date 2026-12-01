@@ -13,7 +13,7 @@ with (D/'contracts/technical-ports.csv').open('w') as f:
     w=csv.writer(f,lineterminator='\n');w.writerow(['id','name','provider','caller','mode','inputs','outputs','source'])
     for r in inv['rows']:
         if r['kind']!='HTTP':w.writerow([r['id'],r['name'],'、'.join(r['providers']),'、'.join(r['callers']),r['mode'],r['inputs'],r['outputs'],r['source']])
-versions={'overview.html':'V2.5','index.html':'V1.3','tasks.html':'V1.3','review.html':'V1.3','engineering.html':'V1.2','development.html':'V1.3'}
+versions={'overview.html':'V2.5','index.html':'V1.3','tasks.html':'V1.3','review.html':'V1.3','engineering.html':'V1.3','development.html':'V1.3'}
 pub=read(R/'docs/design-publication.json');pub['date']='2026-12-02'
 source_files={'overview.html':'dist/design/overview.html','index.html':'docs/development-baseline/rules.md','tasks.html':'docs/development-baseline/tasks/tasks.json','review.html':'docs/development-baseline/review.md','engineering.html':'docs/engineering-baseline/技术栈基线与开发规范.md','development.html':'docs/development-baseline/development.md'}
 existing={v['page']:v for v in pub['sources']}
@@ -29,6 +29,16 @@ decision=read(D/'release-decision.json') if (D/'release-decision.json').exists()
 ready=decision['release_ready']
 pub['remote_publication']={'status':'not_updated','url':'https://hahalong.github.io/ai-evaluation-uiux/design/documents.html','reason':'GitHub connector write denied: 403 Resource not accessible by integration; HTTPS push credentials unavailable.','local_artifacts':'development baseline' if ready else 'third-round review','generated_hashes_are_remote_verification':False}
 pub['development_baseline']={'version':'1.3','date':'2026-12-02','review_round_limit':3,'completed_review_rounds':3 if ready else 2,'active_review_round':None if ready else 3,'prd_alignment_status':'complete' if ready else 'under_cross_review','release_ready':ready,'entry':'development.html','manifest':'docs/development-baseline/manifest.json','runtime_validation':'See validation.json and work package evidence; not a deployed backend acceptance'}
+engineering=R/'docs/engineering-baseline'
+environment=engineering/'development-environment'
+# Explicit public template inventory: never enumerate _local or credential files.
+environment_templates=['.gitignore','compose.dev.yaml','config.env.example','prepare.py',
+                       'postgres/10-create-identities.sh','postgres/apply-schema.sh','postgres/runtime-grants.sql',
+                       'rabbitmq/rabbitmq.conf','rabbitmq/topology.json']
+engineering_files=[engineering/name for name in ['技术栈基线与开发规范.md','开发环境清单与搭建.md','environment-validation.json']]
+engineering_files += [environment/name for name in environment_templates]
+engineering_files += [R/'scripts'/name for name in ['render-dev-environment.py','validate-dev-environment.py']]
+pub['engineering_supplement']['artifacts']=[{'path':str(p.relative_to(R)),'sha256':sha(p)} for p in engineering_files]
 write(R/'docs/design-publication.json',pub)
 files=[]
 for root in [D,R/'docs/interface-directory']:

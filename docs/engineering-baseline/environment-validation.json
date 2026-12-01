@@ -1,0 +1,41 @@
+{
+  "schema": "development-environment-validation/1.0",
+  "date": "2026-12-02",
+  "scope": "Engineering supplement after the approved three-round design review; static and isolated preparation checks only",
+  "passed_checks": [
+    "All approved event routes and DLQ bindings match; no extra dispatch queues or DLQ loops",
+    "YAML parse, loopback ports, persistent PG17 path, read-only mounts and per-service secret selection",
+    "Python and bash syntax; role bootstrap and runtime grant SQL parse",
+    "Fresh preparation creates random credentials with private parent, mounted file access, valid MQ hashes and no secret output",
+    "Repeated preparation preserves passwords, salts, custom ports and existing definitions",
+    "Uncoordinated MQ password rotation fails without replacing broker definitions",
+    "Private directory symlinks are rejected before credential writes",
+    "11 dependency entries, 10 setup sections, shell examples and non-destructive default stop"
+  ],
+  "counts": {
+    "inventory_entries": 11,
+    "business_queues": 33,
+    "dead_letter_queues": 33,
+    "bindings": 77
+  },
+  "runtime": {
+    "compose_config_executed": false,
+    "containers_started": false,
+    "application_integrated": false,
+    "enterprise_oidc_s3_qualified": false
+  },
+  "observed_host_preflight": {
+    "docker_client": "Docker version 24.0.2, build cb74dfcd85",
+    "compose_plugin": "not available",
+    "docker_daemon": "not reachable",
+    "node": "v23.10.0",
+    "required_node_line": "24 LTS"
+  },
+  "not_executed": [
+    "Docker Compose schema/config command and image pull",
+    "Target PostgreSQL17 and RabbitMQ runtime boot",
+    "Runtime SQL/RLS/login checks",
+    "RabbitMQ publish/consume/retry/DLQ integration",
+    "OIDC/S3/app/engine/GPU integration"
+  ]
+}

@@ -418,22 +418,22 @@
     },
     {
       "path": "dist/design/documents.html",
-      "sha256": "f9202654738d3ec12b0bfec4f869dd23641a6bc963a42dbaa649c0b00b780ef6",
-      "bytes": 3818
+      "sha256": "daa17cc3ebf74bce7d4c4ef26d580299630412792d73b1fc5bd2569efed1b949",
+      "bytes": 3816
     },
     {
       "path": "dist/design/engineering.html",
-      "sha256": "7d9308364428ad2e943e57d246c02e72678347d8386c12e44e8fca31ca8f2635",
-      "bytes": 57579
+      "sha256": "3b7025a1539664c3959219a0a1159e8e731cee260cfb0db02195212c95c59b8c",
+      "bytes": 85083
     },
     {
       "path": "dist/design/index.html",
-      "sha256": "5dd072bf181f8db9736f6ff436e9e24b0011b3fb5165a11973133b52af48cae1",
+      "sha256": "3a3315b7dae6c21a883aab18a7b75a138c4f230029ba6c215fce397b05238a85",
       "bytes": 3721893
     },
     {
       "path": "dist/design/overview.html",
-      "sha256": "46454722adc1c98009b5fa861c0986415f1f20162b657187d6d71fffa93f2c15",
+      "sha256": "8970415035ef23c74765caddf390b618a385d5b192a49844bd010316365fad60",
       "bytes": 590777
     },
     {
@@ -443,7 +443,7 @@
     },
     {
       "path": "dist/design/tasks.html",
-      "sha256": "5828dc9355593659980c5069e84d72d35d042457dabf311b92fe299db655ae57",
+      "sha256": "d6090350ddb89cb8803afdc0512c4e6d08476821e1a2b6b2f3bdd65ded9620c9",
       "bytes": 140884
     }
   ]

@@ -1,0 +1,1307 @@
+{
+  "vhosts": [
+    {
+      "name": "eval-dev"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "eval.events.v2",
+      "vhost": "eval-dev",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "eval.access_api.authorization_cache.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.access_api.authorization_cache.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.access_api.authorization_cache.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.access_api.progress.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.access_api.progress.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.access_api.progress.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.aggregation.cost.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.aggregation.cost.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.aggregation.cost.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.aggregation.coverage.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.aggregation.coverage.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.aggregation.coverage.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.aggregation.progress.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.aggregation.progress.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.aggregation.progress.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.aggregation.qualification.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.aggregation.qualification.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.aggregation.qualification.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.aggregation.result.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.aggregation.result.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.aggregation.result.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.assessment.compatibility.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.assessment.compatibility.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.assessment.compatibility.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.dispatch.authorization_cache.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.dispatch.authorization_cache.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.dispatch.authorization_cache.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.dispatch.usage.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.dispatch.usage.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.dispatch.usage.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.integration.subscription.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.integration.subscription.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.integration.subscription.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.operations.audit.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.operations.audit.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.operations.audit.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.plan_compiler.dependency.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.plan_compiler.dependency.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.plan_compiler.dependency.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.plan_compiler.qualification.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.plan_compiler.qualification.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.plan_compiler.qualification.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.policy.authorization_cache.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.policy.authorization_cache.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.policy.authorization_cache.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.reference.authorization_cache.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.reference.authorization_cache.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.reference.authorization_cache.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.registry.candidate.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.registry.candidate.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.registry.candidate.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.registry.reference_candidate.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.registry.reference_candidate.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.registry.reference_candidate.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.work.calibration.assessment.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.work.calibration.assessment.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.work.calibration.assessment.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.work.execute.workflow.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.work.execute.workflow.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.work.execute.workflow.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.work.import.ingestion.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.work.import.ingestion.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.work.import.ingestion.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.work.pilot.plan_compiler.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.work.pilot.plan_compiler.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.work.pilot.plan_compiler.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.work.report.aggregation.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.work.report.aggregation.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.work.report.aggregation.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.work.score.assessment.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.work.score.assessment.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.work.score.assessment.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.work.validation.registry.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.work.validation.registry.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.work.validation.registry.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.workflow.dependency.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.workflow.dependency.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.workflow.dependency.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.workflow.material.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.workflow.material.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.workflow.material.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.workflow.prepare.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.workflow.prepare.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.workflow.prepare.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.workflow.qualification.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.workflow.qualification.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.workflow.qualification.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.workflow.review.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.workflow.review.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.workflow.review.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.workflow.score.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.workflow.score.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.workflow.score.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.workflow.stop_dispatch.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.workflow.stop_dispatch.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.workflow.stop_dispatch.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "eval.workflow.stop_new_actions.v2",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "eval.dead.v2",
+        "x-dead-letter-routing-key": "eval.workflow.stop_new_actions.v2.dlq"
+      }
+    },
+    {
+      "name": "eval.workflow.stop_new_actions.v2.dlq",
+      "vhost": "eval-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.access_api.authorization_cache.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.access_api.authorization_cache.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.access_api.progress.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.access_api.progress.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.aggregation.cost.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.aggregation.cost.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.aggregation.coverage.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.aggregation.coverage.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.aggregation.progress.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.aggregation.progress.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.aggregation.qualification.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.aggregation.qualification.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.aggregation.result.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.aggregation.result.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.assessment.compatibility.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.assessment.compatibility.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.dispatch.authorization_cache.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.dispatch.authorization_cache.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.dispatch.usage.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.dispatch.usage.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.integration.subscription.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.integration.subscription.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.operations.audit.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.operations.audit.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.plan_compiler.dependency.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.plan_compiler.dependency.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.plan_compiler.qualification.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.plan_compiler.qualification.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.policy.authorization_cache.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.policy.authorization_cache.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.reference.authorization_cache.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.reference.authorization_cache.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.registry.candidate.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.registry.candidate.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.registry.reference_candidate.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.registry.reference_candidate.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.calibration.assessment.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.work.calibration.assessment.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.execute.workflow.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.work.execute.workflow.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.import.ingestion.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.work.import.ingestion.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.pilot.plan_compiler.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.work.pilot.plan_compiler.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.report.aggregation.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.work.report.aggregation.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.score.assessment.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.work.score.assessment.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.validation.registry.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.work.validation.registry.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.dependency.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.workflow.dependency.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.material.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.workflow.material.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.prepare.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.workflow.prepare.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.qualification.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.workflow.qualification.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.review.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.workflow.review.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.score.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.workflow.score.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.stop_dispatch.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.workflow.stop_dispatch.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.dead.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.stop_new_actions.v2.dlq",
+      "destination_type": "queue",
+      "routing_key": "eval.workflow.stop_new_actions.v2.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.access_api.authorization_cache.v2",
+      "destination_type": "queue",
+      "routing_key": "pack.revoked",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.access_api.progress.v2",
+      "destination_type": "queue",
+      "routing_key": "snapshot.published",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.aggregation.cost.v2",
+      "destination_type": "queue",
+      "routing_key": "usage.recorded",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.aggregation.coverage.v2",
+      "destination_type": "queue",
+      "routing_key": "evidence.recorded",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.aggregation.progress.v2",
+      "destination_type": "queue",
+      "routing_key": "run.ended",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.aggregation.progress.v2",
+      "destination_type": "queue",
+      "routing_key": "run.started",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.aggregation.qualification.v2",
+      "destination_type": "queue",
+      "routing_key": "qualification.changed",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.aggregation.result.v2",
+      "destination_type": "queue",
+      "routing_key": "review.completed",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.aggregation.result.v2",
+      "destination_type": "queue",
+      "routing_key": "score.completed",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.assessment.compatibility.v2",
+      "destination_type": "queue",
+      "routing_key": "AssetPublished",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.dispatch.authorization_cache.v2",
+      "destination_type": "queue",
+      "routing_key": "pack.revoked",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.dispatch.usage.v2",
+      "destination_type": "queue",
+      "routing_key": "run.ended",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.dispatch.usage.v2",
+      "destination_type": "queue",
+      "routing_key": "run.started",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.integration.subscription.v2",
+      "destination_type": "queue",
+      "routing_key": "AssetPublished",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.integration.subscription.v2",
+      "destination_type": "queue",
+      "routing_key": "snapshot.published",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.operations.audit.v2",
+      "destination_type": "queue",
+      "routing_key": "alert.raised",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.operations.audit.v2",
+      "destination_type": "queue",
+      "routing_key": "audit.append.requested",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.operations.audit.v2",
+      "destination_type": "queue",
+      "routing_key": "egress.blocked",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.operations.audit.v2",
+      "destination_type": "queue",
+      "routing_key": "plan.frozen",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.operations.audit.v2",
+      "destination_type": "queue",
+      "routing_key": "run.ended",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.operations.audit.v2",
+      "destination_type": "queue",
+      "routing_key": "run.started",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.plan_compiler.dependency.v2",
+      "destination_type": "queue",
+      "routing_key": "AssetPublished",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.plan_compiler.qualification.v2",
+      "destination_type": "queue",
+      "routing_key": "qualification.changed",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.policy.authorization_cache.v2",
+      "destination_type": "queue",
+      "routing_key": "pack.revoked",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.reference.authorization_cache.v2",
+      "destination_type": "queue",
+      "routing_key": "pack.revoked",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.registry.candidate.v2",
+      "destination_type": "queue",
+      "routing_key": "import.completed",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.registry.reference_candidate.v2",
+      "destination_type": "queue",
+      "routing_key": "review.completed",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.calibration.assessment.v2",
+      "destination_type": "queue",
+      "routing_key": "work.completed.calibration",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.execute.workflow.v2",
+      "destination_type": "queue",
+      "routing_key": "work.completed.execute",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.import.ingestion.v2",
+      "destination_type": "queue",
+      "routing_key": "work.completed.import",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.pilot.plan_compiler.v2",
+      "destination_type": "queue",
+      "routing_key": "work.completed.pilot",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.report.aggregation.v2",
+      "destination_type": "queue",
+      "routing_key": "work.completed.report",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.score.assessment.v2",
+      "destination_type": "queue",
+      "routing_key": "work.completed.score",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.work.validation.registry.v2",
+      "destination_type": "queue",
+      "routing_key": "work.completed.validation",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.dependency.v2",
+      "destination_type": "queue",
+      "routing_key": "node.completed",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.material.v2",
+      "destination_type": "queue",
+      "routing_key": "evidence.recorded",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.material.v2",
+      "destination_type": "queue",
+      "routing_key": "import.completed",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.prepare.v2",
+      "destination_type": "queue",
+      "routing_key": "plan.frozen",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.qualification.v2",
+      "destination_type": "queue",
+      "routing_key": "qualification.changed",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.review.v2",
+      "destination_type": "queue",
+      "routing_key": "review.completed",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.review.v2",
+      "destination_type": "queue",
+      "routing_key": "review.required",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.score.v2",
+      "destination_type": "queue",
+      "routing_key": "score.completed",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.stop_dispatch.v2",
+      "destination_type": "queue",
+      "routing_key": "budget.exhausted",
+      "arguments": {}
+    },
+    {
+      "source": "eval.events.v2",
+      "vhost": "eval-dev",
+      "destination": "eval.workflow.stop_new_actions.v2",
+      "destination_type": "queue",
+      "routing_key": "pack.revoked",
+      "arguments": {}
+    }
+  ]
+}

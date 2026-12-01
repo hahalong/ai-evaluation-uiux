@@ -6,8 +6,8 @@
       "title": "概要设计",
       "version": "V2.5",
       "source_file": "dist/design/overview.html",
-      "source_sha256": "46454722adc1c98009b5fa861c0986415f1f20162b657187d6d71fffa93f2c15",
-      "generated_sha256": "46454722adc1c98009b5fa861c0986415f1f20162b657187d6d71fffa93f2c15"
+      "source_sha256": "8970415035ef23c74765caddf390b618a385d5b192a49844bd010316365fad60",
+      "generated_sha256": "8970415035ef23c74765caddf390b618a385d5b192a49844bd010316365fad60"
     },
     {
       "page": "index.html",
@@ -15,7 +15,7 @@
       "version": "V1.3",
       "source_file": "docs/development-baseline/rules.md",
       "source_sha256": "1295bb358edb4c8083aae2bb6aac773d720c49c340158c1a90bb63f62ff183a1",
-      "generated_sha256": "5dd072bf181f8db9736f6ff436e9e24b0011b3fb5165a11973133b52af48cae1"
+      "generated_sha256": "3a3315b7dae6c21a883aab18a7b75a138c4f230029ba6c215fce397b05238a85"
     },
     {
       "page": "tasks.html",
@@ -23,7 +23,7 @@
       "version": "V1.3",
       "source_file": "docs/development-baseline/tasks/tasks.json",
       "source_sha256": "8b572eb9ab64e9a8279292cc1112536a2969fcd5149ec414f1602f0b43291550",
-      "generated_sha256": "5828dc9355593659980c5069e84d72d35d042457dabf311b92fe299db655ae57"
+      "generated_sha256": "d6090350ddb89cb8803afdc0512c4e6d08476821e1a2b6b2f3bdd65ded9620c9"
     },
     {
       "page": "review.html",
@@ -34,20 +34,26 @@
       "generated_sha256": "7924abf8402e8c76347c80caf4ef420c06b650a696c9f37122c34ef6233a7e53"
     },
     {
-      "page": "engineering.html",
-      "title": "技术栈与开发规范",
-      "version": "V1.2",
-      "source_file": "docs/engineering-baseline/技术栈基线与开发规范.md",
-      "source_sha256": "2104cae501f62f892d5a69e63e3c6b65f016246aaa4afee6128acd591efc1e84",
-      "generated_sha256": "7d9308364428ad2e943e57d246c02e72678347d8386c12e44e8fca31ca8f2635"
-    },
-    {
       "page": "development.html",
       "title": "平台项目开发与交付说明",
       "version": "V1.3",
       "source_file": "docs/development-baseline/development.md",
       "source_sha256": "ead4a19bb9268b769914df99f049178595d6cb14c3526d77d269a9642a1121f2",
       "generated_sha256": "e47d9f08501c9ef356b4f36695f749a7e1915cc9ad7475072084d3334ec0b567"
+    },
+    {
+      "page": "engineering.html",
+      "title": "技术栈与开发规范",
+      "version": "V1.3",
+      "source_file": "docs/engineering-baseline/技术栈基线与开发规范.md",
+      "source_sha256": "1df9645e1be070779235a097918aea5d161bd002e0f4fe530fc5581aa5b9c75a",
+      "supplemental_sources": [
+        {
+          "path": "docs/engineering-baseline/开发环境清单与搭建.md",
+          "sha256": "ac4213ad00cfccfdee96717ec4dfe18246a072be213135e75f4aa32d4f7fa545"
+        }
+      ],
+      "generated_sha256": "3b7025a1539664c3959219a0a1159e8e731cee260cfb0db02195212c95c59b8c"
     }
   ],
   "checks": [
@@ -60,14 +66,14 @@
     },
     {
       "page": "documents.html",
-      "bytes": 3818,
+      "bytes": 3816,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "engineering.html",
-      "bytes": 57579,
+      "bytes": 85083,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
@@ -152,8 +158,8 @@
     "event_groups": 17
   },
   "engineering_supplement": {
-    "date": "2026-12-01",
-    "sections": 16,
+    "date": "2026-12-02",
+    "sections": 17,
     "external_questions": 7,
     "work_packages": [
       "WP-01",
@@ -167,7 +173,72 @@
       "WP-41",
       "WP-44"
     ],
-    "runtime_validation": "pending; documentation and template syntax checks only"
+    "runtime_validation": "not executed; see environment-validation.json",
+    "environment_inventory": {
+      "entry": "engineering.html#eng-16",
+      "source": "docs/engineering-baseline/开发环境清单与搭建.md",
+      "validation": "docs/engineering-baseline/environment-validation.json",
+      "templates": "docs/engineering-baseline/development-environment",
+      "review_scope": "Follow-up engineering supplement; not included in the earlier three-agent review."
+    },
+    "artifacts": [
+      {
+        "path": "docs/engineering-baseline/技术栈基线与开发规范.md",
+        "sha256": "1df9645e1be070779235a097918aea5d161bd002e0f4fe530fc5581aa5b9c75a"
+      },
+      {
+        "path": "docs/engineering-baseline/开发环境清单与搭建.md",
+        "sha256": "ac4213ad00cfccfdee96717ec4dfe18246a072be213135e75f4aa32d4f7fa545"
+      },
+      {
+        "path": "docs/engineering-baseline/environment-validation.json",
+        "sha256": "00c38034032e331d4bfb23b9a2758f522f83ff5645f16d4e687b95b776b179b7"
+      },
+      {
+        "path": "docs/engineering-baseline/development-environment/.gitignore",
+        "sha256": "ec02361b998fd4e1af9781675c45a5f8a71f6700454802c72aec85801addf900"
+      },
+      {
+        "path": "docs/engineering-baseline/development-environment/compose.dev.yaml",
+        "sha256": "4af253c76788efb0955c059813923874d3e268ae5515c2da7c7638496b5f5ba1"
+      },
+      {
+        "path": "docs/engineering-baseline/development-environment/config.env.example",
+        "sha256": "2d6598d2af5c66f1dd3473daf2a71ea986ec0dafa352845e4c1a1f4f56be7ea4"
+      },
+      {
+        "path": "docs/engineering-baseline/development-environment/prepare.py",
+        "sha256": "99be57e3df6a44786c415d966fe61f9ad101ec48aed1e06230950862dcf2863d"
+      },
+      {
+        "path": "docs/engineering-baseline/development-environment/postgres/10-create-identities.sh",
+        "sha256": "a90d2ede46c2fc9a42514185b94075df2e33562034ef9619017404222d1146dd"
+      },
+      {
+        "path": "docs/engineering-baseline/development-environment/postgres/apply-schema.sh",
+        "sha256": "486b7a942cb7e09a37f43807b3336b9f520a69a3a4c19453a88d91f008fd5513"
+      },
+      {
+        "path": "docs/engineering-baseline/development-environment/postgres/runtime-grants.sql",
+        "sha256": "747758fa9208de8779d64811011472a0911cd35e03fe6ddf506bee2467d32d28"
+      },
+      {
+        "path": "docs/engineering-baseline/development-environment/rabbitmq/rabbitmq.conf",
+        "sha256": "727dccdbaeb029d2a925351482a28b46b4379085ed690f5209e3e2a29d853ae2"
+      },
+      {
+        "path": "docs/engineering-baseline/development-environment/rabbitmq/topology.json",
+        "sha256": "5911b89f277251beb2e9ec6c36f97382c5741c57a8950a75fe71f9fcbb4db6b8"
+      },
+      {
+        "path": "scripts/render-dev-environment.py",
+        "sha256": "d186040dad2ec8c036e24a0b6592ec40d56f9db2f5eca27cc6b76bc1dccd5907"
+      },
+      {
+        "path": "scripts/validate-dev-environment.py",
+        "sha256": "650c213944cdf91cb538181872616d5e8fd1ecde4a7f7401ed54468d8aa3faae"
+      }
+    ]
   },
   "architecture_terms": {
     "date": "2026-12-01",
