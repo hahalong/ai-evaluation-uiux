@@ -42,6 +42,8 @@ pub['engineering_supplement']['artifacts']=[{'path':str(p.relative_to(R)),'sha25
 refinement_files=['docs/development-baseline/editorial-revision.json','docs/document-refinement/review.md',
                   'docs/document-refinement/reading-overrides.md','docs/document-refinement/validation.json',
                   'docs/document-refinement/browser-verification.json',
+                  'scripts/repository_diagrams.py','scripts/render-system-architecture.py',
+                  'docs/development-baseline/code-framework/repository-structure.md',
                   'scripts/refine-document-reading.py','scripts/document-reader.js','scripts/validate-document-reading.py']
 if all((R/p).exists() for p in refinement_files):
     pub['document_refinement']={'date':'2026-12-02','scope':'Reading structure and narrative; original technical review decision retained',

@@ -11,10 +11,10 @@
   ],
   "pages": {
     "index.html": {
-      "legacy_anchors_retained": 2361,
+      "legacy_anchors_retained": 2355,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 3570032
+      "bytes": 3570201
     },
     "review.html": {
       "legacy_anchors_retained": 631,
@@ -35,10 +35,10 @@
       "bytes": 7158
     },
     "overview.html": {
-      "legacy_anchors_retained": 262,
+      "legacy_anchors_retained": 230,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 579770
+      "bytes": 643653
     },
     "engineering.html": {
       "legacy_anchors_retained": 36,

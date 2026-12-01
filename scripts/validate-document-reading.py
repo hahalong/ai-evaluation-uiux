@@ -20,7 +20,9 @@ for name, page in pages.items():
     assert len(page.find_all(id=guide)) == 1, (name, 'reading entry')
     original = subprocess.check_output(['git', 'show', f'{before["base_commit"]}:dist/design/{name}'], cwd=ROOT)
     old = BeautifulSoup(original, 'html.parser')
-    old_ids = {n['id'] for n in old.select('[id]')}
+    # SVG defs are private paint resources, not document bookmark destinations.
+    # A redrawn diagram may replace them while retaining its public figure anchor.
+    old_ids = {n['id'] for n in old.select('[id]') if n.name != 'defs' and n.find_parent('defs') is None}
     new_ids = {n['id'] for n in page.select('[id]')}
     assert all(count == 1 for count in Counter(n['id'] for n in page.select('[id]')).values()), (name, 'duplicate anchors')
     assert old_ids <= new_ids, (name, 'lost old anchors', sorted(old_ids - new_ids))

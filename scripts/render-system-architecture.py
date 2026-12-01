@@ -7,6 +7,7 @@ import html
 import json
 from pathlib import Path
 from bs4 import BeautifulSoup
+from repository_diagrams import repositories, render_repository, markdown_repository
 
 R=Path(__file__).resolve().parents[1]; D=R/'docs/development-baseline'; SITE=R/'dist/design'
 E=html.escape
@@ -30,7 +31,8 @@ def supplement(soup,anchor,id,value):
 def table(heads,rows):
     return '<div class="table-wrap"><table><thead><tr>'+''.join('<th scope="col">'+E(x)+'</th>' for x in heads)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+x+'</td>' for x in row)+'</tr>' for row in rows)+'</tbody></table></div>'
 def figure(id,title,svg):
-    return '<figure id="'+id+'"><figcaption>'+E(title)+'<span class="fig-tools"><button class="zoom" data-figure="'+id+'" aria-label="放大'+E(title)+'">放大</button></span></figcaption><div class="figure-scroll">'+svg+'</div></figure>'
+    scroll_attrs = ' tabindex="0" aria-label="可滚动的代码结构图"' if id.startswith('fig-repo-') else ''
+    return '<figure id="'+id+'"><figcaption>'+E(title)+'<span class="fig-tools"><button class="zoom" data-figure="'+id+'" aria-label="放大'+E(title)+'">放大</button></span></figcaption><div class="figure-scroll"'+scroll_attrs+'>'+svg+'</div></figure>'
 def join(xs):return E('、'.join(xs))
 def api_links(xs):return ' · '.join('<a href="index.html#http-'+x+'">'+x+'</a>' for x in dict.fromkeys(xs))
 def wp_links(xs):return '、'.join('<a href="tasks.html#'+x+'">'+x+'</a>' for x in xs)
@@ -142,88 +144,7 @@ def routing():
         '取消ACK不等于业务停止，进程重启不等于成功；最终页面保留事实、缺口、责任人及恢复入口'],'#fff1ed')
     return s.finish()
 
-def repo_tree(name, groups, planned):
-    # Chinese and Latin directory names have different widths; wrap before sizing boxes.
-    wrapped=[]
-    for folder,role,lines in groups:
-        out=[]
-        for line in lines:
-            part='';units=0
-            for ch in line:
-                n=2 if ord(ch)>255 else 1
-                if units+n>76:out.append(part);part='  ';units=2
-                part+=ch;units+=n
-            if part:out.append(part)
-        wrapped.append((folder,role,out))
-    groups=wrapped
-    heights=[max(92,60+len(lines)*23) for _,_,lines in groups]
-    h=150+sum(heights)+18*(len(groups)-1)
-    s=SVG(1320,h,name+'代码结构图')
-    s.text(30,36,name,24,bold=True);s.text(30,65,planned,15,'#466378')
-    s.box(30,100,260,85,name,['仓库根目录'],'#eaf5ef')
-    y=100
-    s.path(f'M290,143 L322,143 L322,{y+sum(heights[:-1])+18*(len(groups)-1)+heights[-1]/2}')
-    for (folder,role,lines),height in zip(groups,heights):
-        cy=y+height/2;s.path(f'M322,{cy} L355,{cy}')
-        s.box(355,y,300,height,folder,[role])
-        s.path(f'M655,{cy} L695,{cy}')
-        s.rect(695,y,595,height,'#fff');s.text(710,y+28,'子目录 / 实现职责',14,'#466378',True)
-        for i,line in enumerate(lines):s.text(710,y+54+i*23,line,14)
-        y+=height+18
-    return s.finish()
-
-platform_groups=[
-    ('web/','生产前端',[
-        'src/app → 路由、项目/身份上下文、导航和错误边界',
-        'src/features → 19入口（工作台、资产、对象任务、结果、管理）',
-        'src/shared → api / forms / directory / evidence / states / a11y',
-        'src/generated → 同源DTO；package.json / pnpm-lock.yaml / Dockerfile']),
-    ('apps/','进程装配；不存领域规则',[
-        'api / control / worker_gateway / reference_api',
-        'workers/importing / execution / browser / scoring / reporting',
-        '入口装配身份、网络、配置、依赖与健康检查']),
-    ('packages/backend/','16个领域技术模块',[
-        'src/eval_platform/{各领域} → domain / application / ports / infrastructure',
-        'API接口、权限、资产、方案；数据处理、编排、任务调度、执行器',
-        '证据、参考、自动评分、人评；结果、集成、AI助手、运维监控',
-        'domain规则纯计算；application事务；ports公开合同；infrastructure数据适配']),
-    ('packages/','共用运行包',[
-        'contracts → HTTP / 事件 / 插件DTO与校验；mapping → 解析与字段映射',
-        'worker_runtime → work_loop / gateway_client / heartbeat',
-        'worker_runtime → plugin_loader / artifacts / executor_lifecycle / recovery']),
-    ('plugins/','受控插件实现',[
-        'executors → Model / Agent / Application；adapters → API/Web/SDK/容器/程序',
-        'simulators / tools → 仿真、设备调用、EX09测量；scorers → 规则/裁判',
-        'engines → opencompass / agentcompass / ragas（独立依赖锁与digest）']),
-    ('contracts/','生产机器合同唯一源',[
-        'http / events / schemas / plugins / interfaces',
-        '生成web与Python DTO；设计仓库保存带版本快照']),
-    ('migrations/','各领域数据库变更',[
-        'expand → backfill → contract；表owner、角色和回滚条件随迁移交付']),
-    ('tests/','实现验收',[
-        'unit / contracts / integration / e2e / security / recovery',
-        '覆盖前后端流程、授权、并发事务、设备与故障恢复']),
-    ('build/ · deploy/local/','构建与单机开发',[
-        'pyproject.toml / uv.lock；各API/Worker镜像构建',
-        'local只供开发；docs/decisions保留技术裁定与迁移说明'])]
-infra_groups=[
-    ('compose/','环境装配', ['infrastructure.yaml → 中间件','platform.yaml → 引用平台镜像digest','observability.yaml → 指标、日志与追踪']),
-    ('environments/','环境差异',['dev / test / prod → 端点、配额、资源池、网络与身份引用','仅保存secret引用；凭据由环境供应']),
-    ('services/','基础设施配置',['postgres / rabbitmq / object-storage / gateway','数据库角色、交换机/队列/DLQ、存储保留与受控出口']),
-    ('provisioning/','主机、网络与身份',['CPU / GPU / browser / 设备桥接池','批准主机、独立身份、网络策略与资源登记']),
-    ('monitoring/','可观测性',['仪表盘、采集器、告警规则与追踪配置']),
-    ('backup/ · recovery/','备份和恢复',['持久卷、数据备份、演练、迁移恢复及证据']),
-    ('scripts/ · tests/','部署和验证',['安装 / 升级 / 回滚 / 网络与权限探测 / 就绪检查']),
-    ('releases/ · runbooks/','发布组合与运行手册',['镜像、合同、迁移、配置摘要及发布记录','交接、故障核查、资源隔离与复位流程'])]
-uiux_groups=[
-    ('docs/development-baseline/','本次设计基线与合同快照',['rules.md / development.md / review.md','contracts / database / tasks / code-framework / reviews','架构、前端、Worker与PRD逐条对齐机器源']),
-    ('docs/engineering-baseline/','工程规范',['技术栈基线与开发规范；templates → 项目配置模板']),
-    ('docs/interface-directory/','统一接口索引',['base / inventory / coverage / http-dto-index','plugin-contracts.schema → 插件合同快照']),
-    ('dist/design/','在线阅读文档站',['documents / development / overview / index','tasks / review / engineering；导航、筛选和图形放大']),
-    ('dist/','现有演示原型',['根目录HTML/JavaScript与示例数据','asset-workspace / e03-prep → 原型页面','演示状态不作为生产数据库或正式评测记录']),
-    ('scripts/','生成与静态校验',['同源合同、目录、架构图及页面生成','链接、锚点、状态、数据归属与PRD覆盖检查']),
-    ('tests/ · migration/','原型和文档验证',['现有Node测试与流程迁移记录；不冒充后端集成验收']),
-    ('.github/','设计站发布',['Pages构建与发布工作流；无平台生产服务运行依赖'])]
+repository_specs = repositories(R, front, worker, modules)
 
 def worker_body():
     value='<p>Worker是主动领取技术作业的计算进程。基础角色5种；可选引擎按执行和评分分成5种部署角色；部署位置另有5种形态。它们复用7个work.kind，不能将角色、部署形态或被测对象类型互相替代。</p>'
@@ -245,7 +166,7 @@ def install_zoom(soup):
     if not dialog:return
     dialog.clear();dialog['aria-label']='架构图查看器'
     for n in nodes('<div class="diagram-toolbar"><button type="button" data-zoom="out" aria-label="缩小架构图">−</button><button type="button" data-zoom="in" aria-label="放大架构图">＋</button><button type="button" data-zoom="fit">适应宽度</button><button type="button" data-zoom="actual">原始尺寸</button><output aria-live="polite"></output><button type="button" data-zoom="close">关闭</button></div><div class="diagram-viewport" tabindex="0" aria-label="可滚动的架构图"></div>'):dialog.append(n)
-    css='<style id="architecture-zoom-style">dialog[open]{width:94vw;max-width:1500px;height:92vh;max-height:95vh;padding:14px;box-sizing:border-box;overflow:hidden}.diagram-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.diagram-toolbar button{float:none;padding:6px 10px;position:static}.diagram-toolbar output{min-width:48px}.diagram-viewport{overflow:auto;height:calc(100% - 80px);outline-offset:-3px}.diagram-viewport svg{display:block;min-width:0!important;max-width:none!important;max-height:none!important;flex-shrink:0}#fig-repo-platform .figure-scroll,#fig-repo-infra .figure-scroll,#fig-repo-uiux .figure-scroll{display:block;overflow:auto}#fig-repo-platform svg,#fig-repo-infra svg,#fig-repo-uiux svg{width:100%;max-height:none;min-width:680px}button:focus-visible,.diagram-viewport:focus-visible{outline:3px solid #227ba5;outline-offset:2px}</style>'
+    css='<style id="architecture-zoom-style">dialog[open]{width:94vw;max-width:1500px;height:92vh;max-height:95vh;padding:14px;box-sizing:border-box;overflow:hidden}.diagram-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.diagram-toolbar button{float:none;padding:6px 10px;position:static}.diagram-toolbar output{min-width:48px}.diagram-viewport{overflow:auto;height:calc(100% - 80px);outline-offset:-3px}.diagram-viewport svg{display:block;min-width:0!important;max-width:none!important;max-height:none!important;flex-shrink:0}#fig-repo-platform,#fig-repo-infra,#fig-repo-uiux{max-width:none}#fig-repo-platform .figure-scroll,#fig-repo-infra .figure-scroll,#fig-repo-uiux .figure-scroll{display:block;overflow:auto;max-height:820px;border-top:1px solid #e0e8ee}#fig-repo-platform svg,#fig-repo-infra svg,#fig-repo-uiux svg{width:100%;max-width:none;max-height:none;min-width:900px}button:focus-visible,.diagram-viewport:focus-visible{outline:3px solid #227ba5;outline-offset:2px}</style>'
     soup.head.append(nodes(css)[0])
     script='''<script id="architecture-zoom-script">(()=>{
 const dialog=document.querySelector('dialog'),viewport=dialog.querySelector('.diagram-viewport');
@@ -255,7 +176,7 @@ function fit(){scale=Math.min(1,Math.max(.1,(viewport.clientWidth-12)/originalWi
 document.addEventListener('click',event=>{const button=event.target.closest('button[data-figure],button[data-fig]');if(!button)return;
  const source=document.getElementById(button.dataset.figure||button.dataset.fig)?.querySelector('svg');if(!source)return;
  trigger=button;svg=source.cloneNode(true);svg.removeAttribute('id');originalWidth=source.viewBox.baseVal.width||source.width.baseVal.value;originalHeight=source.viewBox.baseVal.height||source.height.baseVal.value;
- viewport.replaceChildren(svg);dialog.showModal();fit();dialog.querySelector('[data-zoom="close"]').focus();});
+ viewport.replaceChildren(svg);dialog.showModal();fit();viewport.scrollTop=0;viewport.scrollLeft=0;dialog.querySelector('[data-zoom="close"]').focus();});
 dialog.addEventListener('click',event=>{const button=event.target.closest('[data-zoom]');if(!button)return;switch(button.dataset.zoom){case'close':dialog.close();break;case'fit':fit();break;case'actual':scale=1;render();break;case'in':scale=Math.min(3,scale*1.4);render();break;case'out':scale=Math.max(.1,scale/1.4);render();break;}});
 dialog.addEventListener('close',()=>trigger?.focus());
 document.querySelector('#expand')?.addEventListener('click',()=>document.querySelectorAll('main details').forEach(d=>d.open=true));
@@ -301,10 +222,9 @@ supplement(overview,'section-19','request-execution-routing','<p>本图称为“
 body(overview,'section-58',worker_body())
 overview.find(id='section-58').string='8.6 Worker角色、部署形态与具体实现'
 overview.find(id='section-65').string='10.1 每个仓库的代码结构图'
-body(overview,'section-65','<p>平台仓库交付生产代码，基础设施仓库交付环境和发布组合，设计仓库交付设计、原型及追踪。前两个是待建设的目标代码结构；设计仓库按当前实际目录绘制。各图可放大查看，连线表示目录包含关系。</p>'+
-    figure('fig-repo-platform','图10-1 ai-evaluation-platform：目标生产代码结构',repo_tree('ai-evaluation-platform',platform_groups,'目标结构 · 前后端、控制端和Worker同仓；按领域与运行边界组织'))+
-    figure('fig-repo-infra','图10-2 ai-evaluation-infra：目标基础设施代码结构',repo_tree('ai-evaluation-infra',infra_groups,'目标结构 · 只引用平台构建制品，负责部署、环境和发布组合'))+
-    figure('fig-repo-uiux','图10-3 ai-evaluation-uiux：当前设计与原型仓库结构',repo_tree('ai-evaluation-uiux',uiux_groups,'当前仓库实际结构 · 设计和演示原型，不是生产平台代码')))
+body(overview,'section-65','<p>平台仓库交付生产代码，基础设施仓库交付环境和发布组合，设计仓库交付设计、原型及追踪。仓库、一级目录和子目录分别成节点，更深层内容用目录树展开。图内可滚动，也可放大到原始尺寸；连线表示目录包含关系。</p><p><a href="#fig-repo-platform">平台仓库</a> · <a href="#fig-repo-infra">基础设施仓库</a> · <a href="#fig-repo-uiux">设计与原型仓库</a></p>' + ''.join(
+    figure('fig-repo-'+key, '图10-'+str(i+1)+' '+repo['name']+'：'+repo['kind'], render_repository(repo))
+    for i,(key,repo) in enumerate(zip(['platform','infra','uiux'],repository_specs))))
 supplement(overview,'section-25','product-frontend-mapping','<h4>产品模块对应的前端入口</h4>'+table(['产品模块','前端入口','实现说明'],[[E(p+' '+name),'、'.join('<a href="index.html#frontend-features">'+E(x['id']+' '+x['name'])+'</a>' for x in front['features'] if p in x['product_ids']),'前端通过授权API连接本节列出的后端模块；无独立业务数据库写入权。'] for p,name in mapping['products'].items()]))
 install_zoom(overview)
 (SITE/'overview.html').write_text(str(overview))
@@ -314,11 +234,7 @@ supplement(detail,'s8','full-stack-reading','<p>前后端进程与数据连接�
 supplement(detail,'s53','repository-code-reading','<p>三个仓库分别有一张<a href="overview.html#section-65">代码结构图</a>。图中目录责任、前后端模块及Worker/插件边界与本节类接口共同构成开发交付约束。</p>')
 install_zoom(detail)
 (SITE/'index.html').write_text(str(detail))
-trees=['# 三个仓库的代码结构\n\n平台和基础设施为目标结构，设计仓库为当前实际结构。图中连线表示目录包含；跨仓库交付为固定版本的镜像、合同快照和部署组合。\n']
-for index,(name,groups) in enumerate([('ai-evaluation-platform',platform_groups),('ai-evaluation-infra',infra_groups),('ai-evaluation-uiux',uiux_groups)]):
-    lines=['\n## '+name+'\n','```mermaid','flowchart LR',f'  r{index}["{name}"]']
-    for j,(folder,role,children) in enumerate(groups):
-        lines.extend([f'  r{index} --> n{index}_{j}["{folder}<br/>{role}"]',f'  n{index}_{j} --> c{index}_{j}["'+ '<br/>'.join(E(t) for t in children)+'"]'])
-    lines.append('```');trees.append('\n'.join(lines))
-(D/'code-framework/repository-structure.md').write_text('\n'.join(trees)+'\n')
+trees=['# 三个仓库的代码结构\n\n仓库、一级目录和子目录分别成节点，节点内以目录树展开更深层内容。平台与基础设施是目标结构，设计与原型仓库按实际主干目录绘制。\n']
+trees += [markdown_repository(repo, index) for index,repo in enumerate(repository_specs)]
+(D/'code-framework/repository-structure.md').write_text('\n\n'.join(trees)+'\n')
 print('Rendered full-stack/routing/three repository diagrams, 19 frontend entries and 10 Worker roles.')

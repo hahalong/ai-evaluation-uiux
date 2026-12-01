@@ -44,5 +44,33 @@
     "docs/development-baseline/validation.json",
     "docs/development-baseline/prd-alignment-validation.json",
     "docs/engineering-baseline/environment-validation.json"
-  ]
+  ],
+  "repository_diagram_refinement": {
+    "date": "2026-12-02",
+    "requested_structure": "Repository -> directory -> separate subdirectory nodes; deeper levels use monospace directory trees",
+    "counts": {
+      "platform": {
+        "directories": 10,
+        "subdirectory_nodes": 32
+      },
+      "infra": {
+        "directories": 11,
+        "subdirectory_nodes": 7
+      },
+      "uiux": {
+        "directories": 6,
+        "subdirectory_nodes": 10
+      }
+    },
+    "checks": [
+      "All 59 indexed frontend, backend and Worker runtime paths are represented",
+      "Every listed current uiux directory and file exists; file patterns match actual files",
+      "No node text extends outside its card in browser measurements",
+      "Inline platform SVG fits the observed 925px reading viewport",
+      "Diagram containers support keyboard scrolling; fullscreen fit, original size and close work",
+      "After scrolling platform to 534.5px, opening infra resets scrollTop to 0",
+      "All three diagrams render and no browser console errors were observed"
+    ],
+    "scope": "Code structure visualization; no changes to the approved product, API, database or runtime responsibilities"
+  }
 }
