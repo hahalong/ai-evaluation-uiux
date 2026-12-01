@@ -7,7 +7,7 @@
       "version": "V2.4",
       "source_file": "AI评测平台概要设计说明书_V2.4.html",
       "source_sha256": "e35c014fd853d402b49c89870d8eb63fd121b60f75017302bfe2ad73dcdd1857",
-      "published_sha256": "d6b35d35876a90367b9cef669afac96d11d44eb69105e1b307910d3616c208c3"
+      "published_sha256": "68c7fa3e01753e40bb1d4f6153eb2de2fea4141f9a844149a00f544066eb2e7f"
     },
     {
       "page": "index.html",
@@ -73,7 +73,7 @@
     },
     {
       "page": "overview.html",
-      "bytes": 358189,
+      "bytes": 386831,
       "svg": 30,
       "anchors_and_local_links": "passed",
       "no_download_controls": "passed"
@@ -150,5 +150,20 @@
       "WP-44"
     ],
     "runtime_validation": "pending; documentation and template syntax checks only"
+  },
+  "architecture_terms": {
+    "date": "2026-12-01",
+    "page": "overview.html",
+    "source_file": "docs/architecture-terms/terms.json",
+    "source_sha256": "39ceabb276725d7e79a2934a403e2d6d32cb29c22c2ea53cdb197b0e7f1eb01a",
+    "groups": 7,
+    "terms": 24,
+    "references": 7,
+    "sections": [
+      "section-5",
+      "architecture-terms",
+      "term-example",
+      "term-references"
+    ]
   }
 }

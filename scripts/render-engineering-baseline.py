@@ -143,6 +143,7 @@ for file in OUT.glob('*.html'):
 # Apply the adopted repository split after legacy chapter updates.
 import runpy
 runpy.run_path(str(ROOT/'scripts/update-repository-boundaries.py'))
+runpy.run_path(str(ROOT/'scripts/render-architecture-terms.py'))
 
 manifest=ROOT/'docs/design-publication.json'; data=json.loads(manifest.read_text())
 for s in data['sources']: s['published_sha256']=hashlib.sha256((OUT/s['page']).read_bytes()).hexdigest()
