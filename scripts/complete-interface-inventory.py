@@ -86,9 +86,9 @@ def complete(data):
  ('PL06','ManifestReader.get_exact','方案管理','流程编排、任务调度、自动评分、结果与报告','2','2 6 8','ctx；manifest_id；expected_hash','不可变清单及按用途裁剪的输入引用','跨模块读冻结清单，不直读planning表；Worker通过领取工作取得裁剪包','§2.3/5.2/5.4'),
  ('WF01','Orchestrator.refresh_node','流程编排','流程编排、消息与集成','2','2 11','EventEnvelope；node_id；expected_version；uow','NodeTransition{state, next_work_refs, outbox_ids}','Inbox去重；依赖/材料屏障满足才推进；不因HTTP202生成完成事实','§5.3/11.2/18.12'),
  ('WF02','RuntimeCheckpoint.resume_work','执行器','任务调度','4','2','ExecutionBundle；checkpoint_ref/version；resume_key；epoch','ResumeReceipt{accepted, actual_step, evidence_refs}','经op024审批后以已定义工作领取通道下发，非控制端直连Worker；不重做已成功副作用','CT42/§5.5'),
- ('EX01','ModelExecutor.execute','执行器','执行器','3','2','ExecutionBundle；精确模型/adapter_ref；local_parallel_limit；seed','ExecutionFacts{unit_results, raw_artifacts, usage, cleanup_state}','模型推理/端侧实测；行为事实与评分分离；使用CT16/CT38，不直写DB','§6.7/7/18.8'),
- ('EX02','AgentExecutor.execute','执行器','执行器','4','2','ExecutionBundle；用例初态/步骤；授权/工具范围；观察窗；epoch','ExecutionFacts{steps, action_receipts, traces, terminal_observations, cleanup_state}','执行用例、工具与独立终态采集；所有副作用先经op051；UNKNOWN不重放','§5.5/6.7/18.8'),
- ('EX03','ApplicationExecutor.execute','执行器','执行器','5','2','ExecutionBundle；RAG/摘要/抽取输入；knowledge_snapshot_ref','ExecutionFacts{outputs, retrieved_refs, context, citations, artifacts}','记录实际检索/回答/引用；缺过程证据保持缺口，不补造轨迹','§6.7/18.8'),
+ ('EX01','ModelExecutor.execute','执行器','执行器','3','2','ExecutionBundle/ValidationBundle/PilotExecutionBundle；精确模型/adapter_ref；local_parallel_limit；seed','ExecutionFacts{unit_results, raw_artifacts, usage, cleanup_state}','模型推理/端侧实测；行为事实与评分分离；使用CT16/CT38，不直写DB','§6.7/7/18.8'),
+ ('EX02','AgentExecutor.execute','执行器','执行器','4','2','ExecutionBundle/ValidationBundle/PilotExecutionBundle；用例初态/步骤；授权/工具范围；观察窗；epoch','ExecutionFacts{steps, action_receipts, traces, terminal_observations, cleanup_state}','执行用例、工具与独立终态采集；所有副作用先经op051；UNKNOWN不重放','§5.5/6.7/18.8'),
+ ('EX03','ApplicationExecutor.execute','执行器','执行器','5','2','ExecutionBundle/ValidationBundle/PilotExecutionBundle；RAG/摘要/抽取输入；knowledge_snapshot_ref','ExecutionFacts{outputs, retrieved_refs, context, citations, artifacts}','记录实际检索/回答/引用；缺过程证据保持缺口，不补造轨迹','§6.7/18.8'),
  ('EX04','MultiTurnRunner.run','执行器','执行器','4','4','会话上下文；simulator_ref/version；seed；max_turns；stop_rules','TurnTrace[]{turn_index, messages, branch_id, stop_reason}','逐轮保留实际分支；达到上限与平台超时区分；授权撤回停止新动作','§6.7/18.8'),
  ('EX05','UserSimulator.next_turn','执行器','执行器','4','4','已获准上下文投影；history；turn_index；seed；scenario_state','SimulatedTurn{message, branch_id, stop, usage}','只见允许输入，不读expected/封存参考，不担任裁判；模型调用沿批准出口','§6.7/18.8'),
  ('EX06','HandoffCoordinator.accept','执行器','执行器','4','4','agent_id；session_id；message_id；parent_call；上下文范围；action_id','HandoffReceipt{duplicate, accepted, span_id, evidence_refs}','同message去重；成员副作用按action_id去重；缺成员证据仅报告黑盒','§6.7/18.8'),
@@ -98,8 +98,8 @@ def complete(data):
  ('DA01','Parser.parse','数据处理','数据处理','1','1 2','文件引用；parser_version；encoding；限制；context','TypedRows{source_row, values, parse_errors}','Excel/JSON/JUnit等解析；禁外部实体与公式执行；来源行可追溯','§4.3/6.1/18.3'),
  ('DA02','RowValidator.validate','数据处理','数据处理','1','1 2','typed_row；schema_ref；mapping_ref；purpose','RowValidation{valid, field_errors, canonical_hash}','逐字段必填/类型/引用校验；不静默修复实测值；逐行回执','§4.3/18.2'),
  ('DA03','RecordImport.commit_context','证据管理','数据处理','8','2','EXISTING_RECORDS上下文；manifest_ref；来源/授权；file_refs；uow','EvidenceSetRef；逐条来源登记回执','无真实执行不造run/attempt；材料不能伪装实际采集','CT43/§6.1/18.3'),
- ('AS01','RuleScorer.score','自动评分','自动评分','6','6','ScoringBundle；metric_ref；规则版本；允许actual/reference投影','CandidateScore{raw_value, unit, validity, reason_code, evidence_refs}','规则计算与最终采用分开；无效/NaN非零分；不直接写总体结论','§6.2/18.7'),
- ('AS02','ModelJudge.score','自动评分','自动评分','6','6','ScoringBundle；rubric_ref；judge_model_ref；参数；校准资格','CandidateScore；模型请求引用；usage','冻结评分器和资格；评分身份才可读参考；失败分类不转对象FAIL','§6.2/6.4/7'),
+ ('AS01','RuleScorer.score','自动评分','自动评分','6','6','ScoringBundle/CalibrationBundle/PilotScoringBundle；metric_ref；规则版本；允许actual/reference投影','CandidateScore{raw_value, unit, validity, reason_code, evidence_refs}','规则计算与最终采用分开；无效/NaN非零分；不直接写总体结论','§6.2/18.7'),
+ ('AS02','ModelJudge.score','自动评分','自动评分','6','6','ScoringBundle/CalibrationBundle/PilotScoringBundle；rubric_ref；judge_model_ref；参数；校准资格','CandidateScore；模型请求引用；usage','冻结评分器和资格；评分身份才可读参考；失败分类不转对象FAIL','§6.2/6.4/7'),
  ('AS03','MetricNormalizer.normalize','自动评分','自动评分','6','6','原始指标值/单位；metric_mapping_version；validity','NormalizedScore{raw, normalized, validity, reason_code}','仅登记的确定性转换；保留原值；缺映射隔离；无效值不填0','§7.2/7.3'),
  ('RV01','ReviewReadiness.inspect_pilot','人工评测','方案管理','7','2','pilot_id；config_hash；protocol_ref；真实参与人引用','Readiness{qualified, independent, missing_items}','不允许客户端verified替代真实独立意见；未齐备不冻结','§5.2/18.6/18.14'),
  ('RG01','BaselineCandidate.create','资产管理','结果与报告','1','9','snapshot_ref；比较批准；基线元数据；expected_version；ctx/uow','候选asset_version_ref；发布待办引用','基线晋升只建候选；双方确认发布沿P01原流程；不跨模块写registry表','§6.6/18.10/op095'),
@@ -128,7 +128,7 @@ def complete(data):
  # Concrete, frozen engine bindings. A single contract can have distinct implementations.
  for tag,engine,p,c,ops in [('OC','OpenCompass','3','3',['prepare','submit','query','cancel','artifacts','cleanup']),('AC','AgentCompass','4','4',['prepare','submit','query','cancel','artifacts','cleanup'])]:
   for i,op in enumerate(ops,1):
-   x=add(tag+str(i).zfill(2),engine+'ExecutionAdapter.'+op+'(ctx, input)','执行器','执行器',p,c,'EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit','CT38.'+str(i)+'规定的准备/作业/查询/取消/产物/清理回执','冻结binding选择此实现；capabilities声明不支持的动作；平台唯一派工；未知副作用禁止盲重试','§7.1—7.3/CT38',kind='插件接口',mode='受控Python进程／SDK封装',stage='按已批准引擎资格',related=['CT38.'+str(i)])
+   x=add(tag+str(i).zfill(2),engine+'ExecutionAdapter.'+op+'(ctx, input)','执行器','执行器',p,c,'EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit','CT38.'+str(i)+'规定的准备/作业/查询/取消/产物/清理回执','冻结binding选择此实现；capabilities声明不支持的动作；平台唯一派工；未知副作用禁止盲重试','§7.1—7.3/CT38',kind='插件接口',mode='受控Python进程／SDK封装',stage='按已批准引擎资格',related=['CT38.'+str(i)])
    x['note']='明确通用契约的类型实现归属；本表方法是平台封装契约，不宣称第三方SDK存在同名方法。具体引擎版本、支持动作与资格待验证。'
  for tag,engine in [('RS','Ragas'),('OS','OpenCompass'),('GS','AgentCompass')]:
   x=add(tag+'01',engine+'ScoringAdapter.score(ctx, bundle)','自动评分','自动评分','6','6','ScoringBundle；engine_binding；metric_mapping_version；模型配置引用','CandidateScore[]；原始产物引用；usage','仅score-worker；无映射/NaN/缺失隔离；第三方输出不直接决定验收','§7.1—7.3/CT39',kind='插件接口',mode='受控Python进程／SDK封装',stage='按已批准引擎资格',related=['CT39.1'])
@@ -242,7 +242,7 @@ def render(data):
  out.append(table(['原契约','本清单条目及应用/实现契约'],ct)+'</details>')
  out.append('<details open id="interface-open-questions"><summary>接口裁定与启用条件</summary><p>原8项技术问题已转为明确设计；实际环境、引擎版本与资格在对应工作包验证后启用，不阻断无关开发。</p>')
  out.append(table(['编号／范围','已定设计','责任模块','合同位置'],[[E(q[0]+' '+q[1]),E(q[2]),E(q[3]),E(q[4])] for q in data.get('decisions',[])])+'</details>')
- cov=data['coverage'];out.append('<p id="interface-coverage-summary"><strong>覆盖核对：</strong>'+str(len(rows))+'条设计交互记录；16/16技术模块双向建账；HTTP入口均定位到应用Port；46/46 CT组可追踪；17/17事件均列消费处理器。新增公开方法须同步此清单与模块测试。'+E(cov['verification'])+'。</p>')
+ cov=data['coverage'];out.append('<p id="interface-coverage-summary"><strong>覆盖核对：</strong>'+str(len(rows))+'条设计交互记录；16/16技术模块双向建账；HTTP入口均定位到应用Port；46/46 CT组可追踪；'+str(cov['kinds']['消息事件'])+'类事件均列消费处理器。新增公开方法须同步此清单与模块测试。'+E(cov['verification'])+'。</p>')
  out.append('</section>')
  return ''.join(out)
 
@@ -275,15 +275,21 @@ def publish(data):
   pattern=r'(<summary>A\.'+str(i)+' '+re.escape(m)+r'</summary>)'
   s=re.sub(pattern,lambda match:match[1]+note,s,count=1)
 
- s=re.sub(r'<section id="interface-directory">.*?</section>',lambda _:render(data),s,flags=re.S)
- s=re.sub(r'<script id="iface-script">.*?</script>',lambda _:'<script id="iface-script">'+(R/'scripts/interface-filter.js').read_text()+'</script>',s,flags=re.S)
+ if '<section id="interface-directory">' in s:
+  s=re.sub(r'<section id="interface-directory">.*?</section>',lambda _:render(data),s,flags=re.S)
+ else:
+  s=re.sub(r'(<h2\b[^>]*id="s16"[^>]*>)',lambda m:render(data)+m.group(1),s,count=1)
+ filter_script='<script id="iface-script">'+(R/'scripts/interface-filter.js').read_text()+'</script>'
+ if '<script id="iface-script">' in s:
+  s=re.sub(r'<script id="iface-script">.*?</script>',lambda _:filter_script,s,flags=re.S)
+ else:s=s.replace('</body>',filter_script+'</body>')
  # Keep the nine-column layout; long signatures wrap inside their cell.
  s=re.sub(r'<style id="iface-product-style">.*?</style>','',s,flags=re.S)
  css='<style id="iface-product-style">#interface-table{min-width:1510px}#interface-table th:nth-child(1){width:115px}#interface-table th:nth-child(2){width:220px}#interface-table th:nth-child(3){width:120px}#interface-table th:nth-child(4){width:170px}#interface-table th:nth-child(5){width:140px}#interface-table th:nth-child(6){width:170px}#interface-table th:nth-child(7){width:140px}#interface-table th:nth-child(8){width:280px}#interface-table th:nth-child(9){width:110px}#interface-table code{white-space:normal;overflow-wrap:anywhere}#interface-table tr[hidden]{display:none!important}#interface-directory input{width:230px}#interface-directory .iface-count{flex-basis:100%;font-weight:600}#interface-directory small{display:block}#interface-directory details{max-width:100%}@media print{#interface-table{min-width:0}}</style>'
  s=s.replace('<section id="interface-directory">',css+'<section id="interface-directory">',1);p.write_text(s)
  manifest=R/'docs/design-publication.json';v=json.loads(manifest.read_text())
  for x in v['sources']:
-  if x['page']=='index.html':x['published_sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
+  if x['page']=='index.html':x['generated_sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
  for x in v['checks']:
   if x['page']=='index.html':x['bytes']=p.stat().st_size
  v['interface_directory'].update({'product_modules':15,'product_fields':['提供方产品模块','调用方产品模块'],'updated':'2026-12-01','HTTP':data['coverage']['http_count'],'coverage':data['coverage'],'total_rows':len(data['rows']),'internal':data['coverage']['kinds']['内部接口'],'external_adapters':data['coverage']['kinds']['外部适配'],'technical_questions':len(data['questions']),'interface_kinds':data['coverage']['kinds']})

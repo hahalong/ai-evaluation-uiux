@@ -31,7 +31,7 @@ hash_value = "a" * 64
 for schema in schemas.values(): Draft202012Validator.check_schema(schema)
 expect("all OpenAPI schemas conform to JSON Schema 2020-12")
 operations = {op["operationId"]: op for methods in api["paths"].values() for op in methods.values() if isinstance(op, dict) and "operationId" in op}
-expect("114 unique stable operation IDs", set(operations) == {"op"+str(n).zfill(3) for n in range(1,115)})
+expect("stable base and explicitly owned extension operation IDs", set(operations) == {"op"+str(n).zfill(3) for n in range(1,115)} | set(read('contracts/extension-ownership.json')))
 for op in operations.values():
     expect(op["operationId"]+" security scheme exists", all(k in api["components"]["securitySchemes"] for sec in op.get("security",[]) for k in sec))
 api_catalog = read("contracts/api-catalog.json")

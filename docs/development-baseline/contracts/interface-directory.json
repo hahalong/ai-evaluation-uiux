@@ -83,7 +83,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "按kind选择字段Schema；草稿允许不完整；禁止直接发布",
+      "scenario": "显式新建缺项资产草稿；有source_example_ref时核对可读示例精确版本并赋USER_FROM_EXAMPLE，否则PROJECT。客户端不可指定SYSTEM_EXAMPLE，不继承批准、凭据、参考用途权或结果。仅打开示例不创建。",
       "refs": [
         "CT02"
       ],
@@ -375,7 +375,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 202受理后查询",
-      "scenario": "202受理；限定大小/压缩比/编码；参考数据分流",
+      "scenario": "仅接受已完成且当前有权的预览；确认sheet/表头/映射，固定来源修订和selection后新建COMMIT导入。有效行成候选、错误隔离；重复列、标签冲突、不可读引用逐字段返回；参考沿op056/109分权存储。",
       "refs": [
         "CT03"
       ],
@@ -498,7 +498,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "业务对象版本不可变；复制示例不复制确认/凭据/结果",
+      "scenario": "登记固定对象版本与显式责任人/逐层可观测声明；同object_key版本归同一对象身份。source_example_ref可选，服务端核精确可读SYSTEM_EXAMPLE后赋USER_FROM_EXAMPLE并持久来源；其余PROJECT。普通请求不能自报SYSTEM_EXAMPLE，不继承示例批准、凭据、参考用途权或结果。",
       "refs": [
         "CT02"
       ],
@@ -580,7 +580,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 202受理后查询",
-      "scenario": "受控真实调用，六动作/错误/文件/终态/清理与隔离分项验证",
+      "scenario": "受控真实调用，六动作/错误/文件/终态/清理与隔离分项验证；execution控制应用服务受理并调用registry公开Port创建validation/validation_spec；registry唯一写验证事实。Worker经op088的VALIDATION类型化结果提交，验证完成与所需资格批准分开。",
       "refs": [
         "CT16"
       ],
@@ -621,7 +621,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "UI/API/CI共用入口；source_key幂等；创建默认方案草稿",
+      "scenario": "统一需求受理；指定requirement_revision_id时校验同项目、业务负责人及精确修订。兼容直接提交title/goal/source时同事务创建需求草稿修订并关联task，不另建任务体系；同来源同修订不重复建任务。有获准source_example_ref才赋USER_FROM_EXAMPLE，不允许客户端指定SYSTEM_EXAMPLE。",
       "refs": [
         "CT11"
       ],
@@ -1178,7 +1178,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "允许草稿；提交后追加更正，不覆盖锁定意见",
+      "scenario": "本人当前指派可CLAIM（仅CAS接受）、SAVE_DRAFT或SUBMIT；旧submit=false/true兼容。查询不领取，空草稿可保存但提交必须具备所有必需意见；已提交不能再改，改用新批次轮次；转派后旧人不能领取或写入。",
       "refs": [
         "CT24"
       ],
@@ -1385,7 +1385,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "页面/API/报告/CI引用同一snapshot；按当前权限裁剪证据下载",
+      "scenario": "从同一不可变snapshot读取七区摘要与按region分页明细，字段按当前用途授权。无来源的分支返回空集合及适用说明，未知数值为null。盲评中不允许访问AI/他人评分的主体不能借结果深链或报告分享绕过。不能前端重算正式结论，暂不可读证据不覆盖历史有效性。",
       "refs": [
         "CT26"
       ],
@@ -1640,7 +1640,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "触发重新预检/冻结，不沿用失效授权；去抖键不吞掉不同源版本",
+      "scenario": "只建立enabled=false的订阅草稿，scope固定对象、触发条件、精确套件、继承配置和预算策略；启用需op152批准当前config_hash及接入验证。触发重新预检/冻结，不沿用失效授权；去抖键不吞不同源版本。",
       "refs": [
         "CT31"
       ],
@@ -1804,7 +1804,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "未知费用为空并显式待核实；对象/裁判/embedding/模拟器分项",
+      "scenario": "B1由WP-45提供原始用量、固定价格与未知金额查询；B2由WP-26扩展预算/预留投影。按本人/任务/项目成本授权过滤，不因可读任务自动泄露所有财务记录；每次只分页所选view，未选集合为空或省略，不将未知补0。",
       "refs": [
         "CT29"
       ],
@@ -1846,7 +1846,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 202受理后查询",
-      "scenario": "运维权限与受控范围；通过责任模块命令，不直接UPDATE分数",
+      "scenario": "受控DRAIN/ISOLATE/RECONCILE/REPLAY/RESET，携带范围、原因和expected_version。RESET通过Dispatch复位Port核查当前lease/generation/epoch与独立恢复证据，失败保持隔离；命令完成由处置证据决定，不改质量/验收。",
       "refs": [
         "CT34"
       ],
@@ -2108,7 +2108,7 @@
         "结果与报告"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "只续当前持有者，序号递增；过期/被替代LEASE_FENCED",
+      "scenario": "只续当前持有者，序号递增；过期/被替代LEASE_FENCED；返回WorkerControlDirective及用途受限work_grant；取消/隔离后停止新动作，只准原工作核查、材料、完成和清理。",
       "refs": [
         "CT14"
       ],
@@ -2417,7 +2417,7 @@
         "人工评测"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "独立service audience；执行/助手身份拒绝；记录ALLOW/DENY审计",
+      "scenario": "独立service audience；执行/助手身份拒绝；记录ALLOW/DENY审计；PILOT_SCORE仅用于独立试评评分子段，不向执行身份授参考。",
       "refs": [
         "CT20"
       ],
@@ -2536,7 +2536,7 @@
         "结果与报告"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "报告工作身份和快照/模板/权限范围匹配",
+      "scenario": "报告工作身份和快照/模板/权限范围匹配；接受已登记file_id或op053所得upload_id二选一；通过evidence公开文件Port核验并绑定报告，不伪造评测unit。",
       "refs": [
         "CT27"
       ],
@@ -2751,7 +2751,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "仅预算管理员；不得降低至已占用额度以下；价格版本与有效期固定",
+      "scenario": "B2获准预算批准人按权威申请/批准依据创建或调整账户；创建expected_version=0，更新CAS，固定周期与币种，decimal金额。服务端验证真实申请人与当前批准人不同及批准范围，额度不低于已占用；账户/ADJUST_LIMIT批准事实/审计同事务，未知依据不凭客户端声明放行。",
       "refs": [
         "CT28"
       ],
@@ -3013,7 +3013,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "接入凭据只返回是否配置；不返回secret值或可兑换secret_ref",
+      "scenario": "通过精确object_version_id入口查同一object_key的版本、接入及验证；先按项目/对象用途鉴权。返回显式owner/display_name/observability，版本仅作深链不重新计对象。object_id旧字段或查询别名均指入口版本UUID，不虚构稳定对象表；无权的版本/接入不返回。",
       "refs": [
         "CT02"
       ],
@@ -3229,7 +3229,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "仅可见资源元数据、租约状态及隔离原因；无宿主凭据",
+      "scenario": "按view返回资源、执行池、接入或租约的闭合类型投影；id精确查询可替代单条资源/lease读取路径。鉴权后分页，不含凭据或令牌，查看资源不授予租约。跨模块接入信息通过registry公开只读Port取得。",
       "refs": [
         "CT28"
       ],
@@ -3271,7 +3271,7 @@
         "API接口"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "进度不泄漏盲评身份或其他意见；管理视图另按角色裁剪",
+      "scenario": "按task、purpose、round和当前资格读取。初评者只返回本人指派/意见，不预取AI或他人意见再由前端隐藏；草稿批次可无manifest/flow，正式批次返回精确冻结归属。历史分页，锁定结果按当前阶段授权。",
       "refs": [
         "CT23"
       ],
@@ -3740,7 +3740,7 @@
         "结果与报告"
       ],
       "mode": "HTTPS · 同步请求响应",
-      "scenario": "锁work→attempt→领域owner；校验generation/epoch/身份/当前租约、结果归属、摘要、完成屏障；原子写终态/operation/outbox；同哈希幂等，冲突409。",
+      "scenario": "锁work→attempt→领域owner；校验generation/epoch/身份/当前租约、结果归属、摘要、完成屏障；原子写终态/operation/outbox；同哈希幂等，冲突409。；VALIDATION/PILOT成功携类型化result_payload且result_ref为已有owner_id，由owner Port同事务持久化；PILOT按phase归属，单阶段不完成整个pilot。",
       "refs": [
         "EXT-V12"
       ],
@@ -4961,6 +4961,10 @@
       ],
       "product_callers": [
         "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P09",
         "P11"
       ],
       "product_note": "按主PRD产品职责及本接口业务场景映射；同产品模块的页面/运行子组件也可作为调用方。",
@@ -5197,12 +5201,11 @@
       ],
       "product_callers": [
         "P02",
+        "P03",
+        "P04",
+        "P05",
         "P06",
-        "P07",
-        "P08",
-        "P09",
-        "P10",
-        "P11"
+        "P08"
       ],
       "product_note": "按主PRD产品职责及本接口业务场景映射；同产品模块的页面/运行子组件也可作为调用方。",
       "source": "详细设计附录E",
@@ -7521,7 +7524,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "按kind选择字段Schema；草稿允许不完整；禁止直接发布",
+      "scenario": "显式新建缺项资产草稿；有source_example_ref时核对可读示例精确版本并赋USER_FROM_EXAMPLE，否则PROJECT。客户端不可指定SYSTEM_EXAMPLE，不继承批准、凭据、参考用途权或结果。仅打开示例不创建。",
       "refs": [
         "op002"
       ],
@@ -7806,7 +7809,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "202受理；限定大小/压缩比/编码；参考数据分流",
+      "scenario": "仅接受已完成且当前有权的预览；确认sheet/表头/映射，固定来源修订和selection后新建COMMIT导入。有效行成候选、错误隔离；重复列、标签冲突、不可读引用逐字段返回；参考沿op056/109分权存储。",
       "refs": [
         "op009"
       ],
@@ -7926,7 +7929,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "业务对象版本不可变；复制示例不复制确认/凭据/结果",
+      "scenario": "登记固定对象版本与显式责任人/逐层可观测声明；同object_key版本归同一对象身份。source_example_ref可选，服务端核精确可读SYSTEM_EXAMPLE后赋USER_FROM_EXAMPLE并持久来源；其余PROJECT。普通请求不能自报SYSTEM_EXAMPLE，不继承示例批准、凭据、参考用途权或结果。",
       "refs": [
         "op012"
       ],
@@ -8006,7 +8009,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "受控真实调用，六动作/错误/文件/终态/清理与隔离分项验证",
+      "scenario": "受控真实调用，六动作/错误/文件/终态/清理与隔离分项验证；execution控制应用服务受理并调用registry公开Port创建validation/validation_spec；registry唯一写验证事实。Worker经op088的VALIDATION类型化结果提交，验证完成与所需资格批准分开。",
       "refs": [
         "op014"
       ],
@@ -8046,7 +8049,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "UI/API/CI共用入口；source_key幂等；创建默认方案草稿",
+      "scenario": "统一需求受理；指定requirement_revision_id时校验同项目、业务负责人及精确修订。兼容直接提交title/goal/source时同事务创建需求草稿修订并关联task，不另建任务体系；同来源同修订不重复建任务。有获准source_example_ref才赋USER_FROM_EXAMPLE，不允许客户端指定SYSTEM_EXAMPLE。",
       "refs": [
         "op015"
       ],
@@ -8543,7 +8546,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "允许草稿；提交后追加更正，不覆盖锁定意见",
+      "scenario": "本人当前指派可CLAIM（仅CAS接受）、SAVE_DRAFT或SUBMIT；旧submit=false/true兼容。查询不领取，空草稿可保存但提交必须具备所有必需意见；已提交不能再改，改用新批次轮次；转派后旧人不能领取或写入。",
       "refs": [
         "op028"
       ],
@@ -8745,7 +8748,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "页面/API/报告/CI引用同一snapshot；按当前权限裁剪证据下载",
+      "scenario": "从同一不可变snapshot读取七区摘要与按region分页明细，字段按当前用途授权。无来源的分支返回空集合及适用说明，未知数值为null。盲评中不允许访问AI/他人评分的主体不能借结果深链或报告分享绕过。不能前端重算正式结论，暂不可读证据不覆盖历史有效性。",
       "refs": [
         "op033"
       ],
@@ -8993,7 +8996,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "触发重新预检/冻结，不沿用失效授权；去抖键不吞掉不同源版本",
+      "scenario": "只建立enabled=false的订阅草稿，scope固定对象、触发条件、精确套件、继承配置和预算策略；启用需op152批准当前config_hash及接入验证。触发重新预检/冻结，不沿用失效授权；去抖键不吞不同源版本。",
       "refs": [
         "op039"
       ],
@@ -9153,7 +9156,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "未知费用为空并显式待核实；对象/裁判/embedding/模拟器分项",
+      "scenario": "B1由WP-45提供原始用量、固定价格与未知金额查询；B2由WP-26扩展预算/预留投影。按本人/任务/项目成本授权过滤，不因可读任务自动泄露所有财务记录；每次只分页所选view，未选集合为空或省略，不将未知补0。",
       "refs": [
         "op043"
       ],
@@ -9194,7 +9197,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "运维权限与受控范围；通过责任模块命令，不直接UPDATE分数",
+      "scenario": "受控DRAIN/ISOLATE/RECONCILE/REPLAY/RESET，携带范围、原因和expected_version。RESET通过Dispatch复位Port核查当前lease/generation/epoch与独立恢复证据，失败保持隔离；命令完成由处置证据决定，不改质量/验收。",
       "refs": [
         "op044"
       ],
@@ -9446,7 +9449,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "只续当前持有者，序号递增；过期/被替代LEASE_FENCED",
+      "scenario": "只续当前持有者，序号递增；过期/被替代LEASE_FENCED；返回WorkerControlDirective及用途受限work_grant；取消/隔离后停止新动作，只准原工作核查、材料、完成和清理。",
       "refs": [
         "op050"
       ],
@@ -9709,7 +9712,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "独立service audience；执行/助手身份拒绝；记录ALLOW/DENY审计",
+      "scenario": "独立service audience；执行/助手身份拒绝；记录ALLOW/DENY审计；PILOT_SCORE仅用于独立试评评分子段，不向执行身份授参考。",
       "refs": [
         "op057"
       ],
@@ -9831,7 +9834,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "报告工作身份和快照/模板/权限范围匹配",
+      "scenario": "报告工作身份和快照/模板/权限范围匹配；接受已登记file_id或op053所得upload_id二选一；通过evidence公开文件Port核验并绑定报告，不伪造评测unit。",
       "refs": [
         "op060"
       ],
@@ -10047,7 +10050,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "仅预算管理员；不得降低至已占用额度以下；价格版本与有效期固定",
+      "scenario": "B2获准预算批准人按权威申请/批准依据创建或调整账户；创建expected_version=0，更新CAS，固定周期与币种，decimal金额。服务端验证真实申请人与当前批准人不同及批准范围，额度不低于已占用；账户/ADJUST_LIMIT批准事实/审计同事务，未知依据不凭客户端声明放行。",
       "refs": [
         "op065"
       ],
@@ -10304,7 +10307,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "接入凭据只返回是否配置；不返回secret值或可兑换secret_ref",
+      "scenario": "通过精确object_version_id入口查同一object_key的版本、接入及验证；先按项目/对象用途鉴权。返回显式owner/display_name/observability，版本仅作深链不重新计对象。object_id旧字段或查询别名均指入口版本UUID，不虚构稳定对象表；无权的版本/接入不返回。",
       "refs": [
         "op071"
       ],
@@ -10513,7 +10516,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "仅可见资源元数据、租约状态及隔离原因；无宿主凭据",
+      "scenario": "按view返回资源、执行池、接入或租约的闭合类型投影；id精确查询可替代单条资源/lease读取路径。鉴权后分页，不含凭据或令牌，查看资源不授予租约。跨模块接入信息通过registry公开只读Port取得。",
       "refs": [
         "op076"
       ],
@@ -10554,7 +10557,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "进度不泄漏盲评身份或其他意见；管理视图另按角色裁剪",
+      "scenario": "按task、purpose、round和当前资格读取。初评者只返回本人指派/意见，不预取AI或他人意见再由前端隐藏；草稿批次可无manifest/flow，正式批次返回精确冻结归属。历史分页，锁定结果按当前阶段授权。",
       "refs": [
         "op077"
       ],
@@ -11009,7 +11012,7 @@
       ],
       "kind": "内部接口",
       "mode": "服务内应用Port",
-      "scenario": "锁work→attempt→领域owner；校验generation/epoch/身份/当前租约、结果归属、摘要、完成屏障；原子写终态/operation/outbox；同哈希幂等，冲突409。",
+      "scenario": "锁work→attempt→领域owner；校验generation/epoch/身份/当前租约、结果归属、摘要、完成屏障；原子写终态/operation/outbox；同哈希幂等，冲突409。；VALIDATION/PILOT成功携类型化result_payload且result_ref为已有owner_id，由owner Port同事务持久化；PILOT按phase归属，单阶段不完成整个pilot。",
       "refs": [
         "op088"
       ],
@@ -12184,7 +12187,7 @@
         "P02"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "ExecutionBundle；精确模型/adapter_ref；local_parallel_limit；seed",
+      "inputs": "ExecutionBundle/ValidationBundle/PilotExecutionBundle；精确模型/adapter_ref；local_parallel_limit；seed",
       "outputs": "ExecutionFacts{unit_results, raw_artifacts, usage, cleanup_state}",
       "source": "§6.7/7/18.8",
       "stage": "B1；专项按原批次扩展",
@@ -12220,7 +12223,7 @@
         "P02"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "ExecutionBundle；用例初态/步骤；授权/工具范围；观察窗；epoch",
+      "inputs": "ExecutionBundle/ValidationBundle/PilotExecutionBundle；用例初态/步骤；授权/工具范围；观察窗；epoch",
       "outputs": "ExecutionFacts{steps, action_receipts, traces, terminal_observations, cleanup_state}",
       "source": "§5.5/6.7/18.8",
       "stage": "B1；专项按原批次扩展",
@@ -12256,7 +12259,7 @@
         "P02"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "ExecutionBundle；RAG/摘要/抽取输入；knowledge_snapshot_ref",
+      "inputs": "ExecutionBundle/ValidationBundle/PilotExecutionBundle；RAG/摘要/抽取输入；knowledge_snapshot_ref",
       "outputs": "ExecutionFacts{outputs, retrieved_refs, context, citations, artifacts}",
       "source": "§6.7/18.8",
       "stage": "B1；专项按原批次扩展",
@@ -12627,7 +12630,7 @@
         "P06"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "ScoringBundle；metric_ref；规则版本；允许actual/reference投影",
+      "inputs": "ScoringBundle/CalibrationBundle/PilotScoringBundle；metric_ref；规则版本；允许actual/reference投影",
       "outputs": "CandidateScore{raw_value, unit, validity, reason_code, evidence_refs}",
       "source": "§6.2/18.7",
       "stage": "B1",
@@ -12663,7 +12666,7 @@
         "P06"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "ScoringBundle；rubric_ref；judge_model_ref；参数；校准资格",
+      "inputs": "ScoringBundle/CalibrationBundle/PilotScoringBundle；rubric_ref；judge_model_ref；参数；校准资格",
       "outputs": "CandidateScore；模型请求引用；usage",
       "source": "§6.2/6.4/7",
       "stage": "B1",
@@ -13179,7 +13182,7 @@
         "P03"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit",
+      "inputs": "EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit",
       "outputs": "CT38.1规定的准备/作业/查询/取消/产物/清理回执",
       "source": "§7.1—7.3/CT38",
       "stage": "按已批准引擎资格",
@@ -13217,7 +13220,7 @@
         "P03"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit",
+      "inputs": "EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit",
       "outputs": "CT38.2规定的准备/作业/查询/取消/产物/清理回执",
       "source": "§7.1—7.3/CT38",
       "stage": "按已批准引擎资格",
@@ -13255,7 +13258,7 @@
         "P03"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit",
+      "inputs": "EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit",
       "outputs": "CT38.3规定的准备/作业/查询/取消/产物/清理回执",
       "source": "§7.1—7.3/CT38",
       "stage": "按已批准引擎资格",
@@ -13293,7 +13296,7 @@
         "P03"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit",
+      "inputs": "EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit",
       "outputs": "CT38.4规定的准备/作业/查询/取消/产物/清理回执",
       "source": "§7.1—7.3/CT38",
       "stage": "按已批准引擎资格",
@@ -13331,7 +13334,7 @@
         "P03"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit",
+      "inputs": "EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit",
       "outputs": "CT38.5规定的准备/作业/查询/取消/产物/清理回执",
       "source": "§7.1—7.3/CT38",
       "stage": "按已批准引擎资格",
@@ -13369,7 +13372,7 @@
         "P03"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit",
+      "inputs": "EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit",
       "outputs": "CT38.6规定的准备/作业/查询/取消/产物/清理回执",
       "source": "§7.1—7.3/CT38",
       "stage": "按已批准引擎资格",
@@ -13407,7 +13410,7 @@
         "P04"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit",
+      "inputs": "EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit",
       "outputs": "CT38.1规定的准备/作业/查询/取消/产物/清理回执",
       "source": "§7.1—7.3/CT38",
       "stage": "按已批准引擎资格",
@@ -13445,7 +13448,7 @@
         "P04"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit",
+      "inputs": "EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit",
       "outputs": "CT38.2规定的准备/作业/查询/取消/产物/清理回执",
       "source": "§7.1—7.3/CT38",
       "stage": "按已批准引擎资格",
@@ -13483,7 +13486,7 @@
         "P04"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit",
+      "inputs": "EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit",
       "outputs": "CT38.3规定的准备/作业/查询/取消/产物/清理回执",
       "source": "§7.1—7.3/CT38",
       "stage": "按已批准引擎资格",
@@ -13521,7 +13524,7 @@
         "P04"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit",
+      "inputs": "EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit",
       "outputs": "CT38.4规定的准备/作业/查询/取消/产物/清理回执",
       "source": "§7.1—7.3/CT38",
       "stage": "按已批准引擎资格",
@@ -13559,7 +13562,7 @@
         "P04"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit",
+      "inputs": "EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit",
       "outputs": "CT38.5规定的准备/作业/查询/取消/产物/清理回执",
       "source": "§7.1—7.3/CT38",
       "stage": "按已批准引擎资格",
@@ -13597,7 +13600,7 @@
         "P04"
       ],
       "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
-      "inputs": "EngineBindingRef；ExecutionBundle或invocation_ref；epoch；limit",
+      "inputs": "EngineBindingRef；ExecutionBundle/ValidationBundle/PilotExecutionBundle或invocation_ref；epoch；limit",
       "outputs": "CT38.6规定的准备/作业/查询/取消/产物/清理回执",
       "source": "§7.1—7.3/CT38",
       "stage": "按已批准引擎资格",
@@ -14625,7 +14628,7 @@
       "product_callers": [
         "P01"
       ],
-      "product_note": "参考关联提供P01；人工执行提供P02；工时提供P14，按各自唯一业务写入权实现。",
+      "product_note": "按主PRD产品职责及本接口业务场景映射；同产品模块的页面/运行子组件也可作为调用方。",
       "source": "附录B op109",
       "stage": "B1；专项按工作包批次",
       "related": [],
@@ -14704,7 +14707,7 @@
       "product_callers": [
         "P07"
       ],
-      "product_note": "参考关联提供P01；人工执行提供P02；工时提供P14，按各自唯一业务写入权实现。",
+      "product_note": "按主PRD产品职责及本接口业务场景映射；同产品模块的页面/运行子组件也可作为调用方。",
       "source": "附录B op110",
       "stage": "B1；专项按工作包批次",
       "related": [],
@@ -14783,7 +14786,7 @@
       "product_callers": [
         "P02"
       ],
-      "product_note": "参考关联提供P01；人工执行提供P02；工时提供P14，按各自唯一业务写入权实现。",
+      "product_note": "按主PRD产品职责及本接口业务场景映射；同产品模块的页面/运行子组件也可作为调用方。",
       "source": "附录B op111",
       "stage": "B1；专项按工作包批次",
       "related": [],
@@ -14862,7 +14865,7 @@
       "product_callers": [
         "P02"
       ],
-      "product_note": "参考关联提供P01；人工执行提供P02；工时提供P14，按各自唯一业务写入权实现。",
+      "product_note": "按本接口已裁定的提供方、调用方和合同实施；原技术问题的处置见IF-D01—08，不增加其他模块写入权。",
       "source": "附录B op112",
       "stage": "B1；专项按工作包批次",
       "related": [],
@@ -14941,7 +14944,7 @@
       "product_callers": [
         "P02"
       ],
-      "product_note": "参考关联提供P01；人工执行提供P02；工时提供P14，按各自唯一业务写入权实现。",
+      "product_note": "按本接口已裁定的提供方、调用方和合同实施；原技术问题的处置见IF-D01—08，不增加其他模块写入权。",
       "source": "附录B op113",
       "stage": "B1；专项按工作包批次",
       "related": [],
@@ -15020,7 +15023,7 @@
       "product_callers": [
         "P02"
       ],
-      "product_note": "参考关联提供P01；人工执行提供P02；工时提供P14，按各自唯一业务写入权实现。",
+      "product_note": "按本接口已裁定的提供方、调用方和合同实施；原技术问题的处置见IF-D01—08，不增加其他模块写入权。",
       "source": "附录B op114",
       "stage": "B1；专项按工作包批次",
       "related": [],
@@ -15070,6 +15073,3234 @@
       "target_source": "http-op114",
       "product_provider_scope": "",
       "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op115",
+      "kind": "HTTP",
+      "name": "查询人工批次与本人待办",
+      "operation": "GET /api/v1/review-batches",
+      "providers": [
+        "人工评测"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。只返回当前人可处理或可管理的批次；初评人只取得本人assignment引用，不返回他人意见或AI建议。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op115",
+      "product_providers": [
+        "P07"
+      ],
+      "product_callers": [
+        "P07"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op115",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/review-batches",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op115Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。只返回当前人可处理或可管理的批次；初评人只取得本人assignment引用，不返回他人意见或AI建议。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 人工评测",
+      "application_port": "AP115",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/review/application（业务入口）"
+    },
+    {
+      "id": "AP115",
+      "name": "ReviewService.list_batches(ctx, request)",
+      "operation": "ReviewService.list_batches(ctx, request)",
+      "providers": [
+        "人工评测"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。只返回当前人可处理或可管理的批次；初评人只取得本人assignment引用，不返回他人意见或AI建议。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP115",
+      "product_providers": [
+        "P07"
+      ],
+      "product_callers": [
+        "P07"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op115Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。只返回当前人可处理或可管理的批次；初评人只取得本人assignment引用，不返回他人意见或AI建议。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op115",
+      "stage": "B1",
+      "related": [
+        "op115"
+      ],
+      "component": "ReviewService",
+      "external_provider": "",
+      "target_source": "http-op115",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/review/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op116",
+      "kind": "HTTP",
+      "name": "查询校准及资格证据",
+      "operation": "GET /api/v1/calibrations",
+      "providers": [
+        "自动评分"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。裁判开发者不能取得被禁止的封存留出正文；资格审核按当前授权查看精确统计和材料引用。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。 view为samples/pairs/items时必须给精确id，否则422；外层items含该对象一行，其内明细分页由本响应next_cursor继续，summary不含明细。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op116",
+      "product_providers": [
+        "P06"
+      ],
+      "product_callers": [
+        "P06"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op116",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/calibrations",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op116Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。裁判开发者不能取得被禁止的封存留出正文；资格审核按当前授权查看精确统计和材料引用。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。 view为samples/pairs/items时必须给精确id，否则422；外层items含该对象一行，其内明细分页由本响应next_cursor继续，summary不含明细。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 自动评分",
+      "application_port": "AP116",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/assessment/application（业务入口）"
+    },
+    {
+      "id": "AP116",
+      "name": "CalibrationService.read_projection(ctx, request)",
+      "operation": "CalibrationService.read_projection(ctx, request)",
+      "providers": [
+        "自动评分"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。裁判开发者不能取得被禁止的封存留出正文；资格审核按当前授权查看精确统计和材料引用。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。 view为samples/pairs/items时必须给精确id，否则422；外层items含该对象一行，其内明细分页由本响应next_cursor继续，summary不含明细。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP116",
+      "product_providers": [
+        "P06"
+      ],
+      "product_callers": [
+        "P06"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op116Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。裁判开发者不能取得被禁止的封存留出正文；资格审核按当前授权查看精确统计和材料引用。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。 view为samples/pairs/items时必须给精确id，否则422；外层items含该对象一行，其内明细分页由本响应next_cursor继续，summary不含明细。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op116",
+      "stage": "B1",
+      "related": [
+        "op116"
+      ],
+      "component": "CalibrationService",
+      "external_provider": "",
+      "target_source": "http-op116",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/assessment/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op117",
+      "kind": "HTTP",
+      "name": "查询自动评分作业",
+      "operation": "GET /api/v1/score-jobs",
+      "providers": [
+        "自动评分"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅当前授权任务；处于盲评初评职责时不经本查询泄露应隐藏的自动判断或他人意见。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op117",
+      "product_providers": [
+        "P06"
+      ],
+      "product_callers": [
+        "P06"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op117",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/score-jobs",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op117Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅当前授权任务；处于盲评初评职责时不经本查询泄露应隐藏的自动判断或他人意见。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 自动评分",
+      "application_port": "AP117",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/assessment/application（业务入口）"
+    },
+    {
+      "id": "AP117",
+      "name": "Assessment.read_jobs(ctx, request)",
+      "operation": "Assessment.read_jobs(ctx, request)",
+      "providers": [
+        "自动评分"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅当前授权任务；处于盲评初评职责时不经本查询泄露应隐藏的自动判断或他人意见。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP117",
+      "product_providers": [
+        "P06"
+      ],
+      "product_callers": [
+        "P06"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op117Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅当前授权任务；处于盲评初评职责时不经本查询泄露应隐藏的自动判断或他人意见。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op117",
+      "stage": "B1",
+      "related": [
+        "op117"
+      ],
+      "component": "Assessment",
+      "external_provider": "",
+      "target_source": "http-op117",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/assessment/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op118",
+      "kind": "HTTP",
+      "name": "查询真实运行台账",
+      "operation": "GET /api/v1/runs",
+      "providers": [
+        "流程编排"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。已有记录且无真实执行不返回虚构run；只读实际运行，独立显示清理和质量引用。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op118",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op118",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/runs",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op118Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。已有记录且无真实执行不返回虚构run；只读实际运行，独立显示清理和质量引用。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 流程编排",
+      "application_port": "AP118",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/workflow/application（业务入口）"
+    },
+    {
+      "id": "AP118",
+      "name": "RunQuery.list(ctx, request)",
+      "operation": "RunQuery.list(ctx, request)",
+      "providers": [
+        "流程编排"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。已有记录且无真实执行不返回虚构run；只读实际运行，独立显示清理和质量引用。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP118",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op118Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。已有记录且无真实执行不返回虚构run；只读实际运行，独立显示清理和质量引用。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op118",
+      "stage": "B1",
+      "related": [
+        "op118"
+      ],
+      "component": "RunQuery",
+      "external_provider": "",
+      "target_source": "http-op118",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/workflow/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op119",
+      "kind": "HTTP",
+      "name": "查询任务运行事实",
+      "operation": "GET /api/v1/tasks/{id}/runtime-records",
+      "providers": [
+        "流程编排"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。字段按kind使用闭合联合Schema；workflow调用dispatch/evidence公开读取Port，不跨域查仓储；普通用户不获得Worker令牌。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op119",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op119",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/tasks/{id}/runtime-records",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op119Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。字段按kind使用闭合联合Schema；workflow调用dispatch/evidence公开读取Port，不跨域查仓储；普通用户不获得Worker令牌。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 流程编排",
+      "application_port": "AP119",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/workflow/application（业务入口）"
+    },
+    {
+      "id": "AP119",
+      "name": "RuntimeQuery.read_records(ctx, request)",
+      "operation": "RuntimeQuery.read_records(ctx, request)",
+      "providers": [
+        "流程编排"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。字段按kind使用闭合联合Schema；workflow调用dispatch/evidence公开读取Port，不跨域查仓储；普通用户不获得Worker令牌。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP119",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op119Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。字段按kind使用闭合联合Schema；workflow调用dispatch/evidence公开读取Port，不跨域查仓储；普通用户不获得Worker令牌。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op119",
+      "stage": "B1",
+      "related": [
+        "op119"
+      ],
+      "component": "RuntimeQuery",
+      "external_provider": "",
+      "target_source": "http-op119",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/workflow/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op120",
+      "kind": "HTTP",
+      "name": "查询固定快照对比",
+      "operation": "GET /api/v1/comparisons",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅有权访问的两个精确快照；不可比结果仍可读，不能隐藏失败、未知或未匹配样本。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。 view为samples/pairs/items时必须给精确id，否则422；外层items含该对象一行，其内明细分页由本响应next_cursor继续，summary不含明细。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op120",
+      "product_providers": [
+        "P09"
+      ],
+      "product_callers": [
+        "P09"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op120",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/comparisons",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op120Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅有权访问的两个精确快照；不可比结果仍可读，不能隐藏失败、未知或未匹配样本。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。 view为samples/pairs/items时必须给精确id，否则422；外层items含该对象一行，其内明细分页由本响应next_cursor继续，summary不含明细。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 结果与报告",
+      "application_port": "AP120",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/aggregation/application（业务入口）"
+    },
+    {
+      "id": "AP120",
+      "name": "ComparisonService.read(ctx, request)",
+      "operation": "ComparisonService.read(ctx, request)",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅有权访问的两个精确快照；不可比结果仍可读，不能隐藏失败、未知或未匹配样本。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。 view为samples/pairs/items时必须给精确id，否则422；外层items含该对象一行，其内明细分页由本响应next_cursor继续，summary不含明细。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP120",
+      "product_providers": [
+        "P09"
+      ],
+      "product_callers": [
+        "P09"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op120Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅有权访问的两个精确快照；不可比结果仍可读，不能隐藏失败、未知或未匹配样本。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。 view为samples/pairs/items时必须给精确id，否则422；外层items含该对象一行，其内明细分页由本响应next_cursor继续，summary不含明细。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op120",
+      "stage": "B1",
+      "related": [
+        "op120"
+      ],
+      "component": "ComparisonService",
+      "external_provider": "",
+      "target_source": "http-op120",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/aggregation/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op121",
+      "kind": "HTTP",
+      "name": "查询可复现趋势选择",
+      "operation": "GET /api/v1/quality-trends/selections",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。返回已持久化选择及精确快照，不在浏览器重选最好历史结果或平均百分比。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。 view为samples/pairs/items时必须给精确id，否则422；外层items含该对象一行，其内明细分页由本响应next_cursor继续，summary不含明细。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op121",
+      "product_providers": [
+        "P11"
+      ],
+      "product_callers": [
+        "P11"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op121",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/quality-trends/selections",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op121Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。返回已持久化选择及精确快照，不在浏览器重选最好历史结果或平均百分比。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。 view为samples/pairs/items时必须给精确id，否则422；外层items含该对象一行，其内明细分页由本响应next_cursor继续，summary不含明细。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 结果与报告",
+      "application_port": "AP121",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/aggregation/application（业务入口）"
+    },
+    {
+      "id": "AP121",
+      "name": "TrendService.read_selection(ctx, request)",
+      "operation": "TrendService.read_selection(ctx, request)",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。返回已持久化选择及精确快照，不在浏览器重选最好历史结果或平均百分比。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。 view为samples/pairs/items时必须给精确id，否则422；外层items含该对象一行，其内明细分页由本响应next_cursor继续，summary不含明细。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP121",
+      "product_providers": [
+        "P11"
+      ],
+      "product_callers": [
+        "P11"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op121Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。返回已持久化选择及精确快照，不在浏览器重选最好历史结果或平均百分比。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。 view为samples/pairs/items时必须给精确id，否则422；外层items含该对象一行，其内明细分页由本响应next_cursor继续，summary不含明细。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op121",
+      "stage": "B1",
+      "related": [
+        "op121"
+      ],
+      "component": "TrendService",
+      "external_provider": "",
+      "target_source": "http-op121",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/aggregation/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op122",
+      "kind": "HTTP",
+      "name": "查询诊断与外部问题关联",
+      "operation": "GET /api/v1/diagnoses",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。五类为产品质量、需求准备、数据标注、评分、平台环境；外部缺陷状态经集成公开Port读取，关闭权留在外部。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op122",
+      "product_providers": [
+        "P10"
+      ],
+      "product_callers": [
+        "P10"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op122",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/diagnoses",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op122Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。五类为产品质量、需求准备、数据标注、评分、平台环境；外部缺陷状态经集成公开Port读取，关闭权留在外部。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 结果与报告",
+      "application_port": "AP122",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/aggregation/application（业务入口）"
+    },
+    {
+      "id": "AP122",
+      "name": "DiagnosisService.read(ctx, request)",
+      "operation": "DiagnosisService.read(ctx, request)",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。五类为产品质量、需求准备、数据标注、评分、平台环境；外部缺陷状态经集成公开Port读取，关闭权留在外部。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP122",
+      "product_providers": [
+        "P10"
+      ],
+      "product_callers": [
+        "P10"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op122Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。五类为产品质量、需求准备、数据标注、评分、平台环境；外部缺陷状态经集成公开Port读取，关闭权留在外部。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op122",
+      "stage": "B1",
+      "related": [
+        "op122"
+      ],
+      "component": "DiagnosisService",
+      "external_provider": "",
+      "target_source": "http-op122",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/aggregation/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op123",
+      "kind": "HTTP",
+      "name": "查询持续评测订阅",
+      "operation": "GET /api/v1/subscriptions",
+      "providers": [
+        "消息与集成"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。未接通或验证未完成显示待接入；服务身份/签名密钥不回传浏览器。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op123",
+      "product_providers": [
+        "P11"
+      ],
+      "product_callers": [
+        "P11"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op123",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/subscriptions",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op123Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。未接通或验证未完成显示待接入；服务身份/签名密钥不回传浏览器。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 消息与集成",
+      "application_port": "AP123",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/integration/application（业务入口）"
+    },
+    {
+      "id": "AP123",
+      "name": "SubscriptionService.read(ctx, request)",
+      "operation": "SubscriptionService.read(ctx, request)",
+      "providers": [
+        "消息与集成"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。未接通或验证未完成显示待接入；服务身份/签名密钥不回传浏览器。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP123",
+      "product_providers": [
+        "P11"
+      ],
+      "product_callers": [
+        "P11"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op123Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。未接通或验证未完成显示待接入；服务身份/签名密钥不回传浏览器。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op123",
+      "stage": "B1",
+      "related": [
+        "op123"
+      ],
+      "component": "SubscriptionService",
+      "external_provider": "",
+      "target_source": "http-op123",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/integration/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op124",
+      "kind": "HTTP",
+      "name": "查询反馈与回归候选",
+      "operation": "GET /api/v1/feedback",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。反馈含隐私或参考内容时按当前用途裁剪；不将富集样本统计包装成线上缺陷率。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op124",
+      "product_providers": [
+        "P11"
+      ],
+      "product_callers": [
+        "P11"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op124",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/feedback",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op124Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。反馈含隐私或参考内容时按当前用途裁剪；不将富集样本统计包装成线上缺陷率。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 结果与报告",
+      "application_port": "AP124",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/aggregation/application（业务入口）"
+    },
+    {
+      "id": "AP124",
+      "name": "FeedbackService.read(ctx, request)",
+      "operation": "FeedbackService.read(ctx, request)",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。反馈含隐私或参考内容时按当前用途裁剪；不将富集样本统计包装成线上缺陷率。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP124",
+      "product_providers": [
+        "P11"
+      ],
+      "product_callers": [
+        "P11"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op124Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。反馈含隐私或参考内容时按当前用途裁剪；不将富集样本统计包装成线上缺陷率。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op124",
+      "stage": "B1",
+      "related": [
+        "op124"
+      ],
+      "component": "FeedbackService",
+      "external_provider": "",
+      "target_source": "http-op124",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/aggregation/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op125",
+      "kind": "HTTP",
+      "name": "查询AI建议与差异",
+      "operation": "GET /api/v1/proposals",
+      "providers": [
+        "AI助手"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。只读获准建议及差异；不暴露封存参考、凭据或其他盲评意见；读取不采纳不发布。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op125",
+      "product_providers": [
+        "P12"
+      ],
+      "product_callers": [
+        "P12"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op125",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/proposals",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op125Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。只读获准建议及差异；不暴露封存参考、凭据或其他盲评意见；读取不采纳不发布。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → AI助手",
+      "application_port": "AP125",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/assistance/application（业务入口）"
+    },
+    {
+      "id": "AP125",
+      "name": "ProposalService.read(ctx, request)",
+      "operation": "ProposalService.read(ctx, request)",
+      "providers": [
+        "AI助手"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。只读获准建议及差异；不暴露封存参考、凭据或其他盲评意见；读取不采纳不发布。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP125",
+      "product_providers": [
+        "P12"
+      ],
+      "product_callers": [
+        "P12"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op125Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。只读获准建议及差异；不暴露封存参考、凭据或其他盲评意见；读取不采纳不发布。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op125",
+      "stage": "B1",
+      "related": [
+        "op125"
+      ],
+      "component": "ProposalService",
+      "external_provider": "",
+      "target_source": "http-op125",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/assistance/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op126",
+      "kind": "HTTP",
+      "name": "查询协作事项与交接",
+      "operation": "GET /api/v1/collaboration-items",
+      "providers": [
+        "AI助手"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。显式共享范围内读取；他人未共享讨论不因关联同任务自动可见。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op126",
+      "product_providers": [
+        "P12"
+      ],
+      "product_callers": [
+        "P12"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op126",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/collaboration-items",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op126Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。显式共享范围内读取；他人未共享讨论不因关联同任务自动可见。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → AI助手",
+      "application_port": "AP126",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/assistance/application（业务入口）"
+    },
+    {
+      "id": "AP126",
+      "name": "CollaborationService.read(ctx, request)",
+      "operation": "CollaborationService.read(ctx, request)",
+      "providers": [
+        "AI助手"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。显式共享范围内读取；他人未共享讨论不因关联同任务自动可见。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP126",
+      "product_providers": [
+        "P12"
+      ],
+      "product_callers": [
+        "P12"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op126Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。显式共享范围内读取；他人未共享讨论不因关联同任务自动可见。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op126",
+      "stage": "B1",
+      "related": [
+        "op126"
+      ],
+      "component": "CollaborationService",
+      "external_provider": "",
+      "target_source": "http-op126",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/assistance/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op127",
+      "kind": "HTTP",
+      "name": "查询权限包及使用范围",
+      "operation": "GET /api/v1/permission-packs",
+      "providers": [
+        "权限管理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅获准权限管理范围；普通任务参与人只读取与自己相关的生效投影，不获包管理权。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op127",
+      "product_providers": [
+        "P13"
+      ],
+      "product_callers": [
+        "P13"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op127",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/permission-packs",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op127Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅获准权限管理范围；普通任务参与人只读取与自己相关的生效投影，不获包管理权。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
+      "application_port": "AP127",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+    },
+    {
+      "id": "AP127",
+      "name": "Policy.read_packs(ctx, request)",
+      "operation": "Policy.read_packs(ctx, request)",
+      "providers": [
+        "权限管理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅获准权限管理范围；普通任务参与人只读取与自己相关的生效投影，不获包管理权。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP127",
+      "product_providers": [
+        "P13"
+      ],
+      "product_callers": [
+        "P13"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op127Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅获准权限管理范围；普通任务参与人只读取与自己相关的生效投影，不获包管理权。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op127",
+      "stage": "B1",
+      "related": [
+        "op127"
+      ],
+      "component": "Policy",
+      "external_provider": "",
+      "target_source": "http-op127",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op128",
+      "kind": "HTTP",
+      "name": "查询权限匹配规则",
+      "operation": "GET /api/v1/permission-rules",
+      "providers": [
+        "权限管理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。迁移预览只含当前权限范围；冲突和已冻结任务规则按服务端判定。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op128",
+      "product_providers": [
+        "P13"
+      ],
+      "product_callers": [
+        "P13"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op128",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/permission-rules",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op128Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。迁移预览只含当前权限范围；冲突和已冻结任务规则按服务端判定。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
+      "application_port": "AP128",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+    },
+    {
+      "id": "AP128",
+      "name": "Policy.read_match_rules(ctx, request)",
+      "operation": "Policy.read_match_rules(ctx, request)",
+      "providers": [
+        "权限管理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。迁移预览只含当前权限范围；冲突和已冻结任务规则按服务端判定。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP128",
+      "product_providers": [
+        "P13"
+      ],
+      "product_callers": [
+        "P13"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op128Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。迁移预览只含当前权限范围；冲突和已冻结任务规则按服务端判定。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op128",
+      "stage": "B1",
+      "related": [
+        "op128"
+      ],
+      "component": "Policy",
+      "external_provider": "",
+      "target_source": "http-op128",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op129",
+      "kind": "HTTP",
+      "name": "查询当前用途授权",
+      "operation": "GET /api/v1/permission-grants",
+      "providers": [
+        "权限管理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。主体查询参数不能扩大本人或授权管理员范围；不返回密钥和可冒用授权凭据。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op129",
+      "product_providers": [
+        "P13"
+      ],
+      "product_callers": [
+        "P13"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op129",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/permission-grants",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op129Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。主体查询参数不能扩大本人或授权管理员范围；不返回密钥和可冒用授权凭据。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
+      "application_port": "AP129",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+    },
+    {
+      "id": "AP129",
+      "name": "Policy.read_grants(ctx, request)",
+      "operation": "Policy.read_grants(ctx, request)",
+      "providers": [
+        "权限管理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。主体查询参数不能扩大本人或授权管理员范围；不返回密钥和可冒用授权凭据。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP129",
+      "product_providers": [
+        "P13"
+      ],
+      "product_callers": [
+        "P13"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op129Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。主体查询参数不能扩大本人或授权管理员范围；不返回密钥和可冒用授权凭据。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op129",
+      "stage": "B1",
+      "related": [
+        "op129"
+      ],
+      "component": "Policy",
+      "external_provider": "",
+      "target_source": "http-op129",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op130",
+      "kind": "HTTP",
+      "name": "恢复上传与校验状态",
+      "operation": "GET /api/v1/uploads/{id}",
+      "providers": [
+        "证据管理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅创建人或获准协作主体；刷新先查暂存/校验/提交状态，不能把对象存储成功当正式证据完成。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op130",
+      "product_providers": [
+        "P08"
+      ],
+      "product_callers": [
+        "P08"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op130",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/uploads/{id}",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op130Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅创建人或获准协作主体；刷新先查暂存/校验/提交状态，不能把对象存储成功当正式证据完成。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 证据管理",
+      "application_port": "AP130",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/evidence/application（业务入口）"
+    },
+    {
+      "id": "AP130",
+      "name": "EvidenceService.upload_status(ctx, request)",
+      "operation": "EvidenceService.upload_status(ctx, request)",
+      "providers": [
+        "证据管理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅创建人或获准协作主体；刷新先查暂存/校验/提交状态，不能把对象存储成功当正式证据完成。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP130",
+      "product_providers": [
+        "P08"
+      ],
+      "product_callers": [
+        "P08"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op130Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅创建人或获准协作主体；刷新先查暂存/校验/提交状态，不能把对象存储成功当正式证据完成。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
+      "source": "op130",
+      "stage": "B1",
+      "related": [
+        "op130"
+      ],
+      "component": "EvidenceService",
+      "external_provider": "",
+      "target_source": "http-op130",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/evidence/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op131",
+      "kind": "HTTP",
+      "name": "登记需求来源及首修订",
+      "operation": "POST /api/v1/requirements",
+      "providers": [
+        "流程编排"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "业务负责人提交，评测负责人可代录但不可代确认；身份/项目/来源授权核对。同source_system/source_key/source_revision同摘要返回原修订，异摘要409；同事务写需求头、不可变修订、审计及幂等回执。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op131",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op131",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/requirements",
+      "inputs": "RequestContext；op131Request",
+      "outputs": "op131Response；201: 业务负责人提交，评测负责人可代录但不可代确认；身份/项目/来源授权核对。同source_system/source_key/source_revision同摘要返回原修订，异摘要409；同事务写需求头、不可变修订、审计及幂等回执。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 流程编排",
+      "application_port": "AP131",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/workflow/application（业务入口）"
+    },
+    {
+      "id": "AP131",
+      "name": "RequirementService.create(ctx, request, uow)",
+      "operation": "RequirementService.create(ctx, request, uow)",
+      "providers": [
+        "流程编排"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "业务负责人提交，评测负责人可代录但不可代确认；身份/项目/来源授权核对。同source_system/source_key/source_revision同摘要返回原修订，异摘要409；同事务写需求头、不可变修订、审计及幂等回执。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP131",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op131Request",
+      "outputs": "op131Response；201: 业务负责人提交，评测负责人可代录但不可代确认；身份/项目/来源授权核对。同source_system/source_key/source_revision同摘要返回原修订，异摘要409；同事务写需求头、不可变修订、审计及幂等回执。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op131",
+      "stage": "B1",
+      "related": [
+        "op131"
+      ],
+      "component": "RequirementService",
+      "external_provider": "",
+      "target_source": "http-op131",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/workflow/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op132",
+      "kind": "HTTP",
+      "name": "读取需求与修订链",
+      "operation": "GET /api/v1/requirements/{id}",
+      "providers": [
+        "流程编排"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "仅有权参与该需求/关联task者可读；精确revision或默认当前，加有界历史。读取不确认、不创建task、不移动旧方案引用，隐去无权材料正文。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op132",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op132",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/requirements/{id}",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op132Response；200: 仅有权参与该需求/关联task者可读；精确revision或默认当前，加有界历史。读取不确认、不创建task、不移动旧方案引用，隐去无权材料正文。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 流程编排",
+      "application_port": "AP132",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/workflow/application（业务入口）"
+    },
+    {
+      "id": "AP132",
+      "name": "RequirementService.read(ctx, request)",
+      "operation": "RequirementService.read(ctx, request)",
+      "providers": [
+        "流程编排"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "仅有权参与该需求/关联task者可读；精确revision或默认当前，加有界历史。读取不确认、不创建task、不移动旧方案引用，隐去无权材料正文。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP132",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op132Response；200: 仅有权参与该需求/关联task者可读；精确revision或默认当前，加有界历史。读取不确认、不创建task、不移动旧方案引用，隐去无权材料正文。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op132",
+      "stage": "B1",
+      "related": [
+        "op132"
+      ],
+      "component": "RequirementService",
+      "external_provider": "",
+      "target_source": "http-op132",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/workflow/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op133",
+      "kind": "HTTP",
+      "name": "追加需求修订",
+      "operation": "PATCH /api/v1/requirements/{id}",
+      "providers": [
+        "流程编排"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "锁需求头校验expected_version/base_revision，追加immutable修订后更新当前指针；无变化不增修订。来源系统只能改绑定来源，人工修改需业务角色授权；新目标/标准/授权变更标记受影响草稿需重检，旧冻结/运行/结果保持。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op133",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op133",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "PATCH /api/v1/requirements/{id}",
+      "inputs": "RequestContext；op133Request",
+      "outputs": "op133Response；200: 锁需求头校验expected_version/base_revision，追加immutable修订后更新当前指针；无变化不增修订。来源系统只能改绑定来源，人工修改需业务角色授权；新目标/标准/授权变更标记受影响草稿需重检，旧冻结/运行/结果保持。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 流程编排",
+      "application_port": "AP133",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/workflow/application（业务入口）"
+    },
+    {
+      "id": "AP133",
+      "name": "RequirementService.revise(ctx, request, uow)",
+      "operation": "RequirementService.revise(ctx, request, uow)",
+      "providers": [
+        "流程编排"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "锁需求头校验expected_version/base_revision，追加immutable修订后更新当前指针；无变化不增修订。来源系统只能改绑定来源，人工修改需业务角色授权；新目标/标准/授权变更标记受影响草稿需重检，旧冻结/运行/结果保持。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP133",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op133Request",
+      "outputs": "op133Response；200: 锁需求头校验expected_version/base_revision，追加immutable修订后更新当前指针；无变化不增修订。来源系统只能改绑定来源，人工修改需业务角色授权；新目标/标准/授权变更标记受影响草稿需重检，旧冻结/运行/结果保持。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op133",
+      "stage": "B1",
+      "related": [
+        "op133"
+      ],
+      "component": "RequirementService",
+      "external_provider": "",
+      "target_source": "http-op133",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/workflow/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op134",
+      "kind": "HTTP",
+      "name": "确认或退回需求修订",
+      "operation": "POST /api/v1/requirements/{id}/confirmations",
+      "providers": [
+        "流程编排"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "仅当前需求业务负责人确认精确revision/hash；代录人不代签。CAS检查当前版本及所填标准、数据范围/授权；缺项422列责任和入口。追加确认/退回事实，不覆盖历史确认。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op134",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op134",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/requirements/{id}/confirmations",
+      "inputs": "RequestContext；op134Request",
+      "outputs": "op134Response；201: 仅当前需求业务负责人确认精确revision/hash；代录人不代签。CAS检查当前版本及所填标准、数据范围/授权；缺项422列责任和入口。追加确认/退回事实，不覆盖历史确认。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 流程编排",
+      "application_port": "AP134",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/workflow/application（业务入口）"
+    },
+    {
+      "id": "AP134",
+      "name": "RequirementService.confirm(ctx, request, uow)",
+      "operation": "RequirementService.confirm(ctx, request, uow)",
+      "providers": [
+        "流程编排"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "仅当前需求业务负责人确认精确revision/hash；代录人不代签。CAS检查当前版本及所填标准、数据范围/授权；缺项422列责任和入口。追加确认/退回事实，不覆盖历史确认。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP134",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op134Request",
+      "outputs": "op134Response；201: 仅当前需求业务负责人确认精确revision/hash；代录人不代签。CAS检查当前版本及所填标准、数据范围/授权；缺项422列责任和入口。追加确认/退回事实，不覆盖历史确认。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op134",
+      "stage": "B1",
+      "related": [
+        "op134"
+      ],
+      "component": "RequirementService",
+      "external_provider": "",
+      "target_source": "http-op134",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/workflow/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op135",
+      "kind": "HTTP",
+      "name": "追加正式重评分轮次",
+      "operation": "POST /api/v1/scores/rescore",
+      "providers": [
+        "自动评分"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "获准评测负责人对精确flow/评分job发起；校验当前权限、材料、资格及冻结规则。创建新轮次score_job/operation/work/outbox，不重执行对象、不覆盖旧结果；必要复核形成新批次/轮次，按采用规则生成新快照。条件不足422，旧流程终态不被回退。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op135",
+      "product_providers": [
+        "P06"
+      ],
+      "product_callers": [
+        "P06"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op135",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/scores/rescore",
+      "inputs": "RequestContext；op135Request",
+      "outputs": "Receipt；202: 获准评测负责人对精确flow/评分job发起；校验当前权限、材料、资格及冻结规则。创建新轮次score_job/operation/work/outbox，不重执行对象、不覆盖旧结果；必要复核形成新批次/轮次，按采用规则生成新快照。条件不足422，旧流程终态不被回退。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 自动评分",
+      "application_port": "AP135",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/assessment/application（业务入口）"
+    },
+    {
+      "id": "AP135",
+      "name": "Assessment.rescore(ctx, request, uow)",
+      "operation": "Assessment.rescore(ctx, request, uow)",
+      "providers": [
+        "自动评分"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "获准评测负责人对精确flow/评分job发起；校验当前权限、材料、资格及冻结规则。创建新轮次score_job/operation/work/outbox，不重执行对象、不覆盖旧结果；必要复核形成新批次/轮次，按采用规则生成新快照。条件不足422，旧流程终态不被回退。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP135",
+      "product_providers": [
+        "P06"
+      ],
+      "product_callers": [
+        "P06"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op135Request",
+      "outputs": "Receipt；202: 获准评测负责人对精确flow/评分job发起；校验当前权限、材料、资格及冻结规则。创建新轮次score_job/operation/work/outbox，不重执行对象、不覆盖旧结果；必要复核形成新批次/轮次，按采用规则生成新快照。条件不足422，旧流程终态不被回退。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op135",
+      "stage": "B1",
+      "related": [
+        "op135"
+      ],
+      "component": "Assessment",
+      "external_provider": "",
+      "target_source": "http-op135",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/assessment/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op136",
+      "kind": "HTTP",
+      "name": "授权报告分享",
+      "operation": "POST /api/v1/reports/{id}/shares",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "当前有report.share权的任务人员经Policy Port创建REPORT_SHARE用途的最小报告投影授权，share_id=grant_id；固定report/snapshot/recipient/expiry，核接收方项目与数据政策，不能授予自身无权内容。报告分享不含封存参考、他人盲态意见、执行凭据，访问/下载重鉴权。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op136",
+      "product_providers": [
+        "P08"
+      ],
+      "product_callers": [
+        "P08"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op136",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/reports/{id}/shares",
+      "inputs": "RequestContext；op136Request",
+      "outputs": "op136Response；201: 当前有report.share权的任务人员经Policy Port创建REPORT_SHARE用途的最小报告投影授权，share_id=grant_id；固定report/snapshot/recipient/expiry，核接收方项目与数据政策，不能授予自身无权内容。报告分享不含封存参考、他人盲态意见、执行凭据，访问/下载重鉴权。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 结果与报告",
+      "application_port": "AP136",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/aggregation/application（业务入口）"
+    },
+    {
+      "id": "AP136",
+      "name": "ReportShareService.create(ctx, request, uow)",
+      "operation": "ReportShareService.create(ctx, request, uow)",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "当前有report.share权的任务人员经Policy Port创建REPORT_SHARE用途的最小报告投影授权，share_id=grant_id；固定report/snapshot/recipient/expiry，核接收方项目与数据政策，不能授予自身无权内容。报告分享不含封存参考、他人盲态意见、执行凭据，访问/下载重鉴权。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP136",
+      "product_providers": [
+        "P08"
+      ],
+      "product_callers": [
+        "P08"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op136Request",
+      "outputs": "op136Response；201: 当前有report.share权的任务人员经Policy Port创建REPORT_SHARE用途的最小报告投影授权，share_id=grant_id；固定report/snapshot/recipient/expiry，核接收方项目与数据政策，不能授予自身无权内容。报告分享不含封存参考、他人盲态意见、执行凭据，访问/下载重鉴权。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op136",
+      "stage": "B1",
+      "related": [
+        "op136"
+      ],
+      "component": "ReportShareService",
+      "external_provider": "",
+      "target_source": "http-op136",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/aggregation/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op137",
+      "kind": "HTTP",
+      "name": "撤销报告分享",
+      "operation": "POST /api/v1/report-shares/{id}/revoke",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "创建者或获准共享管理员通过Policy Port按expected_version撤销精确REPORT_SHARE grant，追加审计；当前后续读取立即拒绝，缓存事件仅加速清理，不改快照。重复同意图返回原回执。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op137",
+      "product_providers": [
+        "P08"
+      ],
+      "product_callers": [
+        "P08"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op137",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/report-shares/{id}/revoke",
+      "inputs": "RequestContext；op137Request",
+      "outputs": "op137Response；200: 创建者或获准共享管理员通过Policy Port按expected_version撤销精确REPORT_SHARE grant，追加审计；当前后续读取立即拒绝，缓存事件仅加速清理，不改快照。重复同意图返回原回执。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 结果与报告",
+      "application_port": "AP137",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/aggregation/application（业务入口）"
+    },
+    {
+      "id": "AP137",
+      "name": "ReportShareService.revoke(ctx, request, uow)",
+      "operation": "ReportShareService.revoke(ctx, request, uow)",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "创建者或获准共享管理员通过Policy Port按expected_version撤销精确REPORT_SHARE grant，追加审计；当前后续读取立即拒绝，缓存事件仅加速清理，不改快照。重复同意图返回原回执。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP137",
+      "product_providers": [
+        "P08"
+      ],
+      "product_callers": [
+        "P08"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op137Request",
+      "outputs": "op137Response；200: 创建者或获准共享管理员通过Policy Port按expected_version撤销精确REPORT_SHARE grant，追加审计；当前后续读取立即拒绝，缓存事件仅加速清理，不改快照。重复同意图返回原回执。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op137",
+      "stage": "B1",
+      "related": [
+        "op137"
+      ],
+      "component": "ReportShareService",
+      "external_provider": "",
+      "target_source": "http-op137",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/aggregation/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op138",
+      "kind": "HTTP",
+      "name": "交付固定结果或报告",
+      "operation": "POST /api/v1/deliveries",
+      "providers": [
+        "消息与集成"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "仅有交付权限的任务人员，验证固定snapshot、可选report及已批准目的地/接收范围；创建delivery/operation/outbox与幂等回执。超时先查询/核实，未收讫保持待处理；收到外部或人工可核回执才完成。收讫不等于业务接受或外部发布批准。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op138",
+      "product_providers": [
+        "P08"
+      ],
+      "product_callers": [
+        "P08"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op138",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/deliveries",
+      "inputs": "RequestContext；op138Request",
+      "outputs": "Receipt；202: 仅有交付权限的任务人员，验证固定snapshot、可选report及已批准目的地/接收范围；创建delivery/operation/outbox与幂等回执。超时先查询/核实，未收讫保持待处理；收到外部或人工可核回执才完成。收讫不等于业务接受或外部发布批准。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 消息与集成",
+      "application_port": "AP138",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/integration/application（业务入口）"
+    },
+    {
+      "id": "AP138",
+      "name": "DeliveryService.create(ctx, request, uow)",
+      "operation": "DeliveryService.create(ctx, request, uow)",
+      "providers": [
+        "消息与集成"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "仅有交付权限的任务人员，验证固定snapshot、可选report及已批准目的地/接收范围；创建delivery/operation/outbox与幂等回执。超时先查询/核实，未收讫保持待处理；收到外部或人工可核回执才完成。收讫不等于业务接受或外部发布批准。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP138",
+      "product_providers": [
+        "P08"
+      ],
+      "product_callers": [
+        "P08"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op138Request",
+      "outputs": "Receipt；202: 仅有交付权限的任务人员，验证固定snapshot、可选report及已批准目的地/接收范围；创建delivery/operation/outbox与幂等回执。超时先查询/核实，未收讫保持待处理；收到外部或人工可核回执才完成。收讫不等于业务接受或外部发布批准。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op138",
+      "stage": "B1",
+      "related": [
+        "op138"
+      ],
+      "component": "DeliveryService",
+      "external_provider": "",
+      "target_source": "http-op138",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/integration/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op139",
+      "kind": "HTTP",
+      "name": "追加交付回执",
+      "operation": "POST /api/v1/deliveries/{id}/receipts",
+      "providers": [
+        "消息与集成"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "当前获准人工交接人或绑定该delivery目的地的接收服务提交；服务端验证来源身份、实际收讫证据、expected_version和来源事件。按delivery/source_event_id去重，同号异hash409；追加不可变receipt后投影delivery，不改质量或业务验收。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op139",
+      "product_providers": [
+        "P08"
+      ],
+      "product_callers": [
+        "P08"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op139",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/deliveries/{id}/receipts",
+      "inputs": "RequestContext；op139Request",
+      "outputs": "op139Response；201: 当前获准人工交接人或绑定该delivery目的地的接收服务提交；服务端验证来源身份、实际收讫证据、expected_version和来源事件。按delivery/source_event_id去重，同号异hash409；追加不可变receipt后投影delivery，不改质量或业务验收。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 消息与集成",
+      "application_port": "AP139",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/integration/application（业务入口）"
+    },
+    {
+      "id": "AP139",
+      "name": "DeliveryService.record_receipt(ctx, request, uow)",
+      "operation": "DeliveryService.record_receipt(ctx, request, uow)",
+      "providers": [
+        "消息与集成"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "当前获准人工交接人或绑定该delivery目的地的接收服务提交；服务端验证来源身份、实际收讫证据、expected_version和来源事件。按delivery/source_event_id去重，同号异hash409；追加不可变receipt后投影delivery，不改质量或业务验收。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP139",
+      "product_providers": [
+        "P08"
+      ],
+      "product_callers": [
+        "P08"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op139Request",
+      "outputs": "op139Response；201: 当前获准人工交接人或绑定该delivery目的地的接收服务提交；服务端验证来源身份、实际收讫证据、expected_version和来源事件。按delivery/source_event_id去重，同号异hash409；追加不可变receipt后投影delivery，不改质量或业务验收。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op139",
+      "stage": "B1",
+      "related": [
+        "op139"
+      ],
+      "component": "DeliveryService",
+      "external_provider": "",
+      "target_source": "http-op139",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/integration/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op140",
+      "kind": "HTTP",
+      "name": "发布固定价格规则版本",
+      "operation": "POST /api/v1/price-rules",
+      "providers": [
+        "任务调度"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "仅成本/价格批准人，验证计费项单位币种有效期及审批依据；按rule_key和expected_latest_version追加不可变价目，重叠范围或旧版本冲突409。价格变更不覆写已有用量和历史计价。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op140",
+      "product_providers": [
+        "P14"
+      ],
+      "product_callers": [
+        "P14"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op140",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/price-rules",
+      "inputs": "RequestContext；op140Request",
+      "outputs": "op140Response；201: 仅成本/价格批准人，验证计费项单位币种有效期及审批依据；按rule_key和expected_latest_version追加不可变价目，重叠范围或旧版本冲突409。价格变更不覆写已有用量和历史计价。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
+      "application_port": "AP140",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+    },
+    {
+      "id": "AP140",
+      "name": "PricingService.create_rule(ctx, request, uow)",
+      "operation": "PricingService.create_rule(ctx, request, uow)",
+      "providers": [
+        "任务调度"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "仅成本/价格批准人，验证计费项单位币种有效期及审批依据；按rule_key和expected_latest_version追加不可变价目，重叠范围或旧版本冲突409。价格变更不覆写已有用量和历史计价。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP140",
+      "product_providers": [
+        "P14"
+      ],
+      "product_callers": [
+        "P14"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op140Request",
+      "outputs": "op140Response；201: 仅成本/价格批准人，验证计费项单位币种有效期及审批依据；按rule_key和expected_latest_version追加不可变价目，重叠范围或旧版本冲突409。价格变更不覆写已有用量和历史计价。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op140",
+      "stage": "B1",
+      "related": [
+        "op140"
+      ],
+      "component": "PricingService",
+      "external_provider": "",
+      "target_source": "http-op140",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op141",
+      "kind": "HTTP",
+      "name": "按固定价格补计用量",
+      "operation": "POST /api/v1/usage-pricing-jobs",
+      "providers": [
+        "任务调度"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "仅获准成本核实人，固定用量集合摘要与价格版本；本地UsagePricingService处理持久job，不新增Worker kind/队列。每项按project/job/usage稳定键唯一追加usage_valuation，计价/适用预算差额/job进度同事务，ledger intent_key固定job+usage；崩溃重放回原计价。未知量保持未计价，不改原usage，完成/失败可通过operation回读。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op141",
+      "product_providers": [
+        "P14"
+      ],
+      "product_callers": [
+        "P14"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op141",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/usage-pricing-jobs",
+      "inputs": "RequestContext；op141Request",
+      "outputs": "Receipt；202: 仅获准成本核实人，固定用量集合摘要与价格版本；本地UsagePricingService处理持久job，不新增Worker kind/队列。每项按project/job/usage稳定键唯一追加usage_valuation，计价/适用预算差额/job进度同事务，ledger intent_key固定job+usage；崩溃重放回原计价。未知量保持未计价，不改原usage，完成/失败可通过operation回读。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
+      "application_port": "AP141",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+    },
+    {
+      "id": "AP141",
+      "name": "PricingService.reconcile_usage(ctx, request, uow)",
+      "operation": "PricingService.reconcile_usage(ctx, request, uow)",
+      "providers": [
+        "任务调度"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "仅获准成本核实人，固定用量集合摘要与价格版本；本地UsagePricingService处理持久job，不新增Worker kind/队列。每项按project/job/usage稳定键唯一追加usage_valuation，计价/适用预算差额/job进度同事务，ledger intent_key固定job+usage；崩溃重放回原计价。未知量保持未计价，不改原usage，完成/失败可通过operation回读。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP141",
+      "product_providers": [
+        "P14"
+      ],
+      "product_callers": [
+        "P14"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op141Request",
+      "outputs": "Receipt；202: 仅获准成本核实人，固定用量集合摘要与价格版本；本地UsagePricingService处理持久job，不新增Worker kind/队列。每项按project/job/usage稳定键唯一追加usage_valuation，计价/适用预算差额/job进度同事务，ledger intent_key固定job+usage；崩溃重放回原计价。未知量保持未计价，不改原usage，完成/失败可通过operation回读。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op141",
+      "stage": "B1",
+      "related": [
+        "op141"
+      ],
+      "component": "PricingService",
+      "external_provider": "",
+      "target_source": "http-op141",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op142",
+      "kind": "HTTP",
+      "name": "查询授权范围告警",
+      "operation": "GET /api/v1/ops/alerts",
+      "providers": [
+        "运维监控"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按当前项目/资源运维范围过滤，非运维用户仅见显式允许的相关告警摘要；分页及id深链不能扩大权限，不含敏感目标凭据或材料原文。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op142",
+      "product_providers": [
+        "P15"
+      ],
+      "product_callers": [
+        "P15"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op142",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/ops/alerts",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op142Response；200: 按当前项目/资源运维范围过滤，非运维用户仅见显式允许的相关告警摘要；分页及id深链不能扩大权限，不含敏感目标凭据或材料原文。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 运维监控",
+      "application_port": "AP142",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/operations/application（业务入口）"
+    },
+    {
+      "id": "AP142",
+      "name": "AlertService.read(ctx, request)",
+      "operation": "AlertService.read(ctx, request)",
+      "providers": [
+        "运维监控"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按当前项目/资源运维范围过滤，非运维用户仅见显式允许的相关告警摘要；分页及id深链不能扩大权限，不含敏感目标凭据或材料原文。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP142",
+      "product_providers": [
+        "P15"
+      ],
+      "product_callers": [
+        "P15"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "op142Response；200: 按当前项目/资源运维范围过滤，非运维用户仅见显式允许的相关告警摘要；分页及id深链不能扩大权限，不含敏感目标凭据或材料原文。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op142",
+      "stage": "B1",
+      "related": [
+        "op142"
+      ],
+      "component": "AlertService",
+      "external_provider": "",
+      "target_source": "http-op142",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op143",
+      "kind": "HTTP",
+      "name": "认领告警",
+      "operation": "POST /api/v1/ops/alerts/{id}/ack",
+      "providers": [
+        "运维监控"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "获准值守人员以本人身份认领；锁alert校验expected_version，追加ACK事实并更新责任人/状态/审计。并发仅一个成功，其他409重读，不以认领自动关闭。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op143",
+      "product_providers": [
+        "P15"
+      ],
+      "product_callers": [
+        "P15"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op143",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/ops/alerts/{id}/ack",
+      "inputs": "RequestContext；op143Request",
+      "outputs": "op143Response；200: 获准值守人员以本人身份认领；锁alert校验expected_version，追加ACK事实并更新责任人/状态/审计。并发仅一个成功，其他409重读，不以认领自动关闭。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 运维监控",
+      "application_port": "AP143",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/operations/application（业务入口）"
+    },
+    {
+      "id": "AP143",
+      "name": "AlertService.acknowledge(ctx, request, uow)",
+      "operation": "AlertService.acknowledge(ctx, request, uow)",
+      "providers": [
+        "运维监控"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "获准值守人员以本人身份认领；锁alert校验expected_version，追加ACK事实并更新责任人/状态/审计。并发仅一个成功，其他409重读，不以认领自动关闭。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP143",
+      "product_providers": [
+        "P15"
+      ],
+      "product_callers": [
+        "P15"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op143Request",
+      "outputs": "op143Response；200: 获准值守人员以本人身份认领；锁alert校验expected_version，追加ACK事实并更新责任人/状态/审计。并发仅一个成功，其他409重读，不以认领自动关闭。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op143",
+      "stage": "B1",
+      "related": [
+        "op143"
+      ],
+      "component": "AlertService",
+      "external_provider": "",
+      "target_source": "http-op143",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op144",
+      "kind": "HTTP",
+      "name": "验证并关闭告警",
+      "operation": "POST /api/v1/ops/alerts/{id}/resolve",
+      "providers": [
+        "运维监控"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "当前处理人或获准运维负责人提供处置原因和核验证据，CAS追加RESOLVE事实后投影关闭。未核实的故障不能只点关闭；关闭告警不改运行、质量、清理或验收事实，复发产生新关联告警。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op144",
+      "product_providers": [
+        "P15"
+      ],
+      "product_callers": [
+        "P15"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op144",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/ops/alerts/{id}/resolve",
+      "inputs": "RequestContext；op144Request",
+      "outputs": "op144Response；200: 当前处理人或获准运维负责人提供处置原因和核验证据，CAS追加RESOLVE事实后投影关闭。未核实的故障不能只点关闭；关闭告警不改运行、质量、清理或验收事实，复发产生新关联告警。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 运维监控",
+      "application_port": "AP144",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/operations/application（业务入口）"
+    },
+    {
+      "id": "AP144",
+      "name": "AlertService.resolve(ctx, request, uow)",
+      "operation": "AlertService.resolve(ctx, request, uow)",
+      "providers": [
+        "运维监控"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "当前处理人或获准运维负责人提供处置原因和核验证据，CAS追加RESOLVE事实后投影关闭。未核实的故障不能只点关闭；关闭告警不改运行、质量、清理或验收事实，复发产生新关联告警。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP144",
+      "product_providers": [
+        "P15"
+      ],
+      "product_callers": [
+        "P15"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op144Request",
+      "outputs": "op144Response；200: 当前处理人或获准运维负责人提供处置原因和核验证据，CAS追加RESOLVE事实后投影关闭。未核实的故障不能只点关闭；关闭告警不改运行、质量、清理或验收事实，复发产生新关联告警。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op144",
+      "stage": "B1",
+      "related": [
+        "op144"
+      ],
+      "component": "AlertService",
+      "external_provider": "",
+      "target_source": "http-op144",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op145",
+      "kind": "HTTP",
+      "name": "配置告警阈值与路由",
+      "operation": "PUT /api/v1/ops/alert-rules/{id}",
+      "providers": [
+        "运维监控"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "仅运维配置负责人，expected_version=0用于不存在规则的受控创建，其余CAS更新；校验资源范围/指标单位/阈值窗口/具名接收人，变更追加审计，不追改既有告警与质量结果。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op145",
+      "product_providers": [
+        "P15"
+      ],
+      "product_callers": [
+        "P15"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op145",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "PUT /api/v1/ops/alert-rules/{id}",
+      "inputs": "RequestContext；op145Request",
+      "outputs": "op145Response；200: 仅运维配置负责人，expected_version=0用于不存在规则的受控创建，其余CAS更新；校验资源范围/指标单位/阈值窗口/具名接收人，变更追加审计，不追改既有告警与质量结果。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 运维监控",
+      "application_port": "AP145",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/operations/application（业务入口）"
+    },
+    {
+      "id": "AP145",
+      "name": "AlertService.configure_rule(ctx, request, uow)",
+      "operation": "AlertService.configure_rule(ctx, request, uow)",
+      "providers": [
+        "运维监控"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "仅运维配置负责人，expected_version=0用于不存在规则的受控创建，其余CAS更新；校验资源范围/指标单位/阈值窗口/具名接收人，变更追加审计，不追改既有告警与质量结果。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP145",
+      "product_providers": [
+        "P15"
+      ],
+      "product_callers": [
+        "P15"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；op145Request",
+      "outputs": "op145Response；200: 仅运维配置负责人，expected_version=0用于不存在规则的受控创建，其余CAS更新；校验资源范围/指标单位/阈值窗口/具名接收人，变更追加审计，不追改既有告警与质量结果。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
+      "source": "op145",
+      "stage": "B1",
+      "related": [
+        "op145"
+      ],
+      "component": "AlertService",
+      "external_provider": "",
+      "target_source": "http-op145",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op146",
+      "kind": "HTTP",
+      "name": "解析导入来源并建立预览",
+      "operation": "POST /api/v1/import-previews",
+      "providers": [
+        "数据处理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "创建mode=PREVIEW的ingestion.import_job及IMPORT工作；粘贴按受控文本文件存储，固定源修订/摘要。仅解析预览，不创建候选/参考关联；结果经op058保存，op147读取。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op146",
+      "product_providers": [
+        "P01"
+      ],
+      "product_callers": [
+        "P01"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op146",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/import-previews",
+      "inputs": "RequestContext；ImportPreviewRequest",
+      "outputs": "op146Response；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；202: 创建mode=PREVIEW的ingestion.import_job及IMPORT工作；粘贴按受控文本文件存储，固定源修订/摘要。仅解析预览，不创建候选/参考关联；结果经op058保存，op147读取。",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 数据处理",
+      "application_port": "AP146",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/ingestion/application（业务入口）"
+    },
+    {
+      "id": "AP146",
+      "name": "ImportService.create_preview(ctx, request, uow)",
+      "operation": "ImportService.create_preview(ctx, request, uow)",
+      "providers": [
+        "数据处理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "创建mode=PREVIEW的ingestion.import_job及IMPORT工作；粘贴按受控文本文件存储，固定源修订/摘要。仅解析预览，不创建候选/参考关联；结果经op058保存，op147读取。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP146",
+      "product_providers": [
+        "P01"
+      ],
+      "product_callers": [
+        "P01"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；ImportPreviewRequest",
+      "outputs": "op146Response；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；202: 创建mode=PREVIEW的ingestion.import_job及IMPORT工作；粘贴按受控文本文件存储，固定源修订/摘要。仅解析预览，不创建候选/参考关联；结果经op058保存，op147读取。",
+      "source": "op146",
+      "stage": "B1",
+      "related": [
+        "op146"
+      ],
+      "component": "ImportService",
+      "external_provider": "",
+      "target_source": "http-op146",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/ingestion/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op147",
+      "kind": "HTTP",
+      "name": "读取导入预览与表头",
+      "operation": "GET /api/v1/import-previews/{id}",
+      "providers": [
+        "数据处理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "当前来源文件读取权与项目权限过滤；仅返回预览页/列错误，已完成结果含preview_hash，未完成不能确认导入。封存字段按当前用途投影。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op147",
+      "product_providers": [
+        "P01"
+      ],
+      "product_callers": [
+        "P01"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op147",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/import-previews/{id}",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "ImportPreviewView；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；200: 当前来源文件读取权与项目权限过滤；仅返回预览页/列错误，已完成结果含preview_hash，未完成不能确认导入。封存字段按当前用途投影。",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 数据处理",
+      "application_port": "AP147",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/ingestion/application（业务入口）"
+    },
+    {
+      "id": "AP147",
+      "name": "ImportService.read_preview(ctx, request)",
+      "operation": "ImportService.read_preview(ctx, request)",
+      "providers": [
+        "数据处理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "当前来源文件读取权与项目权限过滤；仅返回预览页/列错误，已完成结果含preview_hash，未完成不能确认导入。封存字段按当前用途投影。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP147",
+      "product_providers": [
+        "P01"
+      ],
+      "product_callers": [
+        "P01"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "ImportPreviewView；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；200: 当前来源文件读取权与项目权限过滤；仅返回预览页/列错误，已完成结果含preview_hash，未完成不能确认导入。封存字段按当前用途投影。",
+      "source": "op147",
+      "stage": "B1",
+      "related": [
+        "op147"
+      ],
+      "component": "ImportService",
+      "external_provider": "",
+      "target_source": "http-op147",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/ingestion/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op148",
+      "kind": "HTTP",
+      "name": "查询版本化任务类型目录",
+      "operation": "GET /api/v1/task-types",
+      "providers": [
+        "资产管理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "按pipeline/TASK_TYPE投影目录，按对象类型/业务/状态过滤；写入仍复用op002—008双确认版本发布。已发布目录不等于自动执行/评分就绪。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op148",
+      "product_providers": [
+        "P01"
+      ],
+      "product_callers": [
+        "P01"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op148",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "GET /api/v1/task-types",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "TaskTypeList；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；200: 按pipeline/TASK_TYPE投影目录，按对象类型/业务/状态过滤；写入仍复用op002—008双确认版本发布。已发布目录不等于自动执行/评分就绪。",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 资产管理",
+      "application_port": "AP148",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/registry/application（业务入口）"
+    },
+    {
+      "id": "AP148",
+      "name": "Registry.read_task_types(ctx, request)",
+      "operation": "Registry.read_task_types(ctx, request)",
+      "providers": [
+        "资产管理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "按pipeline/TASK_TYPE投影目录，按对象类型/业务/状态过滤；写入仍复用op002—008双确认版本发布。已发布目录不等于自动执行/评分就绪。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP148",
+      "product_providers": [
+        "P01"
+      ],
+      "product_callers": [
+        "P01"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；无请求体；路径及查询参数见原合同",
+      "outputs": "TaskTypeList；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；200: 按pipeline/TASK_TYPE投影目录，按对象类型/业务/状态过滤；写入仍复用op002—008双确认版本发布。已发布目录不等于自动执行/评分就绪。",
+      "source": "op148",
+      "stage": "B1",
+      "related": [
+        "op148"
+      ],
+      "component": "Registry",
+      "external_provider": "",
+      "target_source": "http-op148",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/registry/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op149",
+      "kind": "HTTP",
+      "name": "追加来源组披露记录",
+      "operation": "POST /api/v1/source-disclosures",
+      "providers": [
+        "资产管理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "有权维护人登记外部已披露事实；系统实际参考读取亦由registry公开Port追加同一来源组台账。只追加，不提供恢复未披露动作；发布/资格/冻结查询跨复制版本及近重复组的历史披露，不据主标签赋权。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op149",
+      "product_providers": [
+        "P01"
+      ],
+      "product_callers": [
+        "P01"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op149",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/source-disclosures",
+      "inputs": "RequestContext；SourceDisclosureCommand",
+      "outputs": "SourceDisclosureReceipt；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；201: 有权维护人登记外部已披露事实；系统实际参考读取亦由registry公开Port追加同一来源组台账。只追加，不提供恢复未披露动作；发布/资格/冻结查询跨复制版本及近重复组的历史披露，不据主标签赋权。",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 资产管理",
+      "application_port": "AP149",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/registry/application（业务入口）"
+    },
+    {
+      "id": "AP149",
+      "name": "Registry.record_source_disclosure(ctx, request, uow)",
+      "operation": "Registry.record_source_disclosure(ctx, request, uow)",
+      "providers": [
+        "资产管理"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "有权维护人登记外部已披露事实；系统实际参考读取亦由registry公开Port追加同一来源组台账。只追加，不提供恢复未披露动作；发布/资格/冻结查询跨复制版本及近重复组的历史披露，不据主标签赋权。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP149",
+      "product_providers": [
+        "P01"
+      ],
+      "product_callers": [
+        "P01"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；SourceDisclosureCommand",
+      "outputs": "SourceDisclosureReceipt；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；201: 有权维护人登记外部已披露事实；系统实际参考读取亦由registry公开Port追加同一来源组台账。只追加，不提供恢复未披露动作；发布/资格/冻结查询跨复制版本及近重复组的历史披露，不据主标签赋权。",
+      "source": "op149",
+      "stage": "B1",
+      "related": [
+        "op149"
+      ],
+      "component": "Registry",
+      "external_provider": "",
+      "target_source": "http-op149",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/registry/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op150",
+      "kind": "HTTP",
+      "name": "批准裁判格式变更验证",
+      "operation": "POST /api/v1/scorers/{id}/change-validations",
+      "providers": [
+        "自动评分"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "独立质量审核人核验确切前后版本、受影响范围和验证证据；只允许无行为影响的格式变更。模型/提示/规约/关键预处理或解析语义变化拒绝豁免并要求完整校准；本记录不自动产生资格。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op150",
+      "product_providers": [
+        "P06"
+      ],
+      "product_callers": [
+        "P06"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op150",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/scorers/{id}/change-validations",
+      "inputs": "RequestContext；ScorerChangeValidation",
+      "outputs": "ScorerChangeValidationReceipt；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；201: 独立质量审核人核验确切前后版本、受影响范围和验证证据；只允许无行为影响的格式变更。模型/提示/规约/关键预处理或解析语义变化拒绝豁免并要求完整校准；本记录不自动产生资格。",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 自动评分",
+      "application_port": "AP150",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/assessment/application（业务入口）"
+    },
+    {
+      "id": "AP150",
+      "name": "QualificationService.validate_change(ctx, request, uow)",
+      "operation": "QualificationService.validate_change(ctx, request, uow)",
+      "providers": [
+        "自动评分"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "独立质量审核人核验确切前后版本、受影响范围和验证证据；只允许无行为影响的格式变更。模型/提示/规约/关键预处理或解析语义变化拒绝豁免并要求完整校准；本记录不自动产生资格。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP150",
+      "product_providers": [
+        "P06"
+      ],
+      "product_callers": [
+        "P06"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；ScorerChangeValidation",
+      "outputs": "ScorerChangeValidationReceipt；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；201: 独立质量审核人核验确切前后版本、受影响范围和验证证据；只允许无行为影响的格式变更。模型/提示/规约/关键预处理或解析语义变化拒绝豁免并要求完整校准；本记录不自动产生资格。",
+      "source": "op150",
+      "stage": "B1",
+      "related": [
+        "op150"
+      ],
+      "component": "QualificationService",
+      "external_provider": "",
+      "target_source": "http-op150",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/assessment/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op151",
+      "kind": "HTTP",
+      "name": "转派缺席评审",
+      "operation": "POST /api/v1/review-assignments/{id}/reassign",
+      "providers": [
+        "人工评测"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "当前有权分派人CAS原PENDING/IN_REVIEW指派，核新真实人独立性/利益冲突。原指派标REASSIGNED并保持原私有草稿；新指派建立独立盲键，不拷贝草稿。已提交/已锁轮次拒绝转派，改意见走新轮。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op151",
+      "product_providers": [
+        "P07"
+      ],
+      "product_callers": [
+        "P07"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op151",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/review-assignments/{id}/reassign",
+      "inputs": "RequestContext；ReviewReassignment",
+      "outputs": "ReviewReassignmentReceipt；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；201: 当前有权分派人CAS原PENDING/IN_REVIEW指派，核新真实人独立性/利益冲突。原指派标REASSIGNED并保持原私有草稿；新指派建立独立盲键，不拷贝草稿。已提交/已锁轮次拒绝转派，改意见走新轮。",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 人工评测",
+      "application_port": "AP151",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/review/application（业务入口）"
+    },
+    {
+      "id": "AP151",
+      "name": "ReviewService.reassign(ctx, request, uow)",
+      "operation": "ReviewService.reassign(ctx, request, uow)",
+      "providers": [
+        "人工评测"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "当前有权分派人CAS原PENDING/IN_REVIEW指派，核新真实人独立性/利益冲突。原指派标REASSIGNED并保持原私有草稿；新指派建立独立盲键，不拷贝草稿。已提交/已锁轮次拒绝转派，改意见走新轮。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP151",
+      "product_providers": [
+        "P07"
+      ],
+      "product_callers": [
+        "P07"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；ReviewReassignment",
+      "outputs": "ReviewReassignmentReceipt；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；201: 当前有权分派人CAS原PENDING/IN_REVIEW指派，核新真实人独立性/利益冲突。原指派标REASSIGNED并保持原私有草稿；新指派建立独立盲键，不拷贝草稿。已提交/已锁轮次拒绝转派，改意见走新轮。",
+      "source": "op151",
+      "stage": "B1",
+      "related": [
+        "op151"
+      ],
+      "component": "ReviewService",
+      "external_provider": "",
+      "target_source": "http-op151",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/review/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op152",
+      "kind": "HTTP",
+      "name": "批准启用或停用持续评测订阅",
+      "operation": "POST /api/v1/subscriptions/{id}/decisions",
+      "providers": [
+        "消息与集成"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "op039仅保存disabled草稿。业务/评测获授权负责人确认精确config_hash；ENABLE需同触发源/对象/套件的当前接入验证、触发验签与预算/权限，保存不可变决定后启用。DISABLE停后续触发，不取消已建任务。每次触发仍预检/冻结，缺预算可恢复，人评不自动锁定。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op152",
+      "product_providers": [
+        "P11"
+      ],
+      "product_callers": [
+        "P11"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op152",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/subscriptions/{id}/decisions",
+      "inputs": "RequestContext；SubscriptionDecision",
+      "outputs": "SubscriptionDecisionReceipt；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；201: op039仅保存disabled草稿。业务/评测获授权负责人确认精确config_hash；ENABLE需同触发源/对象/套件的当前接入验证、触发验签与预算/权限，保存不可变决定后启用。DISABLE停后续触发，不取消已建任务。每次触发仍预检/冻结，缺预算可恢复，人评不自动锁定。",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 消息与集成",
+      "application_port": "AP152",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/integration/application（业务入口）"
+    },
+    {
+      "id": "AP152",
+      "name": "SubscriptionService.decide(ctx, request, uow)",
+      "operation": "SubscriptionService.decide(ctx, request, uow)",
+      "providers": [
+        "消息与集成"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "op039仅保存disabled草稿。业务/评测获授权负责人确认精确config_hash；ENABLE需同触发源/对象/套件的当前接入验证、触发验签与预算/权限，保存不可变决定后启用。DISABLE停后续触发，不取消已建任务。每次触发仍预检/冻结，缺预算可恢复，人评不自动锁定。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP152",
+      "product_providers": [
+        "P11"
+      ],
+      "product_callers": [
+        "P11"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；SubscriptionDecision",
+      "outputs": "SubscriptionDecisionReceipt；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；201: op039仅保存disabled草稿。业务/评测获授权负责人确认精确config_hash；ENABLE需同触发源/对象/套件的当前接入验证、触发验签与预算/权限，保存不可变决定后启用。DISABLE停后续触发，不取消已建任务。每次触发仍预检/冻结，缺预算可恢复，人评不自动锁定。",
+      "source": "op152",
+      "stage": "B1",
+      "related": [
+        "op152"
+      ],
+      "component": "SubscriptionService",
+      "external_provider": "",
+      "target_source": "http-op152",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/integration/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op153",
+      "kind": "HTTP",
+      "name": "拒绝或取消助手建议",
+      "operation": "POST /api/v1/proposals/{id}/decisions",
+      "providers": [
+        "AI助手"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "实际用户当前目标权限和CAS校验；REJECT只接受PROPOSED，CANCEL接受GENERATING/PROPOSED。追加理由与状态，不改目标草稿；ADOPTED不能撤销已生效草稿。停止建议的后续写入，迟到生成只留事实不复活；已发生模型用量照常记录，不取消正式任务。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op153",
+      "product_providers": [
+        "P12"
+      ],
+      "product_callers": [
+        "P12"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op153",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/proposals/{id}/decisions",
+      "inputs": "RequestContext；ProposalDecision",
+      "outputs": "ProposalDecisionReceipt；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；201: 实际用户当前目标权限和CAS校验；REJECT只接受PROPOSED，CANCEL接受GENERATING/PROPOSED。追加理由与状态，不改目标草稿；ADOPTED不能撤销已生效草稿。停止建议的后续写入，迟到生成只留事实不复活；已发生模型用量照常记录，不取消正式任务。",
+      "call_chain": "Web前端 → API接口路由/鉴权 → AI助手",
+      "application_port": "AP153",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/assistance/application（业务入口）"
+    },
+    {
+      "id": "AP153",
+      "name": "ProposalService.decide(ctx, request, uow)",
+      "operation": "ProposalService.decide(ctx, request, uow)",
+      "providers": [
+        "AI助手"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "实际用户当前目标权限和CAS校验；REJECT只接受PROPOSED，CANCEL接受GENERATING/PROPOSED。追加理由与状态，不改目标草稿；ADOPTED不能撤销已生效草稿。停止建议的后续写入，迟到生成只留事实不复活；已发生模型用量照常记录，不取消正式任务。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP153",
+      "product_providers": [
+        "P12"
+      ],
+      "product_callers": [
+        "P12"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；ProposalDecision",
+      "outputs": "ProposalDecisionReceipt；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；201: 实际用户当前目标权限和CAS校验；REJECT只接受PROPOSED，CANCEL接受GENERATING/PROPOSED。追加理由与状态，不改目标草稿；ADOPTED不能撤销已生效草稿。停止建议的后续写入，迟到生成只留事实不复活；已发生模型用量照常记录，不取消正式任务。",
+      "source": "op153",
+      "stage": "B1",
+      "related": [
+        "op153"
+      ],
+      "component": "ProposalService",
+      "external_provider": "",
+      "target_source": "http-op153",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/assistance/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "op154",
+      "kind": "HTTP",
+      "name": "确认问题分类与诊断依据",
+      "operation": "POST /api/v1/diagnoses/{id}/decisions",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "mode": "HTTPS · 同步请求响应",
+      "scenario": "评测负责人核原记录和来源后确认五类归责或驳回假设；AI只建议。追加决定及精确证据，外部缺陷仍由原系统维护关闭；未复现不自动判无问题。",
+      "refs": [
+        "CT29"
+      ],
+      "note": "新增V1.3合同；请求主体及字段以附录B为准。",
+      "external": [
+        "Web前端"
+      ],
+      "status": "V1.3 已裁定设计",
+      "target": "http-op154",
+      "product_providers": [
+        "P10"
+      ],
+      "product_callers": [
+        "P10"
+      ],
+      "product_note": "按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。",
+      "source": "附录B op154",
+      "stage": "B1；专项按工作包批次",
+      "related": [],
+      "component": "POST /api/v1/diagnoses/{id}/decisions",
+      "inputs": "RequestContext；DiagnosisDecision",
+      "outputs": "DiagnosisDecisionReceipt；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；201: 评测负责人核原记录和来源后确认五类归责或驳回假设；AI只建议。追加决定及精确证据，外部缺陷仍由原系统维护关闭；未复现不自动判无问题。",
+      "call_chain": "Web前端 → API接口路由/鉴权 → 结果与报告",
+      "application_port": "AP154",
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/aggregation/application（业务入口）"
+    },
+    {
+      "id": "AP154",
+      "name": "DiagnosisService.confirm(ctx, request, uow)",
+      "operation": "DiagnosisService.confirm(ctx, request, uow)",
+      "providers": [
+        "结果与报告"
+      ],
+      "callers": [
+        "API接口"
+      ],
+      "kind": "内部接口",
+      "mode": "服务内应用Port",
+      "scenario": "评测负责人核原记录和来源后确认五类归责或驳回假设；AI只建议。追加决定及精确证据，外部缺陷仍由原系统维护关闭；未复现不自动判无问题。",
+      "refs": [
+        "op063"
+      ],
+      "note": "路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-AP154",
+      "product_providers": [
+        "P10"
+      ],
+      "product_callers": [
+        "P10"
+      ],
+      "product_note": "按此方法具体能力归属映射；同技术模块可实现不同产品策略。",
+      "inputs": "RequestContext；DiagnosisDecision",
+      "outputs": "DiagnosisDecisionReceipt；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；201: 评测负责人核原记录和来源后确认五类归责或驳回假设；AI只建议。追加决定及精确证据，外部缺陷仍由原系统维护关闭；未复现不自动判无问题。",
+      "source": "op154",
+      "stage": "B1",
+      "related": [
+        "op154"
+      ],
+      "component": "DiagnosisService",
+      "external_provider": "",
+      "target_source": "http-op154",
+      "product_provider_scope": "",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/aggregation/ports（协议），application 或 infrastructure（实现，按Port职责）"
+    },
+    {
+      "id": "EV16.egress.blocked",
+      "kind": "消息事件",
+      "name": "egress.blocked",
+      "operation": "egress.blocked",
+      "providers": [
+        "运维监控"
+      ],
+      "callers": [
+        "运维监控"
+      ],
+      "mode": "AMQP · 至少一次异步投递",
+      "scenario": "批准出口拒绝，只含规范化目的地，不含秘密、原文或查询串",
+      "refs": [],
+      "note": "audit_id/主体/动作/结果；幂等追加；消息与集成负责传递，不代替领域模块生产或消费业务事实。 Worker事实经回执接收方转成审计事件；不为执行器增加数据库写权限。",
+      "external": [],
+      "status": "V1.3 已裁定设计",
+      "target": "event-EV16",
+      "product_providers": [
+        "P15"
+      ],
+      "product_callers": [
+        "P15"
+      ],
+      "product_note": "消息行列的是实际业务动作的生产场景，各产品可请求审计；P15消费并落审计记录。多生产者不表示审计服务归属全部产品。",
+      "source": "附录E egress.blocked",
+      "stage": "沿用原合同",
+      "related": [],
+      "component": "operations.audit",
+      "inputs": "EventEnvelope/2.0；完整payload见附录E",
+      "outputs": "已提交领域事实引用；每个语义消费者独立Inbox",
+      "call_chain": "运维监控 → Outbox/消息与集成 → 运维监控",
+      "code_boundary": "ai-evaluation-platform: contracts/events（信封与payload源）；所属生产模块 application（同事务Outbox）；integration（投递）；infra 只部署RabbitMQ"
+    },
+    {
+      "id": "EV17.alert.raised",
+      "kind": "消息事件",
+      "name": "alert.raised",
+      "operation": "alert.raised",
+      "providers": [
+        "运维监控"
+      ],
+      "callers": [
+        "运维监控"
+      ],
+      "mode": "AMQP · 至少一次异步投递",
+      "scenario": "告警已持久化，消费只推送已授权责任人待办，不重复创建告警",
+      "refs": [],
+      "note": "audit_id/主体/动作/结果；幂等追加；消息与集成负责传递，不代替领域模块生产或消费业务事实。 Worker事实经回执接收方转成审计事件；不为执行器增加数据库写权限。",
+      "external": [],
+      "status": "V1.3 已裁定设计",
+      "target": "event-EV17",
+      "product_providers": [
+        "P15"
+      ],
+      "product_callers": [
+        "P15"
+      ],
+      "product_note": "消息行列的是实际业务动作的生产场景，各产品可请求审计；P15消费并落审计记录。多生产者不表示审计服务归属全部产品。",
+      "source": "附录E alert.raised",
+      "stage": "沿用原合同",
+      "related": [],
+      "component": "operations.audit",
+      "inputs": "EventEnvelope/2.0；完整payload见附录E",
+      "outputs": "已提交领域事实引用；每个语义消费者独立Inbox",
+      "call_chain": "运维监控 → Outbox/消息与集成 → 运维监控",
+      "code_boundary": "ai-evaluation-platform: contracts/events（信封与payload源）；所属生产模块 application（同事务Outbox）；integration（投递）；infra 只部署RabbitMQ"
     },
     {
       "id": "SUB-EV01-AssetPublished-1",
@@ -16585,6 +19816,80 @@
       ],
       "component": "运维监控.event_handler",
       "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
+    },
+    {
+      "id": "SUB-EV16-egress-blocked-1",
+      "name": "运维监控.handle(egress.blocked)",
+      "operation": "运维监控.handle(egress.blocked)",
+      "providers": [
+        "运维监控"
+      ],
+      "callers": [
+        "消息与集成"
+      ],
+      "kind": "消息处理接口",
+      "mode": "独立AMQP队列→公开处理器",
+      "scenario": "批准出口拒绝，只含规范化目的地，不含秘密、原文或查询串",
+      "refs": [
+        "EV16.egress.blocked"
+      ],
+      "note": "消费者名+event_id幂等；业务及Inbox提交后ACK；未知版本隔离。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-SUB-EV16-egress-blocked-1",
+      "product_providers": [
+        "P15"
+      ],
+      "product_callers": [
+        "P15"
+      ],
+      "product_note": "按语义消费职责归属。",
+      "inputs": "EventEnvelope/2.0；消费者名字和队列见附录E",
+      "outputs": "ConsumerReceipt{processed,duplicate,deferred,reason_code}",
+      "source": "EV16.egress.blocked",
+      "stage": "与领域工作包一致",
+      "related": [
+        "EV16.egress.blocked"
+      ],
+      "component": "运维监控.event_handler",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
+    },
+    {
+      "id": "SUB-EV17-alert-raised-1",
+      "name": "运维监控.handle(alert.raised)",
+      "operation": "运维监控.handle(alert.raised)",
+      "providers": [
+        "运维监控"
+      ],
+      "callers": [
+        "消息与集成"
+      ],
+      "kind": "消息处理接口",
+      "mode": "独立AMQP队列→公开处理器",
+      "scenario": "告警已持久化，消费只推送已授权责任人待办，不重复创建告警",
+      "refs": [
+        "EV17.alert.raised"
+      ],
+      "note": "消费者名+event_id幂等；业务及Inbox提交后ACK；未知版本隔离。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "contract-SUB-EV17-alert-raised-1",
+      "product_providers": [
+        "P15"
+      ],
+      "product_callers": [
+        "P15"
+      ],
+      "product_note": "按语义消费职责归属。",
+      "inputs": "EventEnvelope/2.0；消费者名字和队列见附录E",
+      "outputs": "ConsumerReceipt{processed,duplicate,deferred,reason_code}",
+      "source": "EV17.alert.raised",
+      "stage": "与领域工作包一致",
+      "related": [
+        "EV17.alert.raised"
+      ],
+      "component": "运维监控.event_handler",
+      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
     }
   ],
   "ct_index": {
@@ -16848,24 +20153,25 @@
     "status": "V1.3开发设计；IF-Q01—08已由设计裁定，环境值按对应就绪门槛登记。"
   },
   "coverage": {
-    "http_count": 114,
+    "http_count": 154,
     "ct_groups": 46,
-    "event_count": 17,
+    "event_count": 19,
     "modules": 16,
     "original_count": 180,
-    "total": 415,
+    "total": 499,
     "kinds": {
-      "HTTP": 114,
-      "内部接口": 188,
+      "HTTP": 154,
+      "内部接口": 228,
       "外部适配": 12,
-      "消息事件": 17,
+      "消息事件": 19,
       "Worker协议": 1,
       "插件接口": 19,
       "基础设施接口": 23,
-      "消息处理接口": 41
+      "消息处理接口": 43
     },
     "scope": "现有16个技术模块的公开交互边界、产品策略/插件契约、外部及基础设施协议；不逐项列无调用边界的私有辅助函数。",
-    "verification": "设计清单覆盖核对，不是代码实现或联调通过声明"
+    "verification": "设计清单覆盖核对，不是代码实现或联调通过声明",
+    "event_groups": 17
   },
   "ct_contract_sources": {
     "CT01": [

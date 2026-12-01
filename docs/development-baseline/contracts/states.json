@@ -98,5 +98,136 @@
       "ACCEPTED",
       "RETURNED"
     ]
+  },
+  "import_mode": {
+    "table": "ingestion.import_job",
+    "column": "mode",
+    "values": [
+      "PREVIEW",
+      "COMMIT"
+    ]
+  },
+  "proposal": {
+    "table": "assistance.proposal",
+    "column": "state",
+    "values": [
+      "GENERATING",
+      "PROPOSED",
+      "ADOPTED",
+      "REJECTED",
+      "CANCELLED",
+      "STALE",
+      "FAILED"
+    ]
+  },
+  "review_assignment": {
+    "table": "review.assignment",
+    "column": "state",
+    "values": [
+      "PENDING",
+      "IN_REVIEW",
+      "SUBMITTED",
+      "ARBITRATION",
+      "RESOLVED",
+      "REASSIGNED"
+    ]
+  },
+  "qualification_basis": {
+    "table": "assessment.qualification",
+    "column": "basis",
+    "values": [
+      "FULL_CALIBRATION",
+      "FORMAT_ONLY_VALIDATION"
+    ]
+  },
+  "requirement_decision": {
+    "table": "workflow.requirement_confirmation",
+    "column": "decision",
+    "values": [
+      "CONFIRMED",
+      "RETURNED"
+    ]
+  },
+  "delivery": {
+    "table": "integration.delivery",
+    "column": "state",
+    "values": [
+      "PENDING",
+      "RETRYING",
+      "ACKED",
+      "DEAD"
+    ]
+  },
+  "alert": {
+    "table": "ops.alert",
+    "column": "state",
+    "values": [
+      "OPEN",
+      "ACKNOWLEDGED",
+      "RESOLVED"
+    ]
+  },
+  "subscription_decision": {
+    "table": "integration.subscription_decision",
+    "column": "decision",
+    "values": [
+      "ENABLE",
+      "DISABLE"
+    ]
+  },
+  "asset_lifecycle": {
+    "table": "registry.asset_release",
+    "column": "state",
+    "public_field": "AssetDirectoryItem.lifecycle / op069Response.lifecycle",
+    "representation": "derived_public_projection",
+    "values": [
+      "DRAFT",
+      "VALIDATING",
+      "REVIEW",
+      "PUBLISHED",
+      "REJECTED"
+    ],
+    "source_tables": [
+      "registry.asset_draft",
+      "registry.asset_version",
+      "registry.asset_release",
+      "registry.confirmation",
+      "registry.validation",
+      "planning.pilot"
+    ],
+    "rule": "只由当前候选hash的真实事实派生：有release始终PUBLISHED；未发布有适用REJECT为REJECTED；验证/试评处理为VALIDATING；适用验证试评已完成等待确认/发布为REVIEW；其余DRAFT并列缺口。不是可写物理枚举，客户端不得指定。"
+  },
+  "asset_availability": {
+    "table": "registry.asset_release",
+    "column": "state",
+    "public_field": "AssetDirectoryItem.availability / op069Response.availability",
+    "representation": "derived_public_projection",
+    "values": [
+      "ACTIVE",
+      "SUSPENDED",
+      "RETIRED"
+    ],
+    "storage_values": [
+      "PUBLISHED",
+      "DISABLED",
+      "ARCHIVED"
+    ],
+    "rule": "release.state PUBLISHED映ACTIVE、DISABLED映SUSPENDED、ARCHIVED映RETIRED；内容lifecycle仍PUBLISHED。未发布草稿ACTIVE只表示可维护，不授予正式引用资格。"
+  },
+  "human_opinion_status": {
+    "table": "review.opinion",
+    "column": "status",
+    "representation": "stored_with_derived_public_status",
+    "values": [
+      "DRAFT",
+      "SUBMITTED",
+      "SUPERSEDED"
+    ],
+    "storage_values": [
+      "DRAFT",
+      "SUBMITTED"
+    ],
+    "rule": "数据库意见只追加DRAFT/SUBMITTED；SUPERSEDED是读取时根据明确更正链或正式采用替代关系派生的公开状态，不原位修改旧意见，不把创建未锁新轮直接等同旧正式意见已被替代。",
+    "public_field": "ReviewOpinionRevisionProjection.status（原保存值见recorded_status）"
   }
 }

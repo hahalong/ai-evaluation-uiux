@@ -7,7 +7,9 @@ const root=path.resolve(__dirname,'..');
 const page=fs.readFileSync(path.join(root,'dist/design/index.html'),'utf8');
 const inventory=JSON.parse(fs.readFileSync(path.join(root,'docs/interface-directory/inventory.json'),'utf8'));
 const decode=s=>s.replace(/&quot;/g,'"').replace(/&#x27;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
-const fixture=[...page.matchAll(/<tr\b([^>]*data-iface="([^"]+)"[^>]*)>(.*?)<\/tr>/gs)].map(m=>({id:/id="([^"]+)"/.exec(m[1])[1],meta:JSON.parse(decode(m[2])),text:decode(m[3].replace(/<[^>]+>/g,'')),cells:[...m[3].matchAll(/<td\b/g)].length}));
+const attribute=(text,name)=>new RegExp('(?:^|\\s)'+name+'=(["\x27])(.*?)\\1','s').exec(text)?.[2];
+// HTML serialization may use either quote style and reorder attributes.
+const fixture=[...page.matchAll(/<tr\b([^>]*)>(.*?)<\/tr>/gs)].filter(m=>attribute(m[1],'data-iface')!==undefined).map(m=>({id:attribute(m[1],'id'),meta:JSON.parse(decode(attribute(m[1],'data-iface'))),text:decode(m[2].replace(/<[^>]+>/g,'')),cells:[...m[2].matchAll(/<td\b/g)].length}));
 const js=/<script id="iface-script">(.*?)<\/script>/s.exec(page)[1];
 function setup(){
  const el=extra=>Object.assign({value:'',hidden:false,textContent:'',listeners:{},addEventListener(k,f){this.listeners[k]=f},scrollIntoView(){}},extra);
@@ -23,8 +25,9 @@ function setup(){
  return {fields,buttons,scroll,parent,target,anchor,visible:()=>rows.filter(r=>!r.hidden),set(n,v){fields[n].value=v;fields[n].listeners.input()},reset(){fields.reset.listeners.click()}};
 }
 test('interface product mapping preserves original HTTP rows and PRD names; objects differ from assets',()=>{
+ assert(page.indexOf('id="interface-directory"')<page.indexOf('id="iface-script"'),'immediate filter initializer follows its DOM');
  assert.equal(fixture.length,inventory.rows.length);assert(fixture.every(r=>r.cells===9));
- assert.equal(inventory.rows.filter(r=>r.kind==='HTTP').length,114);assert.equal(Object.keys(inventory.products).length,15);
+ assert.equal(inventory.rows.filter(r=>r.kind==='HTTP').length,154);assert.equal(Object.keys(inventory.products).length,15);
  const byId=Object.fromEntries(inventory.rows.map(r=>[r.id,r]));
  for(const [id,owner] of [['op002','P01'],['op012','P02'],['op036','P09'],['op037','P10'],['op096','P11']])assert.deepEqual(byId[id].product_providers,[owner]);
  assert.deepEqual(byId['CT16.1'].product_providers,[]);
@@ -57,9 +60,9 @@ test('each product direction supports ID, Chinese name, and combined filters',()
 });
 test('technical filters, event direction, module shortcuts, empty state and reset remain functional',()=>{
  const s=setup();assert.equal(s.visible().length,inventory.rows.length);
- s.set('kind','HTTP');assert.equal(s.visible().length,114);
- s.set('kind','消息事件');assert.equal(s.visible().length,17);
- s.reset();s.set('provider','资产管理');assert.equal(s.visible().filter(r=>/^iface-(op|CT|EV)/.test(r.id)).length,21);
+ s.set('kind','HTTP');assert.equal(s.visible().length,154);
+ s.set('kind','消息事件');assert.equal(s.visible().length,19);
+ s.reset();s.set('provider','资产管理');assert.equal(s.visible().filter(r=>/^iface-(op|CT|EV)/.test(r.id)).length,inventory.rows.filter(r=>/^(op|CT|EV)/.test(r.id)&&r.providers.includes('资产管理')).length);
  s.set('caller','方案管理');assert.deepEqual(s.visible().filter(r=>/^iface-(op|CT|EV)/.test(r.id)).map(r=>r.id),['iface-CT02-1','iface-CT37-1','iface-EV01-AssetPublished']);
  s.set('query','no-such-interface');assert.equal(s.visible().length,0);assert.equal(s.fields.empty.hidden,false);
  s.reset();assert.equal(s.visible().length,inventory.rows.length);assert(s.fields.empty.hidden);assert.equal(s.scroll.scrollTop,0);

@@ -24,7 +24,8 @@ components={c['id']:c for c in mapping['components']}
 assert len(components)==len(mapping['components'])
 assert mapping['products']==inv['products']
 assert set(mapping['products'])=={f'P{i:02}' for i in range(1,16)}
-assert mapping['source']['full_prd_verified'] is False
+assert mapping['source']['full_prd_verified'] is True
+assert (D/'source-reading-20261202.md').is_file()
 assert {c['label'] for c in components.values() if c['layer']=='L2'}=={
     '数据、用例与场景管理','模型评测','Agent评测','非Agent应用评测',
     '自动评分与人工复核','实验与版本对比','问题诊断','持续评测',
@@ -113,5 +114,5 @@ for obsolete in ['scaffold/packages/eval_platform/components/','eval_platform/pl
     assert obsolete not in overview.get_text() and obsolete not in detailed.get_text(),obsolete
 assert not any('deployment/' in code.get_text() for code in overview.select('pre code')),'obsolete deployment command'
 
-result={'products':len(mapping['products']),'architecture_components':len(components),'core_capabilities':8,'technical_modules':len(modules),'owned_tables':len(db),'object_scenarios':len(scenarios),'checks':['product/component/module coverage','pure strategy and Worker write boundaries','contract and work-package references','unique physical table ownership','type-specific end-to-end components','specialist scenario mapping','both diagrams and tables use the same component set','appendix A table and HTTP completeness'],'full_prd_alignment':'incomplete'}
+result={'products':len(mapping['products']),'architecture_components':len(components),'core_capabilities':8,'technical_modules':len(modules),'owned_tables':len(db),'object_scenarios':len(scenarios),'checks':['product/component/module coverage','pure strategy and Worker write boundaries','contract and work-package references','unique physical table ownership','type-specific end-to-end components','specialist scenario mapping','both diagrams and tables use the same component set','appendix A table and HTTP completeness'],'full_prd_read':True,'alignment_evidence':['prd-alignment-fr.json','prd-alignment-general.json']}
 print(json.dumps(result,ensure_ascii=False))

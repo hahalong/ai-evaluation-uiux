@@ -35,6 +35,215 @@
     "object_store_endpoint": {
       "type": "string",
       "format": "uri"
+    },
+    "worker_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "pool": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "build_digest": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "protocol_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "component_versions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096
+      },
+      "minItems": 1,
+      "maxItems": 10000
+    },
+    "allowed_work_kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "IMPORT",
+          "VALIDATION",
+          "PILOT",
+          "CALIBRATION",
+          "SCORE",
+          "REPORT",
+          "EXECUTE"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "allowed_purposes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096
+      },
+      "minItems": 1,
+      "maxItems": 10000
+    },
+    "slots": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "worker_gateway_endpoint": {
+      "type": "string",
+      "format": "uri"
+    },
+    "reference_endpoint": {
+      "type": "string",
+      "format": "uri"
+    },
+    "network_zone": {
+      "enum": [
+        "execution",
+        "importing",
+        "scoring",
+        "reporting"
+      ]
+    },
+    "heartbeat_interval_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "request_timeout_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "max_missed_heartbeats": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "approved_workers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "service_subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "worker_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "pool": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "build_digest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "protocol_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "component_versions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allowed_capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "minItems": 1,
+            "maxItems": 10000
+          },
+          "allowed_work_kinds": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "IMPORT",
+                "VALIDATION",
+                "PILOT",
+                "CALIBRATION",
+                "SCORE",
+                "REPORT",
+                "EXECUTE"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "allowed_purposes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "minItems": 1,
+            "maxItems": 10000
+          },
+          "max_slots": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "network_zone": {
+            "enum": [
+              "execution",
+              "importing",
+              "scoring",
+              "reporting"
+            ]
+          },
+          "config_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "service_subject",
+          "worker_id",
+          "pool",
+          "build_digest",
+          "protocol_version",
+          "component_versions",
+          "allowed_capabilities",
+          "allowed_work_kinds",
+          "allowed_purposes",
+          "max_slots",
+          "network_zone",
+          "config_hash",
+          "enabled"
+        ],
+        "description": ""
+      },
+      "minItems": 1,
+      "maxItems": 10000
     }
   },
   "required": [
@@ -78,6 +287,92 @@
           ]
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "worker"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "then": {
+        "required": [
+          "worker_id",
+          "pool",
+          "build_digest",
+          "protocol_version",
+          "component_versions",
+          "capabilities",
+          "allowed_work_kinds",
+          "allowed_purposes",
+          "slots",
+          "worker_gateway_endpoint",
+          "network_zone",
+          "heartbeat_interval_ms",
+          "request_timeout_ms",
+          "max_missed_heartbeats"
+        ],
+        "not": {
+          "required": [
+            "approved_workers"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "enum": [
+              "control",
+              "worker-gateway"
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "then": {
+        "required": [
+          "approved_workers"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "worker"
+          },
+          "network_zone": {
+            "enum": [
+              "execution",
+              "reporting"
+            ]
+          }
+        },
+        "required": [
+          "role",
+          "network_zone"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "reference_endpoint"
+          ]
+        }
+      }
     }
+  ],
+  "x-server-guards": [
+    "批准Worker清单由同一发布组合配置只读供control/worker-gateway使用；worker不可自行登记或覆盖。服务主体/worker_id/pool/build/protocol/组件版本/能力/用途全部匹配才可领取，slots取批准max_slots与当前可用名额。",
+    "任何注册/config/digest变化先DRAIN并核清在途再切换；新实例使用独立身份。所有role均不得以请求capabilities作为授权来源。",
+    "取消检测和失联处置按冻结心跳/超时参数执行；配置必须通过对应场景的取消、恢复和容量验收。"
   ]
 }

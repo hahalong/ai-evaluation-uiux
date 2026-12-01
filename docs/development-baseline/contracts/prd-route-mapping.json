@@ -3,7 +3,12 @@
   "coverage": {
     "summary_requirements": 32,
     "work_packages": 46,
-    "fine_grained_fr_status": "当前文件是 32 项功能总览追踪，不代表 88 项细化 FR 已逐项核验或验收；WP-01 维护细化来源及验收记录。"
+    "fine_grained_fr_status": "32项F总览及88项细化FR已逐项完成设计对齐；完整来源、设计、合同、数据责任、工作包和验收判据见评审页“主PRD全文覆盖与逐条对齐”。本表记录功能场景责任，实施验收状态按真实证据更新。",
+    "fine_grained_fr_count": 88,
+    "alignment_sources": [
+      "prd-alignment-fr.json",
+      "prd-alignment-general.json"
+    ]
   },
   "requirements": [
     {

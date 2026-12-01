@@ -99,7 +99,8 @@
       "registry.access_profile",
       "registry.validation",
       "registry.engine_binding",
-      "registry.validation_spec"
+      "registry.validation_spec",
+      "registry.source_disclosure"
     ]
   },
   {
@@ -205,7 +206,10 @@
       "workflow.runtime_checkpoint",
       "workflow.manual_execution",
       "workflow.manual_step",
-      "workflow.task_relation"
+      "workflow.task_relation",
+      "workflow.requirement",
+      "workflow.requirement_revision",
+      "workflow.requirement_confirmation"
     ]
   },
   {
@@ -258,7 +262,9 @@
       "dispatch.cleanup_record",
       "dispatch.effort_entry",
       "dispatch.effort_confirmation",
-      "dispatch.engine_receipt"
+      "dispatch.engine_receipt",
+      "dispatch.price_rule_version",
+      "dispatch.usage_pricing_job"
     ]
   },
   {
@@ -367,7 +373,8 @@
       "assessment.qualification",
       "assessment.calibration_result",
       "assessment.validity_decision",
-      "assessment.calibration_spec"
+      "assessment.calibration_spec",
+      "assessment.scorer_change_validation"
     ]
   },
   {
@@ -452,7 +459,8 @@
       "results.diagnosis",
       "results.baseline_promotion",
       "results.trend_selection",
-      "results.feedback"
+      "results.feedback",
+      "results.diagnosis_decision"
     ]
   },
   {
@@ -483,7 +491,9 @@
       "integration.trigger_receipt",
       "integration.outbox",
       "integration.inbox",
-      "integration.delivery"
+      "integration.delivery",
+      "integration.delivery_receipt",
+      "integration.subscription_decision"
     ]
   },
   {
@@ -505,7 +515,8 @@
     ],
     "owned_tables": [
       "assistance.proposal",
-      "assistance.work_item"
+      "assistance.work_item",
+      "assistance.proposal_decision"
     ]
   },
   {
@@ -529,7 +540,10 @@
     ],
     "owned_tables": [
       "ops.audit_event",
-      "ops.operation"
+      "ops.operation",
+      "ops.alert",
+      "ops.alert_action",
+      "ops.alert_rule"
     ]
   },
   {

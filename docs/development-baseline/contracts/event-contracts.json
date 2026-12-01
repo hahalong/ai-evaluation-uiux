@@ -997,5 +997,103 @@
         "condition": "current source scope matches"
       }
     ]
+  },
+  {
+    "type": "egress.blocked",
+    "producer": "运维监控",
+    "consumers": "operations.audit",
+    "semantics": "批准出口拒绝，只含规范化目的地，不含秘密、原文或查询串",
+    "routing_group": "EV16",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "caller",
+      "destination",
+      "policy_version",
+      "reason_code"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "egress.blocked",
+        "required_fields": [
+          "caller",
+          "destination",
+          "policy_version",
+          "reason_code"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/egress.blocked",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "egress.blocked",
+        "consumer_name": "operations.audit",
+        "queue": "eval.operations.audit.v2",
+        "routing_key": "egress.blocked",
+        "dlq": "eval.operations.audit.v2.dlq",
+        "condition": "current source scope matches; current authorized duty owner only"
+      }
+    ]
+  },
+  {
+    "type": "alert.raised",
+    "producer": "运维监控",
+    "consumers": "operations.audit",
+    "semantics": "告警已持久化，消费只推送已授权责任人待办，不重复创建告警",
+    "routing_group": "EV17",
+    "schema": "EventEnvelope/2.0",
+    "required_payload_fields": [
+      "alert_id",
+      "alert_type",
+      "resource_ref",
+      "severity"
+    ],
+    "exchange": "eval.events.v2",
+    "delivery": "AT_LEAST_ONCE",
+    "inbox_key": [
+      "project_id",
+      "consumer",
+      "event_id"
+    ],
+    "ack": "business transaction committed before ACK",
+    "retry": "5s,30s,120s,600s,1800s; then DLQ; configuration versioned",
+    "ordering": "aggregate_version only within aggregate; stale event cannot revert confirmed state",
+    "retention": "业务重放窗口与审计期共同确定；幂等保留不少于事件/死信可重放窗口",
+    "variants": [
+      {
+        "event_type": "alert.raised",
+        "required_fields": [
+          "alert_id",
+          "alert_type",
+          "resource_ref",
+          "severity"
+        ]
+      }
+    ],
+    "payload_schema": "events.schema.json#/$defs/alert.raised",
+    "producer_transaction": "责任模块领域写入+outbox同事务",
+    "compatibility": "设计合同major=2；未知major拒绝/隔离。若接入旧1.2来源，入口显式适配并补齐权威字段；不假定已有线上迁移。",
+    "consumer_routes": [
+      {
+        "event_type": "alert.raised",
+        "consumer_name": "operations.audit",
+        "queue": "eval.operations.audit.v2",
+        "routing_key": "alert.raised",
+        "dlq": "eval.operations.audit.v2.dlq",
+        "condition": "current source scope matches; current authorized duty owner only"
+      }
+    ]
   }
 ]

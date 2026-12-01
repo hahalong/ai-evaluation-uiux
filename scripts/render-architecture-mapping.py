@@ -225,7 +225,7 @@ def overview():
     text='<p>下面16项是代码和数据责任边界。模块包统一位于平台仓库的<code>packages/backend/src/eval_platform/</code>，内部使用domain、application、ports、infrastructure。Worker实现位于<code>plugins/</code>、<code>packages/worker_runtime/</code>及<code>apps/workers/</code>；不从后端包导入数据库仓储。所有路径均为开发目标。</p>'
     text+=figure('fig-module_code_layers','图 6｜三类评测能力的实现链与记录责任',implementation_svg())
     text+=table(['技术模块 / 代码包','承接的架构组件','内部组件','控制端运行位置','拥有的物理表'],rows,[{'id':'module-code-'+m['path'].split('/')[-1], 'data-architecture-module':m['module']} for m in modules])
-    text+='<p>表名与详细设计附录D的105张物理表同源。导入行校验写入ingestion.import_row，接入与资产验证写入registry.validation；业务运行写入workflow，实际attempt和技术work_attempt写入dispatch。模型和Agent共用这些记录，不另外建立同义表。跨模块事务和访问规则集中见第7章。</p>'
+    text+='<p>表名与详细设计附录D的'+str(len(db))+'张物理表同源。导入行校验写入ingestion.import_row，接入与资产验证写入registry.validation；业务运行写入workflow，实际attempt和技术work_attempt写入dispatch。模型和Agent共用这些记录，不另外建立同义表。跨模块事务和访问规则集中见第7章。</p>'
     body(s,'section-15',text)
     body(s,'section-19','<p>主PRD五层定义逻辑职责；16个代码模块定义实现与数据边界；api、control、各Worker定义部署单元。一个能力由多个模块协作，一个模块也可承接不同层的组件。跨模块只能调用公开Port，不能直接使用对方仓储。</p><p>类型规则位于domain，命令与事务协调位于application，协议位于ports，数据库/HTTP/存储适配位于infrastructure。方案清单、评分、人评和快照由所属模块的application入口校验，再由infrastructure仓储保存。这里的“记录子组件”是职责划分，不是另建records目录或第二份记录库。</p><p>Worker只装配轻量合同、运行库与插件。score-worker的算法属于核心层，exec-worker的对象调用属于执行适配层；控制端验证回传结果后写所属表。完整位置和写入责任见<a href="#section-15">§3.3</a>。</p>')
     text='<p>此索引与§2.2、§3.1使用同一份组件映射。产品模块定义用户可完成的工作；共享鉴权、API、调度和审计能力按各组件的协作模块提供。工作包按实际产品场景列出，不把通用适配器涉及的所有专项都重复计入。</p>'
@@ -245,7 +245,7 @@ def overview():
     for n in old.next_siblings:
         if getattr(n,'name',None) in ('h1','h2','h3'):break
         if getattr(n,'name',None)=='p' and '共享 PostgreSQL' in n.get_text():tail.append(str(n))
-    body(s,'section-45','<p>105张表按唯一写入技术模块分域，完整清单见<a href="#section-15">§3.3</a>。下表只列域和公开读取边界。</p>'+table(['数据域','唯一写入模块','职责组件'],[
+    body(s,'section-45','<p>'+str(len(db))+'张表按唯一写入技术模块分域，完整清单见<a href="#section-15">§3.3</a>。下表只列域和公开读取边界。</p>'+table(['数据域','唯一写入模块','职责组件'],[
         [E(' / '.join(sorted({t['name'].split('.')[0] for t in owned[m['module']]}))),module_link(m['module']),'、'.join(component_link(c) for c in components if m['module'] in c['modules'] and c['layer']=='L4') or '所属模块的公开Port']
         for m in modules if owned[m['module']]
     ])+''.join(tail))
@@ -284,7 +284,7 @@ def overview():
 def detailed():
     p=SITE/'index.html';s=BeautifulSoup(p.read_text(),'html.parser')
     old=s.find(id='s8').find_next('figure');figure_id=old.get('id','architecture-detail-layers')
-    body(s,'s8',figure(figure_id,'系统分层与24个架构组件',architecture_svg('overview.html'))+'<p>主PRD的15个产品模块通过24个架构组件落到16个后端技术模块。模型、Agent和非Agent应用的规划、执行、评价及记录分别由具名子组件实现。完整映射、12个专项场景及所有代码位置见<a href="overview.html#section-13">概要设计§3.1</a>；16个技术模块与105张表的唯一写入责任见<a href="overview.html#section-15">§3.3</a>。</p>')
+    body(s,'s8',figure(figure_id,'系统分层与24个架构组件',architecture_svg('overview.html'))+'<p>主PRD的15个产品模块通过24个架构组件落到16个后端技术模块。模型、Agent和非Agent应用的规划、执行、评价及记录分别由具名子组件实现。完整映射、12个专项场景及所有代码位置见<a href="overview.html#section-13">概要设计§3.1</a>；16个技术模块与'+str(len(db))+'张表的唯一写入责任见<a href="overview.html#section-15">§3.3</a>。</p>')
     for n in s.select('.architecture-module-reference'):n.decompose()
     details=s.select('main > details')
     for m in modules:

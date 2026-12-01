@@ -628,5 +628,156 @@
     "physical_pk": "id",
     "public_field": "engine_receipt_id",
     "rule": "同一UUID；ORM别名，不新建第二身份"
+  },
+  {
+    "table": "workflow.requirement",
+    "physical_pk": "id",
+    "public_field": "requirement_id",
+    "public_schema": "RequirementProjection",
+    "operation_ids": [
+      "op131",
+      "op132",
+      "op133"
+    ],
+    "rule": "同一UUID，不创建第二个身份；需求稳定身份"
+  },
+  {
+    "table": "workflow.requirement_revision",
+    "physical_pk": "id",
+    "public_field": "id",
+    "public_schema": "RequirementRevisionProjection",
+    "operation_ids": [
+      "op131",
+      "op132",
+      "op133",
+      "op134"
+    ],
+    "rule": "同一UUID，不创建第二个身份；精确需求修订；op134Response.revision_id为同一UUID"
+  },
+  {
+    "table": "workflow.requirement_confirmation",
+    "physical_pk": "id",
+    "public_field": "confirmation_id",
+    "public_schema": "op134Response",
+    "operation_ids": [
+      "op134"
+    ],
+    "rule": "同一UUID，不创建第二个身份；本次不可变需求确认事实"
+  },
+  {
+    "table": "integration.delivery_receipt",
+    "physical_pk": "id",
+    "public_field": "receipt_id",
+    "public_schema": "op139Response",
+    "operation_ids": [
+      "op139"
+    ],
+    "rule": "同一UUID，不创建第二个身份；交付收讫事实，不是业务验收ID"
+  },
+  {
+    "table": "dispatch.price_rule_version",
+    "physical_pk": "id",
+    "public_field": "id",
+    "public_schema": "PriceRuleProjection",
+    "operation_ids": [
+      "op140",
+      "op043"
+    ],
+    "rule": "同一UUID，不创建第二个身份；批准价格规则的不可变版本"
+  },
+  {
+    "table": "dispatch.usage_pricing_job",
+    "physical_pk": "id",
+    "public_field": "owner_id",
+    "public_schema": "op045Response",
+    "operation_ids": [
+      "op141",
+      "op045"
+    ],
+    "rule": "同一UUID，不创建第二个身份；仅command_type=USAGE_PRICING且owner_kind=dispatch.usage_pricing_job；operation_id是另一张表的命令ID，不作作业主键"
+  },
+  {
+    "table": "ops.alert",
+    "physical_pk": "id",
+    "public_field": "alert_id",
+    "public_schema": "AlertProjection",
+    "operation_ids": [
+      "op142",
+      "op143",
+      "op144"
+    ],
+    "rule": "同一UUID，不创建第二个身份；告警稳定身份"
+  },
+  {
+    "table": "ops.alert_action",
+    "physical_pk": "id",
+    "public_field": "id",
+    "public_schema": "ProjectionRef",
+    "operation_ids": [
+      "op142",
+      "op143",
+      "op144"
+    ],
+    "rule": "同一UUID，不创建第二个身份；仅AlertProjection.history_refs[]中类型为告警处置事实的引用；不虚构独立action HTTP"
+  },
+  {
+    "table": "ops.alert_rule",
+    "physical_pk": "id",
+    "public_field": "rule_id",
+    "public_schema": "op145Response",
+    "operation_ids": [
+      "op145"
+    ],
+    "rule": "同一UUID，不创建第二个身份；告警规则稳定身份，更新另带row_version"
+  },
+  {
+    "table": "registry.source_disclosure",
+    "physical_pk": "id",
+    "public_field": "id",
+    "public_schema": "SourceDisclosureReceipt",
+    "operation_ids": [
+      "op149"
+    ],
+    "rule": "同一UUID，不创建第二个身份；同来源组追加的披露事实"
+  },
+  {
+    "table": "assessment.scorer_change_validation",
+    "physical_pk": "id",
+    "public_field": "id",
+    "public_schema": "ScorerChangeValidationReceipt",
+    "operation_ids": [
+      "op150"
+    ],
+    "rule": "同一UUID，不创建第二个身份；格式变更替代验证事实；不等同qualification_id"
+  },
+  {
+    "table": "integration.subscription_decision",
+    "physical_pk": "id",
+    "public_field": "decision_id",
+    "public_schema": "SubscriptionDecisionReceipt",
+    "operation_ids": [
+      "op152"
+    ],
+    "rule": "同一UUID，不创建第二个身份；订阅启停决定；同响应id是subscription_id，不混用"
+  },
+  {
+    "table": "assistance.proposal_decision",
+    "physical_pk": "id",
+    "public_field": "decision_id",
+    "public_schema": "ProposalDecisionReceipt",
+    "operation_ids": [
+      "op153"
+    ],
+    "rule": "同一UUID，不创建第二个身份；建议拒绝/取消事实；同响应id是proposal_id"
+  },
+  {
+    "table": "results.diagnosis_decision",
+    "physical_pk": "id",
+    "public_field": "decision_id",
+    "public_schema": "DiagnosisDecisionReceipt",
+    "operation_ids": [
+      "op154"
+    ],
+    "rule": "同一UUID，不创建第二个身份；诊断人工确认/驳回事实；同响应id是diagnosis_id"
   }
 ]

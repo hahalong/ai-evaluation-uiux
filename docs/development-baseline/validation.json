@@ -1,18 +1,20 @@
 {
   "schema": "design-validation/1.0",
   "date": "2026-12-02",
-  "http": 114,
-  "schemas": 303,
-  "tables": 105,
+  "http": 154,
+  "schemas": 449,
+  "tables": 119,
+  "mirrored_database_fields": 1373,
   "work_packages": 46,
   "traceability_rows": 32,
-  "async_http": 16,
+  "async_http": 20,
   "work_kinds": 7,
   "pages": 7,
   "inline_scripts": 5,
   "checks": [
     "JSON Schema syntax/local refs",
     "PostgreSQL DDL parse",
+    "database field and public ID mirrors",
     "all async command owners",
     "work completion uniqueness",
     "API work package ownership",
@@ -29,7 +31,7 @@
     "architecture_components": 24,
     "core_capabilities": 8,
     "technical_modules": 16,
-    "owned_tables": 105,
+    "owned_tables": 119,
     "object_scenarios": 12,
     "checks": [
       "product/component/module coverage",
@@ -41,6 +43,10 @@
       "both diagrams and tables use the same component set",
       "appendix A table and HTTP completeness"
     ],
-    "full_prd_alignment": "incomplete"
+    "full_prd_read": true,
+    "alignment_evidence": [
+      "prd-alignment-fr.json",
+      "prd-alignment-general.json"
+    ]
   }
 }

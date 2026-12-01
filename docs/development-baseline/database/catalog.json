@@ -222,11 +222,28 @@
         "nullable": false,
         "ref": null,
         "description": "ACTIVE或ARCHIVED"
+      },
+      {
+        "name": "record_origin",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PROJECT、SYSTEM_EXAMPLE、USER_FROM_EXAMPLE；服务端从受控创建动作确定，普通DTO不能指定SYSTEM_EXAMPLE",
+        "default": "'PROJECT'"
+      },
+      {
+        "name": "source_example_ref",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "仅USER_FROM_EXAMPLE保存获准SYSTEM_EXAMPLE的精确VersionRef；服务端核id/version/content_hash及当前可读范围，创建后不可改"
       }
     ],
     "unique": [],
     "checks": [
-      "kind IN ('dataset','reference','replay','scenario','case','simulator','fault','metric','scorer','rubric','check','gate','executor','adapter','environment','tool','suite','pipeline','baseline')"
+      "kind IN ('dataset','reference','replay','scenario','case','simulator','fault','metric','scorer','rubric','check','gate','executor','adapter','environment','tool','suite','pipeline','baseline')",
+      "record_origin IN ('PROJECT','SYSTEM_EXAMPLE','USER_FROM_EXAMPLE')",
+      "((record_origin='USER_FROM_EXAMPLE' AND source_example_ref IS NOT NULL AND COALESCE((jsonb_typeof(source_example_ref)='object' AND source_example_ref ?& ARRAY['id','version','content_hash'] AND (source_example_ref - 'id' - 'version' - 'content_hash')='{}'::jsonb AND jsonb_typeof(source_example_ref->'id')='string' AND (source_example_ref->>'id') ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' AND jsonb_typeof(source_example_ref->'version')='string' AND length(btrim(source_example_ref->>'version'))>0 AND jsonb_typeof(source_example_ref->'content_hash')='string' AND (source_example_ref->>'content_hash') ~ '^[a-f0-9]{64}$'),false)) OR (record_origin IN ('PROJECT','SYSTEM_EXAMPLE') AND source_example_ref IS NULL))"
     ],
     "immutable": false
   },
@@ -262,12 +279,21 @@
         "nullable": false,
         "ref": null,
         "description": "内容摘要"
+      },
+      {
+        "name": "classification",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "草稿可{}；正式发布按AssetClassification校验；与payload共同进入content_hash"
       }
     ],
     "unique": [
       "asset_id"
     ],
-    "checks": [],
+    "checks": [
+      "jsonb_typeof(classification)='object'"
+    ],
     "immutable": false
   },
   {
@@ -316,12 +342,21 @@
         "nullable": false,
         "ref": null,
         "description": "创建者"
+      },
+      {
+        "name": "classification",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "草稿可{}；正式发布按AssetClassification校验；与payload共同进入content_hash"
       }
     ],
     "unique": [
       "asset_id,version_no"
     ],
-    "checks": [],
+    "checks": [
+      "jsonb_typeof(classification)='object'"
+    ],
     "immutable": true
   },
   {
@@ -566,13 +601,45 @@
         "type": "text",
         "nullable": false,
         "ref": null,
-        "description": "PROJECT、SYSTEM_EXAMPLE、USER_FROM_EXAMPLE"
+        "description": "PROJECT、SYSTEM_EXAMPLE、USER_FROM_EXAMPLE；服务端从受控创建动作确定，普通DTO不能指定SYSTEM_EXAMPLE",
+        "default": "'PROJECT'"
+      },
+      {
+        "name": "display_name",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "对象显示名称"
+      },
+      {
+        "name": "owner_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "真实对象技术负责人，不等于登记人"
+      },
+      {
+        "name": "observability",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "ObjectObservability数组；按层声明记录可获得性，非必测排除批准"
+      },
+      {
+        "name": "source_example_ref",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "仅USER_FROM_EXAMPLE保存获准SYSTEM_EXAMPLE的精确VersionRef；服务端核id/version/content_hash及当前可读范围，创建后不可改"
       }
     ],
     "unique": [
       "object_key,version_label"
     ],
-    "checks": [],
+    "checks": [
+      "record_origin IN ('PROJECT','SYSTEM_EXAMPLE','USER_FROM_EXAMPLE')",
+      "((record_origin='USER_FROM_EXAMPLE' AND source_example_ref IS NOT NULL AND COALESCE((jsonb_typeof(source_example_ref)='object' AND source_example_ref ?& ARRAY['id','version','content_hash'] AND (source_example_ref - 'id' - 'version' - 'content_hash')='{}'::jsonb AND jsonb_typeof(source_example_ref->'id')='string' AND (source_example_ref->>'id') ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' AND jsonb_typeof(source_example_ref->'version')='string' AND length(btrim(source_example_ref->>'version'))>0 AND jsonb_typeof(source_example_ref->'content_hash')='string' AND (source_example_ref->>'content_hash') ~ '^[a-f0-9]{64}$'),false)) OR (record_origin IN ('PROJECT','SYSTEM_EXAMPLE') AND source_example_ref IS NULL))"
+    ],
     "immutable": true
   },
   {
@@ -836,9 +903,9 @@
       {
         "name": "mapping_version",
         "type": "text",
-        "nullable": false,
+        "nullable": true,
         "ref": null,
-        "description": "固定映射"
+        "description": "COMMIT固定映射摘要；PREVIEW无需映射"
       },
       {
         "name": "state",
@@ -874,11 +941,70 @@
         "nullable": true,
         "ref": "workflow.flow_instance",
         "description": "正式路径必须绑定flow；非正式/未启动草稿为空"
+      },
+      {
+        "name": "mode",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "PREVIEW或COMMIT"
+      },
+      {
+        "name": "preview_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "ingestion.import_job",
+        "description": "preview_id"
+      },
+      {
+        "name": "source_revision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "source_revision"
+      },
+      {
+        "name": "source_config",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "source_config"
+      },
+      {
+        "name": "selection",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "selection"
+      },
+      {
+        "name": "preview_result",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "preview_result"
+      },
+      {
+        "name": "preview_hash",
+        "type": "char(64)",
+        "nullable": true,
+        "ref": null,
+        "description": "preview_hash"
+      },
+      {
+        "name": "confirmed_by",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "confirmed_by"
       }
     ],
     "unique": [],
     "checks": [
-      "kind <> 'RECORD' OR flow_id IS NOT NULL"
+      "kind <> 'RECORD' OR flow_id IS NOT NULL",
+      "mode IN ('PREVIEW','COMMIT')",
+      "mode <> 'PREVIEW' OR (preview_id IS NULL AND accepted_rows=0)",
+      "mode <> 'COMMIT' OR kind='RECORD' OR (preview_id IS NOT NULL AND selection IS NOT NULL AND confirmed_by IS NOT NULL)"
     ],
     "immutable": false
   },
@@ -1002,13 +1128,31 @@
         "type": "text",
         "nullable": false,
         "ref": null,
-        "description": "项目或示例来源"
+        "description": "PROJECT、SYSTEM_EXAMPLE、USER_FROM_EXAMPLE；服务端从受控创建动作确定，普通DTO不能指定SYSTEM_EXAMPLE",
+        "default": "'PROJECT'"
+      },
+      {
+        "name": "requirement_revision_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.requirement_revision",
+        "description": "requirement_revision_id"
+      },
+      {
+        "name": "source_example_ref",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "仅USER_FROM_EXAMPLE保存获准SYSTEM_EXAMPLE的精确VersionRef；服务端核id/version/content_hash及当前可读范围，创建后不可改"
       }
     ],
     "unique": [
       "source_system,source_key"
     ],
-    "checks": [],
+    "checks": [
+      "record_origin IN ('PROJECT','SYSTEM_EXAMPLE','USER_FROM_EXAMPLE')",
+      "((record_origin='USER_FROM_EXAMPLE' AND source_example_ref IS NOT NULL AND COALESCE((jsonb_typeof(source_example_ref)='object' AND source_example_ref ?& ARRAY['id','version','content_hash'] AND (source_example_ref - 'id' - 'version' - 'content_hash')='{}'::jsonb AND jsonb_typeof(source_example_ref->'id')='string' AND (source_example_ref->>'id') ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' AND jsonb_typeof(source_example_ref->'version')='string' AND length(btrim(source_example_ref->>'version'))>0 AND jsonb_typeof(source_example_ref->'content_hash')='string' AND (source_example_ref->>'content_hash') ~ '^[a-f0-9]{64}$'),false)) OR (record_origin IN ('PROJECT','SYSTEM_EXAMPLE') AND source_example_ref IS NULL))"
+    ],
     "immutable": false
   },
   {
@@ -1071,6 +1215,13 @@
         "nullable": false,
         "ref": null,
         "description": "DRAFT/BLOCKED/READY/FROZEN"
+      },
+      {
+        "name": "requirement_revision_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "workflow.requirement_revision",
+        "description": "requirement_revision_id"
       }
     ],
     "unique": [
@@ -3061,10 +3212,34 @@
         "nullable": false,
         "ref": null,
         "description": "审核人"
+      },
+      {
+        "name": "basis",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "basis"
+      },
+      {
+        "name": "change_validation_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "assessment.scorer_change_validation",
+        "description": "change_validation_id"
+      },
+      {
+        "name": "previous_qualification_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "assessment.qualification",
+        "description": "previous_qualification_id"
       }
     ],
     "unique": [],
-    "checks": [],
+    "checks": [
+      "basis IN ('FULL_CALIBRATION','FORMAT_ONLY_VALIDATION')",
+      "basis <> 'FORMAT_ONLY_VALIDATION' OR (change_validation_id IS NOT NULL AND previous_qualification_id IS NOT NULL)"
+    ],
     "immutable": false
   },
   {
@@ -3134,14 +3309,41 @@
         "nullable": true,
         "ref": "workflow.flow_instance",
         "description": "正式路径必须绑定flow；非正式/未启动草稿为空"
+      },
+      {
+        "name": "round_root_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "review.batch",
+        "description": "round_root_id"
+      },
+      {
+        "name": "previous_batch_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "review.batch",
+        "description": "previous_batch_id"
+      },
+      {
+        "name": "correction_reason",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "correction_reason"
       }
     ],
-    "unique": [],
+    "unique": [
+      "previous_batch_id",
+      "round_root_id,round_no"
+    ],
     "checks": [
       "purpose IN ('FORMAL_SCORE','REFERENCE_LOCK')",
       "state IN ('DRAFT','CANCELLED') OR manifest_id IS NOT NULL",
       "state IN ('DRAFT','READY','IN_REVIEW','ARBITRATION','PENDING_AUDIT','LOCKED','CANCELLED')",
-      "state IN ('DRAFT','CANCELLED') OR (manifest_id IS NOT NULL AND flow_id IS NOT NULL)"
+      "state IN ('DRAFT','CANCELLED') OR (manifest_id IS NOT NULL AND flow_id IS NOT NULL)",
+      "round_no>=1",
+      "(previous_batch_id IS NULL AND round_no=1 AND round_root_id=id) OR (previous_batch_id IS NOT NULL AND round_no>1 AND length(btrim(correction_reason))>0)",
+      "previous_batch_id IS DISTINCT FROM id"
     ],
     "immutable": false
   },
@@ -3198,12 +3400,29 @@
         "nullable": false,
         "ref": null,
         "description": "PENDING/IN_REVIEW/SUBMITTED/ARBITRATION/RESOLVED"
+      },
+      {
+        "name": "reassigned_from_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "review.assignment",
+        "description": "reassigned_from_id"
+      },
+      {
+        "name": "reassignment_reason",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "reassignment_reason"
       }
     ],
     "unique": [
-      "batch_id,unit_id,person_key"
+      "batch_id,unit_id,person_key",
+      "reassigned_from_id"
     ],
-    "checks": [],
+    "checks": [
+      "state IN ('PENDING','IN_REVIEW','SUBMITTED','ARBITRATION','RESOLVED','REASSIGNED')"
+    ],
     "immutable": false
   },
   {
@@ -3764,10 +3983,33 @@
         "nullable": false,
         "ref": null,
         "description": "获准对象范围与去抖窗口"
+      },
+      {
+        "name": "config_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "config_hash"
+      },
+      {
+        "name": "current_decision_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "integration.subscription_decision",
+        "description": "current_decision_id"
+      },
+      {
+        "name": "validation_ref",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "validation_ref"
       }
     ],
     "unique": [],
-    "checks": [],
+    "checks": [
+      "NOT enabled OR (current_decision_id IS NOT NULL AND validation_ref IS NOT NULL)"
+    ],
     "immutable": false
   },
   {
@@ -4010,12 +4252,67 @@
         "nullable": false,
         "ref": null,
         "description": "重试时刻"
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ISSUE_SYNC或RESULT_DELIVERY"
+      },
+      {
+        "name": "snapshot_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "results.snapshot",
+        "description": "snapshot_id"
+      },
+      {
+        "name": "report_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "results.report",
+        "description": "report_id"
+      },
+      {
+        "name": "channel",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "channel"
+      },
+      {
+        "name": "request_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "request_hash"
+      },
+      {
+        "name": "intent_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "intent_key"
+      },
+      {
+        "name": "requested_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "requested_by"
       }
     ],
     "unique": [
-      "event_id,destination_ref"
+      "event_id,destination_ref",
+      "requested_by,intent_key"
     ],
-    "checks": [],
+    "checks": [
+      "kind IN ('ISSUE_SYNC','RESULT_DELIVERY')",
+      "kind <> 'RESULT_DELIVERY' OR snapshot_id IS NOT NULL",
+      "channel IN ('API','WEBHOOK','MANUAL')",
+      "state IN ('PENDING','RETRYING','ACKED','DEAD')"
+    ],
     "immutable": false
   },
   {
@@ -4074,7 +4371,9 @@
       }
     ],
     "unique": [],
-    "checks": [],
+    "checks": [
+      "state IN ('GENERATING','PROPOSED','ADOPTED','REJECTED','CANCELLED','STALE','FAILED')"
+    ],
     "immutable": false
   },
   {
@@ -4561,10 +4860,19 @@
         "nullable": true,
         "ref": null,
         "description": "确认者"
+      },
+      {
+        "name": "category",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "category"
       }
     ],
     "unique": [],
-    "checks": [],
+    "checks": [
+      "category IS NULL OR category IN ('PRODUCT','REQUIREMENT','DATA','SCORING','PLATFORM')"
+    ],
     "immutable": false
   },
   {
@@ -5104,7 +5412,7 @@
       "state IN ('QUEUED','RUNNING','SUCCEEDED','FAILED','CANCELLED')",
       "requester_kind IN ('USER','INTEGRATION','SERVICE')",
       "requester_kind <> 'INTEGRATION' OR (command_type='TRIGGER_ACCEPT' AND subscription_id IS NOT NULL)",
-      "((command_type='IMPORT' AND owner_kind='ingestion.import_job') OR (command_type='VALIDATION' AND owner_kind='registry.validation') OR (command_type='PILOT' AND owner_kind='planning.pilot') OR (command_type='CALIBRATION' AND owner_kind='assessment.calibration') OR (command_type='SCORE' AND owner_kind='assessment.score_job') OR (command_type='REPORT' AND owner_kind='results.report') OR (command_type='FLOW_START' AND owner_kind='workflow.flow_instance') OR (command_type='RUN_CANCEL' AND owner_kind='workflow.run') OR (command_type='TASK_CANCEL' AND owner_kind='workflow.task') OR (command_type='CHECKPOINT_RESUME' AND owner_kind='workflow.runtime_checkpoint') OR (command_type='REVIEW_BATCH_CREATE' AND owner_kind='review.batch') OR (command_type='REVIEW_AUDIT_APPEND' AND owner_kind='review.audit_decision') OR (command_type='ISSUE_SYNC' AND owner_kind='integration.delivery') OR (command_type='TRIGGER_ACCEPT' AND owner_kind='integration.trigger_receipt') OR (command_type='PROPOSAL_GENERATE' AND owner_kind='assistance.proposal') OR (command_type='OPS' AND owner_kind='ops.operation'))"
+      "((command_type='IMPORT' AND owner_kind='ingestion.import_job') OR (command_type='VALIDATION' AND owner_kind='registry.validation') OR (command_type='PILOT' AND owner_kind='planning.pilot') OR (command_type='CALIBRATION' AND owner_kind='assessment.calibration') OR (command_type='SCORE' AND owner_kind='assessment.score_job') OR (command_type='REPORT' AND owner_kind='results.report') OR (command_type='FLOW_START' AND owner_kind='workflow.flow_instance') OR (command_type='RUN_CANCEL' AND owner_kind='workflow.run') OR (command_type='TASK_CANCEL' AND owner_kind='workflow.task') OR (command_type='CHECKPOINT_RESUME' AND owner_kind='workflow.runtime_checkpoint') OR (command_type='REVIEW_BATCH_CREATE' AND owner_kind='review.batch') OR (command_type='REVIEW_AUDIT_APPEND' AND owner_kind='review.audit_decision') OR (command_type='ISSUE_SYNC' AND owner_kind='integration.delivery') OR (command_type='TRIGGER_ACCEPT' AND owner_kind='integration.trigger_receipt') OR (command_type='PROPOSAL_GENERATE' AND owner_kind='assistance.proposal') OR (command_type='OPS' AND owner_kind='ops.operation') OR (command_type='RESULT_DELIVERY' AND owner_kind='integration.delivery') OR (command_type='USAGE_PRICING' AND owner_kind='dispatch.usage_pricing_job'))"
     ],
     "immutable": false
   },
@@ -5222,12 +5530,57 @@
         "nullable": true,
         "ref": "dispatch.usage_valuation",
         "description": "计价修订"
+      },
+      {
+        "name": "request_ref",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "ADJUST_LIMIT的权威成本申请精确BudgetApprovalRef(kind/id/version/hash)"
+      },
+      {
+        "name": "approval_ref",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "ADJUST_LIMIT的权威批准精确BudgetApprovalRef(kind/id/version/hash)；scope/金额/周期匹配由COST服务校验"
+      },
+      {
+        "name": "applicant_id",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "权威申请主体的真实person_key；不采用客户端自报申请人"
+      },
+      {
+        "name": "approved_by",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "权威批准人的真实person_key；必须不同于申请人"
+      },
+      {
+        "name": "limit_before",
+        "type": "numeric(30,12)",
+        "nullable": true,
+        "ref": null,
+        "description": "调整前精确额度；新账户记0"
+      },
+      {
+        "name": "limit_after",
+        "type": "numeric(30,12)",
+        "nullable": true,
+        "ref": null,
+        "description": "批准后的精确额度；与账户CAS及本记录同事务提交"
       }
     ],
     "unique": [
       "account_id,intent_key"
     ],
-    "checks": [],
+    "checks": [
+      "kind IN ('RESERVE','PROVISION','CONFIRM','RELEASE','ADJUST_LIMIT')",
+      "(kind <> 'ADJUST_LIMIT' OR (request_ref IS NOT NULL AND approval_ref IS NOT NULL AND applicant_id IS NOT NULL AND length(btrim(applicant_id))>0 AND approved_by IS NOT NULL AND length(btrim(approved_by))>0 AND applicant_id<>approved_by AND limit_before IS NOT NULL AND limit_after IS NOT NULL AND limit_before>=0 AND limit_after>=0 AND COALESCE((jsonb_typeof(request_ref)='object' AND request_ref ?& ARRAY['kind','id','version','hash'] AND (request_ref - 'kind' - 'id' - 'version' - 'hash')='{}'::jsonb AND jsonb_typeof(request_ref->'kind')='string' AND length(btrim(request_ref->>'kind'))>0 AND jsonb_typeof(request_ref->'id')='string' AND (request_ref->>'id') ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' AND (CASE WHEN jsonb_typeof(request_ref->'version')='number' THEN (request_ref->>'version')::numeric>=0 AND (request_ref->>'version')::numeric=trunc((request_ref->>'version')::numeric) ELSE false END) AND jsonb_typeof(request_ref->'hash')='string' AND (request_ref->>'hash') ~ '^[a-f0-9]{64}$'),false) AND COALESCE((jsonb_typeof(approval_ref)='object' AND approval_ref ?& ARRAY['kind','id','version','hash'] AND (approval_ref - 'kind' - 'id' - 'version' - 'hash')='{}'::jsonb AND jsonb_typeof(approval_ref->'kind')='string' AND length(btrim(approval_ref->>'kind'))>0 AND jsonb_typeof(approval_ref->'id')='string' AND (approval_ref->>'id') ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' AND (CASE WHEN jsonb_typeof(approval_ref->'version')='number' THEN (approval_ref->>'version')::numeric>=0 AND (approval_ref->>'version')::numeric=trunc((approval_ref->>'version')::numeric) ELSE false END) AND jsonb_typeof(approval_ref->'hash')='string' AND (approval_ref->>'hash') ~ '^[a-f0-9]{64}$'),false)))"
+    ],
     "immutable": true
   },
   {
@@ -5801,10 +6154,18 @@
         "nullable": true,
         "ref": "dispatch.usage_valuation",
         "description": "旧计价"
+      },
+      {
+        "name": "pricing_job_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "dispatch.usage_pricing_job",
+        "description": "补价逐项稳定幂等归属；非job正常计价可空"
       }
     ],
     "unique": [
-      "usage_id,revision"
+      "usage_id,revision",
+      "pricing_job_id,usage_id"
     ],
     "checks": [],
     "immutable": true
@@ -6557,6 +6918,905 @@
     ],
     "checks": [
       "sequence >= 0"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "workflow.requirement",
+    "owner": "流程编排",
+    "description": "需求来源稳定身份与当前修订投影",
+    "columns": [
+      {
+        "name": "source_system",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "source_system"
+      },
+      {
+        "name": "source_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "source_key"
+      },
+      {
+        "name": "current_revision",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "current_revision"
+      }
+    ],
+    "unique": [
+      "source_system,source_key"
+    ],
+    "checks": [
+      "current_revision>=1"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "workflow.requirement_revision",
+    "owner": "流程编排",
+    "description": "不可变需求修订，草稿允许业务缺项",
+    "columns": [
+      {
+        "name": "requirement_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.requirement",
+        "description": "requirement_id"
+      },
+      {
+        "name": "revision",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "revision"
+      },
+      {
+        "name": "source_revision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "source_revision"
+      },
+      {
+        "name": "title",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "title"
+      },
+      {
+        "name": "goal",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "goal"
+      },
+      {
+        "name": "success_criteria",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "success_criteria"
+      },
+      {
+        "name": "data_scope",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "data_scope"
+      },
+      {
+        "name": "authorization_refs",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "authorization_refs"
+      },
+      {
+        "name": "object_version_id",
+        "type": "uuid",
+        "nullable": true,
+        "ref": "registry.object_version",
+        "description": "object_version_id"
+      },
+      {
+        "name": "acceptance_owner_id",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "acceptance_owner_id"
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "content_hash"
+      }
+    ],
+    "unique": [
+      "requirement_id,revision",
+      "requirement_id,source_revision"
+    ],
+    "checks": [
+      "revision>=1"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "workflow.requirement_confirmation",
+    "owner": "流程编排",
+    "description": "业务负责人对精确需求修订的追加确认",
+    "columns": [
+      {
+        "name": "requirement_revision_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "workflow.requirement_revision",
+        "description": "requirement_revision_id"
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "content_hash"
+      },
+      {
+        "name": "actor_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "actor_id"
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "decision"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "reason"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "decision IN ('CONFIRMED','RETURNED')"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "integration.delivery_receipt",
+    "owner": "消息与集成",
+    "description": "交付收讫事实不替代业务验收",
+    "columns": [
+      {
+        "name": "delivery_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "integration.delivery",
+        "description": "delivery_id"
+      },
+      {
+        "name": "source_event_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "source_event_id"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "status"
+      },
+      {
+        "name": "received_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "received_at"
+      },
+      {
+        "name": "receipt_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "receipt_hash"
+      },
+      {
+        "name": "reference",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "reference"
+      }
+    ],
+    "unique": [
+      "delivery_id,source_event_id"
+    ],
+    "checks": [
+      "status IN ('RECEIVED','FAILED')"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "dispatch.price_rule_version",
+    "owner": "任务调度",
+    "description": "已批准的不可变用量价格版本",
+    "columns": [
+      {
+        "name": "rule_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "rule_key"
+      },
+      {
+        "name": "version",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "version"
+      },
+      {
+        "name": "currency",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "currency"
+      },
+      {
+        "name": "charge_item",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "charge_item"
+      },
+      {
+        "name": "unit",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "unit"
+      },
+      {
+        "name": "unit_price",
+        "type": "numeric(30,12)",
+        "nullable": false,
+        "ref": null,
+        "description": "unit_price"
+      },
+      {
+        "name": "effective_from",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "effective_from"
+      },
+      {
+        "name": "effective_to",
+        "type": "timestamptz",
+        "nullable": true,
+        "ref": null,
+        "description": "effective_to"
+      },
+      {
+        "name": "approved_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "approved_by"
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "content_hash"
+      },
+      {
+        "name": "rounding_mode",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "HALF_EVEN/HALF_UP/DOWN/UP"
+      },
+      {
+        "name": "rounding_scale",
+        "type": "integer",
+        "nullable": false,
+        "ref": null,
+        "description": "0至12位小数"
+      },
+      {
+        "name": "rounding_scope",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "ENTRY：逐不可变用量条目舍入"
+      }
+    ],
+    "unique": [
+      "rule_key,version"
+    ],
+    "checks": [
+      "version>=1",
+      "unit_price>=0",
+      "effective_to IS NULL OR effective_to>effective_from",
+      "rounding_mode IN ('HALF_EVEN','HALF_UP','DOWN','UP')",
+      "rounding_scale BETWEEN 0 AND 12",
+      "rounding_scope='ENTRY'"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "dispatch.usage_pricing_job",
+    "owner": "任务调度",
+    "description": "控制端补价作业，不引入Worker或MQ作业类型",
+    "columns": [
+      {
+        "name": "usage_ids",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "usage_ids"
+      },
+      {
+        "name": "selection_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "selection_hash"
+      },
+      {
+        "name": "price_rule_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "dispatch.price_rule_version",
+        "description": "price_rule_version_id"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "state"
+      },
+      {
+        "name": "result_ref",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "result_ref"
+      },
+      {
+        "name": "error",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "error"
+      },
+      {
+        "name": "requested_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "requested_by"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "state IN ('QUEUED','RUNNING','SUCCEEDED','FAILED','CANCELLED')"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "ops.alert",
+    "owner": "运维监控",
+    "description": "可认领关闭与重开的告警投影",
+    "columns": [
+      {
+        "name": "source_event_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": null,
+        "description": "source_event_id"
+      },
+      {
+        "name": "alert_type",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "alert_type"
+      },
+      {
+        "name": "resource_ref",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "resource_ref"
+      },
+      {
+        "name": "severity",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "severity"
+      },
+      {
+        "name": "owner_id",
+        "type": "text",
+        "nullable": true,
+        "ref": null,
+        "description": "owner_id"
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "state"
+      },
+      {
+        "name": "latest_revision",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "latest_revision"
+      }
+    ],
+    "unique": [
+      "source_event_id,alert_type,resource_ref"
+    ],
+    "checks": [
+      "state IN ('OPEN','ACKNOWLEDGED','RESOLVED')",
+      "severity IN ('INFO','WARNING','ERROR','CRITICAL')",
+      "latest_revision>=1",
+      "jsonb_typeof(resource_ref)='object'"
+    ],
+    "immutable": false
+  },
+  {
+    "name": "ops.alert_action",
+    "owner": "运维监控",
+    "description": "告警处置追加事实，关闭不改质量记录",
+    "columns": [
+      {
+        "name": "alert_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "ops.alert",
+        "description": "alert_id"
+      },
+      {
+        "name": "revision",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "revision"
+      },
+      {
+        "name": "action",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "action"
+      },
+      {
+        "name": "actor_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "actor_id"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "reason"
+      },
+      {
+        "name": "resolution_evidence",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "resolution_evidence"
+      },
+      {
+        "name": "source_idempotency",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "source_idempotency"
+      }
+    ],
+    "unique": [
+      "alert_id,revision",
+      "source_idempotency"
+    ],
+    "checks": [
+      "action IN ('ACKNOWLEDGE','RESOLVE','REOPEN')",
+      "revision>=1"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "ops.alert_rule",
+    "owner": "运维监控",
+    "description": "告警阈值与路由配置，CAS修改",
+    "columns": [
+      {
+        "name": "scope",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "scope"
+      },
+      {
+        "name": "alert_type",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "alert_type"
+      },
+      {
+        "name": "threshold",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "threshold"
+      },
+      {
+        "name": "routing",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "routing"
+      },
+      {
+        "name": "enabled",
+        "type": "boolean",
+        "nullable": false,
+        "ref": null,
+        "description": "enabled"
+      }
+    ],
+    "unique": [],
+    "checks": [],
+    "immutable": false
+  },
+  {
+    "name": "registry.source_disclosure",
+    "owner": "资产管理",
+    "description": "跨版本/复制保持的来源独立组披露事实",
+    "columns": [
+      {
+        "name": "source_namespace",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "source_namespace"
+      },
+      {
+        "name": "independent_group_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "independent_group_key"
+      },
+      {
+        "name": "purpose",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "purpose"
+      },
+      {
+        "name": "audience",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "audience"
+      },
+      {
+        "name": "occurred_at",
+        "type": "timestamptz",
+        "nullable": false,
+        "ref": null,
+        "description": "occurred_at"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "reason"
+      },
+      {
+        "name": "evidence_refs",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "evidence_refs"
+      },
+      {
+        "name": "recorded_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "recorded_by"
+      },
+      {
+        "name": "source_event_key",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "source_event_key"
+      }
+    ],
+    "unique": [
+      "source_event_key"
+    ],
+    "checks": [],
+    "immutable": true
+  },
+  {
+    "name": "assessment.scorer_change_validation",
+    "owner": "自动评分",
+    "description": "独立质量审核人批准无行为影响的格式变更验证",
+    "columns": [
+      {
+        "name": "previous_qualification_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "assessment.qualification",
+        "description": "previous_qualification_id"
+      },
+      {
+        "name": "previous_scorer_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "previous_scorer_version_id"
+      },
+      {
+        "name": "candidate_scorer_version_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "registry.asset_version",
+        "description": "candidate_scorer_version_id"
+      },
+      {
+        "name": "scope_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "scope_hash"
+      },
+      {
+        "name": "changed_paths",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "changed_paths"
+      },
+      {
+        "name": "validation_evidence_refs",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "validation_evidence_refs"
+      },
+      {
+        "name": "conclusion",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "conclusion"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "reason"
+      },
+      {
+        "name": "approved_by",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "approved_by"
+      },
+      {
+        "name": "content_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "content_hash"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "conclusion='NO_BEHAVIOR_IMPACT'",
+      "previous_scorer_version_id<>candidate_scorer_version_id"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "integration.subscription_decision",
+    "owner": "消息与集成",
+    "description": "精确配置上的订阅启停批准历史",
+    "columns": [
+      {
+        "name": "subscription_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "integration.subscription",
+        "description": "subscription_id"
+      },
+      {
+        "name": "config_hash",
+        "type": "char(64)",
+        "nullable": false,
+        "ref": null,
+        "description": "config_hash"
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "decision"
+      },
+      {
+        "name": "validation_ref",
+        "type": "jsonb",
+        "nullable": true,
+        "ref": null,
+        "description": "validation_ref"
+      },
+      {
+        "name": "actor_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "actor_id"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "reason"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "decision IN ('ENABLE','DISABLE')",
+      "decision <> 'ENABLE' OR validation_ref IS NOT NULL"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "assistance.proposal_decision",
+    "owner": "AI助手",
+    "description": "拒绝取消及采纳决定的追加审计来源",
+    "columns": [
+      {
+        "name": "proposal_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "assistance.proposal",
+        "description": "proposal_id"
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "decision"
+      },
+      {
+        "name": "actor_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "actor_id"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "reason"
+      },
+      {
+        "name": "expected_version",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "expected_version"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "decision IN ('ADOPT','REJECT','CANCEL')"
+    ],
+    "immutable": true
+  },
+  {
+    "name": "results.diagnosis_decision",
+    "owner": "结果与报告",
+    "description": "人工确认分类与原因的追加事实",
+    "columns": [
+      {
+        "name": "diagnosis_id",
+        "type": "uuid",
+        "nullable": false,
+        "ref": "results.diagnosis",
+        "description": "diagnosis_id"
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "decision"
+      },
+      {
+        "name": "category",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "category"
+      },
+      {
+        "name": "evidence_ids",
+        "type": "jsonb",
+        "nullable": false,
+        "ref": null,
+        "description": "evidence_ids"
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "reason"
+      },
+      {
+        "name": "actor_id",
+        "type": "text",
+        "nullable": false,
+        "ref": null,
+        "description": "actor_id"
+      },
+      {
+        "name": "expected_version",
+        "type": "bigint",
+        "nullable": false,
+        "ref": null,
+        "description": "expected_version"
+      }
+    ],
+    "unique": [],
+    "checks": [
+      "decision IN ('CONFIRM','DISMISS')",
+      "category IN ('PRODUCT','REQUIREMENT','DATA','SCORING','PLATFORM')"
     ],
     "immutable": true
   }

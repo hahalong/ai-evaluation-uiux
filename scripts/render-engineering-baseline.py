@@ -146,8 +146,8 @@ runpy.run_path(str(ROOT/'scripts/update-repository-boundaries.py'))
 runpy.run_path(str(ROOT/'scripts/render-architecture-terms.py'))
 
 manifest=ROOT/'docs/design-publication.json'; data=json.loads(manifest.read_text())
-for s in data['sources']: s['published_sha256']=hashlib.sha256((OUT/s['page']).read_bytes()).hexdigest()
-eng={'page':'engineering.html','title':'技术栈与开发规范','version':'V1.2','source_file':str(source.relative_to(ROOT)),'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'published_sha256':hashlib.sha256((OUT/'engineering.html').read_bytes()).hexdigest()}
+for s in data['sources']: s['generated_sha256']=hashlib.sha256((OUT/s['page']).read_bytes()).hexdigest()
+eng={'page':'engineering.html','title':'技术栈与开发规范','version':'V1.2','source_file':str(source.relative_to(ROOT)),'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'generated_sha256':hashlib.sha256((OUT/'engineering.html').read_bytes()).hexdigest()}
 data['sources']=[s for s in data['sources'] if s['page']!='engineering.html']+[eng]
 data['engineering_supplement']={'date':'2026-12-01','sections':16,'external_questions':7,'work_packages':list(task_notes),'runtime_validation':'pending; documentation and template syntax checks only'}
 for check in data['checks']:

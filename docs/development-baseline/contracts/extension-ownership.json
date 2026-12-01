@@ -1,0 +1,282 @@
+{
+  "op115": [
+    "ReviewService.list_batches",
+    [
+      "P07"
+    ],
+    "WP-20"
+  ],
+  "op116": [
+    "CalibrationService.read_projection",
+    [
+      "P06"
+    ],
+    "WP-19"
+  ],
+  "op117": [
+    "Assessment.read_jobs",
+    [
+      "P06"
+    ],
+    "WP-18"
+  ],
+  "op118": [
+    "RunQuery.list",
+    [
+      "P02"
+    ],
+    "WP-16"
+  ],
+  "op119": [
+    "RuntimeQuery.read_records",
+    [
+      "P02"
+    ],
+    "WP-16"
+  ],
+  "op120": [
+    "ComparisonService.read",
+    [
+      "P09"
+    ],
+    "WP-30"
+  ],
+  "op121": [
+    "TrendService.read_selection",
+    [
+      "P11"
+    ],
+    "WP-30"
+  ],
+  "op122": [
+    "DiagnosisService.read",
+    [
+      "P10"
+    ],
+    "WP-31"
+  ],
+  "op123": [
+    "SubscriptionService.read",
+    [
+      "P11"
+    ],
+    "WP-31"
+  ],
+  "op124": [
+    "FeedbackService.read",
+    [
+      "P11"
+    ],
+    "WP-31"
+  ],
+  "op125": [
+    "ProposalService.read",
+    [
+      "P12"
+    ],
+    "WP-32"
+  ],
+  "op126": [
+    "CollaborationService.read",
+    [
+      "P12"
+    ],
+    "WP-32"
+  ],
+  "op127": [
+    "Policy.read_packs",
+    [
+      "P13"
+    ],
+    "WP-03"
+  ],
+  "op128": [
+    "Policy.read_match_rules",
+    [
+      "P13"
+    ],
+    "WP-25"
+  ],
+  "op129": [
+    "Policy.read_grants",
+    [
+      "P13"
+    ],
+    "WP-03"
+  ],
+  "op130": [
+    "EvidenceService.upload_status",
+    [
+      "P08"
+    ],
+    "WP-13"
+  ],
+  "op131": [
+    "RequirementService.create",
+    [
+      "P02"
+    ],
+    "WP-14"
+  ],
+  "op132": [
+    "RequirementService.read",
+    [
+      "P02"
+    ],
+    "WP-14"
+  ],
+  "op133": [
+    "RequirementService.revise",
+    [
+      "P02"
+    ],
+    "WP-14"
+  ],
+  "op134": [
+    "RequirementService.confirm",
+    [
+      "P02"
+    ],
+    "WP-14"
+  ],
+  "op135": [
+    "Assessment.rescore",
+    [
+      "P06"
+    ],
+    "WP-18"
+  ],
+  "op136": [
+    "ReportShareService.create",
+    [
+      "P08"
+    ],
+    "WP-22"
+  ],
+  "op137": [
+    "ReportShareService.revoke",
+    [
+      "P08"
+    ],
+    "WP-22"
+  ],
+  "op138": [
+    "DeliveryService.create",
+    [
+      "P08"
+    ],
+    "WP-23"
+  ],
+  "op139": [
+    "DeliveryService.record_receipt",
+    [
+      "P08"
+    ],
+    "WP-23"
+  ],
+  "op140": [
+    "PricingService.create_rule",
+    [
+      "P14"
+    ],
+    "WP-45"
+  ],
+  "op141": [
+    "PricingService.reconcile_usage",
+    [
+      "P14"
+    ],
+    "WP-45"
+  ],
+  "op142": [
+    "AlertService.read",
+    [
+      "P15"
+    ],
+    "WP-05"
+  ],
+  "op143": [
+    "AlertService.acknowledge",
+    [
+      "P15"
+    ],
+    "WP-05"
+  ],
+  "op144": [
+    "AlertService.resolve",
+    [
+      "P15"
+    ],
+    "WP-05"
+  ],
+  "op145": [
+    "AlertService.configure_rule",
+    [
+      "P15"
+    ],
+    "WP-05"
+  ],
+  "op146": [
+    "ImportService.create_preview",
+    [
+      "P01"
+    ],
+    "WP-07"
+  ],
+  "op147": [
+    "ImportService.read_preview",
+    [
+      "P01"
+    ],
+    "WP-07"
+  ],
+  "op148": [
+    "Registry.read_task_types",
+    [
+      "P01"
+    ],
+    "WP-06"
+  ],
+  "op149": [
+    "Registry.record_source_disclosure",
+    [
+      "P01"
+    ],
+    "WP-06"
+  ],
+  "op150": [
+    "QualificationService.validate_change",
+    [
+      "P06"
+    ],
+    "WP-19"
+  ],
+  "op151": [
+    "ReviewService.reassign",
+    [
+      "P07"
+    ],
+    "WP-20"
+  ],
+  "op152": [
+    "SubscriptionService.decide",
+    [
+      "P11"
+    ],
+    "WP-31"
+  ],
+  "op153": [
+    "ProposalService.decide",
+    [
+      "P12"
+    ],
+    "WP-32"
+  ],
+  "op154": [
+    "DiagnosisService.confirm",
+    [
+      "P10"
+    ],
+    "WP-31"
+  ]
+}

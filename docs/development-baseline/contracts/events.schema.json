@@ -1983,6 +1983,196 @@
           "description": ""
         }
       ]
+    },
+    "egress.blocked": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "egress.blocked"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "caller": {
+              "type": "string"
+            },
+            "destination": {
+              "type": "string"
+            },
+            "policy_version": {
+              "type": "string"
+            },
+            "reason_code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caller",
+            "destination",
+            "policy_version",
+            "reason_code"
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": "批准出口拒绝，只含规范化目的地，不含秘密、原文或查询串"
+    },
+    "alert.raised": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "alert.raised"
+        },
+        "schema_version": {
+          "const": "2.0"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "trace_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "alert_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "alert_type": {
+              "type": "string"
+            },
+            "resource_ref": {
+              "type": "string"
+            },
+            "severity": {
+              "enum": [
+                "INFO",
+                "WARNING",
+                "ERROR",
+                "CRITICAL"
+              ]
+            }
+          },
+          "required": [
+            "alert_id",
+            "alert_type",
+            "resource_ref",
+            "severity"
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "project_id",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "description": "告警已持久化，消费只推送已授权责任人待办，不重复创建告警"
     }
   }
 }

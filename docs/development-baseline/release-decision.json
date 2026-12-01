@@ -1,0 +1,101 @@
+{
+  "schema": "development-release-decision/1.0",
+  "version": "1.3",
+  "date": "2026-12-02",
+  "status": "approved development design baseline",
+  "release_ready": true,
+  "review_round_limit": 3,
+  "completed_review_rounds": 3,
+  "active_review_round": null,
+  "source": {
+    "url": "https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd",
+    "version": "V1.3 整合评审稿（人工评测与配置简化修订）",
+    "body_date": "2026-11-21",
+    "read_scope": "Root read all sections 1–14 prose/tables and visually checked key diagrams in sections 4/5/8/12; both reviewers independently aligned the design against the same paraphrased reading record. External annexes were not all reread.",
+    "reading_sha256": "343dd45c3aeb729697649a30679013fe72c1ba83d591ad9cebf7bdc8a01ac4ee"
+  },
+  "reviewers": [
+    {
+      "name": "root",
+      "role": "source reading, integration, diagrams, generated deliverable and overall approval",
+      "status": "approved"
+    },
+    {
+      "name": "prd_review_a",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "max",
+      "scope": "88 FR, Worker, physical data and contracts",
+      "status": "approved"
+    },
+    {
+      "name": "prd_review_b",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "max",
+      "scope": "remaining PRD chapters, frontend, scope and acceptance",
+      "status": "approved"
+    }
+  ],
+  "coverage": {
+    "products": 15,
+    "FR": 88,
+    "F": 32,
+    "M": 8,
+    "AC": 20,
+    "source_index_rows": 506,
+    "architecture_components": 24,
+    "backend_modules": 16,
+    "frontend_entries": 19,
+    "work_packages": 46,
+    "repository_diagrams": 3,
+    "http_operations": 154,
+    "schemas": 449,
+    "tables": 119,
+    "database_fields": 1373
+  },
+  "verification": {
+    "contract_consistency_checks": 601,
+    "fr_contract_checks": 74,
+    "frontend_read_checks": 74,
+    "frontend_write_test_methods": 9,
+    "worker_checks": 32,
+    "device_contract_checks": 23,
+    "reference_algorithm_tests": 8,
+    "isolated_sql_checks": 54,
+    "node_site_and_prototype_tests": 177,
+    "reading_pages": 7,
+    "target_postgresql_17_runtime_acceptance": false,
+    "production_implementation_accepted": false
+  },
+  "unclosed_design_findings": [],
+  "implementation_acceptance": "Evidence and remaining environment inputs are assigned to the original work packages; this design approval does not mark platform implementation complete.",
+  "publication_status": "Local baseline ready. Remote GitHub publication was denied (403); no remote update claimed.",
+  "reviewed_sources": {
+    "docs/development-baseline/source-reading-20261202.md": "343dd45c3aeb729697649a30679013fe72c1ba83d591ad9cebf7bdc8a01ac4ee",
+    "docs/development-baseline/rules.md": "1295bb358edb4c8083aae2bb6aac773d720c49c340158c1a90bb63f62ff183a1",
+    "docs/development-baseline/development.md": "ead4a19bb9268b769914df99f049178595d6cb14c3526d77d269a9642a1121f2",
+    "docs/development-baseline/review.md": "9c395e4d72910a81e0b5ed30c12f5e82f35f4e6c65f0b8d439bb086c408d6936",
+    "docs/development-baseline/traceability.json": "5fcb2fb410992927229506823f83e8a4ac489dd5ebdabd78d599af7f717229bc",
+    "docs/development-baseline/architecture-mapping.json": "1b0f7bfa3a0e1842429f999fc7efecdb3a6ba7d156afb6dc0591e9f5df8120c4",
+    "docs/development-baseline/frontend-architecture.json": "14523bff855011cefdac3d1f74f2493a4ea6ccc1d911cd9a687cfd1614167798",
+    "docs/development-baseline/worker-architecture.json": "714dd77b49d05307301e5f261049c2ef5f2695c4e479f11f08e6254512248d9d",
+    "docs/development-baseline/prd-alignment-fr.json": "0f9c0cd53984290d24dfa11046d1082bf2f0e115fded3434ee7af87a7c7ea7d2",
+    "docs/development-baseline/prd-alignment-general.json": "03daeb00f8ef37e60b4c524846f765b72f6ecad31960abea73d3e9a96440a304",
+    "docs/development-baseline/tasks/tasks.json": "8b572eb9ab64e9a8279292cc1112536a2969fcd5149ec414f1602f0b43291550",
+    "docs/development-baseline/contracts/openapi.json": "64be1bf04424c2d7464c1a44c1da208d246e223b7185fc47cbcfd74a63697e99",
+    "docs/development-baseline/contracts/api-catalog.json": "991030dd689777458f2dc95297fcb204e10a1d0067d0e80007d9c44faf7dfff8",
+    "docs/development-baseline/contracts/events.schema.json": "0974499f7bf16f0f19af9750f0eb197fcc558080205ba80e44bb0808ef558f4f",
+    "docs/development-baseline/contracts/event-contracts.json": "6fd8588fc5b95bce26085859b848821ce50cfac6834bcdc214b5e84651f24007",
+    "docs/development-baseline/contracts/states.json": "73ccf7e559f4bc4e3aaa6b8972bea8b645fd83caf8459453f01e13b6af74129c",
+    "docs/development-baseline/contracts/operation-registry.json": "79608ae473534adeea4918fda5c40f5f07afc0ef95695bea52fdff072f0f7f27",
+    "docs/development-baseline/contracts/work-routing.json": "474d480ae306172f34720cfc011c4e76843223a77eb016761b7d42ccbfdf94a2",
+    "docs/development-baseline/contracts/extension-ownership.json": "95e7440b27bdf4d27d19e5504bb0219d7596698920303f8a8a28e0fdd2e03060",
+    "docs/development-baseline/database/catalog.json": "5ee039395450adff427e24839974455dde2c0ca8f53c99a234d24c89be476495",
+    "docs/development-baseline/database/schema.sql": "d9e248d2f52bd2cf8236952558fad7d1e59dddb39f509256931f92ef921bbaaf",
+    "docs/development-baseline/database/fields.csv": "c555a59b4409889af4e15b2591de0a4026020613896c444cb5c4a66c27d3467a",
+    "docs/development-baseline/database/id-mapping.json": "25ee84e86ed941ff25adb189904c8821c9718459c7dfdaa1d66bf46a663452cf",
+    "docs/development-baseline/reviews/full-prd-a-findings.md": "ce898ddf195471cca64818a38a3e5cf47e7182239042f4a7c6aa01e11ecb127b",
+    "docs/development-baseline/reviews/full-prd-b-findings.md": "11f729fa4155be1618a68ad9f5bba58f2a05f72c932bb1c146809848108d7a88",
+    "docs/development-baseline/reviews/full-prd-root-findings.md": "f9912c19f5ade0b1c5e6c754a2ae632469df0c7e7a14c9b96639de2493a29a64"
+  },
+  "integration_closeout": "Root verified final source-status editorial synchronization, generated filter initialization order, and dictionary mirrors within round 3; business contracts unchanged."
+}

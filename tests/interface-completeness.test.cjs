@@ -10,8 +10,10 @@ const page=fs.readFileSync(path.join(root,'dist/design/index.html'),'utf8');
 test('original contracts, HTTP operations and CT traceability are preserved',()=>{
  assert.equal(rows.length,new Set(rows.map(r=>r.id)).size);
  for(const b of base.rows){assert(by[b.id]);if(b.kind==='HTTP'){assert.equal(by[b.id].operation,b.operation);assert.deepEqual(by[b.id].providers,b.providers)}}
- const http=rows.filter(r=>r.kind==='HTTP');assert.equal(http.length,114);
- assert.equal(new Set(http.map(r=>r.operation)).size,114);
+ const http=rows.filter(r=>r.kind==='HTTP');
+ const expectedHttp=[...Array.from({length:114},(_,i)=>'op'+String(i+1).padStart(3,'0')), ...Object.keys(read('docs/development-baseline/contracts/extension-ownership.json'))];
+ assert.deepEqual(http.map(r=>r.id).sort(),expectedHttp.sort());
+ assert.equal(new Set(http.map(r=>r.operation)).size,expectedHttp.length);
  for(const h of http){const port=by[h.application_port];assert(port,h.id+' needs application boundary');assert(port.providers.some(m=>h.providers.includes(m)));assert(port.callers.includes('API接口'));if(port.id.startsWith('AP'))assert(port.related.includes(h.id))}
  assert.equal(Object.keys(inventory.ct_contract_sources).length,46);
  for(const [ct,refs] of Object.entries(inventory.ct_index)){assert(refs.length);for(const ref of refs)assert(by[ref],ct+': '+ref)}
@@ -24,7 +26,7 @@ test('all module endpoints and event consumers are accounted for',()=>{
   assert(r.inputs&&r.outputs&&r.scenario&&r.source,r.id+' contract missing');
   for(const related of r.related)assert(by[related],r.id+': '+related);
  }
- const events=rows.filter(r=>r.kind==='消息事件');assert.equal(events.length,17);
+ const events=rows.filter(r=>r.kind==='消息事件');assert.equal(events.length,19);
  for(const ev of events)for(const consumer of ev.callers){const handlers=rows.filter(r=>r.kind==='消息处理接口'&&r.related.includes(ev.id)&&r.providers.includes(consumer));assert.equal(handlers.length,1,ev.id+': '+consumer)}
  assert.equal((page.match(/class="iface-module-update"/g)||[]).length,16);
 });

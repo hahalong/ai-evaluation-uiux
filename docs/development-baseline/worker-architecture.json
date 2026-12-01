@@ -1,0 +1,1526 @@
+{
+  "schema": "worker-architecture/1.0",
+  "date": "2026-12-02",
+  "status": "passed in continuing round 3: Worker design contract; production implementation planned",
+  "review_round": 3,
+  "source": {
+    "prd_url": "https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd",
+    "verified_scope": "主线程本次正常浏览完成主PRD §1—14正文、表格与关键配图；本专项直接核对§4.2—4.6、§5、§6.2/6.6/6.7/6.14/6.15、§12",
+    "capture_sha256": "343dd45c3aeb729697649a30679013fe72c1ba83d591ad9cebf7bdc8a01ac4ee",
+    "capture_file": "source-reading-20261202.md",
+    "full_prd_source_read": true
+  },
+  "selected_baseline": {
+    "runtime": "CPython 3.12；FastAPI/Pydantic2；独立Worker与插件",
+    "orchestration": "平台workflow/dispatch + PostgreSQL持久事实 + RabbitMQ Outbox/Inbox",
+    "deployment": "Docker Compose；专用能力池按需扩展",
+    "not_mandatory": [
+      "Kubernetes",
+      "Ray",
+      "Temporal",
+      "Celery",
+      "Kafka",
+      "Redis"
+    ]
+  },
+  "concepts": [
+    {
+      "term": "service",
+      "meaning": "有独立身份/进程/网络边界的装配单元；api/control/worker-gateway/reference-api分别承担入口、控制和授权。"
+    },
+    {
+      "term": "worker",
+      "meaning": "出站领取技术作业并回传事实的计算进程；不是业务模块、消息消费者或被测Agent。"
+    },
+    {
+      "term": "executor",
+      "meaning": "被Worker加载的三类对象执行插件，落实冻结计划和六动作生命周期；不调度全局资源、不正式评分。"
+    },
+    {
+      "term": "adapter",
+      "meaning": "把六动作协议翻译为API/Web/Container/SDK/Executable或设备调用；实际业务系统仍维护内部执行事实。"
+    },
+    {
+      "term": "sandbox",
+      "meaning": "不可信代码的受限环境，由批准VM/环境服务提供；不等于Worker主进程，不得继承Worker密钥。"
+    },
+    {
+      "term": "device",
+      "meaning": "调度登记的独占/受控资源；只有持租约的获准执行才能操作，独立回读和复位决定可否释放。"
+    },
+    {
+      "term": "engine",
+      "meaning": "OpenCompass/AgentCompass/Ragas等可选实现依赖；固定binding/digest，分执行与评分身份，不是新增总调度器。"
+    }
+  ],
+  "request_route": [
+    {
+      "step": 1,
+      "from": "Web/API/CI/Factory",
+      "to": "gateway → api",
+      "transport": "HTTPS",
+      "action": "可信身份、项目/用途、幂等键、版本与DTO校验；调用所属应用Port。"
+    },
+    {
+      "step": 2,
+      "from": "api/所属应用服务",
+      "to": "PostgreSQL本模块记录 + access.operation_job + integration.outbox",
+      "transport": "同一数据库事务",
+      "action": "需要异步时先保存明确owner与命令；202返回operation_id。同步查询直接投影，不进Worker。"
+    },
+    {
+      "step": 3,
+      "from": "control/workflow/领域owner",
+      "to": "dispatch.work_item",
+      "transport": "同进程公开Port/本地UoW",
+      "action": "读取冻结计划或独立技术规格；通过依赖/授权/资格/预算屏障后创建七种kind之一。人工节点不派Worker。"
+    },
+    {
+      "step": 4,
+      "from": "Worker",
+      "to": "worker-gateway → dispatch",
+      "transport": "op049 HTTPS拉取",
+      "action": "核对服务身份与批准池/build/能力；原子领取work_attempt/资源租约；无匹配204，返回专用Bundle和短期grant。"
+    },
+    {
+      "step": 5,
+      "from": "packages/worker_runtime",
+      "to": "插件 → 获准对象/沙箱/设备/引擎",
+      "transport": "同进程插件Port＋批准目标协议",
+      "action": "校验Bundle与当前grant；每子任务唯一主执行器；副作用先op051，真实回执op052；op050续租。"
+    },
+    {
+      "step": 6,
+      "from": "Worker",
+      "to": "worker-gateway/参考专用服务",
+      "transport": "现有op053—064/089/106等HTTPS",
+      "action": "上传及核验材料、保存类型化结果/真实完成事实；执行身份不得读取参考；独立验证/试评由op088类型化载荷同事务写owner结果，报告通过op060登记上传。"
+    },
+    {
+      "step": 7,
+      "from": "Worker",
+      "to": "dispatch → 领域owner",
+      "transport": "op088 + 同库公开Port",
+      "action": "锁work/work_attempt并核对结果引用/摘要/身份/代次；同事务保存工作/operation完成投影与Outbox；不是再次评分。"
+    },
+    {
+      "step": 8,
+      "from": "control OutboxPublisher",
+      "to": "eval.events.v2 → 已登记完成队列 → owner handler",
+      "transport": "AMQP至少一次",
+      "action": "消费者Inbox去重后读已提交事实，刷新投影或推进材料屏障；业务提交后ACK。"
+    },
+    {
+      "step": 9,
+      "from": "aggregation/review/assessment等owner",
+      "to": "用户查询/SSE/报告/CI",
+      "transport": "公开HTTP/SSE投影",
+      "action": "固定快照统一展示；operation成功、报告成功、质量结论与业务验收分别呈现。"
+    }
+  ],
+  "command_routes": [
+    {
+      "operation_ids": [
+        "op009",
+        "op011"
+      ],
+      "command_type": "IMPORT",
+      "owner_kind": "ingestion.import_job",
+      "completion_condition": "逐行处理结束，成功/拒绝/部分结果持久化",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "WORKER",
+      "worker_kind": "IMPORT",
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    },
+    {
+      "operation_ids": [
+        "op014"
+      ],
+      "command_type": "VALIDATION",
+      "owner_kind": "registry.validation",
+      "completion_condition": "验证报告与必需证据持久化；不等于资格批准",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "WORKER",
+      "worker_kind": "VALIDATION",
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    },
+    {
+      "operation_ids": [
+        "op080"
+      ],
+      "command_type": "PILOT",
+      "owner_kind": "planning.pilot",
+      "completion_condition": "试评完成屏障通过且pilot.state=COMPLETED；FAILED/CANCELLED映射相应operation终态",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "SELECTED_WORKER_AND_OR_HUMAN",
+      "worker_kind": "PILOT",
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    },
+    {
+      "operation_ids": [
+        "op031"
+      ],
+      "command_type": "CALIBRATION",
+      "owner_kind": "assessment.calibration",
+      "completion_condition": "校准结果持久化；资格另行批准",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "WORKER",
+      "worker_kind": "CALIBRATION",
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    },
+    {
+      "operation_ids": [],
+      "command_type": "SCORE",
+      "owner_kind": "assessment.score_job",
+      "completion_condition": "适用评分完成屏障通过，结果持久化",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "WORKER",
+      "worker_kind": "SCORE",
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    },
+    {
+      "operation_ids": [
+        "op034"
+      ],
+      "command_type": "REPORT",
+      "owner_kind": "results.report",
+      "completion_condition": "制品摘要与快照引用持久化；不改变质量",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "WORKER",
+      "worker_kind": "REPORT",
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    },
+    {
+      "operation_ids": [
+        "op022"
+      ],
+      "command_type": "FLOW_START",
+      "owner_kind": "workflow.flow_instance",
+      "completion_condition": "flow、适用run及初始节点/工作已受理；运行继续由flow/run查询",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "CREATE_FLOW_THEN_SELECTED_NODES",
+      "worker_kind": null,
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    },
+    {
+      "operation_ids": [
+        "op023"
+      ],
+      "command_type": "RUN_CANCEL",
+      "owner_kind": "workflow.run",
+      "completion_condition": "停止新动作；在途已核查，资源已清理或隔离，取消终态持久化",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "DOMAIN_CONTROL",
+      "worker_kind": null,
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    },
+    {
+      "operation_ids": [
+        "op079"
+      ],
+      "command_type": "TASK_CANCEL",
+      "owner_kind": "workflow.task",
+      "completion_condition": "目标任务全部适用flow停止新动作且核查/清理或隔离完成",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "DOMAIN_CONTROL",
+      "worker_kind": null,
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    },
+    {
+      "operation_ids": [
+        "op024"
+      ],
+      "command_type": "CHECKPOINT_RESUME",
+      "owner_kind": "workflow.runtime_checkpoint",
+      "completion_condition": "当前权限/版本守卫通过，恢复决定和继续节点持久化",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "DOMAIN_CONTROL",
+      "worker_kind": null,
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    },
+    {
+      "operation_ids": [
+        "op025"
+      ],
+      "command_type": "REVIEW_BATCH_CREATE",
+      "owner_kind": "review.batch",
+      "completion_condition": "批次创建持久化；不等待评审完成或锁定",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "DOMAIN_CONTROL",
+      "worker_kind": null,
+      "notes": "批次/审核记录提交后命令完成；人工工作在页面与review应用服务中继续，无人评Worker。"
+    },
+    {
+      "operation_ids": [
+        "op083"
+      ],
+      "command_type": "REVIEW_AUDIT_APPEND",
+      "owner_kind": "review.audit_decision",
+      "completion_condition": "审核意见持久化；不直接锁定正式结果",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "DOMAIN_CONTROL",
+      "worker_kind": null,
+      "notes": "批次/审核记录提交后命令完成；人工工作在页面与review应用服务中继续，无人评Worker。"
+    },
+    {
+      "operation_ids": [
+        "op038"
+      ],
+      "command_type": "ISSUE_SYNC",
+      "owner_kind": "integration.delivery",
+      "completion_condition": "外部确认或query核实已持久化；未知保持处理中",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "DOMAIN_CONTROL",
+      "worker_kind": null,
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    },
+    {
+      "operation_ids": [
+        "op040"
+      ],
+      "command_type": "TRIGGER_ACCEPT",
+      "owner_kind": "integration.trigger_receipt",
+      "completion_condition": "验签/去重及触发记录/后续任务关联持久化",
+      "query_subject": "绑定同一subscription的integration服务，只读自身trigger receipt",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "DOMAIN_CONTROL",
+      "worker_kind": null,
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    },
+    {
+      "operation_ids": [
+        "op041"
+      ],
+      "command_type": "PROPOSAL_GENERATE",
+      "owner_kind": "assistance.proposal",
+      "completion_condition": "建议及上下文摘要持久化；不表示采纳/批准",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "DOMAIN_CONTROL",
+      "worker_kind": null,
+      "notes": "assistance在control持久命令执行器中调用获准模型并保存建议；不是EXECUTE，不取得被测对象或参考权限。"
+    },
+    {
+      "operation_ids": [
+        "op044"
+      ],
+      "command_type": "OPS",
+      "owner_kind": "ops.operation",
+      "completion_condition": "该处置命令规定的独立完成证据持久化",
+      "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
+      "errors": [
+        "OWNER_SCOPE_MISMATCH",
+        "IDEMPOTENCY_CONFLICT",
+        "PERMISSION_DENIED"
+      ],
+      "runtime": "control（所属模块应用服务）；用户命令由api受理",
+      "execution_path": "DOMAIN_CONTROL",
+      "worker_kind": null,
+      "notes": "202只表示命令持久化；按本行completion_condition查询，不等于任务完成或质量通过。"
+    }
+  ],
+  "work_routes": [
+    {
+      "kind": "IMPORT",
+      "module": "数据处理",
+      "owner_kind": "ingestion.import_job",
+      "consumer_name": "work.import.ingestion",
+      "queue": "eval.work.import.ingestion.v2",
+      "routing_key": "work.completed.import",
+      "completion_port": "ingestion.complete_work",
+      "event_handler": "ingestion.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "bundle": "ImportBundle",
+      "worker_forms": [
+        "W01"
+      ],
+      "result_commit_operations": [
+        "op058"
+      ],
+      "work_complete_operation": "op088",
+      "event_exchange": "eval.events.v2",
+      "queue_purpose": "控制端work.completed语义消费者；不是Worker领取队列",
+      "consumer_runtime": "apps/control",
+      "dlq": "eval.work.import.ingestion.v2.dlq"
+    },
+    {
+      "kind": "VALIDATION",
+      "module": "资产管理",
+      "owner_kind": "registry.validation",
+      "consumer_name": "work.validation.registry",
+      "queue": "eval.work.validation.registry.v2",
+      "routing_key": "work.completed.validation",
+      "completion_port": "registry.complete_work",
+      "event_handler": "registry.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "bundle": "ValidationBundle",
+      "worker_forms": [
+        "W02",
+        "W03"
+      ],
+      "result_commit_operations": [
+        "op088"
+      ],
+      "work_complete_operation": "op088",
+      "event_exchange": "eval.events.v2",
+      "queue_purpose": "控制端work.completed语义消费者；不是Worker领取队列",
+      "consumer_runtime": "apps/control",
+      "dlq": "eval.work.validation.registry.v2.dlq",
+      "inline_result_schema": "ValidationCompletionPayload"
+    },
+    {
+      "kind": "PILOT",
+      "module": "方案管理",
+      "owner_kind": "planning.pilot",
+      "consumer_name": "work.pilot.plan_compiler",
+      "queue": "eval.work.pilot.plan_compiler.v2",
+      "routing_key": "work.completed.pilot",
+      "completion_port": "plan_compiler.complete_work",
+      "event_handler": "plan_compiler.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "bundle": "PilotBundle",
+      "worker_forms": [
+        "W02",
+        "W03",
+        "W04"
+      ],
+      "result_commit_operations": [
+        "op088"
+      ],
+      "work_complete_operation": "op088",
+      "event_exchange": "eval.events.v2",
+      "queue_purpose": "控制端work.completed语义消费者；不是Worker领取队列",
+      "consumer_runtime": "apps/control",
+      "dlq": "eval.work.pilot.plan_compiler.v2.dlq",
+      "inline_result_schema": "PilotPhaseCompletionPayload",
+      "worker_forms_by_phase": {
+        "EXECUTE": [
+          "W02",
+          "W03"
+        ],
+        "SCORE": [
+          "W04"
+        ]
+      },
+      "phase_extension": "可选引擎只有对应PILOT组合资格和能力声明通过后才扩展；不是默认启用。"
+    },
+    {
+      "kind": "CALIBRATION",
+      "module": "自动评分",
+      "owner_kind": "assessment.calibration",
+      "consumer_name": "work.calibration.assessment",
+      "queue": "eval.work.calibration.assessment.v2",
+      "routing_key": "work.completed.calibration",
+      "completion_port": "assessment.complete_work",
+      "event_handler": "assessment.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "bundle": "CalibrationBundle",
+      "worker_forms": [
+        "W04",
+        "W07",
+        "W09",
+        "W10"
+      ],
+      "result_commit_operations": [
+        "op089"
+      ],
+      "work_complete_operation": "op088",
+      "event_exchange": "eval.events.v2",
+      "queue_purpose": "控制端work.completed语义消费者；不是Worker领取队列",
+      "consumer_runtime": "apps/control",
+      "dlq": "eval.work.calibration.assessment.v2.dlq"
+    },
+    {
+      "kind": "SCORE",
+      "module": "自动评分",
+      "owner_kind": "assessment.score_job",
+      "consumer_name": "work.score.assessment",
+      "queue": "eval.work.score.assessment.v2",
+      "routing_key": "work.completed.score",
+      "completion_port": "assessment.complete_work",
+      "event_handler": "assessment.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "bundle": "ScoringBundle",
+      "worker_forms": [
+        "W04",
+        "W07",
+        "W09",
+        "W10"
+      ],
+      "result_commit_operations": [
+        "op059"
+      ],
+      "work_complete_operation": "op088",
+      "event_exchange": "eval.events.v2",
+      "queue_purpose": "控制端work.completed语义消费者；不是Worker领取队列",
+      "consumer_runtime": "apps/control",
+      "dlq": "eval.work.score.assessment.v2.dlq"
+    },
+    {
+      "kind": "REPORT",
+      "module": "结果与报告",
+      "owner_kind": "results.report",
+      "consumer_name": "work.report.aggregation",
+      "queue": "eval.work.report.aggregation.v2",
+      "routing_key": "work.completed.report",
+      "completion_port": "aggregation.complete_work",
+      "event_handler": "aggregation.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "bundle": "ReportBundle",
+      "worker_forms": [
+        "W05"
+      ],
+      "result_commit_operations": [
+        "op060"
+      ],
+      "work_complete_operation": "op088",
+      "event_exchange": "eval.events.v2",
+      "queue_purpose": "控制端work.completed语义消费者；不是Worker领取队列",
+      "consumer_runtime": "apps/control",
+      "dlq": "eval.work.report.aggregation.v2.dlq"
+    },
+    {
+      "kind": "EXECUTE",
+      "module": "流程编排",
+      "owner_kind": "workflow.run",
+      "consumer_name": "work.execute.workflow",
+      "queue": "eval.work.execute.workflow.v2",
+      "routing_key": "work.completed.execute",
+      "completion_port": "workflow.complete_work",
+      "event_handler": "workflow.on_work_completed",
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "bundle": "ExecutionBundle",
+      "worker_forms": [
+        "W02",
+        "W03",
+        "W06",
+        "W08"
+      ],
+      "result_commit_operations": [
+        "op106"
+      ],
+      "work_complete_operation": "op088",
+      "event_exchange": "eval.events.v2",
+      "queue_purpose": "控制端work.completed语义消费者；不是Worker领取队列",
+      "consumer_runtime": "apps/control",
+      "dlq": "eval.work.execute.workflow.v2.dlq"
+    }
+  ],
+  "node_mapping": {
+    "EXECUTE": "EXECUTE",
+    "AUTO_SCORE": "SCORE",
+    "REPORT": "REPORT"
+  },
+  "domain_only_nodes": [
+    "MANUAL_EXECUTE",
+    "HUMAN_REVIEW",
+    "VERIFY_RECORD",
+    "AGGREGATE",
+    "REFERENCE_PUBLISH"
+  ],
+  "not_work_kinds": [
+    "RECONCILE",
+    "CLEANUP",
+    "PROPOSAL_GENERATE",
+    "REVIEW_BATCH_CREATE",
+    "REVIEW_AUDIT_APPEND"
+  ],
+  "worker_profiles": [
+    {
+      "id": "W01",
+      "service": "asset-worker",
+      "application_path": "apps/workers/importing",
+      "work_kinds": [
+        "IMPORT"
+      ],
+      "network": "importing",
+      "components": [
+        "packages/mapping: ParserRegistry、MappingEngine、RowValidator",
+        "packages/worker_runtime: ImportRunner"
+      ],
+      "completion_operations": [
+        "op058",
+        "op088"
+      ],
+      "phase": "B1",
+      "work_packages": [
+        "WP-07",
+        "WP-08",
+        "WP-13"
+      ],
+      "reference_access": false,
+      "activation_condition": "基础进程",
+      "notes": "只读当前获准源文件；逐行解析/受限映射；参考正文只能写当前IMPORT暂存。完成不自动发布资产。",
+      "database_access": false,
+      "message_broker_access": false,
+      "inbound_listener": false,
+      "shared_protocol": [
+        "op049",
+        "op050",
+        "op053",
+        "op055",
+        "op063",
+        "op088"
+      ],
+      "implementation_status": "设计目标；未声明业务Worker已实现"
+    },
+    {
+      "id": "W02",
+      "service": "exec-worker",
+      "application_path": "apps/workers/execution",
+      "work_kinds": [
+        "EXECUTE",
+        "VALIDATION",
+        "PILOT"
+      ],
+      "network": "execution",
+      "components": [
+        "packages/worker_runtime: ExecutorLifecycle、WorkLoop、ArtifactCollector",
+        "plugins/executors: ModelExecutor、AgentExecutor、ApplicationExecutor",
+        "plugins/adapters: API/SDK/RemoteContainer/Executable",
+        "plugins/simulators、plugins/tools（含EX09）"
+      ],
+      "completion_operations": [
+        "op051",
+        "op052",
+        "op054",
+        "op062",
+        "op063",
+        "op064",
+        "op106",
+        "op088"
+      ],
+      "phase": "B1；适配器按B2/B3扩展",
+      "work_packages": [
+        "WP-10",
+        "WP-11",
+        "WP-13",
+        "WP-16",
+        "WP-27",
+        "WP-33",
+        "WP-35"
+      ],
+      "reference_access": false,
+      "activation_condition": "基础进程",
+      "notes": "正式执行先提交真实attempt完成事实；VALIDATION/PILOT保持独立上下文，不造正式run/attempt。两类独立作业经op088的类型化result_payload提交；PILOT仅EXECUTE投影，无参考。",
+      "database_access": false,
+      "message_broker_access": false,
+      "inbound_listener": false,
+      "shared_protocol": [
+        "op049",
+        "op050",
+        "op053",
+        "op055",
+        "op063",
+        "op088"
+      ],
+      "implementation_status": "设计目标；未声明业务Worker已实现",
+      "pilot_phase": "EXECUTE"
+    },
+    {
+      "id": "W03",
+      "service": "browser-worker",
+      "application_path": "apps/workers/browser",
+      "work_kinds": [
+        "EXECUTE",
+        "VALIDATION",
+        "PILOT"
+      ],
+      "network": "execution",
+      "components": [
+        "Playwright受控浏览器进程",
+        "plugins/adapters: WebAdapter",
+        "packages/worker_runtime: ExecutorLifecycle、ArtifactCollector"
+      ],
+      "completion_operations": [
+        "op051",
+        "op052",
+        "op054",
+        "op062",
+        "op064",
+        "op106",
+        "op088"
+      ],
+      "phase": "B1",
+      "work_packages": [
+        "WP-12",
+        "WP-16"
+      ],
+      "reference_access": false,
+      "activation_condition": "基础进程",
+      "notes": "每个工作独立browser context/profile与临时目录；固定脚本/浏览器组合；关闭浏览器不证明业务副作用撤销。独立作业通过op088提交类型化结果。",
+      "database_access": false,
+      "message_broker_access": false,
+      "inbound_listener": false,
+      "shared_protocol": [
+        "op049",
+        "op050",
+        "op053",
+        "op055",
+        "op063",
+        "op088"
+      ],
+      "implementation_status": "设计目标；未声明业务Worker已实现",
+      "pilot_phase": "EXECUTE"
+    },
+    {
+      "id": "W04",
+      "service": "score-worker",
+      "application_path": "apps/workers/scoring",
+      "work_kinds": [
+        "SCORE",
+        "CALIBRATION",
+        "PILOT"
+      ],
+      "network": "scoring",
+      "components": [
+        "plugins/scorers: RuleScorer、ModelJudge、MetricNormalizer",
+        "packages/worker_runtime: ScoreRunner"
+      ],
+      "completion_operations": [
+        "op057",
+        "op059",
+        "op063",
+        "op089",
+        "op088"
+      ],
+      "phase": "B1",
+      "work_packages": [
+        "WP-18",
+        "WP-19",
+        "WP-46"
+      ],
+      "reference_access": true,
+      "activation_condition": "基础进程",
+      "notes": "只评价获准实际材料；SCORE提交候选，CALIBRATION提交固定规格的逐样本结果；不调用对象重跑、不写总体结论。PILOT SCORE子段使用独立身份及PilotScoringBundle，经op088提交阶段结果，不生成正式score_job。",
+      "database_access": false,
+      "message_broker_access": false,
+      "inbound_listener": false,
+      "shared_protocol": [
+        "op049",
+        "op050",
+        "op053",
+        "op055",
+        "op063",
+        "op088"
+      ],
+      "implementation_status": "设计目标；未声明业务Worker已实现",
+      "pilot_phase": "SCORE"
+    },
+    {
+      "id": "W05",
+      "service": "report-worker",
+      "application_path": "apps/workers/reporting",
+      "work_kinds": [
+        "REPORT"
+      ],
+      "network": "reporting",
+      "components": [
+        "packages/worker_runtime: ReportRunner",
+        "固定模板渲染器与受限文件处理"
+      ],
+      "completion_operations": [
+        "op053",
+        "op060",
+        "op088"
+      ],
+      "phase": "B1",
+      "work_packages": [
+        "WP-22"
+      ],
+      "reference_access": false,
+      "activation_condition": "基础进程",
+      "notes": "只渲染固定snapshot/template与允许披露字段；报告失败重试不重跑对象、评分或改质量。 新产物经op053上传、op060提交upload_id；evidence公开Port登记文件后关联报告，不制造FORMAL unit。",
+      "database_access": false,
+      "message_broker_access": false,
+      "inbound_listener": false,
+      "shared_protocol": [
+        "op049",
+        "op050",
+        "op053",
+        "op055",
+        "op063",
+        "op088"
+      ],
+      "implementation_status": "设计目标；未声明业务Worker已实现"
+    },
+    {
+      "id": "W06",
+      "service": "exec-opencompass",
+      "application_path": "plugins/engines/opencompass",
+      "work_kinds": [
+        "EXECUTE"
+      ],
+      "network": "execution",
+      "components": [
+        "OC01—OC06执行桥接",
+        "apps/workers/execution装配"
+      ],
+      "completion_operations": [
+        "op061",
+        "op054",
+        "op106",
+        "op088"
+      ],
+      "phase": "B3条件能力",
+      "work_packages": [
+        "WP-37"
+      ],
+      "reference_access": false,
+      "activation_condition": "OpenCompass执行组合资格通过后启用opencompass profile",
+      "notes": "推理输入不含参考；固定镜像/依赖/版本映射。",
+      "database_access": false,
+      "message_broker_access": false,
+      "inbound_listener": false,
+      "shared_protocol": [
+        "op049",
+        "op050",
+        "op053",
+        "op055",
+        "op063",
+        "op088"
+      ],
+      "implementation_status": "设计目标；未声明业务Worker已实现"
+    },
+    {
+      "id": "W07",
+      "service": "score-opencompass",
+      "application_path": "plugins/engines/opencompass",
+      "work_kinds": [
+        "SCORE",
+        "CALIBRATION"
+      ],
+      "network": "scoring",
+      "components": [
+        "OS01评分桥接",
+        "apps/workers/scoring装配"
+      ],
+      "completion_operations": [
+        "op061",
+        "op059",
+        "op089",
+        "op088"
+      ],
+      "phase": "B3条件能力",
+      "work_packages": [
+        "WP-37"
+      ],
+      "reference_access": true,
+      "activation_condition": "OpenCompass评分组合资格通过后启用opencompass profile",
+      "notes": "Evaluator与模型推理分身份；评分原值经平台规范化。",
+      "database_access": false,
+      "message_broker_access": false,
+      "inbound_listener": false,
+      "shared_protocol": [
+        "op049",
+        "op050",
+        "op053",
+        "op055",
+        "op063",
+        "op088"
+      ],
+      "implementation_status": "设计目标；未声明业务Worker已实现"
+    },
+    {
+      "id": "W08",
+      "service": "exec-agentcompass",
+      "application_path": "plugins/engines/agentcompass",
+      "work_kinds": [
+        "EXECUTE"
+      ],
+      "network": "execution",
+      "components": [
+        "AC01—AC06执行桥接",
+        "apps/workers/execution装配"
+      ],
+      "completion_operations": [
+        "op061",
+        "op054",
+        "op106",
+        "op088"
+      ],
+      "phase": "B3条件能力",
+      "work_packages": [
+        "WP-38"
+      ],
+      "reference_access": false,
+      "activation_condition": "AgentCompass确切版本/环境/工具资格通过后启用agentcompass profile",
+      "notes": "不接管被测多Agent内部编排；Docker Environment另需批准隔离环境，不挂宿主socket。",
+      "database_access": false,
+      "message_broker_access": false,
+      "inbound_listener": false,
+      "shared_protocol": [
+        "op049",
+        "op050",
+        "op053",
+        "op055",
+        "op063",
+        "op088"
+      ],
+      "implementation_status": "设计目标；未声明业务Worker已实现"
+    },
+    {
+      "id": "W09",
+      "service": "score-agentcompass",
+      "application_path": "plugins/engines/agentcompass",
+      "work_kinds": [
+        "SCORE",
+        "CALIBRATION"
+      ],
+      "network": "scoring",
+      "components": [
+        "GS01评分桥接",
+        "apps/workers/scoring装配"
+      ],
+      "completion_operations": [
+        "op061",
+        "op059",
+        "op089",
+        "op088"
+      ],
+      "phase": "B3条件能力",
+      "work_packages": [
+        "WP-38"
+      ],
+      "reference_access": true,
+      "activation_condition": "AgentCompass评分资格通过后启用agentcompass profile",
+      "notes": "只使用通过资格的Benchmark评分合同，不能直接采信框架总体通过。",
+      "database_access": false,
+      "message_broker_access": false,
+      "inbound_listener": false,
+      "shared_protocol": [
+        "op049",
+        "op050",
+        "op053",
+        "op055",
+        "op063",
+        "op088"
+      ],
+      "implementation_status": "设计目标；未声明业务Worker已实现"
+    },
+    {
+      "id": "W10",
+      "service": "score-ragas",
+      "application_path": "plugins/engines/ragas",
+      "work_kinds": [
+        "SCORE",
+        "CALIBRATION"
+      ],
+      "network": "scoring",
+      "components": [
+        "RS01评分桥接",
+        "apps/workers/scoring装配"
+      ],
+      "completion_operations": [
+        "op059",
+        "op089",
+        "op063",
+        "op088"
+      ],
+      "phase": "B3条件能力",
+      "work_packages": [
+        "WP-39"
+      ],
+      "reference_access": true,
+      "activation_condition": "Ragas指标与模型组合资格通过后启用ragas profile",
+      "notes": "仅评分，不执行应用；指标/裁判/embedding显式绑定，无映射或NaN不能补零。",
+      "database_access": false,
+      "message_broker_access": false,
+      "inbound_listener": false,
+      "shared_protocol": [
+        "op049",
+        "op050",
+        "op053",
+        "op055",
+        "op063",
+        "op088"
+      ],
+      "implementation_status": "设计目标；未声明业务Worker已实现"
+    }
+  ],
+  "placement_profiles": [
+    {
+      "id": "L01",
+      "name": "常规Linux CPU池",
+      "worker_forms": [
+        "W01",
+        "W02",
+        "W04",
+        "W05"
+      ],
+      "shape": "Compose受限容器；不同用途分网络/身份",
+      "resources": "CPU/内存/并发slots/临时空间",
+      "code": "原Worker应用与插件，无新增业务服务"
+    },
+    {
+      "id": "L02",
+      "name": "浏览器隔离池",
+      "worker_forms": [
+        "W03"
+      ],
+      "shape": "独立浏览器容器或专用VM，单工作上下文",
+      "resources": "浏览器版本、会话、下载、CPU/内存/并发",
+      "code": "apps/workers/browser + WebAdapter"
+    },
+    {
+      "id": "L03",
+      "name": "GPU/本地模型池",
+      "worker_forms": [
+        "W02",
+        "W04",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10"
+      ],
+      "shape": "同Worker入口的批准GPU镜像/专用主机；执行和评分仍分身份",
+      "resources": "GPU型号/驱动/CUDA/显存/框架组合",
+      "code": "对应plugins/engines或executor独立lock/digest；不是新work.kind"
+    },
+    {
+      "id": "L04",
+      "name": "设备/Windows/台架桥接池",
+      "worker_forms": [
+        "W02"
+      ],
+      "shape": "现场专用受控Worker或受限节点代理，经明确内网网关地址调用；不依赖跨机Compose DNS",
+      "resources": "设备resource_id、lease/resource_epoch、窗口、初态与复位证据",
+      "code": "plugins/tools（EX07/EX09）+批准设备Adapter；工程安全责任归设备现场"
+    },
+    {
+      "id": "L05",
+      "name": "容器/SDK/程序包隔离环境",
+      "worker_forms": [
+        "W02",
+        "W08"
+      ],
+      "shape": "可信Worker通过批准RemoteContainerAdapter/受限节点代理控制专用VM/沙箱；不可信程序不持平台服务令牌",
+      "resources": "镜像/包摘要、只读输入、输出目录、进程/时间/网络额度",
+      "code": "plugins/adapters + 隔离环境供应方协议适配；环境能力未通过资格时不可派工"
+    }
+  ],
+  "registration": {
+    "strategy": "批准配置登记，不新增Worker自注册HTTP或业务表",
+    "trusted_fields": [
+      "worker_id/服务主体",
+      "pool",
+      "build_digest",
+      "component_versions",
+      "protocol_version",
+      "capabilities",
+      "allowed_work_kinds",
+      "allowed_purposes",
+      "slots",
+      "network_zone",
+      "worker_gateway_endpoint",
+      "reference_endpoint按需",
+      "egress_policy_version",
+      "generation"
+    ],
+    "registration_flow": [
+      "平台构建Worker/插件镜像和能力manifest；通过相关资格用例。",
+      "infra发布清单固定镜像/合同/配置摘要、独立服务密钥及允许池；控制端使用同版批准记录。",
+      "Worker启动验证本地镜像/合同版本、网关证书/出口、插件与临时目录；readiness通过后调用op049。",
+      "dispatch将身份、批准记录与请求worker_id/pool/build_digest/capabilities交叉校验，再按服务端slots和当前工作统计限流。",
+      "变更先DRAIN，核清在途及资源后更新批准记录；新实例不复用仍活跃实例身份。"
+    ],
+    "gap": "WA-04已定义config.schema.json批准登记合同；真实部署配置按WP02/05/10实现并验收。"
+  },
+  "runtime_components": [
+    {
+      "path": "packages/worker_runtime/work_loop.py",
+      "responsibility": "领取/退避/并发槽/生命周期与信号组织；不实现业务结果规则。"
+    },
+    {
+      "path": "packages/worker_runtime/gateway_client.py",
+      "responsibility": "HTTP DTO、短期授权、幂等键、请求关联与重试；无DB/MQ。"
+    },
+    {
+      "path": "packages/worker_runtime/heartbeat.py",
+      "responsibility": "generation/work epoch/严格sequence续租；处理op050 WorkerControlDirective和轮换work_grant，取消后仅执行获准核查及清理。"
+    },
+    {
+      "path": "packages/worker_runtime/plugin_loader.py",
+      "responsibility": "按精确manifest/digest/能力装配插件，禁止任意名称动态加载或运行时装依赖。"
+    },
+    {
+      "path": "packages/worker_runtime/artifacts.py",
+      "responsibility": "允许目录、大小/媒体、摘要、op053上传/op054提交与断点补交。"
+    },
+    {
+      "path": "packages/worker_runtime/executor_lifecycle.py",
+      "responsibility": "prepare/submit/query/cancel/artifacts/cleanup及动作账本引用；未知副作用先核查。"
+    },
+    {
+      "path": "packages/worker_runtime/recovery.py",
+      "responsibility": "持久checkpoint引用、迟到事实与恢复；不自行复活终态业务流程。"
+    }
+  ],
+  "failure_rules": [
+    {
+      "condition": "传输超时，命令受理情况未知",
+      "action": "保持同幂等键读取/重试原请求；不重新执行外部动作。"
+    },
+    {
+      "condition": "可重试技术失败且无未知副作用",
+      "action": "control在max_attempts内建新work_attempt；逻辑action_id保持，技术重试不增加独立样本。"
+    },
+    {
+      "condition": "租约过期/撤权/代次变化",
+      "action": "停止新动作；旧回执只经当前获准核查路径保留事实，不取得推进权。"
+    },
+    {
+      "condition": "取消",
+      "action": "停止新动作，查询在途并执行支持的cancel，收集必要材料后核验cleanup；通过op050控制指令传达；取消事务立即拒绝新副作用，返回受限work_grant用于必要核查和清理。"
+    },
+    {
+      "condition": "清理/独立终态未知",
+      "action": "资源QUARANTINED，保留核查待办；没有证据不标CLEANED/AVAILABLE。"
+    },
+    {
+      "condition": "S3已上传、登记事务失败",
+      "action": "保留暂存，同键补交；正式材料只在服务端核验并提交后可用。"
+    },
+    {
+      "condition": "完成消息重复/乱序/消费者失败",
+      "action": "按既有Inbox和aggregate_version处理；5/30/120/600/1800秒后进各已登记DLQ，修复重放沿原event_id。"
+    },
+    {
+      "condition": "进程/宿主机重启",
+      "action": "由infra恢复容器/存储，控制端按持久工作与租约核查；重启本身不推断业务成功、取消或清理完成。"
+    }
+  ],
+  "security_boundaries": [
+    "Worker与不可信插件无业务DB/RabbitMQ凭据；只有control消费完成事件。",
+    "执行网络没有reference-api或data网络；评分凭工作用途grant读取最小参考。",
+    "被测代码/SDK/容器不继承Worker service_key；只接收输入和受限输出目录。",
+    "浏览器与脚本不因能够访问内网网关而获得服务身份；秘密在可信运行库，不注入被测页面/环境。",
+    "所有对象/模型/依赖/遥测通过批准出口；默认拒绝任意公网与内部管理地址。",
+    "当前项目、任务、work、用途、generation、work epoch、resource epoch由服务端核验；客户端声明不授予权限。"
+  ],
+  "repositories": [
+    {
+      "name": "ai-evaluation-platform",
+      "owns": "生产前端、控制服务、Worker/插件、唯一机器合同及业务迁移",
+      "tree": [
+        "web/{src/app,src/features,src/shared,src/generated,package.json,pnpm-lock.yaml,Dockerfile}",
+        "apps/{api,control,worker_gateway,reference_api}",
+        "apps/workers/{importing,execution,browser,scoring,reporting}",
+        "packages/backend/src/eval_platform/{16模块}/{domain,application,ports,infrastructure}",
+        "packages/{contracts,mapping,worker_runtime}",
+        "plugins/{executors,adapters,simulators,tools,scorers,engines/{opencompass,agentcompass,ragas}}",
+        "contracts/{http,events,schemas,plugins,interfaces}",
+        "migrations/",
+        "build/；pyproject.toml；uv.lock",
+        "deploy/local/；docs/decisions/",
+        "tests/{unit,contracts,integration,e2e,security,recovery}"
+      ],
+      "delivers": [
+        "独立前端/API/Worker镜像digest",
+        "合同和配置Schema/生成DTO",
+        "业务迁移制品",
+        "权限网络健康检查合同"
+      ]
+    },
+    {
+      "name": "ai-evaluation-infra",
+      "owns": "部署、主机/网络/身份供应、中间件、备份恢复与发布组合",
+      "tree": [
+        "compose/{infrastructure.yaml,platform.yaml,observability.yaml}",
+        "environments/{dev,test,prod}",
+        "services/{postgres,rabbitmq,object-storage,gateway}",
+        "monitoring/",
+        "provisioning/；backup/；recovery/",
+        "scripts/；tests/；runbooks/",
+        "releases/"
+      ],
+      "delivers": [
+        "引用平台已构建镜像的环境编排",
+        "发布组合/合同/迁移/配置摘要",
+        "环境就绪、备份恢复和出口验证记录"
+      ]
+    },
+    {
+      "name": "ai-evaluation-uiux",
+      "owns": "设计、PRD追踪、开发工作包、演示原型及只读文档站",
+      "tree": [
+        "docs/{development-baseline,engineering-baseline,interface-directory}",
+        "dist/design/",
+        "src或现有原型页面及示例数据目录（沿本仓库结构）",
+        "scripts/（设计生成和校验）",
+        "tests/（原型与文档验证）"
+      ],
+      "delivers": [
+        "带来源/版本的设计与接口快照",
+        "图示和开发追踪",
+        "独立GitHub Pages；无生产运行依赖"
+      ]
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "WA-AC01",
+      "test": "分别提交七种kind；仅匹配批准Worker可领取，错误kind/目的/镜像/epoch/权限拒绝",
+      "work_packages": [
+        "WP-02",
+        "WP-10"
+      ]
+    },
+    {
+      "id": "WA-AC02",
+      "test": "无工作204；并发领取不双领、不中途超slots；项目公平、资源不足保持QUEUED",
+      "work_packages": [
+        "WP-10"
+      ]
+    },
+    {
+      "id": "WA-AC03",
+      "test": "执行到真实对象/设备/沙箱，再到文件核验、领域结果、op088、完成事件/SSE全链关联",
+      "work_packages": [
+        "WP-11",
+        "WP-12",
+        "WP-13",
+        "WP-16",
+        "WP-24",
+        "WP-41"
+      ]
+    },
+    {
+      "id": "WA-AC04",
+      "test": "纯人工或已有记录不创建虚构EXECUTE/work_attempt；技术验证/试评/校准不伪造正式run",
+      "work_packages": [
+        "WP-15",
+        "WP-17",
+        "WP-19",
+        "WP-20",
+        "WP-24"
+      ]
+    },
+    {
+      "id": "WA-AC05",
+      "test": "杀Worker、丢完成回执、重复消息、乱序、租约过期均不重复副作用或推进旧流程",
+      "work_packages": [
+        "WP-10",
+        "WP-16",
+        "WP-23",
+        "WP-41"
+      ]
+    },
+    {
+      "id": "WA-AC06",
+      "test": "取消有实际传达界限；未知副作用经query核查；清理失败隔离且设备不能重新领取",
+      "work_packages": [
+        "WP-10",
+        "WP-11",
+        "WP-12",
+        "WP-17",
+        "WP-35",
+        "WP-41"
+      ]
+    },
+    {
+      "id": "WA-AC07",
+      "test": "执行器/对象/浏览器不能读参考、DB/MQ或偷取Worker凭据；评分只读本任务授权投影",
+      "work_packages": [
+        "WP-03",
+        "WP-05",
+        "WP-08",
+        "WP-27",
+        "WP-41"
+      ]
+    },
+    {
+      "id": "WA-AC08",
+      "test": "每种获准接入真实代表完成成功/拒绝/超时/取消/采集/清理，框架按锁定组合独立资格",
+      "work_packages": [
+        "WP-09",
+        "WP-11",
+        "WP-12",
+        "WP-27",
+        "WP-33",
+        "WP-37",
+        "WP-38",
+        "WP-39"
+      ]
+    },
+    {
+      "id": "WA-AC09",
+      "test": "三仓库交付匹配合同/config/migration/digest；目标平台全新环境可起、停、升级与恢复",
+      "work_packages": [
+        "WP-02",
+        "WP-05",
+        "WP-40",
+        "WP-41"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "id": "WA-01",
+      "severity": "P1",
+      "status": "closed_design_contract_verified",
+      "location": "contracts/work-routing.json routes[*].queue/routing_key；overview §8.3",
+      "finding": "完成事件队列易被误当Worker作业队列。",
+      "resolution": "Worker只用op049领取；七队列由control处理器消费，结果先提交再通知。",
+      "acceptance": "路由图区分HTTP派工与AMQP完成事件；Worker镜像/网络没有MQ凭据。",
+      "resolution_evidence": [
+        "contracts/openapi.json",
+        "contracts/work-routing.json",
+        "contracts/operation-registry.json",
+        "code-framework/config.schema.json",
+        "code-framework/test_worker_contracts.py"
+      ]
+    },
+    {
+      "id": "WA-02",
+      "severity": "P1",
+      "status": "closed_design_contract_verified",
+      "location": "api-catalog op014；operation-registry VALIDATION；openapi ValidationBundle/WorkCompletion",
+      "finding": "op014由execution控制服务受理、registry持久化的Port链未明确；独立验证报告缺类型化提交与result_ref形成方式。",
+      "resolution": "保留op014执行器所属；execution应用控制服务调用registry公开Port创建/保存验证owner。Worker只提交验证事实，registry唯一写validation/validation_spec。",
+      "acceptance": "验证完成/失败/重复/迟到可提交，归registry且不生成正式run/attempt。",
+      "contract_patch": {
+        "target": "openapi.WorkCompletion的VALIDATION分支；execution→registry Port",
+        "fields": {
+          "result_ref": "等于ValidationBundle.validation_id",
+          "result_payload": "ValidationCompletionPayload{validation_id,config_hash,material_hash,checks:[{check_ref,outcome,validity,evidence_ids,reason}],cleanup_evidence_ids}"
+        },
+        "transaction": "op088锁work/work_attempt后调用registry Port校验固定check集合与材料，保存registry.validation.evidence_set并计算结果hash；与工作完成同事务。证据仍由evidence模块提前提交。",
+        "restrictions": "不允许Worker写approved_by/资格决定；技术验证完成与所需专业批准分开，不造正式run/attempt。"
+      },
+      "resolution_evidence": [
+        "contracts/openapi.json",
+        "contracts/work-routing.json",
+        "contracts/operation-registry.json",
+        "code-framework/config.schema.json",
+        "code-framework/test_worker_contracts.py"
+      ]
+    },
+    {
+      "id": "WA-03",
+      "severity": "P1",
+      "status": "closed_design_contract_verified",
+      "location": "openapi PilotBundle/PilotStart/PilotCompletion；op082/op088",
+      "finding": "自动试评的执行与评分用途未分段；结果引用写入路径不完整，不能给同一执行身份发参考。",
+      "resolution": "保留PILOT owner和既有队列，补独立执行/评分投影与阶段回传；人工试评继续用户review路径，owner检查阶段屏障后完成。",
+      "acceptance": "自动/人工/混合试评各可完成；执行子段无参考，评分子段无对象调用；不得伪造正式manifest/score_job。",
+      "contract_patch": {
+        "target": "PilotBundle、WorkCompletion的PILOT分支、dispatch.work_item.spec_ref/logical_intent",
+        "fields": {
+          "phase": "EXECUTE | SCORE；控制端按固定spec分段，MANUAL评审不创建Worker",
+          "execution_projection": "PilotExecutionBundle{pilot_id,phase=EXECUTE,phase_result_key,config_hash,material_hash,object_ref,access_profile_ref,executor_ref,execution_cases,resource_grants,allowed_purposes=[PILOT_EXECUTE]}；不带PilotStart或expected_observation",
+          "scoring_projection": "PilotScoringBundle{pilot_id,phase=SCORE,phase_result_key,config_hash,material_hash,spec,evidence_refs,scorer_ref,metric_refs,reference_grant_id(按需),resource_grants,allowed_purposes=[PILOT_SCORE]}",
+          "result_ref": "等于pilot_id",
+          "result_payload": "PilotPhaseCompletionPayload=PilotExecutionCompletionPayload|PilotScoringCompletionPayload；op088中result_ref=pilot_id"
+        },
+        "transaction": "同PILOT kind，不同logical_intent=pilot_id/config_hash/phase/case_group；owner逐阶段追加planning.pilot.result并守卫不可变已收录摘要。完成一子段仅完成该work，所有必需子段+人工试评/分歧屏障满足才完成pilot/operation。",
+        "restrictions": "执行段永不含reference/rubric/评分令牌；评分段不能调用对象；独立上下文沿EvidenceContext.PILOT，不生成正式score_job/manifest。"
+      },
+      "resolution_evidence": [
+        "contracts/openapi.json",
+        "contracts/work-routing.json",
+        "contracts/operation-registry.json",
+        "code-framework/config.schema.json",
+        "code-framework/test_worker_contracts.py"
+      ]
+    },
+    {
+      "id": "WA-04",
+      "severity": "P1",
+      "status": "closed_design_contract_verified",
+      "location": "code-framework/config.schema.json；op049Request",
+      "finding": "Worker身份/池/build/capabilities/slots/网关地址的可信配置与登记字段未落可验证合同。",
+      "resolution": "先采用发布配置中的批准Worker清单，不新增自注册HTTP/表；服务身份与批准记录匹配，客户端capabilities只作声明。",
+      "acceptance": "未批准worker、冒用pool、错误digest、能力越权/超slots均拒绝领取；合法扩容使用新实例身份。",
+      "contract_patch": {
+        "target": "code-framework/config.schema.json及平台配置合同",
+        "fields": {
+          "WorkerConfig": "worker_id,pool,build_digest,protocol_version,component_versions,capabilities,allowed_work_kinds,allowed_purposes,slots,worker_gateway_endpoint,service_key_file,generation,egress_policy_version",
+          "ApprovedWorkerRegistration": "service_subject,worker_id,pool,build_digest,allowed_capabilities,allowed_work_kinds,allowed_purposes,max_slots,network_zone,config_hash,enabled",
+          "secret_scope": "配置只存secret路径/引用；批准清单位于control/worker-gateway的部署配置，Worker不能通过claim请求改写。"
+        },
+        "restrictions": "沿op049字段核验服务端批准记录；不新增HTTP注册、自签权限或worker数据库表。"
+      },
+      "resolution_evidence": [
+        "contracts/openapi.json",
+        "contracts/work-routing.json",
+        "contracts/operation-registry.json",
+        "code-framework/config.schema.json",
+        "code-framework/test_worker_contracts.py"
+      ]
+    },
+    {
+      "id": "WA-05",
+      "severity": "P1",
+      "status": "closed_design_contract_verified",
+      "location": "op023/op079；op050Response只有expires_at；Worker无入站/MQ",
+      "finding": "运行中取消/隔离指令到Worker的可执行通道以及后续query/cancel/cleanup许可未明确。",
+      "resolution": "沿现有heartbeat明确控制指令或既定拒绝原因与后续核查授权；不新增Worker入站服务或队列。",
+      "acceptance": "长任务在规定心跳界限内停止新动作；未知副作用核查、清理失败隔离；取消ACK不直接释放资源。",
+      "contract_patch": {
+        "target": "op050Response与WorkClaim当前授权语义",
+        "fields": {
+          "control": "{action:CONTINUE|CANCEL|ISOLATE,command_id,reason_code,requested_at,deadline_at,allowed_actions:[query,cancel,artifacts,cleanup]}",
+          "worker_config": "heartbeat_interval_ms/request_timeout_ms/max_missed_heartbeats，以配置与验收共同固定",
+          "work_grant": "op050每次返回轮换签名票据；CANCEL/ISOLATE时仅允许原工作query/cancel/artifacts/cleanup及必要完成事实，不准prepare/submit"
+        },
+        "restrictions": "不建立Worker入站/MQ通道；检测界限=冻结心跳间隔+请求超时。服务端从取消事务起即拒绝新副作用；Worker获指令后幂等query/cancel/收集/cleanup，未知或失败保持隔离。现有op064/核查接口承担释放。"
+      },
+      "resolution_evidence": [
+        "contracts/openapi.json",
+        "contracts/work-routing.json",
+        "contracts/operation-registry.json",
+        "code-framework/config.schema.json",
+        "code-framework/test_worker_contracts.py"
+      ]
+    },
+    {
+      "id": "WA-06",
+      "severity": "P1",
+      "status": "closed_design_contract_verified",
+      "location": "op053Response/op054Request/ReportBundle/op060Request",
+      "finding": "报告Worker只有snapshot上下文，op053仅返回upload_id；op054需要证据unit上下文而op060要求file_id，报告制品登记链不闭合。",
+      "resolution": "复用op060接受upload_id；aggregation调用evidence公开文件提交Port核验并取得file_id，不制造FORMAL unit。",
+      "contract_patch": {
+        "target": "op060Request及ReportService→evidence文件Port",
+        "fields": {
+          "artifact_reference": "file_id与upload_id二选一；upload_id路径另带content_hash",
+          "file_commit_port": "EvidenceFile.commit_report_artifact(ctx,upload_id,report_id,snapshot_id,content_hash,uow)→file_id"
+        },
+        "transaction": "evidence唯一写file_object，aggregation写results.report；若同库公开Port可共用UoW，S3核验在提交前；同报告同摘要幂等。",
+        "restrictions": "只接受当前REPORT work授权的上传；已登记file_id仍校验当前项目/用途/报告绑定；不新增HTTP、表或EvidenceContext类型。"
+      },
+      "acceptance": "只凭ReportBundle/op053/op060即可登记制品并完成REPORT；缺hash、跨报告上传和伪造unit拒绝。",
+      "resolution_evidence": [
+        "contracts/openapi.json",
+        "contracts/work-routing.json",
+        "contracts/operation-registry.json",
+        "code-framework/config.schema.json",
+        "code-framework/test_worker_contracts.py"
+      ]
+    }
+  ],
+  "references": [
+    "contracts/work-routing.json",
+    "contracts/operation-registry.json",
+    "contracts/openapi.json",
+    "contracts/event-contracts.json",
+    "code-framework/modules.json",
+    "code-framework/config.schema.json",
+    "../engineering-baseline/技术栈基线与开发规范.md",
+    "../../dist/design/overview.html#section-53"
+  ],
+  "contract_validation": {
+    "script": "code-framework/test_worker_contracts.py",
+    "checks": 32,
+    "schemas_at_run": 449,
+    "http_at_run": 154,
+    "work_queues": 7,
+    "result": "passed; source final patch verified",
+    "runtime": "production implementation planned; not runtime acceptance"
+  },
+  "review_conclusion": {
+    "round": 3,
+    "scope": "Worker shapes, request execution routing, dedicated bundles, owner writes, cancellation, report return, repository implementation boundaries",
+    "status": "passed",
+    "production_implementation": "planned; not runtime acceptance",
+    "remaining_development_contract_blockers": 0
+  },
+  "validation": {
+    "worker_schema_positive_negative": 32,
+    "device_measurement_schema_positive_negative": 23,
+    "full_prd_contract_checks": 74,
+    "ddl_wasm_checks": 54,
+    "ddl_runtime": "PostgreSQL 19 PGlite/WASM; not target PostgreSQL 17",
+    "service_runtime": "not executed"
+  }
+}

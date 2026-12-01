@@ -22,8 +22,8 @@
       "记录B1三类真实对象版本、授权和采集能力；缺口有责任及时间",
       "G0只阻断依赖未决项的正式节点；本次设计复核不代替G0通过",
       "具名人员可用量与阶段范围经确认后才能承诺日历日期",
-      "32 项 F 总览逐项关联场景主责、基础依赖和验收 AC；细化 FR 的待核实来源明确标记，不把总览覆盖率冒充 88 项 FR 已验收。",
-      "Q 项记录具名责任、最迟就绪节点及阻断范围；外部条件未落实不阻断不依赖它的代码、合同及拒绝路径开发。"
+      "Q 项记录具名责任、最迟就绪节点及阻断范围；外部条件未落实不阻断不依赖它的代码、合同及拒绝路径开发。",
+      "接收已核验的主PRD §1–14、32项F、88项FR、8项M和20项AC设计追踪；实施时逐项补真实验收证据，设计覆盖不等于功能已通过。"
     ],
     "files": [
       "docs/baseline",
@@ -55,7 +55,7 @@
       "DEV-155"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "engineering_html": "<p><strong>工程规范补充：</strong>建立技术栈 ADR 与 ENG-Q01—Q07 责任/阻断清单。 <a href=\"engineering.html#eng-15\">验收要求</a></p>",
     "uses_api_ids": [],
     "entry_conditions": [
@@ -73,7 +73,9 @@
     ],
     "acceptance_ids": [
       "AC-06"
-    ]
+    ],
+    "frontend_deliverables": [],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-02",
@@ -122,7 +124,7 @@
       "DEV-052"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "engineering_html": "<p><strong>工程规范补充：</strong>交付 platform 目录、uv workspace/锁文件、质量配置、合同唯一源/生成与模块导入边界；划清 infra/uiux 职责。 <a href=\"engineering.html#eng-15\">验收要求</a></p>",
     "uses_api_ids": [],
     "entry_conditions": [
@@ -140,7 +142,9 @@
       "AC-11",
       "AC-12",
       "AC-15"
-    ]
+    ],
+    "frontend_deliverables": [],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-05",
@@ -161,12 +165,19 @@
       19,
       31
     ],
-    "api_ids": [],
+    "api_ids": [
+      "op142",
+      "op143",
+      "op144",
+      "op145"
+    ],
     "scope": "开发/测试/生产模板、密钥挂载、迁移任务、监控基础",
     "acceptance": [
       "compose config通过且占位镜像无法误启动生产",
       "Worker无DB/MQ/参考桶凭据，网络出口仅批准代理",
-      "受限服务故障无外部回退；应用缺generation/OIDC/数据库配置即启动失败"
+      "受限服务故障无外部回退；应用缺generation/OIDC/数据库配置即启动失败",
+      "B0建立监控骨架；B1完成告警规则、产生、认领、处置关闭与审计；未提供处置依据不能标已恢复。",
+      "egress.blocked和alert.raised沿独立事实事件进入已登记审计消费者，重放不重复告警或审计。"
     ],
     "files": [
       "docs/deployment-contract",
@@ -184,7 +195,7 @@
       "DEV-007"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "engineering_html": "<p><strong>工程规范补充：</strong>平台交付本地启动、业务 CI、镜像/SBOM、迁移及配置合同；infra 交付环境 Compose、自建中间件、版本清单与兼容性部署验证。 <a href=\"engineering.html#eng-15\">验收要求</a></p>",
     "uses_api_ids": [],
     "entry_conditions": [
@@ -216,6 +227,29 @@
       "AC-11",
       "AC-12",
       "AC-15"
+    ],
+    "delivery_slices": [
+      {
+        "phase": "B0",
+        "scope": "日志、指标、追踪与告警基础框架",
+        "status": "未开始"
+      },
+      {
+        "phase": "B1",
+        "scope": "基础告警规则、认领、处置关闭与审计闭环（op142–145）",
+        "status": "未开始"
+      }
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE18",
+        "name": "资源与接入",
+        "path": "web/src/features/resources"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P15-02",
+      "FR-P15-03"
     ]
   },
   {
@@ -245,7 +279,9 @@
       "op091",
       "op092",
       "op093",
-      "op094"
+      "op094",
+      "op127",
+      "op129"
     ],
     "scope": "OIDC、当前授权、person_key、RLS，以及 B1 基础权限包/可执行流程版本的发布和任务绑定",
     "acceptance": [
@@ -275,7 +311,7 @@
       "DEV-152"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "engineering_html": "<p><strong>工程规范补充：</strong>补齐 Session/CSRF、audience 隔离、项目越权、参考隔离与撤权验证。 <a href=\"engineering.html#eng-15\">验收要求</a></p>",
     "uses_api_ids": [],
     "entry_conditions": [
@@ -310,6 +346,20 @@
       "AC-14",
       "AC-15",
       "AC-16"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE16",
+        "name": "权限管理",
+        "path": "web/src/features/permissions"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P13-01",
+      "FR-P13-02",
+      "FR-P13-04",
+      "FR-P13-05",
+      "FR-P13-06"
     ]
   },
   {
@@ -359,7 +409,7 @@
       "DEV-024"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "engineering_html": "<p><strong>工程规范补充：</strong>交付 pnpm 锁文件、React/TS/Vite/antd 工程、前端命令入口及组件/E2E 配置。 <a href=\"engineering.html#eng-15\">验收要求</a></p>",
     "uses_api_ids": [
       "op016",
@@ -379,7 +429,20 @@
     "acceptance_ids": [
       "AC-01",
       "AC-04"
-    ]
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE01",
+        "name": "工作概览",
+        "path": "web/src/features/workbench"
+      },
+      {
+        "id": "FE19",
+        "name": "示例中心",
+        "path": "web/src/features/examples"
+      }
+    ],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-06",
@@ -411,13 +474,17 @@
       "op007",
       "op008",
       "op068",
-      "op069"
+      "op069",
+      "op148",
+      "op149"
     ],
     "scope": "类型编辑、差异校验、依赖、试跑、确认、发布与停用",
     "acceptance": [
       "同一类型支持不完整草稿，发布时按正式Schema拒绝缺项",
       "两位真实人员确认同hash才发布；改内容使旧确认失效",
-      "暂停阻止新引用但历史冻结可追溯；影响列表可定位任务"
+      "暂停阻止新引用但历史冻结可追溯；影响列表可定位任务",
+      "B1保留材料用途、同源组与披露历史；复制或改标签不能恢复已披露材料的盲态，封存留出不能作为调参输入。",
+      "B2任务类型目录使用pipeline的TASK_TYPE子型，发布描述≠路径就绪；缺执行/记录/指标/环境能力时返回明确缺口，不伪装可执行。"
     ],
     "files": [
       "packages/backend/src/eval_platform/registry",
@@ -463,7 +530,7 @@
       "DEV-151"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -501,9 +568,45 @@
       },
       {
         "phase": "B2",
-        "scope": "五类主标签、用途/披露历史、同源组隔离及治理操作；沿同一资产版本与授权模型",
+        "scope": "五类治理主标签、用途/披露历史、同源组隔离、任务类型目录与适用性检查；不改变B1材料隔离要求",
         "status": "未开始"
       }
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE04",
+        "name": "资产中心",
+        "path": "web/src/features/assets"
+      },
+      {
+        "id": "FE05",
+        "name": "评测套件",
+        "path": "web/src/features/suites"
+      },
+      {
+        "id": "FE06",
+        "name": "执行与评分能力",
+        "path": "web/src/features/capabilities"
+      },
+      {
+        "id": "FE07",
+        "name": "独立指标目录",
+        "path": "web/src/features/metrics"
+      },
+      {
+        "id": "FE19",
+        "name": "示例中心",
+        "path": "web/src/features/examples"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P01-01",
+      "FR-P01-03",
+      "FR-P01-04",
+      "FR-P01-05",
+      "FR-P01-06",
+      "FR-P01-07",
+      "FR-P01-08"
     ]
   },
   {
@@ -575,7 +678,7 @@
       "DEV-151"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -603,6 +706,29 @@
       "AC-10",
       "AC-16",
       "AC-20"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE03",
+        "name": "Agent/模型广场",
+        "path": "web/src/features/objects"
+      },
+      {
+        "id": "FE06",
+        "name": "执行与评分能力",
+        "path": "web/src/features/capabilities"
+      },
+      {
+        "id": "FE18",
+        "name": "资源与接入",
+        "path": "web/src/features/resources"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P02-01",
+      "FR-P02-02",
+      "FR-P05-01",
+      "FR-P05-02"
     ]
   },
   {
@@ -669,7 +795,7 @@
       "DEV-119"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -697,6 +823,23 @@
       "AC-12",
       "AC-15",
       "AC-19"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE09",
+        "name": "运行与证据",
+        "path": "web/src/features/runtime"
+      },
+      {
+        "id": "FE18",
+        "name": "资源与接入",
+        "path": "web/src/features/resources"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P02-07",
+      "FR-P02-08",
+      "FR-P04-07"
     ]
   },
   {
@@ -728,7 +871,8 @@
       "op073",
       "op074",
       "op075",
-      "op105"
+      "op105",
+      "op130"
     ],
     "scope": "统一用户/Worker 上传、文件确认、四类证据上下文、用途投影和当前权限读取",
     "acceptance": [
@@ -756,7 +900,7 @@
       "DEV-144"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -799,6 +943,31 @@
       "AC-15",
       "AC-19",
       "AC-20"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE04",
+        "name": "资产中心",
+        "path": "web/src/features/assets"
+      },
+      {
+        "id": "FE09",
+        "name": "运行与证据",
+        "path": "web/src/features/runtime"
+      },
+      {
+        "id": "FE13",
+        "name": "独立人工评测",
+        "path": "web/src/features/review"
+      },
+      {
+        "id": "FV01",
+        "name": "结果与报告详情",
+        "path": "web/src/features/results"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P08-05"
     ]
   },
   {
@@ -826,14 +995,18 @@
       "op009",
       "op010",
       "op011",
-      "op058"
+      "op058",
+      "op146",
+      "op147"
     ],
     "scope": "消费已确认上传文件，完成 Excel/JSON/获准表格解析、受限映射、已有记录导入及错误行恢复",
     "acceptance": [
       "相同来源行同hash回放、异hash冲突；只重试失败行",
       "expected进入独立参考暂存，INPUT映射不能引用参考",
       "宏/XML外部实体/路径穿越/超限阻断；解析失败有行与字段定位",
-      "复用 WP-13 的用户上传与文件确认入口；解析失败保留已上传文件及行级错误，不重新实现文件权限或 Worker 凭据发放。"
+      "复用 WP-13 的用户上传与文件确认入口；解析失败保留已上传文件及行级错误，不重新实现文件权限或 Worker 凭据发放。",
+      "文件、工作簿或粘贴先预览；确认sheet、表头与映射后才提交候选导入，预览不创建资产或正式评测记录。",
+      "已有RECORD导入保持独立来源与mapping合同，不被资产预览字段阻塞；重复提交不重复行，坏行隔离并给原始位置。"
     ],
     "files": [
       "packages/backend/src/eval_platform/ingestion",
@@ -855,7 +1028,7 @@
       "DEV-110"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [
       "op073",
       "op074",
@@ -884,6 +1057,16 @@
       "AC-10",
       "AC-12",
       "AC-16"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE04",
+        "name": "资产中心",
+        "path": "web/src/features/assets"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P01-02"
     ]
   },
   {
@@ -937,7 +1120,7 @@
       "DEV-064"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -958,7 +1141,15 @@
       "AC-09",
       "AC-10",
       "AC-16"
-    ]
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE04",
+        "name": "资产中心",
+        "path": "web/src/features/assets"
+      }
+    ],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-11",
@@ -1019,7 +1210,7 @@
       "DEV-148"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [
       "op051",
       "op052",
@@ -1052,6 +1243,22 @@
       "AC-05",
       "AC-12",
       "AC-15"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE03",
+        "name": "Agent/模型广场",
+        "path": "web/src/features/objects"
+      },
+      {
+        "id": "FE06",
+        "name": "执行与评分能力",
+        "path": "web/src/features/capabilities"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P04-01",
+      "FR-P04-02"
     ]
   },
   {
@@ -1105,7 +1312,7 @@
       "DEV-148"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -1131,6 +1338,21 @@
       "AC-07",
       "AC-12",
       "AC-15"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE03",
+        "name": "Agent/模型广场",
+        "path": "web/src/features/objects"
+      },
+      {
+        "id": "FD02",
+        "name": "Agent专项配置与轨迹",
+        "path": "web/src/features/tasks/strategies/agent"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P04-05"
     ]
   },
   {
@@ -1159,7 +1381,11 @@
       "op016",
       "op017",
       "op018",
-      "op072"
+      "op072",
+      "op131",
+      "op132",
+      "op133",
+      "op134"
     ],
     "scope": "来源去重、任务台账、有效配置与覆盖来源",
     "acceptance": [
@@ -1167,7 +1393,9 @@
       "复用套件一次预填，批量覆盖不改未选择指标",
       "scoring_mode由逐指标计算，不增加必选路径页面",
       "无对象、无完整评分规则的需求可保存方案草稿并恢复；已填字段仍校验类型，缺项通过字段路径与责任入口展示。",
-      "草稿与正式配置使用不同 Schema；同内容保存不增修订，内容变化使已有确认失效。"
+      "草稿与正式配置使用不同 Schema；同内容保存不增修订，内容变化使已有确认失效。",
+      "需求来源与精确修订可回读；同来源修订异内容冲突；业务负责人确认目标标准，评测代录不能代签。",
+      "需求变更形成新修订并使适用确认失效；已冻结方案、历史运行和验收保留原引用。"
     ],
     "files": [
       "packages/backend/src/eval_platform/workflow/tasks.py",
@@ -1191,7 +1419,7 @@
       "DEV-149"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -1221,6 +1449,37 @@
       "AC-10",
       "AC-14",
       "AC-16"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE01",
+        "name": "工作概览",
+        "path": "web/src/features/workbench"
+      },
+      {
+        "id": "FE05",
+        "name": "评测套件",
+        "path": "web/src/features/suites"
+      },
+      {
+        "id": "FE08",
+        "name": "评测任务",
+        "path": "web/src/features/tasks"
+      },
+      {
+        "id": "FE19",
+        "name": "示例中心",
+        "path": "web/src/features/examples"
+      },
+      {
+        "id": "FV02",
+        "name": "需求来源与修订",
+        "path": "web/src/features/tasks/requirements"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P02-03",
+      "FR-P02-04"
     ]
   },
   {
@@ -1287,7 +1546,7 @@
       "DEV-142"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -1328,6 +1587,47 @@
       "AC-17",
       "AC-18",
       "AC-20"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE05",
+        "name": "评测套件",
+        "path": "web/src/features/suites"
+      },
+      {
+        "id": "FE07",
+        "name": "独立指标目录",
+        "path": "web/src/features/metrics"
+      },
+      {
+        "id": "FE08",
+        "name": "评测任务",
+        "path": "web/src/features/tasks"
+      },
+      {
+        "id": "FE13",
+        "name": "独立人工评测",
+        "path": "web/src/features/review"
+      },
+      {
+        "id": "FD01",
+        "name": "模型评测配置与结果",
+        "path": "web/src/features/tasks/strategies/model"
+      },
+      {
+        "id": "FD02",
+        "name": "Agent专项配置与轨迹",
+        "path": "web/src/features/tasks/strategies/agent"
+      },
+      {
+        "id": "FD03",
+        "name": "非Agent应用专项判据",
+        "path": "web/src/features/tasks/strategies/application"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P02-05",
+      "FR-P02-06"
     ]
   },
   {
@@ -1358,7 +1658,9 @@
       "op051",
       "op052",
       "op079",
-      "op107"
+      "op107",
+      "op118",
+      "op119"
     ],
     "scope": "材料屏障、节点CAS、真实运行与恢复检查点",
     "acceptance": [
@@ -1387,7 +1689,7 @@
       "DEV-149"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [
       "op108"
     ],
@@ -1417,6 +1719,21 @@
       "AC-09",
       "AC-12",
       "AC-15"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE08",
+        "name": "评测任务",
+        "path": "web/src/features/tasks"
+      },
+      {
+        "id": "FE09",
+        "name": "运行与证据",
+        "path": "web/src/features/runtime"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P15-06"
     ]
   },
   {
@@ -1469,7 +1786,7 @@
       "DEV-018"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [
       "op011",
       "op105",
@@ -1497,7 +1814,25 @@
       "AC-09",
       "AC-12",
       "AC-15"
-    ]
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE08",
+        "name": "评测任务",
+        "path": "web/src/features/tasks"
+      },
+      {
+        "id": "FE09",
+        "name": "运行与证据",
+        "path": "web/src/features/runtime"
+      },
+      {
+        "id": "FD02",
+        "name": "Agent专项配置与轨迹",
+        "path": "web/src/features/tasks/strategies/agent"
+      }
+    ],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-18",
@@ -1521,13 +1856,16 @@
       43
     ],
     "api_ids": [
-      "op059"
+      "op059",
+      "op117",
+      "op135"
     ],
     "scope": "固定材料评分、规范值、资格复检、重评分追加",
     "acceptance": [
       "PASS/FAIL/UNKNOWN/NOT_APPLICABLE与VALID/INVALID/PENDING独立",
       "NaN/缺字段/裁判错误不写0，不重跑对象补输出",
-      "同材料同轮幂等；重评分追加，旧快照不变"
+      "同材料同轮幂等；重评分追加，旧快照不变",
+      "重评分固定已有材料和新评分规格，新增结果轮次与快照；不得重跑对象、覆盖历史快照或改变原报告。"
     ],
     "files": [
       "packages/backend/src/eval_platform/assessment/scoring.py",
@@ -1550,7 +1888,7 @@
       "DEV-150"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -1586,6 +1924,29 @@
       "AC-17",
       "AC-18",
       "AC-20"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE06",
+        "name": "执行与评分能力",
+        "path": "web/src/features/capabilities"
+      },
+      {
+        "id": "FE07",
+        "name": "独立指标目录",
+        "path": "web/src/features/metrics"
+      },
+      {
+        "id": "FE11",
+        "name": "评分与复核",
+        "path": "web/src/features/scoring"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P06-01",
+      "FR-P06-02",
+      "FR-P06-04",
+      "FR-P06-06"
     ]
   },
   {
@@ -1613,13 +1974,16 @@
     "api_ids": [
       "op031",
       "op032",
-      "op089"
+      "op089",
+      "op116",
+      "op150"
     ],
     "scope": "DEV/TUNE/HOLDOUT分离、逐例结果、统计与资格",
     "acceptance": [
       "技术校准不需正式task/manifest/score_job；可完成上传→结果→operation",
       "服务端重算混淆矩阵、严重错误放行，平均一致性不得抵消严重错误",
-      "版本变化默认重新校准；格式变化豁免须质量审核和验证证据"
+      "版本变化默认重新校准；格式变化豁免须质量审核和验证证据",
+      "格式变化替代完整校准须保存前后评分器版本、原资格、独立质量审核与等价验证证据；语义/模型/判据变更不可豁免。"
     ],
     "files": [
       "packages/backend/src/eval_platform/assessment/calibration.py",
@@ -1643,7 +2007,7 @@
       "DEV-150"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -1680,6 +2044,22 @@
         "scope": "按新增任务/指标范围配置校准策略及资格复验，不静默扩展旧资格",
         "status": "未开始"
       }
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE06",
+        "name": "执行与评分能力",
+        "path": "web/src/features/capabilities"
+      },
+      {
+        "id": "FE12",
+        "name": "裁判校准",
+        "path": "web/src/features/calibration"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P06-03",
+      "FR-P06-05"
     ]
   },
   {
@@ -1711,7 +2091,9 @@
       "op029",
       "op030",
       "op077",
-      "op083"
+      "op083",
+      "op115",
+      "op151"
     ],
     "scope": "正式人评及参考锁定同任务/冻结，不同输出",
     "acceptance": [
@@ -1720,7 +2102,9 @@
       "抽检/审核锁定前不发review.completed；参考锁定只出参考资产，新轮次不改旧意见",
       "创建批次或记录抽检/审核意见成功只表示该命令完成；正式锁定仍检查独立初评、仲裁、适用抽检和质量审核。",
       "独立人工闭环可直接消费获准已有材料，不依赖自动执行或自动评分完成事件。",
-      "op025/op083 保持 202，分别以 REVIEW_BATCH_CREATE/review.batch 和 REVIEW_AUDIT_APPEND/review.audit_decision 追踪命令；持久化即命令 SUCCEEDED，与正式人评完成分开。"
+      "op025/op083 保持 202，分别以 REVIEW_BATCH_CREATE/review.batch 和 REVIEW_AUDIT_APPEND/review.audit_decision 追踪命令；持久化即命令 SUCCEEDED，与正式人评完成分开。",
+      "正式首轮保持双盲；转派更换获准处理人但不转移他人草稿，旧主体不得提交。",
+      "锁定后更正建立前轮引用及原因；并发更正不能形成两个后继或覆盖旧意见、快照和报告。"
     ],
     "files": [
       "packages/backend/src/eval_platform/review",
@@ -1745,7 +2129,7 @@
       "DEV-090"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [
       "op110"
     ],
@@ -1791,6 +2175,31 @@
         "scope": "抽检/仲裁策略配置及获准 AI 材料定位，首轮盲评不显示 AI 判断",
         "status": "未开始"
       }
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE01",
+        "name": "工作概览",
+        "path": "web/src/features/workbench"
+      },
+      {
+        "id": "FE11",
+        "name": "评分与复核",
+        "path": "web/src/features/scoring"
+      },
+      {
+        "id": "FE13",
+        "name": "独立人工评测",
+        "path": "web/src/features/review"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P07-01",
+      "FR-P07-02",
+      "FR-P07-03",
+      "FR-P07-04",
+      "FR-P07-05",
+      "FR-P07-06"
     ]
   },
   {
@@ -1845,7 +2254,7 @@
       "DEV-147"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -1881,6 +2290,25 @@
       "AC-17",
       "AC-18",
       "AC-20"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE11",
+        "name": "评分与复核",
+        "path": "web/src/features/scoring"
+      },
+      {
+        "id": "FV01",
+        "name": "结果与报告详情",
+        "path": "web/src/features/results"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P08-01",
+      "FR-P08-02",
+      "FR-P08-03",
+      "FR-P08-06",
+      "FR-P08-07"
     ]
   },
   {
@@ -1906,13 +2334,16 @@
     "api_ids": [
       "op034",
       "op060",
-      "op078"
+      "op078",
+      "op136",
+      "op137"
     ],
     "scope": "固定快照生成、披露、下载和交付",
     "acceptance": [
       "同快照生成失败可重试不改质量结论",
       "分享不扩参考权限；撤权后的下载重新鉴权",
-      "报告不存在也可验收；导出和交付状态不控制任务完成"
+      "报告不存在也可验收；导出和交付状态不控制任务完成",
+      "分享绑定固定报告/快照与接收范围，过期或撤回后再次读取拒绝；分享不授予原项目广泛权限。"
     ],
     "files": [
       "packages/backend/src/eval_platform/aggregation/reports.py",
@@ -1935,7 +2366,7 @@
       "DEV-147"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -1955,6 +2386,16 @@
       "AC-09",
       "AC-12",
       "AC-13"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FV01",
+        "name": "结果与报告详情",
+        "path": "web/src/features/results"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P08-04"
     ]
   },
   {
@@ -1981,14 +2422,17 @@
     "api_ids": [
       "op040",
       "op048",
-      "op067"
+      "op067",
+      "op138",
+      "op139"
     ],
     "scope": "typed event、重试死信、补投、可恢复进度",
     "acceptance": [
       "相同source/event/consumer同hash重复ACK，异hash告警拒绝",
       "乱序版本缺口查权威记录，不能把终态退回运行",
       "SSE历史过期触发全量重读且不丢草稿；审计拒绝普通角色修改",
-      "集成服务查询自己触发的最小回执，不能查询其他订阅或项目；触发受理完成不等于评测完成。"
+      "集成服务查询自己触发的最小回执，不能查询其他订阅或项目；触发受理完成不等于评测完成。",
+      "交付和收讫回执分别留痕，网络超时先查询原交付；外部收讫、报告生成和业务验收不能互相替代。"
     ],
     "files": [
       "packages/backend/src/eval_platform/integration",
@@ -2009,7 +2453,7 @@
       "DEV-118"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -2039,6 +2483,22 @@
       "AC-13",
       "AC-14",
       "AC-15"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE18",
+        "name": "资源与接入",
+        "path": "web/src/features/resources"
+      },
+      {
+        "id": "FV01",
+        "name": "结果与报告详情",
+        "path": "web/src/features/results"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P15-01",
+      "FR-P15-04"
     ]
   },
   {
@@ -2063,10 +2523,13 @@
       14
     ],
     "api_ids": [
+      "op043",
       "op063",
       "op112",
       "op113",
-      "op114"
+      "op114",
+      "op140",
+      "op141"
     ],
     "scope": "B1 实际调用/Token/设备与人工工时事实、未定价状态、用户提交及业务核实；不启用预算预留",
     "acceptance": [
@@ -2076,7 +2539,9 @@
       "op112 使用当前任务参与人的用户身份录入工作类别、发生期间、有效工时、依据及稳定来源键；op113 由业务负责人核实指定修订，核实不等于财务付款审批。",
       "工时更正追加修订并重新核实；等待单列，不以页面打开时长当有效工时；同来源键重放不重复入账。",
       "无费率只记分钟或小时，金额保持未知；技术校准、纯人工、已有记录使用真实来源，不伪造 work_attempt。",
-      "op114 刷新后可分页读取本人条目或当前获准的待核实范围，返回精确 confirmation revision、最新确认及更正历史；跨任务/越权读取拒绝，取得的 revision 可用于 op113 确认。"
+      "op114 刷新后可分页读取本人条目或当前获准的待核实范围，返回精确 confirmation revision、最新确认及更正历史；跨任务/越权读取拒绝，取得的 revision 可用于 op113 确认。",
+      "B1用量/费用读取、固定价格版本有效期/精度/舍入及补价由本包交付；无费率金额为空，保留原始数量和用途。",
+      "补价追加计价修订、不改原用量；历史金额可追溯价格版本，供应商结算/预算预留扩展由B2 WP-26交付。"
     ],
     "files": [
       "packages/backend/src/eval_platform/dispatch/budget.py",
@@ -2094,7 +2559,7 @@
     "topological_order": 24,
     "old_task_ids": [],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [
       "op043"
     ],
@@ -2116,6 +2581,16 @@
     "acceptance_ids": [
       "AC-12",
       "AC-14"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE17",
+        "name": "预算与成本",
+        "path": "web/src/features/cost"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P14-01"
     ]
   },
   {
@@ -2158,7 +2633,7 @@
     "topological_order": 25,
     "old_task_ids": [],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -2175,6 +2650,17 @@
     "supporting_requirement_ids": [],
     "acceptance_ids": [
       "AC-20"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FD03",
+        "name": "非Agent应用专项判据",
+        "path": "web/src/features/tasks/strategies/application"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P05-03",
+      "FR-P05-04"
     ]
   },
   {
@@ -2233,7 +2719,7 @@
       "DEV-147"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -2246,7 +2732,9 @@
     ],
     "primary_requirement_ids": [],
     "supporting_requirement_ids": [],
-    "acceptance_ids": []
+    "acceptance_ids": [],
+    "frontend_deliverables": [],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-25",
@@ -2269,7 +2757,9 @@
       24,
       38
     ],
-    "api_ids": [],
+    "api_ids": [
+      "op128"
+    ],
     "scope": "在 WP-03 基础权限合同上扩展 B2 多包管理、优先级匹配、差异说明与准备期迁移",
     "acceptance": [
       "部门+类型>部门>类型>默认；最高同级并列阻断",
@@ -2294,7 +2784,7 @@
       "DEV-152"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [
       "op090",
       "op091",
@@ -2323,6 +2813,16 @@
       "AC-10",
       "AC-14",
       "AC-16"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE16",
+        "name": "权限管理",
+        "path": "web/src/features/permissions"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P13-03"
     ]
   },
   {
@@ -2348,7 +2848,6 @@
       41
     ],
     "api_ids": [
-      "op043",
       "op065"
     ],
     "scope": "复用 WP-45 的原始事实，交付 B2 预算账户、计价修订、事务预留及实际用量核查",
@@ -2378,8 +2877,10 @@
       "DEV-119"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
-    "uses_api_ids": [],
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
+    "uses_api_ids": [
+      "op043"
+    ],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
     ],
@@ -2401,6 +2902,18 @@
       "AC-12",
       "AC-13",
       "AC-15"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE17",
+        "name": "预算与成本",
+        "path": "web/src/features/cost"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P14-02",
+      "FR-P14-03",
+      "FR-P14-04"
     ]
   },
   {
@@ -2455,7 +2968,7 @@
       "DEV-148"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -2476,7 +2989,9 @@
       "AC-03",
       "AC-12",
       "AC-15"
-    ]
+    ],
+    "frontend_deliverables": [],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-28",
@@ -2521,7 +3036,7 @@
     "topological_order": 30,
     "old_task_ids": [],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -2545,6 +3060,17 @@
       "AC-07",
       "AC-08",
       "AC-20"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FD02",
+        "name": "Agent专项配置与轨迹",
+        "path": "web/src/features/tasks/strategies/agent"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P04-03",
+      "FR-P04-04"
     ]
   },
   {
@@ -2596,7 +3122,7 @@
       "DEV-150"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -2616,6 +3142,23 @@
       "AC-05",
       "AC-08",
       "AC-20"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE07",
+        "name": "独立指标目录",
+        "path": "web/src/features/metrics"
+      },
+      {
+        "id": "FD03",
+        "name": "非Agent应用专项判据",
+        "path": "web/src/features/tasks/strategies/application"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P05-05",
+      "FR-P05-06",
+      "FR-P05-07"
     ]
   },
   {
@@ -2641,7 +3184,9 @@
     "api_ids": [
       "op036",
       "op095",
-      "op096"
+      "op096",
+      "op120",
+      "op121"
     ],
     "scope": "声明变量、配对、绝对基线门槛、窗口选择",
     "acceptance": [
@@ -2665,7 +3210,7 @@
       "DEV-043"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -2690,6 +3235,35 @@
       "AC-13",
       "AC-17",
       "AC-18"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE10",
+        "name": "实验与版本对比",
+        "path": "web/src/features/comparisons"
+      },
+      {
+        "id": "FE15",
+        "name": "质量趋势",
+        "path": "web/src/features/trends"
+      },
+      {
+        "id": "FV01",
+        "name": "结果与报告详情",
+        "path": "web/src/features/results"
+      },
+      {
+        "id": "FD01",
+        "name": "模型评测配置与结果",
+        "path": "web/src/features/tasks/strategies/model"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P09-01",
+      "FR-P09-02",
+      "FR-P09-03",
+      "FR-P09-04",
+      "FR-P11-04"
     ]
   },
   {
@@ -2718,14 +3292,21 @@
       "op038",
       "op039",
       "op100",
-      "op101"
+      "op101",
+      "op122",
+      "op123",
+      "op124",
+      "op152",
+      "op154"
     ],
     "scope": "五类问题、人工确认、订阅、验签、回归候选",
     "acceptance": [
       "反馈不是金标；确认后仅候选，发布走资产流程",
       "外部创建超时先查receipt，不重复建缺陷；关闭归原系统",
       "触发事件去重；人评节点待分派，预算不足可恢复",
-      "外部缺陷同步有合法 ISSUE_SYNC 归属；创建超时保留待核查，查询确认后再决定后续动作；外部关闭权保持在原系统。"
+      "外部缺陷同步有合法 ISSUE_SYNC 归属；创建超时保留待核查，查询确认后再决定后续动作；外部关闭权保持在原系统。",
+      "订阅先验证依赖、授权和预算再显式启用；停用停止新触发，在途任务按原规则核查，不能把配置创建当已启用。",
+      "诊断由有权人按产品、需求、数据、评分、平台五类确认事实依据和责任；外部缺陷状态独立同步。"
     ],
     "files": [
       "packages/backend/src/eval_platform/integration/regression.py",
@@ -2745,7 +3326,7 @@
       "DEV-118"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -2767,6 +3348,32 @@
     "supporting_requirement_ids": [],
     "acceptance_ids": [
       "AC-13"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE11",
+        "name": "评分与复核",
+        "path": "web/src/features/scoring"
+      },
+      {
+        "id": "FE14",
+        "name": "持续评测与回归",
+        "path": "web/src/features/regression"
+      },
+      {
+        "id": "FV01",
+        "name": "结果与报告详情",
+        "path": "web/src/features/results"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P10-01",
+      "FR-P10-02",
+      "FR-P10-03",
+      "FR-P10-04",
+      "FR-P11-01",
+      "FR-P11-02",
+      "FR-P11-03"
     ]
   },
   {
@@ -2796,7 +3403,10 @@
       "op042",
       "op097",
       "op098",
-      "op099"
+      "op099",
+      "op125",
+      "op126",
+      "op153"
     ],
     "scope": "权限投影、采纳草稿、修订交接与私有讨论",
     "acceptance": [
@@ -2804,7 +3414,8 @@
       "私聊仅显式share才共享；他人未分派不可见",
       "关闭助手不取消正式运行；在途规则标下一轮生效",
       "建议生成、用户采纳及业务确认是三个不同动作；建议成功不得改草稿，采纳按用户当前权限和 expected_version 执行。",
-      "S1 只在批准流程内辅助；对多 Agent 或 AI Factory 的评测不因此引入 S2 自主编排。"
+      "S1 只在批准流程内辅助；对多 Agent 或 AI Factory 的评测不因此引入 S2 自主编排。",
+      "建议可拒绝或取消并留原因与版本；迟到生成结果不复活取消建议，建议决定不能取消或批准正式run。"
     ],
     "files": [
       "packages/backend/src/eval_platform/assistance",
@@ -2823,7 +3434,7 @@
       "DEV-153"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -2841,6 +3452,24 @@
     "supporting_requirement_ids": [],
     "acceptance_ids": [
       "AC-14"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE01",
+        "name": "工作概览",
+        "path": "web/src/features/workbench"
+      },
+      {
+        "id": "FE02",
+        "name": "人机协作",
+        "path": "web/src/features/collaboration"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P12-01",
+      "FR-P12-02",
+      "FR-P12-03",
+      "FR-P12-04"
     ]
   },
   {
@@ -2881,7 +3510,7 @@
     "topological_order": 35,
     "old_task_ids": [],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -2906,7 +3535,15 @@
       "AC-12",
       "AC-15",
       "AC-19"
-    ]
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE03",
+        "name": "Agent/模型广场",
+        "path": "web/src/features/objects"
+      }
+    ],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-34",
@@ -2950,7 +3587,7 @@
     "topological_order": 36,
     "old_task_ids": [],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -2975,6 +3612,26 @@
       "AC-17",
       "AC-18",
       "AC-19"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE07",
+        "name": "独立指标目录",
+        "path": "web/src/features/metrics"
+      },
+      {
+        "id": "FD01",
+        "name": "模型评测配置与结果",
+        "path": "web/src/features/tasks/strategies/model"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P03-01",
+      "FR-P03-02",
+      "FR-P03-03",
+      "FR-P03-04",
+      "FR-P03-06",
+      "FR-P03-07"
     ]
   },
   {
@@ -3020,7 +3677,7 @@
     "topological_order": 37,
     "old_task_ids": [],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -3042,6 +3699,16 @@
       "AC-02",
       "AC-17",
       "AC-19"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FD01",
+        "name": "模型评测配置与结果",
+        "path": "web/src/features/tasks/strategies/model"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P03-05"
     ]
   },
   {
@@ -3087,7 +3754,7 @@
     "topological_order": 38,
     "old_task_ids": [],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -3104,6 +3771,16 @@
     "supporting_requirement_ids": [],
     "acceptance_ids": [
       "AC-07"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FD02",
+        "name": "Agent专项配置与轨迹",
+        "path": "web/src/features/tasks/strategies/agent"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P04-06"
     ]
   },
   {
@@ -3150,7 +3827,7 @@
       "DEV-068"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "engineering_html": "<p><strong>工程规范补充：</strong>交付 OpenCompass 独立依赖/镜像、固定版本、输入结果映射和能力资格矩阵。 <a href=\"engineering.html#eng-15\">验收要求</a></p>",
     "uses_api_ids": [
       "op061"
@@ -3166,7 +3843,9 @@
     ],
     "primary_requirement_ids": [],
     "supporting_requirement_ids": [],
-    "acceptance_ids": []
+    "acceptance_ids": [],
+    "frontend_deliverables": [],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-38",
@@ -3210,7 +3889,7 @@
     "topological_order": 40,
     "old_task_ids": [],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "engineering_html": "<p><strong>工程规范补充：</strong>确认 AgentCompass 实际仓库与 commit；交付环境重置、隔离镜像与资格矩阵。 <a href=\"engineering.html#eng-15\">验收要求</a></p>",
     "uses_api_ids": [
       "op061"
@@ -3226,7 +3905,9 @@
     ],
     "primary_requirement_ids": [],
     "supporting_requirement_ids": [],
-    "acceptance_ids": []
+    "acceptance_ids": [],
+    "frontend_deliverables": [],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-39",
@@ -3270,7 +3951,7 @@
     "topological_order": 41,
     "old_task_ids": [],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "engineering_html": "<p><strong>工程规范补充：</strong>交付 Ragas 独立依赖/镜像、指标与模型绑定、无效分数及升级重资格测试。 <a href=\"engineering.html#eng-15\">验收要求</a></p>",
     "uses_api_ids": [
       "op061"
@@ -3286,7 +3967,9 @@
     ],
     "primary_requirement_ids": [],
     "supporting_requirement_ids": [],
-    "acceptance_ids": []
+    "acceptance_ids": [],
+    "frontend_deliverables": [],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-40",
@@ -3336,7 +4019,7 @@
       "DEV-051"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -3366,6 +4049,16 @@
       "AC-11",
       "AC-12",
       "AC-15"
+    ],
+    "frontend_deliverables": [
+      {
+        "id": "FE18",
+        "name": "资源与接入",
+        "path": "web/src/features/resources"
+      }
+    ],
+    "primary_fr_ids": [
+      "FR-P15-05"
     ]
   },
   {
@@ -3425,7 +4118,7 @@
       "DEV-007"
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "engineering_html": "<p><strong>工程规范补充：</strong>记录生产候选的安全/容量/恢复实测，关键不变量用例全部通过。 <a href=\"engineering.html#eng-15\">验收要求</a></p>",
     "uses_api_ids": [],
     "entry_conditions": [
@@ -3453,7 +4146,9 @@
     ],
     "primary_requirement_ids": [],
     "supporting_requirement_ids": [],
-    "acceptance_ids": []
+    "acceptance_ids": [],
+    "frontend_deliverables": [],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-42",
@@ -3494,7 +4189,7 @@
     "topological_order": 44,
     "old_task_ids": [],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -3507,7 +4202,9 @@
     ],
     "primary_requirement_ids": [],
     "supporting_requirement_ids": [],
-    "acceptance_ids": []
+    "acceptance_ids": [],
+    "frontend_deliverables": [],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-43",
@@ -3548,7 +4245,7 @@
     "topological_order": 45,
     "old_task_ids": [],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "uses_api_ids": [],
     "entry_conditions": [
       "实现依赖按本表所列工作包合同对齐；获准测试替身可用于基础开发。"
@@ -3561,7 +4258,9 @@
     ],
     "primary_requirement_ids": [],
     "supporting_requirement_ids": [],
-    "acceptance_ids": []
+    "acceptance_ids": [],
+    "frontend_deliverables": [],
+    "primary_fr_ids": []
   },
   {
     "id": "WP-44",
@@ -3603,7 +4302,7 @@
     "topological_order": 46,
     "old_task_ids": [],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
-    "effort_assumption": "保留原估算；包含原范围实现与验证，不含外部等待。本轮职责细化和新增验收项尚未重新核算，排期前由具名负责人复核增量，不据此承诺日历日期。",
+    "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
     "engineering_html": "<p><strong>工程规范补充：</strong>联合交付版本清单和恢复演练：运维执行备份/恢复，平台提供租约、动作、Outbox 与业务不变量检查工具。 <a href=\"engineering.html#eng-15\">验收要求</a></p>",
     "uses_api_ids": [],
     "entry_conditions": [
@@ -3626,6 +4325,8 @@
     },
     "primary_requirement_ids": [],
     "supporting_requirement_ids": [],
-    "acceptance_ids": []
+    "acceptance_ids": [],
+    "frontend_deliverables": [],
+    "primary_fr_ids": []
   }
 ]

@@ -1,5 +1,5 @@
 """Validate the published development design, not a running evaluation backend."""
-import json, re, subprocess, tempfile
+import csv, json, re, subprocess, tempfile
 from pathlib import Path
 from collections import Counter
 from urllib.parse import urlsplit, unquote
@@ -9,7 +9,8 @@ from pglast import parse_sql
 R=Path(__file__).resolve().parents[1];D=R/'docs/development-baseline';SITE=R/'dist/design'
 def read(p):return json.loads(p.read_text())
 api=read(D/'contracts/openapi.json');ops=read(D/'contracts/api-catalog.json')
-assert len(ops)==114 and len({x['id'] for x in ops})==114
+expected_ops={f'op{n:03}' for n in range(1,115)}|set(read(D/'contracts/extension-ownership.json'))
+assert len(ops)==len(expected_ops) and {x['id'] for x in ops}==expected_ops
 for op in ops:
     o=api['paths'][op['path']][op['method'].lower()]
     assert o['operationId']==op['id'],op['id']
@@ -28,6 +29,20 @@ for name in ['events.schema.json']:
     schema=read(D/'contracts'/name);refs(schema,schema);Draft202012Validator.check_schema(schema)
 plugin=read(R/'docs/interface-directory/plugin-contracts.schema.json');refs(plugin,plugin);Draft202012Validator.check_schema(plugin)
 parse_sql((D/'database/schema.sql').read_text())
+catalog=read(D/'database/catalog.json')
+field_rows=list(csv.DictReader((D/'database/fields.csv').open(encoding='utf-8-sig')))
+assert {r['表'] for r in field_rows}=={t['name'] for t in catalog},'field mirror table coverage'
+assert len({(r['表'],r['字段']) for r in field_rows})==len(field_rows),'duplicate mirrored fields'
+for t in catalog:
+    mirrored={r['字段']:r for r in field_rows if r['表']==t['name']}
+    expected={c['name'] for c in t['columns']}|{'id','created_at','row_version'}
+    if t['name']!='policy.project':expected.add('project_id')
+    assert set(mirrored)==expected,t['name']+' field mirror coverage'
+    assert all(r['写入模块']==t['owner'] for r in mirrored.values())
+    for c in t['columns']:
+        assert mirrored[c['name']]['可空']==str(c['nullable']),(t['name'],c['name'],'nullable mirror')
+id_mappings=read(D/'database/id-mapping.json')
+assert Counter(x['table'] for x in id_mappings)==Counter(t['name'] for t in catalog),'public ID mirror coverage'
 registry=read(D/'contracts/operation-registry.json')['commands']
 registered=[x for c in registry for x in c['operation_ids']]
 assert Counter(registered)==Counter(x['id'] for x in ops if x['async_'])
@@ -51,6 +66,8 @@ for op in ops:assert rows[op['id']]['operation']==op['method']+' '+op['path']
 assert read(D/'contracts/interface-directory.json')==inv
 pages={p.name:BeautifulSoup(p.read_text(),'html.parser') for p in SITE.glob('*.html')}
 ids={name:Counter(x['id'] for x in s.select('[id]')) for name,s in pages.items()}
+index_source=(SITE/'index.html').read_text()
+assert index_source.index('id="interface-directory"')<index_source.index('id="iface-script"'),'filter script must follow its DOM'
 scripts=0
 for name,s in pages.items():
     assert all(v==1 for v in ids[name].values()),name+' duplicate ids'
@@ -76,7 +93,7 @@ for state in read(D/'contracts/states.json').values():
     for value in state['values']:assert value in text
 import runpy
 architecture_validation=runpy.run_path(str(R/'scripts/validate-architecture-mapping.py'),run_name='__main__')['result']
-result={'schema':'design-validation/1.0','date':'2026-12-02','http':114,'schemas':len(api['components']['schemas']),'tables':len(read(D/'database/catalog.json')),'work_packages':46,'traceability_rows':32,'async_http':len(registered),'work_kinds':7,'pages':len(pages),'inline_scripts':scripts,'checks':['JSON Schema syntax/local refs','PostgreSQL DDL parse','all async command owners','work completion uniqueness','API work package ownership','dependency DAG','generated catalog mirror','HTML local links and anchors','all schemas/states readable online','inline JavaScript syntax','no attachment downloads'],'runtime_integration':'not executed; work package acceptance required'}
+result={'schema':'design-validation/1.0','date':'2026-12-02','http':len(ops),'schemas':len(api['components']['schemas']),'tables':len(catalog),'mirrored_database_fields':len(field_rows),'work_packages':46,'traceability_rows':32,'async_http':len(registered),'work_kinds':7,'pages':len(pages),'inline_scripts':scripts,'checks':['JSON Schema syntax/local refs','PostgreSQL DDL parse','database field and public ID mirrors','all async command owners','work completion uniqueness','API work package ownership','dependency DAG','generated catalog mirror','HTML local links and anchors','all schemas/states readable online','inline JavaScript syntax','no attachment downloads'],'runtime_integration':'not executed; work package acceptance required'}
 result['architecture_mapping']=architecture_validation
 (D/'validation.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
 print(json.dumps(result,ensure_ascii=False))

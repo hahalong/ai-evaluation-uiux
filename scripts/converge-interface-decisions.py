@@ -12,6 +12,8 @@ def apply(data, code_boundary):
     spec=json.loads((C/'openapi.json').read_text())
     dto={}
     new_names={109:'ReferenceService.attach_stage',110:'ReferenceRelease.link_candidate',111:'ManualExecutionService.heartbeat',112:'EffortService.append',113:'EffortService.confirm',114:'EffortService.list'}
+    extensions=json.loads((C/'extension-ownership.json').read_text())
+    new_names.update({int(k[2:]):v[0] for k,v in extensions.items()})
     for op in api:
         n=int(op['id'][2:]); id=op['id']
         if id not in by:
@@ -23,6 +25,9 @@ def apply(data, code_boundary):
             port.update(id=h['application_port'],name=signature,operation=signature,component=new_names[n].split('.')[0],providers=h['providers'],callers=['API接口'],product_providers=h['product_providers'],product_callers=h['product_callers'],target='contract-AP'+str(n),target_source=h['target'],source=id,related=[id])
             rows.append(port);by[port['id']]=port
         h=by[id]
+        if id in extensions:
+            h.update(product_providers=extensions[id][1],product_callers=extensions[id][1],
+                external=['Web前端'],product_note='按主PRD逐条对齐确定的业务归属；所属领域工作包同时交付前端与后端。')
         h.update(name=op['title'],operation=op['method']+' '+op['path'],providers=[op['module']],scenario=op['behavior'] or h['scenario'],status='V1.3 已裁定设计',stage='B1；专项按工作包批次',source='附录B '+id)
         h['component']=h['operation']
         operation=spec['paths'][op['path']][op['method'].lower()]
@@ -32,11 +37,30 @@ def apply(data, code_boundary):
         dto[id]={'请求':h['inputs'],'响应':h['outputs']}
         port=by[h['application_port']]
         port.update(providers=h['providers'],inputs=h['inputs'],outputs=h['outputs'],scenario=h['scenario'],status='设计补充／V1.3已裁定')
+        port.update(product_providers=h['product_providers'],product_callers=h['product_callers'])
         if port['id'].startswith('AP'):
             port['note']='路由鉴权后调用所属模块应用Port；本地事务，不传跨进程uow；字段以同源HTTP合同为准。'
             port['target_source']=h['target']
         h['call_chain']='、'.join(h['external'] or h['callers'])+' → API接口路由/鉴权 → '+'、'.join(h['providers'])
-        if n>108:h['note']='新增V1.3合同；请求主体及字段以附录B为准。';h['product_note']='参考关联提供P01；人工执行提供P02；工时提供P14，按各自唯一业务写入权实现。'
+        if n>108:h['note']='新增V1.3合同；请求主体及字段以附录B为准。'
+    # Keep every new operation assigned to one implementation package.
+    task_path=R/'docs/development-baseline/tasks/tasks.json'
+    tasks=json.loads(task_path.read_text())
+    for task in tasks:
+        task['api_ids']=[x for x in task['api_ids'] if x not in extensions]
+        task['api_ids']+=sorted(x for x,v in extensions.items() if x in dto and v[2]==task['id'])
+    task_path.write_text(json.dumps(tasks,ensure_ascii=False,indent=2)+'\n')
+    # New event facts share the existing audit consumer, with independently typed payloads.
+    events=json.loads((C/'event-contracts.json').read_text())
+    for ev in events:
+        eid=ev['routing_group']+'.'+ev['type']
+        if eid in by or any(r['kind']=='消息事件' and r['id'].startswith(ev['routing_group']+'.') for r in rows):continue
+        row=copy.deepcopy(by['EV15.audit.append.requested'])
+        row.update(id=eid,name=ev['type'],operation=ev['type'],providers=['运维监控'],callers=['运维监控'],
+            product_providers=['P15'],product_callers=['P15'],source='附录E '+ev['type'],
+            target='event-'+ev['routing_group'],scenario=ev['semantics'],related=[],refs=[],
+            component='operations.audit')
+        rows.append(row);by[eid]=row
     (D/'http-dto-index.json').write_text(json.dumps(dto,ensure_ascii=False,indent=2)+'\n')
     fixes={
       'CT09.1':('QualificationService.inspect(ctx, scorer_refs, scope_hash)','自动评分','方案管理','精确评分器/模型/指标版本、用途与范围摘要','资格版本、状态、适用范围和缺口；只读'),
@@ -109,6 +133,6 @@ def apply(data, code_boundary):
     ]
     data['questions']=[]
     data['product_mapping_basis'].update(date='2026-12-01',status='V1.3开发设计；IF-Q01—08已由设计裁定，环境值按对应就绪门槛登记。')
-    data['coverage'].update(http_count=len(api),total=len(rows),kinds=dict(Counter(r['kind'] for r in rows)))
+    data['coverage'].update(http_count=len(api),event_count=sum(r['kind']=='消息事件' for r in rows),event_groups=len(events),total=len(rows),kinds=dict(Counter(r['kind'] for r in rows)))
     for r in rows:r['code_boundary']=code_boundary(r)
     return data

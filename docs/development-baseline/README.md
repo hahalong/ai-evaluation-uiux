@@ -1,35 +1,36 @@
-# V1.3 开发设计候选稿
+# V1.3 开发设计基线
 
-**状态：主 PRD 全量对齐待完成，尚未封版。** 已完成合同内部一致性验证，不构成需求完整性证明。第三轮需按 review.md 补齐完整条款映射后再形成正式基线。
+本版面向 AI 评测平台建设项目。当前主 PRD §1—14 已完整阅读，三方在不超过三轮内完成逐条对齐和修订；范围、责任、研发流程与验收见 `development.md`，签核与验证边界见 `review.md`。46 个工作包承接实施，实际平台运行验收仍须交付证据。
 
-在线入口：`dist/design/development.html`。主 PRD 已核实条款、技术裁定、未重新读取范围与运行验证边界见 `review.md`。历史来源是已发布设计及 V1.2 原合同，本版按当前线上接口扩展与工程规范合入，没有宣称平台后端已实现。
+在线入口为 `dist/design/documents.html`。概要 §10.1 为平台、基础设施、设计原型三个仓库各提供一份代码结构图；生产仓库的目标结构与当前设计仓库的实际结构明确区分。
 
-## 唯一源
+## 维护源
 
-- `rules.md`：按详细设计章节锚点替换的规范正文；只在所属业务规则处定义一次。
-- `contracts/openapi.json`：HTTP 与 DTO；`api-catalog.json`：编号/归属/行为；`states.json`：允许状态；`operation-registry.json`、`work-routing.json`：命令完成与工作路由。
-- `contracts/events.schema.json`：EventEnvelope/2.0；事件表与示例使用同一版本。
-- `database/catalog.json`、`database/schema.sql`：字段与约束；SQL 为目标合同，须在工程工作包实际迁移验证。
-- `tasks/tasks.json`、`traceability.json`：46 个工作包和 F32 场景映射；估算增量待负责人复核，状态不代表已实现。
-- `../interface-directory/inventory.json`：全模块交互目录；`contracts/interface-directory.json` 仅为生成镜像，不独立编辑。`plugin-contracts.schema.json` 是平台封装协议，不是第三方 SDK 声明。
-- `development.md`：面向平台建设项目的范围、团队、研发流程和交付验收说明；对象评测流程作为待开发的系统行为单独说明。`review.md` 记录当轮评审；`validation.json`、`manifest.json` 保存检查结果与版本内容摘要。
+- `rules.md` 定义业务规则；`development.md` 定义平台项目交付；每条规则在所属章节集中维护。
+- `architecture-mapping.json`、`frontend-architecture.json`、`worker-architecture.json` 生成组件、模块、页面、Worker 和工作包映射。
+- `contracts/openapi.json`、事件和插件 Schema 是当前合同快照；`api-catalog.json`、状态、命令注册、工作路由和唯一主责包同步维护。
+- `database/catalog.json` 与 `schema.sql` 定义字段和约束；`fields.csv` 从实际 DDL 元数据生成，`id-mapping.json` 指明公开 ID 与物理主键的关系。
+- `tasks/tasks.json`、`traceability.json`、两份 `prd-alignment-*.json` 保存需求、设计、前后端实现及验收责任；原工时估算需按本版增量由负责人复核。
+- `../interface-directory/inventory.json` 是统一交互目录；本目录中的同名接口文件为生成镜像，不独立编辑。
+- `release-decision.json` 保存三方签核；验证记录和 `manifest.json` 保存同一版的检查结果与内容摘要。远端发布状态单列在 `../design-publication.json`。
 
-## 更新与生成
+## 生成与核验
 
-用隔离 Python 环境安装 `scripts/requirements-development-docs.txt`，验证工具另需 jsonschema、pglast。修改源后按顺序执行：
+Python 验证环境安装 `scripts/requirements-development-docs.txt` 与 `code-framework/validation-requirements.txt`。同源增量应用顺序固定为前端读取、前端投影、FR 修补；随后生成目录和正文：
 
 ```sh
-python scripts/render-engineering-baseline.py
-python docs/development-baseline/tasks/render.py
-python scripts/render-development-baseline.py
+python scripts/add-frontend-read-contracts.py
+python scripts/extend-frontend-projections.py
+python scripts/close-fr-contract-gaps.py
 python scripts/update-interface-products.py
+python scripts/render-development-baseline.py
 python scripts/finalize-development-baseline.py
 python scripts/validate-development-baseline.py
-node --test tests/*.test.cjs
+python scripts/validate-prd-alignment.py --release
 ```
 
-正文生成保留既有站点导航、搜索、原图放大与历史锚点；在线不新增附件或源码下载入口。改正式合同须同步对应任务验收和可读附录；不能只改变接口计数或评审状态。
+修改 DDL 后，使用安装了 PGlite 的 Node 环境执行 `scripts/sync-database-fields.mjs` 生成字段镜像，并执行 `code-framework/ddl_smoke.mjs`。可通过 `PGLITE_MODULE` 指向已安装模块；这些脚本只创建隔离数据库。公开 ID 映射同时依据实际 DTO 更新，不能仅按表名推造接口字段。
 
-## 验证解释
+合同验证包括 `validate_convergence.py`、`test_full_prd_contracts.py`、`test_frontend_read_contracts.py`、`test_frontend_write_contracts.py`、`test_worker_contracts.py`、`test_device_measurement_contract.py` 和 `test_reference_rules.py`。网页保留导航、筛选、锚点与图形放大；不新增附件下载入口。
 
-JSON Schema、DDL 语法、幂等示例、路由/任务映射与网页检查只证明设计材料内部一致。真实迁移、RLS、事务并发、SSO、对象/设备、性能和引擎资格的通过证据仍由对应工作包交付。第一次部署前在目标环境完成这些检查，并按工程规范记录失败处理与回滚。
+修改已签核的规范源须重新核对受影响条款、合同、工作包和验证记录，再更新签核摘要。生产迁移、业务身份、并发恢复、真实设备与性能在目标环境按工作包验收；隔离数据库约束和设计检查不替代这些结果。

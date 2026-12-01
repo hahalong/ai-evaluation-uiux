@@ -7,6 +7,9 @@ from bs4 import BeautifulSoup
 import markdown
 R=Path(__file__).resolve().parents[1];D=R/'docs/development-baseline';SITE=R/'dist/design'
 E=html.escape
+RELEASED=(D/'release-decision.json').exists() and json.loads((D/'release-decision.json').read_text()).get('release_ready') is True
+LABEL='开发基线' if RELEASED else '第三轮复核中'
+STATUS='主PRD全文对齐与三方评审完成' if RELEASED else '主PRD已全文读取，逐条修订正在交叉复核'
 def read(p):return json.loads(p.read_text())
 def md(s):return markdown.markdown(s,extensions=['tables','fenced_code'])
 def dump(x):return '<pre><code>'+E(json.dumps(x,ensure_ascii=False,indent=2))+'</code></pre>'
@@ -46,8 +49,14 @@ def schema_fields(schema):
 def render_index():
     p=SITE/'index.html';s=BeautifulSoup(p.read_text(),'html.parser')
     old={d.summary.get_text(' ',strip=True):d.get('id') for d in s.select('main > details[id]') if d.summary}
+    interface_nodes=[]
+    # The filter initializes immediately; its table must already exist in the DOM.
+    for identifier in ['iface-product-style','interface-directory','iface-script']:
+        node=s.find(id=identifier)
+        if node:interface_nodes.append(node.extract())
     parts=re.split(r'<!-- section:([^ ]+) -->', (D/'rules.md').read_text())
     for i in range(1,len(parts),2):replace_body(s,parts[i],md(parts[i+1]))
+    for n in interface_nodes:s.find(id='s16').insert_before(n)
     for n in s.select('#scope-convergence'):n.decompose()
     insert_after(s.find(id='s4'),'<p id="scope-convergence">本期交付 S1：由用户或授权集成受理，平台编排所选路径，AI 在获准范围提供建议。S2 自主编排须在 S1 验收后另行立项。对象自身业务流程、训练/构建/量化/编译、车端工程验收、缺陷关闭和外部发布批准由原系统责任人执行，平台保存关联证据与评测结论。批次 B1/B2/B3 与优先级 P0/P1/P2 分别记录。</p>')
     ops=read(D/'contracts/api-catalog.json');api=read(D/'contracts/openapi.json')
@@ -64,7 +73,7 @@ def render_index():
     replace_body(s,'s103',out)
     schemas=api['components']['schemas'];out='<p>全部 '+str(len(schemas))+' 个 Schema 与 HTTP 合同同源；下列可读表保留完整 JSON 条件约束。字段缺省不等于零；草稿与正式配置分型。</p>'
     states=read(D/'contracts/states.json')
-    out+='<section id="state-dictionary"><h4>同源状态字典</h4>'+table(['状态线','写入字段','允许值','规则'],[[E(k),E(v['table']+'.'+v['column']),E('、'.join(v['values'])),E(v.get('rule','由所属领域允许命令和材料屏障推进；不以其他状态线替代。'))] for k,v in states.items()])+'</section>'
+    out+='<section id="state-dictionary"><h4>同源状态字典</h4>'+table(['状态线','持久或派生字段','允许值','规则'],[[E(k),E(v.get('public_field',v['table']+'.'+v['column'])),E('、'.join(v['values'])),E(v.get('rule','由所属领域允许命令和材料屏障推进；不以其他状态线替代。'))] for k,v in states.items()])+'</section>'
     for name,schema in schemas.items():
         id=old.get(name,'definition-'+name)
         out+=details(id,name,'<span id="schema-'+E(name)+'"></span>'+schema_fields(schema))
@@ -96,8 +105,8 @@ def render_index():
     out='<p>'+E(trace['coverage']['fine_grained_fr_status'])+'</p>'
     out+=table(['总览需求/批次','场景主责','基础支持','阶段验收','规则与验收判据'],[[E(t['id']+' '+t['name'])+'<br>'+E(t['phase']),E('、'.join(t['primary_work_packages'])),E('、'.join(t['supporting_work_packages'])),E('、'.join(t['acceptance_work_packages']))+'<br>'+E('、'.join(t['acceptance_ids'])),''.join('<a href="#'+E(a)+'">'+E(a)+'</a> ' for a in t['design_anchors'])+'<br>'+E('；'.join(t['acceptance_criteria']))+'<br><small>'+E(t['evidence_status'])+'</small>'] for t in trace['requirements']])
     replace_body(s,'s416',out)
-    s.h1.string='AI评测平台详细设计说明书 V1.3 候选稿'
-    s.title.string='AI评测平台详细设计说明书 V1.3 候选稿'
+    s.h1.string='AI评测平台详细设计说明书 V1.3 '+LABEL
+    s.title.string='AI评测平台详细设计说明书 V1.3 '+LABEL
     for id,new in [('s68','16. 同源合同与验证边界'),('s69','17. 本轮修订及历史追踪'),('s84','18.14 试评、人工作业和核查入口')]:
         if s.find(id=id):s.find(id=id).string=new
     replace_body(s,'s69',md('本版以 2026-12-01 三方评审形成的缺陷清单修订，正文、机器合同、数据库和工作包一起验证。当前意见关闭与验证边界见[评审记录](review.html#convergence-review)；2026-11-24 的两轮修订作为历史记录，不作为本轮验证结论。'))
@@ -106,7 +115,10 @@ def render_index():
         if x.parent.name in ('script','style','code'):continue
         v=str(x)
         for a,b in [('AI评测平台 · 两轮评审修订','AI评测平台 · V1.3 候选稿'),('离线阅读','在线阅读'),('文档状态：评审稿｜日期：2026-11-24','文档状态：候选稿；主PRD全量对齐待完成｜日期：2026-12-01'),('本说明书承接概要设计 V2.4','本说明书承接概要设计 V2.5'),('manifest/unit/metric/round/material_hash/config_hash','flow/manifest/unit/metric/round/material_hash/config_hash'),('(manifest_id,selection_hash)','(flow_id,selection_hash)'),('最新正式运行','最新正式流程'),('该运行在截止时','该流程在截止时')]:v=v.replace(a,b)
-        v=v.replace('文档状态：开发设计基线｜日期：2026-12-01','文档状态：候选稿；主PRD全量对齐待完成｜日期：2026-12-01').replace('AI评测平台 · V1.3 开发基线','AI评测平台 · V1.3 候选稿')
+        v=v.replace('文档状态：候选稿；主PRD全量对齐待完成｜日期：2026-12-01','文档状态：'+LABEL+'；'+STATUS+'｜日期：2026-12-02').replace('AI评测平台 · V1.3 候选稿','AI评测平台 · V1.3 '+LABEL)
+        v=re.sub(r'文档状态：[^｜]*｜日期：2026-12-0[12]', '文档状态：'+LABEL+'；'+STATUS+'｜日期：2026-12-02', v)
+        for previous_label in ['候选稿','第三轮复核中','开发基线']:
+            v=v.replace('AI评测平台 · V1.3 '+previous_label,'AI评测平台 · V1.3 '+LABEL)
         if '主PRD文字规则已续读核对' in v:v='接口、数据、事务、前端、代码框架及部署的一体化设计。三方评审来源覆盖、已定合同及实际环境进入条件分别记录。'
         v=v.replace('新需求可以先保存目标，object_version_id在准备阶段允许为空，冻结前必须明确。','新需求可先保存目标，对象在准备阶段允许为空。FORMAL_SCORE、AUTO/MANUAL实际采集、或REFERENCE_LOCK且reference_material_origin=OBJECT_EXECUTION时，冻结前必须固定对象与策略。纯REFERENCE_PREPARATION加EXISTING_RECORDS按精确参考候选、样本及人评协议冻结，不虚构对象。')
         v=v.replace('有效配置内固定对象、材料、资产、逐指标评分、统计、资源与参数','有效配置内固定所选用途适用的材料、资产、评分、统计、资源与参数；对象及ObjectStrategy按§4.4条件必填，纯参考准备不强制对象')
@@ -143,15 +155,15 @@ def integrate_pages():
         for n in s.select('.baseline-banner'):n.decompose()
         if page!='documents.html':
             h=s.main.find('nav') or s.main.find('h1')
-            insert_after(h,'<p class="baseline-banner"><strong>V1.3 候选稿：主 PRD 全量对齐待完成</strong> · <a href="development.html">平台项目范围、研发流程与验收</a> · <a href="review.html#convergence-review">三方评审记录</a></p>')
+            insert_after(h,'<p class="baseline-banner"><strong>V1.3 '+LABEL+'：'+STATUS+'</strong> · <a href="development.html">平台项目范围、研发流程与验收</a> · <a href="review.html#convergence-review">三方评审记录</a></p>')
         else:
-            s.header.p.string='V1.3 候选稿 · 完整主 PRD 对齐待完成 · 2026-12-01'
+            s.header.p.string='V1.3 '+LABEL+' · '+STATUS+' · 2026-12-02'
             grid=s.select_one('.grid');old=grid.find('a',href='development.html')
             if old:old.decompose()
-            grid.insert(0,nodes('<a class="card" href="development.html"><span>V1.3 候选稿 · 平台建设入口</span><h2>平台项目开发与交付</h2><p>平台建设范围、团队分工、研发交付流程和平台验收；附平台需支持的对象评测业务流程。</p><b>打开文档 →</b></a>')[0])
+            grid.insert(0,nodes('<a class="card" href="development.html"><span>V1.3 '+LABEL+' · 平台建设入口</span><h2>平台项目开发与交付</h2><p>平台建设范围、团队分工、研发交付流程和平台验收；附平台需支持的对象评测业务流程。</p><b>打开文档 →</b></a>')[0])
             for a in grid.find_all('a',class_='card'):
                 versions={'overview.html':'V2.5','index.html':'V1.3','tasks.html':'V1.3','review.html':'V1.3','engineering.html':'V1.2'}
-                if a.get('href') in versions:a.span.string=versions[a['href']]+' · 2026-12-01'
+                if a.get('href') in versions:a.span.string=versions[a['href']]+' · 2026-12-02'
                 if a.get('href')=='review.html':a.p.string='本轮三方意见、修订和交叉复核，以及真实环境就绪条件。'
                 if a.get('href')=='tasks.html':
                     a.h2.string='平台开发工作包';a.p.string='平台建设批次、研发责任、实施依赖、交付物与平台功能验收要求。'
@@ -179,10 +191,13 @@ def integrate_pages():
         p.write_text(str(s))
     guide=md((D/'development.md').read_text())
     guide=re.sub(r'<table>', '<div class="table-wrap"><table>',guide).replace('</table>','</table></div>')
-    (SITE/'development.html').write_text(standalone('AI评测平台项目开发与交付说明 V1.3（候选稿）',guide,'development.html'))
+    (SITE/'development.html').write_text(standalone('AI评测平台项目开发与交付说明 V1.3（'+LABEL+'）',guide,'development.html'))
 
 if __name__=='__main__':
-    render_index();render_review();integrate_pages()
     import runpy
+    runpy.run_path(str(R/'scripts/sync-development-work-packages.py'), run_name='__main__')
+    render_index();render_review();integrate_pages()
     runpy.run_path(str(R/'scripts/render-architecture-mapping.py'), run_name='__main__')
+    runpy.run_path(str(R/'scripts/render-system-architecture.py'), run_name='__main__')
+    runpy.run_path(str(R/'scripts/render-prd-alignment.py'), run_name='__main__')
     print('Rendered reviewed rules, HTTP, schemas, states, database, events, traceability and development entry.')

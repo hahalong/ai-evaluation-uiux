@@ -1,18 +1,23 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-01",
-  "round": 2,
+  "updated_at": "2026-12-02",
+  "round": 3,
   "source": {
     "main_prd_url": "https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd",
     "version": "V1.3 整合评审稿（人工评测与配置简化修订）",
     "body_date": "2026-11-21",
-    "design_basis": "当前详细设计附录 F 与 46 工作包；主 PRD 本轮已读范围见评审源笔记",
-    "acceptance_id_basis": "AC 编号沿用当前设计工作包中的主 PRD 追踪；不声称本轮逐字重读全部 AC 原文"
+    "design_basis": "当前主PRD §1—14全文实读记录、88项FR与其余章节逐条对照；详见prd-alignment-fr.json和prd-alignment-general.json",
+    "acceptance_id_basis": "M01—M08、AC01—AC20均已对照当前主PRD；设计映射完成，真实执行证据由对应工作包交付"
   },
   "coverage": {
     "summary_requirements": 32,
     "work_packages": 46,
-    "fine_grained_fr_status": "当前文件是 32 项功能总览追踪，不代表 88 项细化 FR 已逐项核验或验收；WP-01 维护细化来源及验收记录。"
+    "fine_grained_fr_status": "32项F总览及88项细化FR已逐项完成设计对齐；完整来源、设计、合同、数据责任、工作包和验收判据见评审页“主PRD全文覆盖与逐条对齐”。本表记录功能场景责任，实施验收状态按真实证据更新。",
+    "fine_grained_fr_count": 88,
+    "alignment_sources": [
+      "prd-alignment-fr.json",
+      "prd-alignment-general.json"
+    ]
   },
   "rules": [
     "主责包交付可观察场景结果，支持包提供基础能力，验收包组织对应阶段真实验证。",

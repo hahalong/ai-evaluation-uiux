@@ -146,11 +146,15 @@ CREATE TABLE registry.asset (
   name text NOT NULL,
   owner_id text NOT NULL,
   status text NOT NULL,
+  record_origin text NOT NULL DEFAULT 'PROJECT',
+  source_example_ref jsonb,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
   UNIQUE (project_id,id),
-  CHECK (kind IN ('dataset','reference','replay','scenario','case','simulator','fault','metric','scorer','rubric','check','gate','executor','adapter','environment','tool','suite','pipeline','baseline'))
+  CHECK (kind IN ('dataset','reference','replay','scenario','case','simulator','fault','metric','scorer','rubric','check','gate','executor','adapter','environment','tool','suite','pipeline','baseline')),
+  CHECK (record_origin IN ('PROJECT','SYSTEM_EXAMPLE','USER_FROM_EXAMPLE')),
+  CHECK (((record_origin='USER_FROM_EXAMPLE' AND source_example_ref IS NOT NULL AND COALESCE((jsonb_typeof(source_example_ref)='object' AND source_example_ref ?& ARRAY['id','version','content_hash'] AND (source_example_ref - 'id' - 'version' - 'content_hash')='{}'::jsonb AND jsonb_typeof(source_example_ref->'id')='string' AND (source_example_ref->>'id') ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' AND jsonb_typeof(source_example_ref->'version')='string' AND length(btrim(source_example_ref->>'version'))>0 AND jsonb_typeof(source_example_ref->'content_hash')='string' AND (source_example_ref->>'content_hash') ~ '^[a-f0-9]{64}$'),false)) OR (record_origin IN ('PROJECT','SYSTEM_EXAMPLE') AND source_example_ref IS NULL)))
 );
 
 COMMENT ON TABLE registry.asset IS '19类资产统一身份';
@@ -170,11 +174,13 @@ CREATE TABLE registry.asset_draft (
   schema_version text NOT NULL,
   payload jsonb NOT NULL,
   content_hash char(64) NOT NULL,
+  classification jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
   UNIQUE (project_id,id),
-  UNIQUE (project_id,asset_id)
+  UNIQUE (project_id,asset_id),
+  CHECK (jsonb_typeof(classification)='object')
 );
 
 COMMENT ON TABLE registry.asset_draft IS '可修改草稿；发布不直接改草稿内容';
@@ -196,11 +202,13 @@ CREATE TABLE registry.asset_version (
   payload jsonb NOT NULL,
   content_hash char(64) NOT NULL,
   created_by text NOT NULL,
+  classification jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
   UNIQUE (project_id,id),
-  UNIQUE (project_id,asset_id,version_no)
+  UNIQUE (project_id,asset_id,version_no),
+  CHECK (jsonb_typeof(classification)='object')
 );
 
 COMMENT ON TABLE registry.asset_version IS '不可变内容版本';
@@ -337,12 +345,18 @@ CREATE TABLE registry.object_version (
   object_type text NOT NULL,
   delivery_form text NOT NULL,
   dependency_manifest jsonb NOT NULL,
-  record_origin text NOT NULL,
+  record_origin text NOT NULL DEFAULT 'PROJECT',
+  display_name text NOT NULL,
+  owner_id text NOT NULL,
+  observability jsonb NOT NULL,
+  source_example_ref jsonb,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
   UNIQUE (project_id,id),
-  UNIQUE (project_id,object_key,version_label)
+  UNIQUE (project_id,object_key,version_label),
+  CHECK (record_origin IN ('PROJECT','SYSTEM_EXAMPLE','USER_FROM_EXAMPLE')),
+  CHECK (((record_origin='USER_FROM_EXAMPLE' AND source_example_ref IS NOT NULL AND COALESCE((jsonb_typeof(source_example_ref)='object' AND source_example_ref ?& ARRAY['id','version','content_hash'] AND (source_example_ref - 'id' - 'version' - 'content_hash')='{}'::jsonb AND jsonb_typeof(source_example_ref->'id')='string' AND (source_example_ref->>'id') ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' AND jsonb_typeof(source_example_ref->'version')='string' AND length(btrim(source_example_ref->>'version'))>0 AND jsonb_typeof(source_example_ref->'content_hash')='string' AND (source_example_ref->>'content_hash') ~ '^[a-f0-9]{64}$'),false)) OR (record_origin IN ('PROJECT','SYSTEM_EXAMPLE') AND source_example_ref IS NULL)))
 );
 
 COMMENT ON TABLE registry.object_version IS '被测对象固定身份与版本';
@@ -485,17 +499,28 @@ CREATE TABLE ingestion.import_job (
   kind text NOT NULL,
   source_file_ref text NOT NULL,
   parser_version text NOT NULL,
-  mapping_version text NOT NULL,
+  mapping_version text,
   state text NOT NULL,
   total_rows bigint NOT NULL,
   accepted_rows bigint NOT NULL,
   source_hash char(64) NOT NULL,
   flow_id uuid,
+  mode text NOT NULL,
+  preview_id uuid,
+  source_revision text NOT NULL,
+  source_config jsonb NOT NULL,
+  selection jsonb,
+  preview_result jsonb,
+  preview_hash char(64),
+  confirmed_by text,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
   UNIQUE (project_id,id),
-  CHECK (kind <> 'RECORD' OR flow_id IS NOT NULL)
+  CHECK (kind <> 'RECORD' OR flow_id IS NOT NULL),
+  CHECK (mode IN ('PREVIEW','COMMIT')),
+  CHECK (mode <> 'PREVIEW' OR (preview_id IS NULL AND accepted_rows=0)),
+  CHECK (mode <> 'COMMIT' OR kind='RECORD' OR (preview_id IS NOT NULL AND selection IS NOT NULL AND confirmed_by IS NOT NULL))
 );
 
 COMMENT ON TABLE ingestion.import_job IS '导入/已有记录接收作业';
@@ -557,12 +582,16 @@ CREATE TABLE workflow.task (
   source_system text NOT NULL,
   source_key text NOT NULL,
   status text NOT NULL,
-  record_origin text NOT NULL,
+  record_origin text NOT NULL DEFAULT 'PROJECT',
+  requirement_revision_id uuid,
+  source_example_ref jsonb,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
   UNIQUE (project_id,id),
-  UNIQUE (project_id,source_system,source_key)
+  UNIQUE (project_id,source_system,source_key),
+  CHECK (record_origin IN ('PROJECT','SYSTEM_EXAMPLE','USER_FROM_EXAMPLE')),
+  CHECK (((record_origin='USER_FROM_EXAMPLE' AND source_example_ref IS NOT NULL AND COALESCE((jsonb_typeof(source_example_ref)='object' AND source_example_ref ?& ARRAY['id','version','content_hash'] AND (source_example_ref - 'id' - 'version' - 'content_hash')='{}'::jsonb AND jsonb_typeof(source_example_ref->'id')='string' AND (source_example_ref->>'id') ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' AND jsonb_typeof(source_example_ref->'version')='string' AND length(btrim(source_example_ref->>'version'))>0 AND jsonb_typeof(source_example_ref->'content_hash')='string' AND (source_example_ref->>'content_hash') ~ '^[a-f0-9]{64}$'),false)) OR (record_origin IN ('PROJECT','SYSTEM_EXAMPLE') AND source_example_ref IS NULL)))
 );
 
 COMMENT ON TABLE workflow.task IS '统一评测任务台账';
@@ -596,6 +625,7 @@ CREATE TABLE planning.plan_revision (
   config_hash char(64) NOT NULL,
   recorded_by text NOT NULL,
   state text NOT NULL,
+  requirement_revision_id uuid,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
@@ -1665,10 +1695,15 @@ CREATE TABLE assessment.qualification (
   state text NOT NULL,
   valid_until timestamptz NOT NULL,
   approved_by text NOT NULL,
+  basis text NOT NULL,
+  change_validation_id uuid,
+  previous_qualification_id uuid,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
-  UNIQUE (project_id,id)
+  UNIQUE (project_id,id),
+  CHECK (basis IN ('FULL_CALIBRATION','FORMAT_ONLY_VALIDATION')),
+  CHECK (basis <> 'FORMAT_ONLY_VALIDATION' OR (change_validation_id IS NOT NULL AND previous_qualification_id IS NOT NULL))
 );
 
 COMMENT ON TABLE assessment.qualification IS '裁判资格按范围生效';
@@ -1697,6 +1732,9 @@ CREATE TABLE review.batch (
   purpose text NOT NULL,
   state text NOT NULL,
   flow_id uuid,
+  round_root_id uuid NOT NULL,
+  previous_batch_id uuid,
+  correction_reason text,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
@@ -1704,7 +1742,12 @@ CREATE TABLE review.batch (
   CHECK (purpose IN ('FORMAL_SCORE','REFERENCE_LOCK')),
   CHECK (state IN ('DRAFT','CANCELLED') OR manifest_id IS NOT NULL),
   CHECK (state IN ('DRAFT','READY','IN_REVIEW','ARBITRATION','PENDING_AUDIT','LOCKED','CANCELLED')),
-  CHECK (state IN ('DRAFT','CANCELLED') OR (manifest_id IS NOT NULL AND flow_id IS NOT NULL))
+  CHECK (state IN ('DRAFT','CANCELLED') OR (manifest_id IS NOT NULL AND flow_id IS NOT NULL)),
+  UNIQUE (project_id,previous_batch_id),
+  UNIQUE (project_id,round_root_id,round_no),
+  CHECK (round_no>=1),
+  CHECK ((previous_batch_id IS NULL AND round_no=1 AND round_root_id=id) OR (previous_batch_id IS NOT NULL AND round_no>1 AND length(btrim(correction_reason))>0)),
+  CHECK (previous_batch_id IS DISTINCT FROM id)
 );
 
 COMMENT ON TABLE review.batch IS '评分/校准参考等用途严格区分';
@@ -1735,11 +1778,15 @@ CREATE TABLE review.assignment (
   unit_id uuid NOT NULL,
   submitted_opinion_ids jsonb NOT NULL,
   state text NOT NULL,
+  reassigned_from_id uuid,
+  reassignment_reason text,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
   UNIQUE (project_id,id),
-  UNIQUE (project_id,batch_id,unit_id,person_key)
+  UNIQUE (project_id,batch_id,unit_id,person_key),
+  UNIQUE (project_id,reassigned_from_id),
+  CHECK (state IN ('PENDING','IN_REVIEW','SUBMITTED','ARBITRATION','RESOLVED','REASSIGNED'))
 );
 
 COMMENT ON TABLE review.assignment IS '盲评人员分配与冲突检查';
@@ -2035,10 +2082,14 @@ CREATE TABLE integration.subscription (
   rule_version_id uuid NOT NULL,
   enabled boolean NOT NULL,
   config jsonb NOT NULL,
+  config_hash char(64) NOT NULL,
+  current_decision_id uuid,
+  validation_ref jsonb,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
-  UNIQUE (project_id,id)
+  UNIQUE (project_id,id),
+  CHECK (NOT enabled OR (current_decision_id IS NOT NULL AND validation_ref IS NOT NULL))
 );
 
 COMMENT ON TABLE integration.subscription IS '持续评测触发规则';
@@ -2155,11 +2206,23 @@ CREATE TABLE integration.delivery (
   attempts integer NOT NULL,
   last_status integer,
   next_attempt_at timestamptz NOT NULL,
+  kind text NOT NULL,
+  snapshot_id uuid,
+  report_id uuid,
+  channel text NOT NULL,
+  request_hash char(64) NOT NULL,
+  intent_key text NOT NULL,
+  requested_by text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
   UNIQUE (project_id,id),
-  UNIQUE (project_id,event_id,destination_ref)
+  UNIQUE (project_id,event_id,destination_ref),
+  UNIQUE (project_id,requested_by,intent_key),
+  CHECK (kind IN ('ISSUE_SYNC','RESULT_DELIVERY')),
+  CHECK (kind <> 'RESULT_DELIVERY' OR snapshot_id IS NOT NULL),
+  CHECK (channel IN ('API','WEBHOOK','MANUAL')),
+  CHECK (state IN ('PENDING','RETRYING','ACKED','DEAD'))
 );
 
 COMMENT ON TABLE integration.delivery IS '外部结果回执';
@@ -2189,7 +2252,8 @@ CREATE TABLE assistance.proposal (
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
-  UNIQUE (project_id,id)
+  UNIQUE (project_id,id),
+  CHECK (state IN ('GENERATING','PROPOSED','ADOPTED','REJECTED','CANCELLED','STALE','FAILED'))
 );
 
 COMMENT ON TABLE assistance.proposal IS '建议与用户采纳的草稿差异';
@@ -2448,10 +2512,12 @@ CREATE TABLE results.diagnosis (
   hypotheses jsonb NOT NULL,
   state text NOT NULL,
   reviewed_by text,
+  category text,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
-  UNIQUE (project_id,id)
+  UNIQUE (project_id,id),
+  CHECK (category IS NULL OR category IN ('PRODUCT','REQUIREMENT','DATA','SCORING','PLATFORM'))
 );
 
 COMMENT ON TABLE results.diagnosis IS '事实、假设与问题关联';
@@ -2712,7 +2778,7 @@ CREATE TABLE access.operation_job (
   CHECK (state IN ('QUEUED','RUNNING','SUCCEEDED','FAILED','CANCELLED')),
   CHECK (requester_kind IN ('USER','INTEGRATION','SERVICE')),
   CHECK (requester_kind <> 'INTEGRATION' OR (command_type='TRIGGER_ACCEPT' AND subscription_id IS NOT NULL)),
-  CHECK (((command_type='IMPORT' AND owner_kind='ingestion.import_job') OR (command_type='VALIDATION' AND owner_kind='registry.validation') OR (command_type='PILOT' AND owner_kind='planning.pilot') OR (command_type='CALIBRATION' AND owner_kind='assessment.calibration') OR (command_type='SCORE' AND owner_kind='assessment.score_job') OR (command_type='REPORT' AND owner_kind='results.report') OR (command_type='FLOW_START' AND owner_kind='workflow.flow_instance') OR (command_type='RUN_CANCEL' AND owner_kind='workflow.run') OR (command_type='TASK_CANCEL' AND owner_kind='workflow.task') OR (command_type='CHECKPOINT_RESUME' AND owner_kind='workflow.runtime_checkpoint') OR (command_type='REVIEW_BATCH_CREATE' AND owner_kind='review.batch') OR (command_type='REVIEW_AUDIT_APPEND' AND owner_kind='review.audit_decision') OR (command_type='ISSUE_SYNC' AND owner_kind='integration.delivery') OR (command_type='TRIGGER_ACCEPT' AND owner_kind='integration.trigger_receipt') OR (command_type='PROPOSAL_GENERATE' AND owner_kind='assistance.proposal') OR (command_type='OPS' AND owner_kind='ops.operation')))
+  CHECK (((command_type='IMPORT' AND owner_kind='ingestion.import_job') OR (command_type='VALIDATION' AND owner_kind='registry.validation') OR (command_type='PILOT' AND owner_kind='planning.pilot') OR (command_type='CALIBRATION' AND owner_kind='assessment.calibration') OR (command_type='SCORE' AND owner_kind='assessment.score_job') OR (command_type='REPORT' AND owner_kind='results.report') OR (command_type='FLOW_START' AND owner_kind='workflow.flow_instance') OR (command_type='RUN_CANCEL' AND owner_kind='workflow.run') OR (command_type='TASK_CANCEL' AND owner_kind='workflow.task') OR (command_type='CHECKPOINT_RESUME' AND owner_kind='workflow.runtime_checkpoint') OR (command_type='REVIEW_BATCH_CREATE' AND owner_kind='review.batch') OR (command_type='REVIEW_AUDIT_APPEND' AND owner_kind='review.audit_decision') OR (command_type='ISSUE_SYNC' AND owner_kind='integration.delivery') OR (command_type='TRIGGER_ACCEPT' AND owner_kind='integration.trigger_receipt') OR (command_type='PROPOSAL_GENERATE' AND owner_kind='assistance.proposal') OR (command_type='OPS' AND owner_kind='ops.operation') OR (command_type='RESULT_DELIVERY' AND owner_kind='integration.delivery') OR (command_type='USAGE_PRICING' AND owner_kind='dispatch.usage_pricing_job')))
 );
 
 COMMENT ON TABLE access.operation_job IS '所有202唯一状态入口；ops.operation仅领域操作';
@@ -2773,11 +2839,19 @@ CREATE TABLE dispatch.budget_ledger (
   intent_key text NOT NULL,
   price_version text,
   valuation_id uuid,
+  request_ref jsonb,
+  approval_ref jsonb,
+  applicant_id text,
+  approved_by text,
+  limit_before numeric(30,12),
+  limit_after numeric(30,12),
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
   UNIQUE (project_id,id),
-  UNIQUE (project_id,account_id,intent_key)
+  UNIQUE (project_id,account_id,intent_key),
+  CHECK (kind IN ('RESERVE','PROVISION','CONFIRM','RELEASE','ADJUST_LIMIT')),
+  CHECK ((kind <> 'ADJUST_LIMIT' OR (request_ref IS NOT NULL AND approval_ref IS NOT NULL AND applicant_id IS NOT NULL AND length(btrim(applicant_id))>0 AND approved_by IS NOT NULL AND length(btrim(approved_by))>0 AND applicant_id<>approved_by AND limit_before IS NOT NULL AND limit_after IS NOT NULL AND limit_before>=0 AND limit_after>=0 AND COALESCE((jsonb_typeof(request_ref)='object' AND request_ref ?& ARRAY['kind','id','version','hash'] AND (request_ref - 'kind' - 'id' - 'version' - 'hash')='{}'::jsonb AND jsonb_typeof(request_ref->'kind')='string' AND length(btrim(request_ref->>'kind'))>0 AND jsonb_typeof(request_ref->'id')='string' AND (request_ref->>'id') ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' AND (CASE WHEN jsonb_typeof(request_ref->'version')='number' THEN (request_ref->>'version')::numeric>=0 AND (request_ref->>'version')::numeric=trunc((request_ref->>'version')::numeric) ELSE false END) AND jsonb_typeof(request_ref->'hash')='string' AND (request_ref->>'hash') ~ '^[a-f0-9]{64}$'),false) AND COALESCE((jsonb_typeof(approval_ref)='object' AND approval_ref ?& ARRAY['kind','id','version','hash'] AND (approval_ref - 'kind' - 'id' - 'version' - 'hash')='{}'::jsonb AND jsonb_typeof(approval_ref->'kind')='string' AND length(btrim(approval_ref->>'kind'))>0 AND jsonb_typeof(approval_ref->'id')='string' AND (approval_ref->>'id') ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' AND (CASE WHEN jsonb_typeof(approval_ref->'version')='number' THEN (approval_ref->>'version')::numeric>=0 AND (approval_ref->>'version')::numeric=trunc((approval_ref->>'version')::numeric) ELSE false END) AND jsonb_typeof(approval_ref->'hash')='string' AND (approval_ref->>'hash') ~ '^[a-f0-9]{64}$'),false))))
 );
 
 COMMENT ON TABLE dispatch.budget_ledger IS '预算追加账本；余额字段为同事务缓存';
@@ -3102,11 +3176,13 @@ CREATE TABLE dispatch.usage_valuation (
   amount numeric NOT NULL,
   currency text NOT NULL,
   supersedes_id uuid,
+  pricing_job_id uuid,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   row_version bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
   UNIQUE (project_id,id),
-  UNIQUE (project_id,usage_id,revision)
+  UNIQUE (project_id,usage_id,revision),
+  UNIQUE (project_id,pricing_job_id,usage_id)
 );
 
 COMMENT ON TABLE dispatch.usage_valuation IS '未知用量补价与暂计转确认';
@@ -5040,11 +5116,28 @@ CREATE TRIGGER immutable_record BEFORE UPDATE OR DELETE ON registry.validation_s
 CREATE TRIGGER immutable_record BEFORE UPDATE OR DELETE ON review.pilot_resolution FOR EACH ROW EXECUTE FUNCTION ops.reject_immutable_change();
 
 CREATE FUNCTION registry.guard_publication() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE a registry.confirmation; b registry.confirmation; v registry.asset_version;
+DECLARE a registry.confirmation; b registry.confirmation; v registry.asset_version; dependency_ref jsonb;
 BEGIN
  SELECT * INTO STRICT a FROM registry.confirmation WHERE project_id=NEW.project_id AND id=NEW.technical_confirmation_id;
  SELECT * INTO STRICT b FROM registry.confirmation WHERE project_id=NEW.project_id AND id=NEW.business_confirmation_id;
  SELECT * INTO STRICT v FROM registry.asset_version WHERE project_id=NEW.project_id AND id=NEW.version_id;
+ IF NEW.state='PUBLISHED' THEN
+  IF jsonb_typeof(v.classification->'business_line') IS DISTINCT FROM 'string'
+   OR length(btrim(v.classification->>'business_line'))=0
+   OR jsonb_typeof(v.classification->'task_type_refs') IS DISTINCT FROM 'array'
+  THEN RAISE EXCEPTION 'ASSET_CLASSIFICATION_INCOMPLETE'; END IF;
+  FOR dependency_ref IN SELECT value FROM jsonb_array_elements(v.classification->'task_type_refs') LOOP
+   IF NOT EXISTS (SELECT 1 FROM registry.asset_dependency d
+      JOIN registry.asset_version tv ON tv.project_id=d.project_id AND tv.id=d.dependency_id
+      JOIN registry.asset ta ON ta.project_id=tv.project_id AND ta.id=tv.asset_id
+      JOIN registry.asset_release tr ON tr.project_id=tv.project_id AND tr.version_id=tv.id
+      WHERE d.project_id=v.project_id AND d.version_id=v.id AND d.purpose='TASK_TYPE'
+       AND tv.id=(dependency_ref->>'id')::uuid AND tv.content_hash=dependency_ref->>'content_hash'
+       AND ta.kind='pipeline' AND tv.payload->>'role'='TASK_TYPE' AND tr.state='PUBLISHED')
+   THEN RAISE EXCEPTION 'TASK_TYPE_DEPENDENCY_NOT_PUBLISHED'; END IF;
+  END LOOP;
+ END IF;
+
  IF a.version_id<>v.id OR b.version_id<>v.id OR a.role<>'TECHNICAL' OR b.role<>'BUSINESS'
  OR a.decision<>'APPROVE' OR b.decision<>'APPROVE' OR a.principal_id=b.principal_id
  OR a.person_key=b.person_key OR a.content_hash<>v.content_hash OR b.content_hash<>v.content_hash
@@ -5440,5 +5533,770 @@ BEGIN
  RETURN NEW;
 END; $$;
 CREATE TRIGGER guard_batch_binding BEFORE UPDATE ON review.batch FOR EACH ROW EXECUTE FUNCTION review.guard_batch_binding();
+
+
+
+-- BEGIN FULL PRD DATA CLOSURE 20261202
+
+CREATE TABLE workflow.requirement (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  source_system text NOT NULL,
+  source_key text NOT NULL,
+  current_revision bigint NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  UNIQUE (project_id,source_system,source_key),
+  CHECK (current_revision>=1)
+);
+
+CREATE TABLE workflow.requirement_revision (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  requirement_id uuid NOT NULL,
+  revision bigint NOT NULL,
+  source_revision text NOT NULL,
+  title text NOT NULL,
+  goal text,
+  success_criteria jsonb,
+  data_scope jsonb,
+  authorization_refs jsonb,
+  object_version_id uuid,
+  acceptance_owner_id text,
+  content_hash char(64) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  UNIQUE (project_id,requirement_id,revision),
+  UNIQUE (project_id,requirement_id,source_revision),
+  CHECK (revision>=1)
+);
+
+CREATE TABLE workflow.requirement_confirmation (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  requirement_revision_id uuid NOT NULL,
+  content_hash char(64) NOT NULL,
+  actor_id text NOT NULL,
+  decision text NOT NULL,
+  reason text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  CHECK (decision IN ('CONFIRMED','RETURNED'))
+);
+
+CREATE TABLE integration.delivery_receipt (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  delivery_id uuid NOT NULL,
+  source_event_id text NOT NULL,
+  status text NOT NULL,
+  received_at timestamptz NOT NULL,
+  receipt_hash char(64) NOT NULL,
+  reference jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  UNIQUE (project_id,delivery_id,source_event_id),
+  CHECK (status IN ('RECEIVED','FAILED'))
+);
+
+CREATE TABLE dispatch.price_rule_version (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  rule_key text NOT NULL,
+  version bigint NOT NULL,
+  currency text NOT NULL,
+  charge_item text NOT NULL,
+  unit text NOT NULL,
+  unit_price numeric(30,12) NOT NULL,
+  effective_from timestamptz NOT NULL,
+  effective_to timestamptz,
+  approved_by text NOT NULL,
+  content_hash char(64) NOT NULL,
+  rounding_mode text NOT NULL,
+  rounding_scale integer NOT NULL,
+  rounding_scope text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  UNIQUE (project_id,rule_key,version),
+  CHECK (version>=1),
+  CHECK (unit_price>=0),
+  CHECK (effective_to IS NULL OR effective_to>effective_from),
+  CHECK (rounding_mode IN ('HALF_EVEN','HALF_UP','DOWN','UP')),
+  CHECK (rounding_scale BETWEEN 0 AND 12),
+  CHECK (rounding_scope='ENTRY')
+);
+
+CREATE TABLE dispatch.usage_pricing_job (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  usage_ids jsonb NOT NULL,
+  selection_hash char(64) NOT NULL,
+  price_rule_version_id uuid NOT NULL,
+  state text NOT NULL,
+  result_ref jsonb,
+  error jsonb,
+  requested_by text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  CHECK (state IN ('QUEUED','RUNNING','SUCCEEDED','FAILED','CANCELLED'))
+);
+
+CREATE TABLE ops.alert (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  source_event_id uuid NOT NULL,
+  alert_type text NOT NULL,
+  resource_ref jsonb NOT NULL,
+  severity text NOT NULL,
+  owner_id text,
+  state text NOT NULL,
+  latest_revision bigint NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  UNIQUE (project_id,source_event_id,alert_type,resource_ref),
+  CHECK (state IN ('OPEN','ACKNOWLEDGED','RESOLVED')),
+  CHECK (severity IN ('INFO','WARNING','ERROR','CRITICAL')),
+  CHECK (latest_revision>=1),
+  CHECK (jsonb_typeof(resource_ref)='object')
+);
+
+CREATE TABLE ops.alert_action (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  alert_id uuid NOT NULL,
+  revision bigint NOT NULL,
+  action text NOT NULL,
+  actor_id text NOT NULL,
+  reason text NOT NULL,
+  resolution_evidence jsonb NOT NULL,
+  source_idempotency text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  UNIQUE (project_id,alert_id,revision),
+  UNIQUE (project_id,source_idempotency),
+  CHECK (action IN ('ACKNOWLEDGE','RESOLVE','REOPEN')),
+  CHECK (revision>=1)
+);
+
+CREATE TABLE ops.alert_rule (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  scope jsonb NOT NULL,
+  alert_type text NOT NULL,
+  threshold jsonb NOT NULL,
+  routing jsonb NOT NULL,
+  enabled boolean NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id)
+);
+
+CREATE TABLE registry.source_disclosure (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  source_namespace text NOT NULL,
+  independent_group_key text NOT NULL,
+  purpose text NOT NULL,
+  audience text NOT NULL,
+  occurred_at timestamptz NOT NULL,
+  reason text NOT NULL,
+  evidence_refs jsonb NOT NULL,
+  recorded_by text NOT NULL,
+  source_event_key text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  UNIQUE (project_id,source_event_key)
+);
+
+CREATE TABLE assessment.scorer_change_validation (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  previous_qualification_id uuid NOT NULL,
+  previous_scorer_version_id uuid NOT NULL,
+  candidate_scorer_version_id uuid NOT NULL,
+  scope_hash char(64) NOT NULL,
+  changed_paths jsonb NOT NULL,
+  validation_evidence_refs jsonb NOT NULL,
+  conclusion text NOT NULL,
+  reason text NOT NULL,
+  approved_by text NOT NULL,
+  content_hash char(64) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  CHECK (conclusion='NO_BEHAVIOR_IMPACT'),
+  CHECK (previous_scorer_version_id<>candidate_scorer_version_id)
+);
+
+CREATE TABLE integration.subscription_decision (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  subscription_id uuid NOT NULL,
+  config_hash char(64) NOT NULL,
+  decision text NOT NULL,
+  validation_ref jsonb,
+  actor_id text NOT NULL,
+  reason text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  CHECK (decision IN ('ENABLE','DISABLE')),
+  CHECK (decision <> 'ENABLE' OR validation_ref IS NOT NULL)
+);
+
+CREATE TABLE assistance.proposal_decision (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  proposal_id uuid NOT NULL,
+  decision text NOT NULL,
+  actor_id text NOT NULL,
+  reason text NOT NULL,
+  expected_version bigint NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  CHECK (decision IN ('ADOPT','REJECT','CANCEL'))
+);
+
+CREATE TABLE results.diagnosis_decision (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL,
+  diagnosis_id uuid NOT NULL,
+  decision text NOT NULL,
+  category text NOT NULL,
+  evidence_ids jsonb NOT NULL,
+  reason text NOT NULL,
+  actor_id text NOT NULL,
+  expected_version bigint NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  row_version bigint NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE (project_id,id),
+  CHECK (decision IN ('CONFIRM','DISMISS')),
+  CHECK (category IN ('PRODUCT','REQUIREMENT','DATA','SCORING','PLATFORM'))
+);
+
+COMMENT ON COLUMN ingestion.import_job.mode IS 'PREVIEW或COMMIT';
+
+COMMENT ON COLUMN ingestion.import_job.preview_id IS 'preview_id';
+
+ALTER TABLE ingestion.import_job ADD FOREIGN KEY (project_id,preview_id) REFERENCES ingestion.import_job(project_id,id);
+
+COMMENT ON COLUMN ingestion.import_job.source_revision IS 'source_revision';
+
+COMMENT ON COLUMN ingestion.import_job.source_config IS 'source_config';
+
+COMMENT ON COLUMN ingestion.import_job.selection IS 'selection';
+
+COMMENT ON COLUMN ingestion.import_job.preview_result IS 'preview_result';
+
+COMMENT ON COLUMN ingestion.import_job.preview_hash IS 'preview_hash';
+
+COMMENT ON COLUMN ingestion.import_job.confirmed_by IS 'confirmed_by';
+
+COMMENT ON COLUMN workflow.task.requirement_revision_id IS 'requirement_revision_id';
+
+ALTER TABLE workflow.task ADD FOREIGN KEY (project_id,requirement_revision_id) REFERENCES workflow.requirement_revision(project_id,id);
+
+COMMENT ON COLUMN planning.plan_revision.requirement_revision_id IS 'requirement_revision_id';
+
+ALTER TABLE planning.plan_revision ADD FOREIGN KEY (project_id,requirement_revision_id) REFERENCES workflow.requirement_revision(project_id,id);
+
+COMMENT ON COLUMN assessment.qualification.basis IS 'basis';
+
+COMMENT ON COLUMN assessment.qualification.change_validation_id IS 'change_validation_id';
+
+ALTER TABLE assessment.qualification ADD FOREIGN KEY (project_id,change_validation_id) REFERENCES assessment.scorer_change_validation(project_id,id);
+
+COMMENT ON COLUMN assessment.qualification.previous_qualification_id IS 'previous_qualification_id';
+
+ALTER TABLE assessment.qualification ADD FOREIGN KEY (project_id,previous_qualification_id) REFERENCES assessment.qualification(project_id,id);
+
+COMMENT ON COLUMN review.batch.round_root_id IS 'round_root_id';
+
+ALTER TABLE review.batch ADD FOREIGN KEY (project_id,round_root_id) REFERENCES review.batch(project_id,id);
+
+COMMENT ON COLUMN review.batch.previous_batch_id IS 'previous_batch_id';
+
+ALTER TABLE review.batch ADD FOREIGN KEY (project_id,previous_batch_id) REFERENCES review.batch(project_id,id);
+
+COMMENT ON COLUMN review.batch.correction_reason IS 'correction_reason';
+
+COMMENT ON COLUMN review.assignment.reassigned_from_id IS 'reassigned_from_id';
+
+ALTER TABLE review.assignment ADD FOREIGN KEY (project_id,reassigned_from_id) REFERENCES review.assignment(project_id,id);
+
+COMMENT ON COLUMN review.assignment.reassignment_reason IS 'reassignment_reason';
+
+COMMENT ON COLUMN integration.subscription.config_hash IS 'config_hash';
+
+COMMENT ON COLUMN integration.subscription.current_decision_id IS 'current_decision_id';
+
+ALTER TABLE integration.subscription ADD FOREIGN KEY (project_id,current_decision_id) REFERENCES integration.subscription_decision(project_id,id);
+
+COMMENT ON COLUMN integration.subscription.validation_ref IS 'validation_ref';
+
+COMMENT ON COLUMN integration.delivery.kind IS 'ISSUE_SYNC或RESULT_DELIVERY';
+
+COMMENT ON COLUMN integration.delivery.snapshot_id IS 'snapshot_id';
+
+ALTER TABLE integration.delivery ADD FOREIGN KEY (project_id,snapshot_id) REFERENCES results.snapshot(project_id,id);
+
+COMMENT ON COLUMN integration.delivery.report_id IS 'report_id';
+
+ALTER TABLE integration.delivery ADD FOREIGN KEY (project_id,report_id) REFERENCES results.report(project_id,id);
+
+COMMENT ON COLUMN integration.delivery.channel IS 'channel';
+
+COMMENT ON COLUMN integration.delivery.request_hash IS 'request_hash';
+
+COMMENT ON COLUMN integration.delivery.intent_key IS 'intent_key';
+
+COMMENT ON COLUMN integration.delivery.requested_by IS 'requested_by';
+
+COMMENT ON COLUMN results.diagnosis.category IS 'category';
+
+COMMENT ON COLUMN workflow.requirement.source_system IS 'source_system';
+
+COMMENT ON COLUMN workflow.requirement.source_key IS 'source_key';
+
+COMMENT ON COLUMN workflow.requirement.current_revision IS 'current_revision';
+
+ALTER TABLE workflow.requirement ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE workflow.requirement ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE workflow.requirement FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON workflow.requirement USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+COMMENT ON COLUMN workflow.requirement_revision.requirement_id IS 'requirement_id';
+
+ALTER TABLE workflow.requirement_revision ADD FOREIGN KEY (project_id,requirement_id) REFERENCES workflow.requirement(project_id,id);
+
+COMMENT ON COLUMN workflow.requirement_revision.revision IS 'revision';
+
+COMMENT ON COLUMN workflow.requirement_revision.source_revision IS 'source_revision';
+
+COMMENT ON COLUMN workflow.requirement_revision.title IS 'title';
+
+COMMENT ON COLUMN workflow.requirement_revision.goal IS 'goal';
+
+COMMENT ON COLUMN workflow.requirement_revision.success_criteria IS 'success_criteria';
+
+COMMENT ON COLUMN workflow.requirement_revision.data_scope IS 'data_scope';
+
+COMMENT ON COLUMN workflow.requirement_revision.authorization_refs IS 'authorization_refs';
+
+COMMENT ON COLUMN workflow.requirement_revision.object_version_id IS 'object_version_id';
+
+ALTER TABLE workflow.requirement_revision ADD FOREIGN KEY (project_id,object_version_id) REFERENCES registry.object_version(project_id,id);
+
+COMMENT ON COLUMN workflow.requirement_revision.acceptance_owner_id IS 'acceptance_owner_id';
+
+COMMENT ON COLUMN workflow.requirement_revision.content_hash IS 'content_hash';
+
+ALTER TABLE workflow.requirement_revision ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE workflow.requirement_revision ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE workflow.requirement_revision FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON workflow.requirement_revision USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+CREATE TRIGGER immutable_record BEFORE UPDATE OR DELETE ON workflow.requirement_revision FOR EACH ROW EXECUTE FUNCTION ops.reject_immutable_change();
+
+COMMENT ON COLUMN workflow.requirement_confirmation.requirement_revision_id IS 'requirement_revision_id';
+
+ALTER TABLE workflow.requirement_confirmation ADD FOREIGN KEY (project_id,requirement_revision_id) REFERENCES workflow.requirement_revision(project_id,id);
+
+COMMENT ON COLUMN workflow.requirement_confirmation.content_hash IS 'content_hash';
+
+COMMENT ON COLUMN workflow.requirement_confirmation.actor_id IS 'actor_id';
+
+COMMENT ON COLUMN workflow.requirement_confirmation.decision IS 'decision';
+
+COMMENT ON COLUMN workflow.requirement_confirmation.reason IS 'reason';
+
+ALTER TABLE workflow.requirement_confirmation ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE workflow.requirement_confirmation ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE workflow.requirement_confirmation FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON workflow.requirement_confirmation USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+CREATE TRIGGER immutable_record BEFORE UPDATE OR DELETE ON workflow.requirement_confirmation FOR EACH ROW EXECUTE FUNCTION ops.reject_immutable_change();
+
+COMMENT ON COLUMN integration.delivery_receipt.delivery_id IS 'delivery_id';
+
+ALTER TABLE integration.delivery_receipt ADD FOREIGN KEY (project_id,delivery_id) REFERENCES integration.delivery(project_id,id);
+
+COMMENT ON COLUMN integration.delivery_receipt.source_event_id IS 'source_event_id';
+
+COMMENT ON COLUMN integration.delivery_receipt.status IS 'status';
+
+COMMENT ON COLUMN integration.delivery_receipt.received_at IS 'received_at';
+
+COMMENT ON COLUMN integration.delivery_receipt.receipt_hash IS 'receipt_hash';
+
+COMMENT ON COLUMN integration.delivery_receipt.reference IS 'reference';
+
+ALTER TABLE integration.delivery_receipt ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE integration.delivery_receipt ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE integration.delivery_receipt FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON integration.delivery_receipt USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+CREATE TRIGGER immutable_record BEFORE UPDATE OR DELETE ON integration.delivery_receipt FOR EACH ROW EXECUTE FUNCTION ops.reject_immutable_change();
+
+COMMENT ON COLUMN dispatch.price_rule_version.rule_key IS 'rule_key';
+
+COMMENT ON COLUMN dispatch.price_rule_version.version IS 'version';
+
+COMMENT ON COLUMN dispatch.price_rule_version.currency IS 'currency';
+
+COMMENT ON COLUMN dispatch.price_rule_version.charge_item IS 'charge_item';
+
+COMMENT ON COLUMN dispatch.price_rule_version.unit IS 'unit';
+
+COMMENT ON COLUMN dispatch.price_rule_version.unit_price IS 'unit_price';
+
+COMMENT ON COLUMN dispatch.price_rule_version.effective_from IS 'effective_from';
+
+COMMENT ON COLUMN dispatch.price_rule_version.effective_to IS 'effective_to';
+
+COMMENT ON COLUMN dispatch.price_rule_version.approved_by IS 'approved_by';
+
+COMMENT ON COLUMN dispatch.price_rule_version.content_hash IS 'content_hash';
+
+ALTER TABLE dispatch.price_rule_version ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE dispatch.price_rule_version ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE dispatch.price_rule_version FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON dispatch.price_rule_version USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+CREATE TRIGGER immutable_record BEFORE UPDATE OR DELETE ON dispatch.price_rule_version FOR EACH ROW EXECUTE FUNCTION ops.reject_immutable_change();
+
+COMMENT ON COLUMN dispatch.usage_pricing_job.usage_ids IS 'usage_ids';
+
+COMMENT ON COLUMN dispatch.usage_pricing_job.selection_hash IS 'selection_hash';
+
+COMMENT ON COLUMN dispatch.usage_pricing_job.price_rule_version_id IS 'price_rule_version_id';
+
+ALTER TABLE dispatch.usage_pricing_job ADD FOREIGN KEY (project_id,price_rule_version_id) REFERENCES dispatch.price_rule_version(project_id,id);
+
+COMMENT ON COLUMN dispatch.usage_pricing_job.state IS 'state';
+
+COMMENT ON COLUMN dispatch.usage_pricing_job.result_ref IS 'result_ref';
+
+COMMENT ON COLUMN dispatch.usage_pricing_job.error IS 'error';
+
+COMMENT ON COLUMN dispatch.usage_pricing_job.requested_by IS 'requested_by';
+
+ALTER TABLE dispatch.usage_pricing_job ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE dispatch.usage_pricing_job ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE dispatch.usage_pricing_job FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON dispatch.usage_pricing_job USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+COMMENT ON COLUMN ops.alert.source_event_id IS 'source_event_id';
+
+COMMENT ON COLUMN ops.alert.alert_type IS 'alert_type';
+
+COMMENT ON COLUMN ops.alert.resource_ref IS 'resource_ref';
+
+COMMENT ON COLUMN ops.alert.severity IS 'severity';
+
+COMMENT ON COLUMN ops.alert.owner_id IS 'owner_id';
+
+COMMENT ON COLUMN ops.alert.state IS 'state';
+
+COMMENT ON COLUMN ops.alert.latest_revision IS 'latest_revision';
+
+ALTER TABLE ops.alert ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE ops.alert ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE ops.alert FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON ops.alert USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+COMMENT ON COLUMN ops.alert_action.alert_id IS 'alert_id';
+
+ALTER TABLE ops.alert_action ADD FOREIGN KEY (project_id,alert_id) REFERENCES ops.alert(project_id,id);
+
+COMMENT ON COLUMN ops.alert_action.revision IS 'revision';
+
+COMMENT ON COLUMN ops.alert_action.action IS 'action';
+
+COMMENT ON COLUMN ops.alert_action.actor_id IS 'actor_id';
+
+COMMENT ON COLUMN ops.alert_action.reason IS 'reason';
+
+COMMENT ON COLUMN ops.alert_action.resolution_evidence IS 'resolution_evidence';
+
+COMMENT ON COLUMN ops.alert_action.source_idempotency IS 'source_idempotency';
+
+ALTER TABLE ops.alert_action ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE ops.alert_action ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE ops.alert_action FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON ops.alert_action USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+CREATE TRIGGER immutable_record BEFORE UPDATE OR DELETE ON ops.alert_action FOR EACH ROW EXECUTE FUNCTION ops.reject_immutable_change();
+
+COMMENT ON COLUMN ops.alert_rule.scope IS 'scope';
+
+COMMENT ON COLUMN ops.alert_rule.alert_type IS 'alert_type';
+
+COMMENT ON COLUMN ops.alert_rule.threshold IS 'threshold';
+
+COMMENT ON COLUMN ops.alert_rule.routing IS 'routing';
+
+COMMENT ON COLUMN ops.alert_rule.enabled IS 'enabled';
+
+ALTER TABLE ops.alert_rule ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE ops.alert_rule ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE ops.alert_rule FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON ops.alert_rule USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+COMMENT ON COLUMN registry.source_disclosure.source_namespace IS 'source_namespace';
+
+COMMENT ON COLUMN registry.source_disclosure.independent_group_key IS 'independent_group_key';
+
+COMMENT ON COLUMN registry.source_disclosure.purpose IS 'purpose';
+
+COMMENT ON COLUMN registry.source_disclosure.audience IS 'audience';
+
+COMMENT ON COLUMN registry.source_disclosure.occurred_at IS 'occurred_at';
+
+COMMENT ON COLUMN registry.source_disclosure.reason IS 'reason';
+
+COMMENT ON COLUMN registry.source_disclosure.evidence_refs IS 'evidence_refs';
+
+COMMENT ON COLUMN registry.source_disclosure.recorded_by IS 'recorded_by';
+
+COMMENT ON COLUMN registry.source_disclosure.source_event_key IS 'source_event_key';
+
+ALTER TABLE registry.source_disclosure ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE registry.source_disclosure ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE registry.source_disclosure FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON registry.source_disclosure USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+CREATE TRIGGER immutable_record BEFORE UPDATE OR DELETE ON registry.source_disclosure FOR EACH ROW EXECUTE FUNCTION ops.reject_immutable_change();
+
+COMMENT ON COLUMN assessment.scorer_change_validation.previous_qualification_id IS 'previous_qualification_id';
+
+ALTER TABLE assessment.scorer_change_validation ADD FOREIGN KEY (project_id,previous_qualification_id) REFERENCES assessment.qualification(project_id,id);
+
+COMMENT ON COLUMN assessment.scorer_change_validation.previous_scorer_version_id IS 'previous_scorer_version_id';
+
+ALTER TABLE assessment.scorer_change_validation ADD FOREIGN KEY (project_id,previous_scorer_version_id) REFERENCES registry.asset_version(project_id,id);
+
+COMMENT ON COLUMN assessment.scorer_change_validation.candidate_scorer_version_id IS 'candidate_scorer_version_id';
+
+ALTER TABLE assessment.scorer_change_validation ADD FOREIGN KEY (project_id,candidate_scorer_version_id) REFERENCES registry.asset_version(project_id,id);
+
+COMMENT ON COLUMN assessment.scorer_change_validation.scope_hash IS 'scope_hash';
+
+COMMENT ON COLUMN assessment.scorer_change_validation.changed_paths IS 'changed_paths';
+
+COMMENT ON COLUMN assessment.scorer_change_validation.validation_evidence_refs IS 'validation_evidence_refs';
+
+COMMENT ON COLUMN assessment.scorer_change_validation.conclusion IS 'conclusion';
+
+COMMENT ON COLUMN assessment.scorer_change_validation.reason IS 'reason';
+
+COMMENT ON COLUMN assessment.scorer_change_validation.approved_by IS 'approved_by';
+
+COMMENT ON COLUMN assessment.scorer_change_validation.content_hash IS 'content_hash';
+
+ALTER TABLE assessment.scorer_change_validation ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE assessment.scorer_change_validation ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE assessment.scorer_change_validation FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON assessment.scorer_change_validation USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+CREATE TRIGGER immutable_record BEFORE UPDATE OR DELETE ON assessment.scorer_change_validation FOR EACH ROW EXECUTE FUNCTION ops.reject_immutable_change();
+
+COMMENT ON COLUMN integration.subscription_decision.subscription_id IS 'subscription_id';
+
+ALTER TABLE integration.subscription_decision ADD FOREIGN KEY (project_id,subscription_id) REFERENCES integration.subscription(project_id,id);
+
+COMMENT ON COLUMN integration.subscription_decision.config_hash IS 'config_hash';
+
+COMMENT ON COLUMN integration.subscription_decision.decision IS 'decision';
+
+COMMENT ON COLUMN integration.subscription_decision.validation_ref IS 'validation_ref';
+
+COMMENT ON COLUMN integration.subscription_decision.actor_id IS 'actor_id';
+
+COMMENT ON COLUMN integration.subscription_decision.reason IS 'reason';
+
+ALTER TABLE integration.subscription_decision ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE integration.subscription_decision ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE integration.subscription_decision FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON integration.subscription_decision USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+CREATE TRIGGER immutable_record BEFORE UPDATE OR DELETE ON integration.subscription_decision FOR EACH ROW EXECUTE FUNCTION ops.reject_immutable_change();
+
+COMMENT ON COLUMN assistance.proposal_decision.proposal_id IS 'proposal_id';
+
+ALTER TABLE assistance.proposal_decision ADD FOREIGN KEY (project_id,proposal_id) REFERENCES assistance.proposal(project_id,id);
+
+COMMENT ON COLUMN assistance.proposal_decision.decision IS 'decision';
+
+COMMENT ON COLUMN assistance.proposal_decision.actor_id IS 'actor_id';
+
+COMMENT ON COLUMN assistance.proposal_decision.reason IS 'reason';
+
+COMMENT ON COLUMN assistance.proposal_decision.expected_version IS 'expected_version';
+
+ALTER TABLE assistance.proposal_decision ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE assistance.proposal_decision ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE assistance.proposal_decision FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON assistance.proposal_decision USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+CREATE TRIGGER immutable_record BEFORE UPDATE OR DELETE ON assistance.proposal_decision FOR EACH ROW EXECUTE FUNCTION ops.reject_immutable_change();
+
+COMMENT ON COLUMN results.diagnosis_decision.diagnosis_id IS 'diagnosis_id';
+
+ALTER TABLE results.diagnosis_decision ADD FOREIGN KEY (project_id,diagnosis_id) REFERENCES results.diagnosis(project_id,id);
+
+COMMENT ON COLUMN results.diagnosis_decision.decision IS 'decision';
+
+COMMENT ON COLUMN results.diagnosis_decision.category IS 'category';
+
+COMMENT ON COLUMN results.diagnosis_decision.evidence_ids IS 'evidence_ids';
+
+COMMENT ON COLUMN results.diagnosis_decision.reason IS 'reason';
+
+COMMENT ON COLUMN results.diagnosis_decision.actor_id IS 'actor_id';
+
+COMMENT ON COLUMN results.diagnosis_decision.expected_version IS 'expected_version';
+
+ALTER TABLE results.diagnosis_decision ADD FOREIGN KEY (project_id) REFERENCES policy.project(id);
+
+ALTER TABLE results.diagnosis_decision ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE results.diagnosis_decision FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON results.diagnosis_decision USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
+
+CREATE TRIGGER immutable_record BEFORE UPDATE OR DELETE ON results.diagnosis_decision FOR EACH ROW EXECUTE FUNCTION ops.reject_immutable_change();
+
+CREATE FUNCTION review.guard_correction_round() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE prior review.batch;
+BEGIN
+ IF NEW.previous_batch_id IS NULL THEN
+  NEW.round_root_id:=NEW.id; NEW.round_no:=1;
+ ELSE
+  SELECT * INTO STRICT prior FROM review.batch WHERE project_id=NEW.project_id AND id=NEW.previous_batch_id FOR UPDATE;
+  IF prior.task_id<>NEW.task_id OR prior.purpose<>NEW.purpose OR prior.state NOT IN ('LOCKED','CANCELLED') THEN RAISE EXCEPTION 'REVIEW_CORRECTION_SCOPE_OR_STATE'; END IF;
+  NEW.round_root_id:=prior.round_root_id; NEW.round_no:=prior.round_no+1;
+  IF EXISTS(SELECT 1 FROM review.batch WHERE project_id=NEW.project_id AND previous_batch_id=prior.id) THEN RAISE EXCEPTION 'REVIEW_CORRECTION_BRANCH'; END IF;
+ END IF;
+ RETURN NEW;
+END; $$;
+CREATE TRIGGER guard_correction_round BEFORE INSERT ON review.batch FOR EACH ROW EXECUTE FUNCTION review.guard_correction_round();
+CREATE FUNCTION review.guard_round_identity() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF NEW.round_root_id<>OLD.round_root_id OR NEW.round_no<>OLD.round_no OR NEW.previous_batch_id IS DISTINCT FROM OLD.previous_batch_id THEN RAISE EXCEPTION 'REVIEW_ROUND_IMMUTABLE'; END IF;
+ IF OLD.state='LOCKED' AND NEW IS DISTINCT FROM OLD THEN RAISE EXCEPTION 'LOCKED_REVIEW_IMMUTABLE'; END IF;
+ RETURN NEW;
+END; $$;
+CREATE TRIGGER guard_round_identity BEFORE UPDATE ON review.batch FOR EACH ROW EXECUTE FUNCTION review.guard_round_identity();
+CREATE FUNCTION review.guard_reassignment() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE prior review.assignment;
+BEGIN
+ IF NEW.reassigned_from_id IS NOT NULL THEN
+  SELECT * INTO STRICT prior FROM review.assignment WHERE project_id=NEW.project_id AND id=NEW.reassigned_from_id FOR UPDATE;
+  IF prior.batch_id<>NEW.batch_id OR prior.unit_id<>NEW.unit_id OR prior.state NOT IN ('PENDING','IN_REVIEW') OR prior.person_key=NEW.person_key THEN RAISE EXCEPTION 'REVIEW_REASSIGNMENT_INVALID'; END IF;
+  IF NEW.submitted_opinion_ids<>'[]'::jsonb THEN RAISE EXCEPTION 'REVIEW_DRAFT_TRANSFER_FORBIDDEN'; END IF;
+  UPDATE review.assignment SET state='REASSIGNED',row_version=row_version+1 WHERE project_id=prior.project_id AND id=prior.id;
+ END IF;
+ RETURN NEW;
+END; $$;
+CREATE TRIGGER guard_reassignment BEFORE INSERT ON review.assignment FOR EACH ROW EXECUTE FUNCTION review.guard_reassignment();
+
+-- END FULL PRD DATA CLOSURE 20261202
+
+ALTER TABLE dispatch.usage_valuation ADD FOREIGN KEY (project_id,pricing_job_id) REFERENCES dispatch.usage_pricing_job(project_id,id);
+
+COMMENT ON COLUMN registry.asset.source_example_ref IS '精确示例来源，USER_FROM_EXAMPLE必填；普通创建PROJECT，SYSTEM_EXAMPLE仅受控初始化；来源创建后不可改';
+
+COMMENT ON COLUMN registry.object_version.source_example_ref IS '精确示例来源，USER_FROM_EXAMPLE必填；普通创建PROJECT，SYSTEM_EXAMPLE仅受控初始化；来源创建后不可改';
+
+COMMENT ON COLUMN workflow.task.source_example_ref IS '精确示例来源，USER_FROM_EXAMPLE必填；普通创建PROJECT，SYSTEM_EXAMPLE仅受控初始化；来源创建后不可改';
+
+-- 普通HTTP不接收record_origin；SYSTEM_EXAMPLE只由受控初始化写入。
+-- 独立数据库角色与初始化入口由WP-02/03部署验证；不可把客户端输入映为此字段。
+CREATE FUNCTION ops.guard_record_origin() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.record_origin IS DISTINCT FROM OLD.record_origin OR NEW.source_example_ref IS DISTINCT FROM OLD.source_example_ref THEN
+    RAISE EXCEPTION 'RECORD_ORIGIN_IMMUTABLE';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER immutable_origin BEFORE UPDATE ON registry.asset FOR EACH ROW EXECUTE FUNCTION ops.guard_record_origin();
+CREATE TRIGGER immutable_origin BEFORE UPDATE ON workflow.task FOR EACH ROW EXECUTE FUNCTION ops.guard_record_origin();
+
+COMMENT ON COLUMN dispatch.budget_ledger.request_ref IS 'ADJUST_LIMIT的权威成本申请精确BudgetApprovalRef(kind/id/version/hash)';
+
+COMMENT ON COLUMN dispatch.budget_ledger.approval_ref IS 'ADJUST_LIMIT的权威批准精确BudgetApprovalRef(kind/id/version/hash)；scope/金额/周期匹配由COST服务校验';
+
+COMMENT ON COLUMN dispatch.budget_ledger.applicant_id IS '权威申请主体的真实person_key；不采用客户端自报申请人';
+
+COMMENT ON COLUMN dispatch.budget_ledger.approved_by IS '权威批准人的真实person_key；必须不同于申请人';
+
+COMMENT ON COLUMN dispatch.budget_ledger.limit_before IS '调整前精确额度；新账户记0';
+
+COMMENT ON COLUMN dispatch.budget_ledger.limit_after IS '批准后的精确额度；与账户CAS及本记录同事务提交';
 
 COMMIT;

@@ -16,7 +16,8 @@
     {
       "operation_ids": [
         "op009",
-        "op011"
+        "op011",
+        "op146"
       ],
       "command_type": "IMPORT",
       "owner_kind": "ingestion.import_job",
@@ -34,7 +35,7 @@
       ],
       "command_type": "VALIDATION",
       "owner_kind": "registry.validation",
-      "completion_condition": "验证报告与必需证据持久化；不等于资格批准",
+      "completion_condition": "通过registry owner Port持久化ValidationCompletionPayload及所需证据；不等于独立资格批准。",
       "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
       "errors": [
         "OWNER_SCOPE_MISMATCH",
@@ -48,7 +49,7 @@
       ],
       "command_type": "PILOT",
       "owner_kind": "planning.pilot",
-      "completion_condition": "试评完成屏障通过且pilot.state=COMPLETED；FAILED/CANCELLED映射相应operation终态",
+      "completion_condition": "所有所选EXECUTE/SCORE子段、人工试评和分歧处理屏障通过且pilot.state=COMPLETED；单一phase的work成功不完成operation。FAILED/CANCELLED映射相应operation终态。",
       "query_subject": "原请求人且仍具owner当前项目/用途权限，或获准领域管理人",
       "errors": [
         "OWNER_SCOPE_MISMATCH",
@@ -71,7 +72,9 @@
       ]
     },
     {
-      "operation_ids": [],
+      "operation_ids": [
+        "op135"
+      ],
       "command_type": "SCORE",
       "owner_kind": "assessment.score_job",
       "completion_condition": "适用评分完成屏障通过，结果持久化",
@@ -234,6 +237,36 @@
         "OWNER_SCOPE_MISMATCH",
         "IDEMPOTENCY_CONFLICT",
         "PERMISSION_DENIED"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op138"
+      ],
+      "command_type": "RESULT_DELIVERY",
+      "owner_kind": "integration.delivery",
+      "completion_condition": "固定结果/报告的接收事实已核验并持久化，delivery为ACKED；仅已排队/已发送不表示收讫；不可恢复失败结束operation并保留重试入口。",
+      "query_subject": "原请求人且仍有该task交付权限，或获准交付管理人；接收服务只可提交自身绑定回执，不获通用operation读取权。",
+      "errors": [
+        "PERMISSION_DENIED",
+        "EGRESS_BLOCKED",
+        "DELIVERY_PENDING",
+        "IDEMPOTENCY_CONFLICT"
+      ]
+    },
+    {
+      "operation_ids": [
+        "op141"
+      ],
+      "command_type": "USAGE_PRICING",
+      "owner_kind": "dispatch.usage_pricing_job",
+      "completion_condition": "固定集合逐项产生计价修订或明确失败/跳过结果，并完成适用预算差额账本；不等待供应商财务对账，不将未计价补零。",
+      "query_subject": "原成本核实人且当前仍有账户/用量读取权，或获准成本管理员。",
+      "errors": [
+        "PERMISSION_DENIED",
+        "PRICE_SCOPE_MISMATCH",
+        "VERSION_CONFLICT",
+        "IDEMPOTENCY_CONFLICT"
       ]
     }
   ]

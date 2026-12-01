@@ -105,7 +105,7 @@ if 'id="technical-reading-help"' not in s:
 p.write_text(s)
 mp=R/'docs/design-publication.json';m=json.loads(mp.read_text())
 for item in m['sources']:
- if item['page']=='overview.html':item['published_sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
+ if item['page']=='overview.html':item['generated_sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
 for item in m['checks']:
  if item['page']=='overview.html':item['bytes']=p.stat().st_size
 m['architecture_terms']={'date':data['date'],'page':'overview.html','source_file':str(source.relative_to(R)),'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'groups':len(data['groups']),'terms':sum(len(g['items'])for g in data['groups']),'references':len(data['references']),'sections':['section-5','architecture-terms','term-example','term-references']}

@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-02",
+  "source_sha256": "343dd45c3aeb729697649a30679013fe72c1ba83d591ad9cebf7bdc8a01ac4ee",
+  "prd_chapters_read": 14,
+  "product_modules": 15,
+  "FR": 88,
+  "F": 32,
+  "M": 8,
+  "AC": 20,
+  "source_index_rows": 506,
+  "frontend_entries": 19,
+  "frontend_shared_components": 12,
+  "worker_roles": 10,
+  "worker_placements": 5,
+  "repository_structure_diagrams": 3,
+  "unclosed_design_findings": [],
+  "release_gate_checked": true,
+  "runtime_acceptance": "not claimed"
+}

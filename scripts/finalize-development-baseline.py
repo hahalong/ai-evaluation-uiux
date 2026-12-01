@@ -20,15 +20,19 @@ existing={v['page']:v for v in pub['sources']}
 for page,version in versions.items():
     v=existing.get(page,{'page':page,'title':'开发基线与验收'})
     if page=='development.html':v['title']='平台项目开发与交付说明'
-    v.update(version=version,source_file=source_files[page],source_sha256=sha(R/source_files[page]),published_sha256=sha(SITE/page));existing[page]=v
+    v.pop('published_sha256',None)
+    v.update(version=version,source_file=source_files[page],source_sha256=sha(R/source_files[page]),generated_sha256=sha(SITE/page));existing[page]=v
 pub['sources']=list(existing.values())
 pub['checks']=[{'page':p.name,'bytes':p.stat().st_size,'svg':p.read_text().count('<svg'),'anchors_and_local_links':'passed by validate-development-baseline.py','no_download_controls':'passed by validate-development-baseline.py'} for p in sorted(SITE.glob('*.html'))]
-pub['interface_directory'].update(HTTP=inv['coverage']['http_count'],total_rows=len(inv['rows']),internal=inv['coverage']['kinds']['内部接口'],coverage=inv['coverage'],interface_kinds=inv['coverage']['kinds'],technical_questions=0,decisions=len(inv['decisions']),updated='2026-12-02')
-pub['development_baseline']={'version':'1.3','date':'2026-12-02','review_round_limit':3,'completed_review_rounds':2,'active_review_round':3,'prd_alignment_status':'incomplete','release_ready':False,'entry':'development.html','manifest':'docs/development-baseline/manifest.json','runtime_validation':'See validation.json and work package evidence; not a deployed backend acceptance'}
+pub['interface_directory'].update(HTTP=inv['coverage']['http_count'],total_rows=len(inv['rows']),internal=inv['coverage']['kinds']['内部接口'],events=inv['coverage']['event_count'],event_groups=inv['coverage']['event_groups'],coverage=inv['coverage'],interface_kinds=inv['coverage']['kinds'],technical_questions=0,decisions=len(inv['decisions']),updated='2026-12-02')
+decision=read(D/'release-decision.json') if (D/'release-decision.json').exists() else {'release_ready':False}
+ready=decision['release_ready']
+pub['remote_publication']={'status':'not_updated','url':'https://hahalong.github.io/ai-evaluation-uiux/design/documents.html','reason':'GitHub connector write denied: 403 Resource not accessible by integration; HTTPS push credentials unavailable.','local_artifacts':'development baseline' if ready else 'third-round review','generated_hashes_are_remote_verification':False}
+pub['development_baseline']={'version':'1.3','date':'2026-12-02','review_round_limit':3,'completed_review_rounds':3 if ready else 2,'active_review_round':None if ready else 3,'prd_alignment_status':'complete' if ready else 'under_cross_review','release_ready':ready,'entry':'development.html','manifest':'docs/development-baseline/manifest.json','runtime_validation':'See validation.json and work package evidence; not a deployed backend acceptance'}
 write(R/'docs/design-publication.json',pub)
 files=[]
 for root in [D,R/'docs/interface-directory']:
     for p in sorted(root.rglob('*')):
         if p.is_file() and p.name!='manifest.json' and '__pycache__' not in p.parts:files.append({'path':str(p.relative_to(R)),'sha256':sha(p),'bytes':p.stat().st_size})
-write(D/'manifest.json',{'version':'1.3','status':'candidate; full PRD alignment incomplete','release_ready':False,'date':'2026-12-02','files':files,'pages':[{'path':str(p.relative_to(R)),'sha256':sha(p),'bytes':p.stat().st_size} for p in sorted(SITE.glob('*.html'))]})
+write(D/'manifest.json',{'version':'1.3','status':'development design baseline' if ready else 'third-round cross-review','release_ready':ready,'date':'2026-12-02','files':files,'pages':[{'path':str(p.relative_to(R)),'sha256':sha(p),'bytes':p.stat().st_size} for p in sorted(SITE.glob('*.html'))]})
 print('Synchronized mirrors and hashed '+str(len(files))+' design source files and 7 reading pages.')

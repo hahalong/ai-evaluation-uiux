@@ -1,0 +1,2929 @@
+{
+  "schema_version": "frontend-architecture/1.0",
+  "date": "2026-12-02",
+  "status": "前端设计定稿：来源、页面/公共组件/API/状态/权限/工作包映射及生成正文已核；生产代码与真实验收由所属工作包交付",
+  "review_round": 3,
+  "source": {
+    "current_prd": "https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd",
+    "reading_record": "docs/development-baseline/source-reading-20261202.md",
+    "verified_text_sections": [
+      "1—5",
+      "6.1—6.15（88FR来源已读，细项由Agent A负责）",
+      "7—14"
+    ],
+    "diagrams_visual_check": "主线程于2026-12-02完成§8-1—8-7配图视觉核查；本文件按正文规则实现，配图不证明生产应用已实现",
+    "production_implementation": false,
+    "reading_record_sha256": "343dd45c3aeb729697649a30679013fe72c1ba83d591ad9cebf7bdc8a01ac4ee",
+    "source_kind": "正常浏览逐条转述，不是原文导出"
+  },
+  "scope": "19 个入口包含18个业务入口及帮助示例；页面与15个产品模块多对多。既有16个模块是后端模块，不等于全平台。以下路径全部是 ai-evaluation-platform 的规划目录，不表示已有React应用。",
+  "repository": "ai-evaluation-platform",
+  "root_path": "web/",
+  "domains": [
+    "工作台",
+    "资产与能力",
+    "评测执行",
+    "质量运营",
+    "平台管理",
+    "帮助与示例"
+  ],
+  "common_state_model": {
+    "server": "方案/执行/清理/质量/人评/报告/验收/费用由服务端独立投影；前端不计算正式质量。",
+    "form": "antd Form与VersionedDraftForm持编辑内容；服务器row_version和精确base revision用于冲突合并。",
+    "ui": "本地state只保存展开/筛选/当前标签/未保存缓冲；敏感参考与令牌不得放localStorage。",
+    "query_key": [
+      "project_id",
+      "principal_id",
+      "authorization_version",
+      "resource_kind",
+      "resource_id",
+      "exact_revision_or_snapshot",
+      "filters"
+    ],
+    "sse": "仅op067任务事件触发相关query重新读取；Last-Event-ID失效清投影重查，不清空未保存表单，不推进领域状态。"
+  },
+  "common_rules": [
+    {
+      "id": "FRONT-C01",
+      "source": "主PRD §8.5 1",
+      "name": "目录与明确创建",
+      "rule": "列表/总览显示已有事项、编号、版本、状态和继续入口。仅打开目录、示例或切换页面不创建任务、运行或批次。"
+    },
+    {
+      "id": "FRONT-C02",
+      "source": "主PRD §8.5 2",
+      "name": "来源与示例隔离",
+      "rule": "按record_origin区分PROJECT、SYSTEM_EXAMPLE、USER_FROM_EXAMPLE，项目列表、搜索和待办一致过滤；不能靠名称或ID前缀隐藏用户记录。显式采用示例才生成可追溯草稿。"
+    },
+    {
+      "id": "FRONT-C03",
+      "source": "主PRD §8.5 3",
+      "name": "复用与缺口优先",
+      "rule": "任务先对象和目标；复用固定版本预填逐指标配置、来源及差异，批量/个别修改先预览影响；未选分支不强制填字段，模板不代替当前授权资格检查。"
+    },
+    {
+      "id": "FRONT-C04",
+      "source": "主PRD §8.5 4",
+      "name": "补齐后回原位置",
+      "rule": "缺口同时给原因、影响、责任人和修复入口。保留task_id、plan_revision、步骤、筛选及已填内容；补齐后回原任务并重新查依赖，不暗换已冻结版本。"
+    },
+    {
+      "id": "FRONT-C05",
+      "source": "主PRD §8.5 5",
+      "name": "独立状态",
+      "rule": "配置、运行、清理、质量分别显示；人评、报告交付、业务验收与费用另列。步骤是导航，不是业务状态；已有记录没有真实执行时显示不适用及原因。"
+    },
+    {
+      "id": "FRONT-C06",
+      "source": "主PRD §8.5 6",
+      "name": "草稿和并发",
+      "rule": "保存缺项草稿并可刷新恢复；无变化保存不增修订。409保留本地草稿和当前服务端差异，由用户合并；真实变更显示受影响的试评、预检和确认。"
+    },
+    {
+      "id": "FRONT-C07",
+      "source": "主PRD §8.5 7",
+      "name": "本人待办",
+      "rule": "只展示当前用户获准的具体动作、下一责任人、关联修订及交接记录；审批按钮按server allowed_actions，不代签其他人确认。"
+    },
+    {
+      "id": "FRONT-C08",
+      "source": "主PRD §8.5 8",
+      "name": "权限与缓存",
+      "rule": "后端按主体、项目、任务、用途和字段授权。前端不预取再隐藏盲态内容；登出、切项目和撤权撤销请求并清理相关缓存。无权时仅给可披露原因及申请入口。"
+    },
+    {
+      "id": "FRONT-C09",
+      "source": "主PRD §8.5 9",
+      "name": "幂等和恢复",
+      "rule": "同一业务意图的网络重发沿用Idempotency-Key和请求摘要；冲突不自动覆盖。取消先呈现请求受理，再查询动作、清理和未核用量；未知副作用不显示可盲目重试。"
+    },
+    {
+      "id": "FRONT-C10",
+      "source": "主PRD §8.5 10",
+      "name": "真实来源和空态",
+      "rule": "正式、仿真、实机、开发回放明确区分；未开始、待确认、未验证、无结果、无权、加载失败分别呈现。证据暂不可访问标待修复，不改变历史质量。"
+    },
+    {
+      "id": "FRONT-C11",
+      "source": "主PRD §8.5 11",
+      "name": "可访问与尺寸",
+      "rule": "在320/768/820/1024/1440宽度验证核心创建、编辑、切换、提交和返回；表格局部滚动，保存可达，标签/错误关联、键盘和对话框焦点可用。"
+    }
+  ],
+  "shared_components": [
+    {
+      "id": "FC01",
+      "name": "AppShell",
+      "path": "web/src/app",
+      "responsibility": "项目/角色上下文、五工作域导航、面包屑和返回上下文",
+      "rule_ids": [
+        "FRONT-C01",
+        "FRONT-C02",
+        "FRONT-C04",
+        "FRONT-C08"
+      ],
+      "implementation_status": "PLANNED",
+      "database_access": false
+    },
+    {
+      "id": "FC02",
+      "name": "AuthorizedQuery",
+      "path": "web/src/shared/api",
+      "responsibility": "OpenAPI生成client适配、包含主体授权版本的query key、HTTP错误和撤权清理",
+      "rule_ids": [
+        "FRONT-C06",
+        "FRONT-C08",
+        "FRONT-C09"
+      ],
+      "implementation_status": "PLANNED",
+      "database_access": false
+    },
+    {
+      "id": "FC03",
+      "name": "DirectoryTable",
+      "path": "web/src/shared/directory",
+      "responsibility": "服务端分页/筛选、来源标识、列表六种请求状态和精确继续链接",
+      "rule_ids": [
+        "FRONT-C01",
+        "FRONT-C02",
+        "FRONT-C10",
+        "FRONT-C11"
+      ],
+      "implementation_status": "PLANNED",
+      "database_access": false
+    },
+    {
+      "id": "FC04",
+      "name": "VersionedDraftForm",
+      "path": "web/src/shared/forms",
+      "responsibility": "Schema草稿表单、持续保存、来源差异、批量变更预览和409合并",
+      "rule_ids": [
+        "FRONT-C03",
+        "FRONT-C04",
+        "FRONT-C06",
+        "FRONT-C09"
+      ],
+      "implementation_status": "PLANNED",
+      "database_access": false
+    },
+    {
+      "id": "FC05",
+      "name": "AllowedActionPanel",
+      "path": "web/src/shared/authorization",
+      "responsibility": "显示当前主体的领域动作、责任人、拒绝原因和申请入口",
+      "rule_ids": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "implementation_status": "PLANNED",
+      "database_access": false
+    },
+    {
+      "id": "FC06",
+      "name": "BusinessStateStrip",
+      "path": "web/src/shared/status",
+      "responsibility": "并列配置/执行/清理/质量及报告/人评/验收/费用状态，不计算业务结论",
+      "rule_ids": [
+        "FRONT-C05",
+        "FRONT-C10"
+      ],
+      "implementation_status": "PLANNED",
+      "database_access": false
+    },
+    {
+      "id": "FC07",
+      "name": "UploadAndEvidenceViewer",
+      "path": "web/src/shared/evidence",
+      "responsibility": "上传与服务端校验分开；精确文件/摘要、短期读取许可、原始依据定位与回原结果",
+      "rule_ids": [
+        "FRONT-C04",
+        "FRONT-C08",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "implementation_status": "PLANNED",
+      "database_access": false
+    },
+    {
+      "id": "FC08",
+      "name": "OperationProgress",
+      "path": "web/src/shared/progress",
+      "responsibility": "异步回执、轮询、SSE游标失效补查和取消进度；不因关闭页面取消任务",
+      "rule_ids": [
+        "FRONT-C05",
+        "FRONT-C09"
+      ],
+      "implementation_status": "PLANNED",
+      "database_access": false
+    },
+    {
+      "id": "FC09",
+      "name": "MetricConfiguration",
+      "path": "web/src/shared/metrics",
+      "responsibility": "固定指标来源、规则/模型/人工逐项配置、通过条件/必要复核和采用协议",
+      "rule_ids": [
+        "FRONT-C03",
+        "FRONT-C04",
+        "FRONT-C06"
+      ],
+      "implementation_status": "PLANNED",
+      "database_access": false
+    },
+    {
+      "id": "FC10",
+      "name": "BlindOpinionEditor",
+      "path": "web/src/shared/review",
+      "responsibility": "本人材料/规约/草稿/提交与无法判断；不请求隐藏AI判断或他人意见",
+      "rule_ids": [
+        "FRONT-C06",
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "implementation_status": "PLANNED",
+      "database_access": false
+    },
+    {
+      "id": "FC11",
+      "name": "SnapshotAndStatistics",
+      "path": "web/src/shared/results",
+      "responsibility": "固定snapshot_id、来源链、覆盖分子分母/缺失/不可比，不将null画成0",
+      "rule_ids": [
+        "FRONT-C04",
+        "FRONT-C05",
+        "FRONT-C10"
+      ],
+      "implementation_status": "PLANNED",
+      "database_access": false
+    },
+    {
+      "id": "FC12",
+      "name": "UsageAndAmount",
+      "path": "web/src/shared/usage",
+      "responsibility": "实际用量/有效工时/价格版本、未定价与不适用、业务核实和更正链",
+      "rule_ids": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C08",
+        "FRONT-C10"
+      ],
+      "implementation_status": "PLANNED",
+      "database_access": false
+    }
+  ],
+  "features": [
+    {
+      "id": "FE01",
+      "source": "主PRD §8.1 第1入口",
+      "name": "工作概览",
+      "domain": "工作台",
+      "routes": [
+        "/overview"
+      ],
+      "path": "web/src/features/workbench",
+      "product_ids": [
+        "P02",
+        "P12"
+      ],
+      "user_roles": [
+        "全角色本人"
+      ],
+      "phase": "B1；B2协作",
+      "scope": "本人待办、继续草稿、下一责任人、从对象或套件发起",
+      "read_api_ids": [
+        "op016",
+        "op003",
+        "op115",
+        "op126"
+      ],
+      "command_api_ids": [
+        "op015"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-01",
+        "FE-READ-12"
+      ],
+      "sse_api_ids": [
+        "op067"
+      ],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-04",
+        "WP-14",
+        "WP-20",
+        "WP-32"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "切换项目与身份后不出现前一主体待办；打开总览不新建；同一任务从待办继续保留修订。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE02",
+      "source": "主PRD §8.1 第2入口",
+      "name": "人机协作",
+      "domain": "工作台",
+      "routes": [
+        "/collaboration",
+        "/collaboration/:id"
+      ],
+      "path": "web/src/features/collaboration",
+      "product_ids": [
+        "P12"
+      ],
+      "user_roles": [
+        "业务负责人",
+        "评测负责人及显式获准参与人"
+      ],
+      "phase": "B2",
+      "scope": "目标讨论、建议差异、采纳退回、交接；批准返回业务页",
+      "read_api_ids": [
+        "op125",
+        "op126"
+      ],
+      "command_api_ids": [
+        "op041",
+        "op042",
+        "op097",
+        "op098",
+        "op099",
+        "op153"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-11",
+        "FE-READ-12"
+      ],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-32"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "建议完成后刷新仍可审查差异；只有显式采纳生成目标草稿，不能发布冻结或读取未共享讨论。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE03",
+      "source": "主PRD §8.1 第3入口",
+      "name": "Agent/模型广场",
+      "domain": "工作台",
+      "routes": [
+        "/objects",
+        "/objects/:id"
+      ],
+      "path": "web/src/features/objects",
+      "product_ids": [
+        "P02"
+      ],
+      "user_roles": [
+        "评测负责人",
+        "对象技术负责人"
+      ],
+      "phase": "B1基础；五接入按批",
+      "scope": "对象类型列表、固定版本、接入能力与验证、发起评测",
+      "read_api_ids": [
+        "op070",
+        "op071"
+      ],
+      "command_api_ids": [
+        "op012",
+        "op013",
+        "op014",
+        "op015"
+      ],
+      "read_contract_gaps": [],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-09",
+        "WP-11",
+        "WP-12",
+        "WP-33"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "登记和验证分别显示；固定版本可回读，secret不回传；从对象发起只预填草稿，不推定验证或冻结通过。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE04",
+      "source": "主PRD §8.1 第4入口",
+      "name": "资产中心",
+      "domain": "资产与能力",
+      "routes": [
+        "/assets",
+        "/assets/:id",
+        "/imports/:id"
+      ],
+      "path": "web/src/features/assets",
+      "product_ids": [
+        "P01"
+      ],
+      "user_roles": [
+        "业务负责人",
+        "评测负责人及获准维护人"
+      ],
+      "phase": "B1基础；B2治理",
+      "scope": "分类列表、草稿导入、逐行错误、版本验证、两人确认和发布",
+      "read_api_ids": [
+        "op003",
+        "op068",
+        "op069",
+        "op010",
+        "op130",
+        "op147",
+        "op148"
+      ],
+      "command_api_ids": [
+        "op002",
+        "op004",
+        "op005",
+        "op006",
+        "op007",
+        "op008",
+        "op009",
+        "op073",
+        "op074",
+        "op146",
+        "op149"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-16"
+      ],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC07"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-06",
+        "WP-07",
+        "WP-08",
+        "WP-13"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "输入与参考按用途裁剪；失败行可定位补交，导入成功不等于发布；停用版本留史且不可新绑定。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE05",
+      "source": "主PRD §8.1 第5入口",
+      "name": "评测套件",
+      "domain": "资产与能力",
+      "routes": [
+        "/suites",
+        "/suites/:id"
+      ],
+      "path": "web/src/features/suites",
+      "product_ids": [
+        "P01"
+      ],
+      "user_roles": [
+        "评测负责人",
+        "业务负责人"
+      ],
+      "phase": "B1",
+      "scope": "先对象与适用范围，再固定材料/逐项规则/执行、人评；保存试跑、确认发布及回任务复用",
+      "read_api_ids": [
+        "op003",
+        "op068",
+        "op069",
+        "op081",
+        "op148"
+      ],
+      "command_api_ids": [
+        "op002",
+        "op004",
+        "op005",
+        "op006",
+        "op007",
+        "op080",
+        "op082",
+        "op015"
+      ],
+      "read_contract_gaps": [],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC09"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-06",
+        "WP-14",
+        "WP-15"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "可缺项保存；复用不逐指标重填，按所选分支显示必需字段；示例套件不继承批准。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE06",
+      "source": "主PRD §8.1 第6入口",
+      "name": "执行与评分能力",
+      "domain": "资产与能力",
+      "routes": [
+        "/capabilities",
+        "/capabilities/:id",
+        "/connection-profiles"
+      ],
+      "path": "web/src/features/capabilities",
+      "product_ids": [
+        "P01",
+        "P02",
+        "P06",
+        "P15"
+      ],
+      "user_roles": [
+        "能力维护人",
+        "质量审核人"
+      ],
+      "phase": "B1基础；随B2/B3扩展",
+      "scope": "按执行器/适配器/动作程序/评分器列实现、协议、环境、记录与恢复能力；另维护接入组合",
+      "read_api_ids": [
+        "op003",
+        "op068",
+        "op069",
+        "op071",
+        "op076",
+        "op148"
+      ],
+      "command_api_ids": [
+        "op002",
+        "op004",
+        "op005",
+        "op006",
+        "op007",
+        "op013",
+        "op014"
+      ],
+      "read_contract_gaps": [],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC07",
+        "FC09"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-06",
+        "WP-09",
+        "WP-11",
+        "WP-18",
+        "WP-19"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "登记说明不能直接作为可执行资格；固定版本、资格范围与未接入状态清楚，开发回放不替代真实资格。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE07",
+      "source": "主PRD §8.1 第7入口",
+      "name": "独立指标目录",
+      "domain": "资产与能力",
+      "routes": [
+        "/metrics",
+        "/metrics/:id",
+        "/metric-definitions"
+      ],
+      "path": "web/src/features/metrics",
+      "product_ids": [
+        "P01",
+        "P03",
+        "P05",
+        "P06"
+      ],
+      "user_roles": [
+        "评测负责人",
+        "领域专家"
+      ],
+      "phase": "B1按业务补齐",
+      "scope": "项目指标创建批导、固定口径；自动绑定实现试算，人工绑定标准/依据/协议试评；口径参考只读",
+      "read_api_ids": [
+        "op003",
+        "op068",
+        "op069",
+        "op081"
+      ],
+      "command_api_ids": [
+        "op002",
+        "op004",
+        "op005",
+        "op006",
+        "op007",
+        "op009",
+        "op080",
+        "op082"
+      ],
+      "read_contract_gaps": [],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC09"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-06",
+        "WP-15",
+        "WP-18",
+        "WP-29",
+        "WP-34"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "查阅口径不生成已发布指标；人工指标不强制评分器；版本与试评依据可追溯。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE08",
+      "source": "主PRD §8.1 第8入口",
+      "name": "评测任务",
+      "domain": "评测执行",
+      "routes": [
+        "/tasks",
+        "/tasks/:id/plan",
+        "/environment-plans/:id"
+      ],
+      "path": "web/src/features/tasks",
+      "product_ids": [
+        "P02",
+        "P03",
+        "P04",
+        "P05"
+      ],
+      "user_roles": [
+        "评测负责人",
+        "业务负责人"
+      ],
+      "phase": "B1主线；B2/B3扩展",
+      "scope": "统一台账六步、任务头部独立状态、原任务接人评/套件/分环境准备",
+      "read_api_ids": [
+        "op016",
+        "op017",
+        "op072",
+        "op081",
+        "op132",
+        "op148"
+      ],
+      "command_api_ids": [
+        "op015",
+        "op018",
+        "op019",
+        "op020",
+        "op021",
+        "op022",
+        "op079",
+        "op080",
+        "op082",
+        "op025",
+        "op131",
+        "op133",
+        "op134"
+      ],
+      "read_contract_gaps": [],
+      "sse_api_ids": [
+        "op067"
+      ],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC07",
+        "FC09",
+        "FC12"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-14",
+        "WP-15",
+        "WP-16",
+        "WP-17"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "缺项草稿恢复、两位负责人只能各自确认；冻结后变更为新修订；已有记录不造真实run；补资产返回原位置。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE09",
+      "source": "主PRD §8.1 第9入口",
+      "name": "运行与证据",
+      "domain": "评测执行",
+      "routes": [
+        "/runs",
+        "/tasks/:id/runtime",
+        "/manual-executions/:id"
+      ],
+      "path": "web/src/features/runtime",
+      "product_ids": [
+        "P02",
+        "P08",
+        "P15"
+      ],
+      "user_roles": [
+        "评测负责人",
+        "对象技术负责人",
+        "获准操作员与运维"
+      ],
+      "phase": "B1",
+      "scope": "真实run/trial/attempt、节点与动作、人工采集、原始记录、取消/核查/清理",
+      "read_api_ids": [
+        "op017",
+        "op078",
+        "op118",
+        "op119",
+        "op130"
+      ],
+      "command_api_ids": [
+        "op023",
+        "op024",
+        "op079",
+        "op084",
+        "op085",
+        "op086",
+        "op087",
+        "op105",
+        "op107",
+        "op108",
+        "op111",
+        "op075"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-04",
+        "FE-READ-05",
+        "FE-READ-16"
+      ],
+      "sse_api_ids": [
+        "op067"
+      ],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC07",
+        "FC12"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-10",
+        "WP-13",
+        "WP-16",
+        "WP-17"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "人工刷新恢复当前指派和租约；旧指派不能续租；取消ACK不显示清理完成；未知副作用先核查，不自动重试。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE10",
+      "source": "主PRD §8.1 第10入口",
+      "name": "实验与版本对比",
+      "domain": "评测执行",
+      "routes": [
+        "/comparisons",
+        "/comparisons/:id"
+      ],
+      "path": "web/src/features/comparisons",
+      "product_ids": [
+        "P09"
+      ],
+      "user_roles": [
+        "评测负责人",
+        "模型/应用负责人"
+      ],
+      "phase": "B2",
+      "scope": "精确参照/候选快照、声明变量、可比性、配对差异与退化、基线申请",
+      "read_api_ids": [
+        "op033",
+        "op120"
+      ],
+      "command_api_ids": [
+        "op036",
+        "op095"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-06"
+      ],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC11"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-30"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "刷新恢复同快照选择；被声明变量不同不直接判不可比；无配对或统计不足只描述；正式晋升另行批准。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE11",
+      "source": "主PRD §8.1 第11入口",
+      "name": "评分与复核",
+      "domain": "质量运营",
+      "routes": [
+        "/scoring",
+        "/scoring/:id",
+        "/diagnoses/:id"
+      ],
+      "path": "web/src/features/scoring",
+      "product_ids": [
+        "P06",
+        "P08",
+        "P10"
+      ],
+      "user_roles": [
+        "评测负责人",
+        "质量审核人"
+      ],
+      "phase": "B1评分；B2诊断",
+      "scope": "自动评分进度、未知/无效/待复核/失败、来源追溯和问题关联",
+      "read_api_ids": [
+        "op017",
+        "op033",
+        "op077",
+        "op117",
+        "op122"
+      ],
+      "command_api_ids": [
+        "op025",
+        "op037",
+        "op038",
+        "op135",
+        "op154"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-03",
+        "FE-READ-08"
+      ],
+      "sse_api_ids": [
+        "op067"
+      ],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC07",
+        "FC11"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-18",
+        "WP-20",
+        "WP-21",
+        "WP-31"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "故障不显示对象FAIL或零分；必要人评未完保持INCONCLUSIVE；不能通过此页旁路泄露盲评隐藏信息。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE12",
+      "source": "主PRD §8.1 第12入口",
+      "name": "裁判校准",
+      "domain": "质量运营",
+      "routes": [
+        "/calibrations",
+        "/calibrations/:id"
+      ],
+      "path": "web/src/features/calibration",
+      "product_ids": [
+        "P06"
+      ],
+      "user_roles": [
+        "评测负责人",
+        "评分能力负责人",
+        "质量审核人"
+      ],
+      "phase": "B1基础；B2扩展",
+      "scope": "校准计划列表、新建复用、样本参考规约统计、真实运行、资格决定、漂移影响",
+      "read_api_ids": [
+        "op003",
+        "op068",
+        "op069",
+        "op116"
+      ],
+      "command_api_ids": [
+        "op031",
+        "op032",
+        "op150"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-02"
+      ],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC07",
+        "FC11"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-19"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "真实校准完成与专业批准分开；刷新能读同统计/范围；开发者无封存留出正文；未接入不能冒充完成。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE13",
+      "source": "主PRD §8.1 第13入口",
+      "name": "独立人工评测",
+      "domain": "质量运营",
+      "routes": [
+        "/review-batches",
+        "/review-batches/:id",
+        "/review-tasks/:id"
+      ],
+      "path": "web/src/features/review",
+      "product_ids": [
+        "P07"
+      ],
+      "user_roles": [
+        "评测负责人",
+        "评审员",
+        "独立仲裁人",
+        "质量审核人"
+      ],
+      "phase": "B1；B2策略和材料辅助",
+      "scope": "独建或承接同task；材料与标准、分派、双盲、仲裁、抽检审核、锁定及新轮次",
+      "read_api_ids": [
+        "op027",
+        "op077",
+        "op103",
+        "op115"
+      ],
+      "command_api_ids": [
+        "op025",
+        "op026",
+        "op028",
+        "op029",
+        "op030",
+        "op083",
+        "op102",
+        "op104",
+        "op105",
+        "op151"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-01"
+      ],
+      "sse_api_ids": [
+        "op067"
+      ],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC07",
+        "FC10"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-20",
+        "WP-15",
+        "WP-13"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "不依赖P06；刷新恢复本人草稿；首轮不加载AI或他人意见；同项初评人不能仲裁；材料不足可无法判断。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE14",
+      "source": "主PRD §8.1 第14入口",
+      "name": "持续评测与回归",
+      "domain": "质量运营",
+      "routes": [
+        "/subscriptions",
+        "/subscriptions/:id",
+        "/feedback",
+        "/feedback/:id"
+      ],
+      "path": "web/src/features/regression",
+      "product_ids": [
+        "P11"
+      ],
+      "user_roles": [
+        "评测负责人",
+        "业务负责人"
+      ],
+      "phase": "B2",
+      "scope": "订阅列表、精确对象/套件/事件/预算、接入验证启用、触发回执、反馈复核与回归候选",
+      "read_api_ids": [
+        "op017",
+        "op069",
+        "op123",
+        "op124"
+      ],
+      "command_api_ids": [
+        "op039",
+        "op100",
+        "op101",
+        "op152"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-09",
+        "FE-READ-10"
+      ],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC11"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-31"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "未接通不显示自动闭环；同事件不创建重复任务；每次触发重查冻结规则；反馈不直接升级金标。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE15",
+      "source": "主PRD §8.1 第15入口",
+      "name": "质量趋势",
+      "domain": "质量运营",
+      "routes": [
+        "/quality-trends",
+        "/quality-trends/:id"
+      ],
+      "path": "web/src/features/trends",
+      "product_ids": [
+        "P08",
+        "P11"
+      ],
+      "user_roles": [
+        "评测负责人",
+        "业务负责人"
+      ],
+      "phase": "B2",
+      "scope": "固定窗口、对象/套件/切片、纳入快照、分子分母缺失与不可比理由",
+      "read_api_ids": [
+        "op033",
+        "op121"
+      ],
+      "command_api_ids": [
+        "op096"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-07"
+      ],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC11"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-30"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "重开同选择得到相同纳入集合；保留BLOCK/INCONCLUSIVE，不挑最好，不均值平均不同覆盖率。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE16",
+      "source": "主PRD §8.1 第16入口",
+      "name": "权限管理",
+      "domain": "平台管理",
+      "routes": [
+        "/permissions/packs",
+        "/permissions/rules",
+        "/permissions/grants"
+      ],
+      "path": "web/src/features/permissions",
+      "product_ids": [
+        "P13"
+      ],
+      "user_roles": [
+        "获准权限管理员；普通用户仅相关生效投影"
+      ],
+      "phase": "B1基础；B2多包规则迁移",
+      "scope": "包/规则/人员/共享、发布、匹配冲突、迁移影响和撤权验证",
+      "read_api_ids": [
+        "op001",
+        "op127",
+        "op128",
+        "op129"
+      ],
+      "command_api_ids": [
+        "op046",
+        "op047",
+        "op090",
+        "op091",
+        "op092",
+        "op093",
+        "op094"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-13",
+        "FE-READ-14",
+        "FE-READ-15"
+      ],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-03",
+        "WP-25"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "刷新可读当前版本和生效范围；管理权不授业务验收/预算批准/盲评内容权；撤权后接口和缓存均拒绝旧授权。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE17",
+      "source": "主PRD §8.1 第17入口",
+      "name": "预算与成本",
+      "domain": "平台管理",
+      "routes": [
+        "/budgets",
+        "/usage",
+        "/tasks/:id/effort"
+      ],
+      "path": "web/src/features/cost",
+      "product_ids": [
+        "P14"
+      ],
+      "user_roles": [
+        "预算批准人",
+        "成本核实人",
+        "评测负责人",
+        "任务参与人"
+      ],
+      "phase": "B1用量工时；B2预算",
+      "scope": "用量与价格版本、未知费用、工时提交更正业务核实、预算上限与告警",
+      "read_api_ids": [
+        "op043",
+        "op114"
+      ],
+      "command_api_ids": [
+        "op065",
+        "op112",
+        "op113",
+        "op140",
+        "op141"
+      ],
+      "read_contract_gaps": [],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC12"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-45",
+        "WP-26"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "B1原始用量和工时无需运维代查；等待不算有效投入；无费率金额未知；B2到顶停新派发，在途核清后释放。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE18",
+      "source": "主PRD §8.1 第18入口",
+      "name": "资源与接入",
+      "domain": "平台管理",
+      "routes": [
+        "/resources",
+        "/resources/:id",
+        "/operations",
+        "/audit"
+      ],
+      "path": "web/src/features/resources",
+      "product_ids": [
+        "P02",
+        "P13",
+        "P15"
+      ],
+      "user_roles": [
+        "管理员",
+        "运维",
+        "设备负责人"
+      ],
+      "phase": "B1基础；B3恢复演练",
+      "scope": "来源连接、执行池、环境设备、身份引用、占用、告警、隔离与恢复审计",
+      "read_api_ids": [
+        "op076",
+        "op048",
+        "op142"
+      ],
+      "command_api_ids": [
+        "op066",
+        "op044",
+        "op107",
+        "op108",
+        "op143",
+        "op144",
+        "op145"
+      ],
+      "read_contract_gaps": [],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08",
+        "FC07"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-05",
+        "WP-09",
+        "WP-10",
+        "WP-23",
+        "WP-40"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "无secret明文；隔离/恢复调用领域命令，不能直接改业务表；无法确认清理时不得显示可再分配。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    },
+    {
+      "id": "FE19",
+      "source": "主PRD §8.1 第19入口（帮助示例）",
+      "name": "示例中心",
+      "domain": "帮助与示例",
+      "routes": [
+        "/examples",
+        "/examples/:id"
+      ],
+      "path": "web/src/features/examples",
+      "product_ids": [],
+      "user_roles": [
+        "全角色"
+      ],
+      "phase": "随所属能力批次",
+      "scope": "只读案例和交互说明，显式采用才生成带来源的独立草稿，可返回项目",
+      "read_api_ids": [],
+      "command_api_ids": [
+        "op015",
+        "op002"
+      ],
+      "read_contract_gaps": [],
+      "sse_api_ids": [],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "shared_components": [
+        "FC01",
+        "FC02",
+        "FC03",
+        "FC04",
+        "FC05",
+        "FC06",
+        "FC08"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C06",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "permission_policy_refs": [
+        "FRONT-C07",
+        "FRONT-C08"
+      ],
+      "work_packages": [
+        "WP-04",
+        "WP-06",
+        "WP-14"
+      ],
+      "implementation_responsibility": "上述领域工作包同时交付本功能前端页面、查询适配及端到端验收；WP-04仅提供壳层和公共组件，不代替业务页面交付。",
+      "acceptance": [
+        "打开或演示不建项目记录；主动采用不继承批准/权限/盲态资格，不混入项目正式统计。",
+        "覆盖loading/empty/forbidden/error/stale/success及精确版本深链；按FRONT-C11验证尺寸和键盘。"
+      ],
+      "status": "PRODUCTION_PLANNED; CONTRACT_DEFINED_PENDING_FINAL_GENERATED_REVIEW"
+    }
+  ],
+  "task_steps": [
+    {
+      "id": "TS01",
+      "name": "目标与对象",
+      "feature": "FE08",
+      "source": "8.2①",
+      "actions": "业务提供目标标准，评测协助登记；补对象后回原任务，人工路径不强制自动接入。",
+      "read_api_ids": [
+        "op017",
+        "op071",
+        "op072"
+      ],
+      "command_api_ids": [
+        "op015",
+        "op018"
+      ],
+      "acceptance": "缺项草稿可保存，来源和固定对象版本可回读。"
+    },
+    {
+      "id": "TS02",
+      "name": "数据用例与指标",
+      "feature": "FE08",
+      "source": "8.2②",
+      "actions": "复用套件/历史/模板或直接装配；逐项评分、通过条件、复核和采用协议预填，显示来源和变更；不擅自切评分方式。",
+      "read_api_ids": [
+        "op003",
+        "op069",
+        "op072"
+      ],
+      "command_api_ids": [
+        "op018"
+      ],
+      "acceptance": "批量/个别变更有影响预览；补资产返回保所选。"
+    },
+    {
+      "id": "TS03",
+      "name": "运行前检查与试评",
+      "feature": "FE08",
+      "source": "8.2③",
+      "actions": "仅检查所选分支的材料、版本、权限、人员、资源和资格；预检不占用设备或预算。",
+      "read_api_ids": [
+        "op072",
+        "op081"
+      ],
+      "command_api_ids": [
+        "op080",
+        "op082",
+        "op019"
+      ],
+      "acceptance": "缺口有原因/影响/责任/入口；旧预检提示配置变化。"
+    },
+    {
+      "id": "TS04",
+      "name": "确认与冻结",
+      "feature": "FE08",
+      "source": "8.2④",
+      "actions": "业务确认适用条件范围，评测确认技术完整性；各人只能提交自己的确认；冻结绑定完整修订。",
+      "read_api_ids": [
+        "op072"
+      ],
+      "command_api_ids": [
+        "op020",
+        "op021"
+      ],
+      "acceptance": "双确认分别显示；不能由前端代签或改READY；变更使相关确认失效。"
+    },
+    {
+      "id": "TS05",
+      "name": "运行或接收记录",
+      "feature": "FE09",
+      "source": "8.2⑤",
+      "actions": "自动/外部/人工/已有记录按冻结路径推进；展示真实trial/attempt及环境清理；已有记录核来源与版本。",
+      "read_api_ids": [
+        "op017"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-04",
+        "FE-READ-05"
+      ],
+      "command_api_ids": [
+        "op022",
+        "op023",
+        "op079",
+        "op011",
+        "op084",
+        "op085",
+        "op086",
+        "op087",
+        "op105",
+        "op107",
+        "op108",
+        "op111"
+      ],
+      "acceptance": "不造run或清理成功；错版/未知trial拒绝；重放无重复事实。"
+    },
+    {
+      "id": "TS06",
+      "name": "评分复核与报告",
+      "feature": "FE13",
+      "source": "8.2⑥",
+      "actions": "展示自动进度或本人初评/仲裁/抽检/锁定；纯人工直接人评；按固定快照查看三结论、有效覆盖和报告验收。",
+      "read_api_ids": [
+        "op027",
+        "op077",
+        "op033",
+        "op078"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-03"
+      ],
+      "command_api_ids": [
+        "op028",
+        "op029",
+        "op030",
+        "op083",
+        "op034",
+        "op035"
+      ],
+      "acceptance": "必要人工未完仍INCONCLUSIVE；业务接受不改质量；决定含范围、条件、责任。"
+    }
+  ],
+  "result_regions": [
+    {
+      "id": "RR01",
+      "name": "总体结论与范围",
+      "source": "8.3",
+      "required": "snapshot_id、结论原因、有效覆盖分子分母、样本数、待复核、适用范围及历史选择",
+      "read_api_ids": [
+        "op033"
+      ]
+    },
+    {
+      "id": "RR02",
+      "name": "指标与切片",
+      "source": "8.3",
+      "required": "逐指标评分来源、判断、有效性、切片、FAIL/UNKNOWN/INVALID/N/A筛选、计算值及依据；不重计",
+      "read_api_ids": [
+        "op033"
+      ]
+    },
+    {
+      "id": "RR03",
+      "name": "原始依据",
+      "source": "8.3",
+      "required": "真实attempt或完整人评轮次链、原件与逐例计算位置；返回同snapshot和筛选",
+      "read_api_ids": [
+        "op033",
+        "op027"
+      ],
+      "command_api_ids": [
+        "op075"
+      ]
+    },
+    {
+      "id": "RR04",
+      "name": "环境与统计",
+      "source": "8.3",
+      "required": "环境、知识版本、观察窗、统计方法与记录可见/披露范围",
+      "read_api_ids": [
+        "op033"
+      ]
+    },
+    {
+      "id": "RR05",
+      "name": "人评过程",
+      "source": "8.3",
+      "required": "初评、仲裁、抽检、锁定及更正；区分独立人评与自动后复核，入口按本人资格指派",
+      "read_api_ids": [
+        "op077",
+        "op027"
+      ],
+      "read_contract_gaps": [
+        "FE-READ-01"
+      ]
+    },
+    {
+      "id": "RR06",
+      "name": "问题与回归",
+      "source": "8.3",
+      "required": "产品质量/需求准备/数据标注/评分/平台环境五类及责任、外部缺陷状态、新版本新运行复测",
+      "read_contract_gaps": [
+        "FE-READ-08",
+        "FE-READ-10"
+      ],
+      "command_api_ids": [
+        "op037",
+        "op038",
+        "op100",
+        "op101"
+      ]
+    },
+    {
+      "id": "RR07",
+      "name": "验收与交付",
+      "source": "8.3",
+      "required": "业务验收决定、范围条件责任；报告生成、交付回执和外部发布分别显示；页面可验收，分享导出可选",
+      "read_api_ids": [
+        "op033",
+        "op078"
+      ],
+      "command_api_ids": [
+        "op034",
+        "op035",
+        "op075"
+      ]
+    }
+  ],
+  "interactions": [
+    {
+      "id": "IX01",
+      "source": "8.4用例",
+      "features": [
+        "FE04",
+        "FE07"
+      ],
+      "rule": "业务输入→适用执行方式与取证→评分标准/协议→验证发布；变更重验并建新版本，不改冻结。"
+    },
+    {
+      "id": "IX02",
+      "source": "8.4套件",
+      "features": [
+        "FE05",
+        "FE08"
+      ],
+      "rule": "项目总览明确新建，先对象再材料规则；保存试跑双方确认发布后复用；示例只生成草稿。"
+    },
+    {
+      "id": "IX03",
+      "source": "8.4能力",
+      "features": [
+        "FE06"
+      ],
+      "rule": "先类型再实现/协议/环境/记录/恢复验证；候选框架与开发回放不能伪装正式资格。"
+    },
+    {
+      "id": "IX04",
+      "source": "8.4分环境",
+      "features": [
+        "FE08",
+        "FE09"
+      ],
+      "rule": "用户主动选导入批次和对象，按云/台架/实车标签分别准备执行观察冻结派发汇总；不默认最近批次或示例设备，多环境不增加对象计数。"
+    },
+    {
+      "id": "IX05",
+      "source": "8.4外部回传",
+      "features": [
+        "FE09"
+      ],
+      "rule": "外部任务携精确run/case/trial/实现和记录要求；回传归属、版本、摘要及字段验证，错版/未知trial拒绝、重复去重。"
+    },
+    {
+      "id": "IX06",
+      "source": "8.4去补齐",
+      "features": [
+        "FE03",
+        "FE04",
+        "FE05",
+        "FE08"
+      ],
+      "rule": "保留来源任务、步骤与已填内容，补齐返回后重查依赖，不新建原任务或替换冻结版。"
+    },
+    {
+      "id": "IX07",
+      "source": "8.4并发取消",
+      "features": [
+        "FE08",
+        "FE09"
+      ],
+      "rule": "并发冲突留双方版本；取消先受理再核动作/清理/用量，未知副作用不能重试，终态重跑newrun。"
+    },
+    {
+      "id": "IX08",
+      "source": "8.4校准人评订阅",
+      "features": [
+        "FE12",
+        "FE13",
+        "FE14"
+      ],
+      "rule": "先列表、新建或复用模板、批量补齐回原计划；字段齐全不等于真实服务/账号/盲隔离/事件接入已完成，纯人工不依赖校准和自动评分。"
+    },
+    {
+      "id": "IX09",
+      "source": "8.4对比",
+      "features": [
+        "FE10"
+      ],
+      "rule": "主动选择参照/候选快照与变量，其余固定；不要求声明变量相同；分析参照与获批正式基线分开。"
+    }
+  ],
+  "read_contract_gaps": [
+    {
+      "id": "FE-READ-01",
+      "method": "GET",
+      "path": "/api/v1/review-batches",
+      "operation_id": "op115",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "人工评测",
+      "primary_work_package": "WP-20",
+      "response_dto": "ReviewBatchListItem",
+      "required_projection_fields": [
+        "id",
+        "task_id",
+        "flow_id?",
+        "purpose",
+        "round",
+        "state",
+        "required_count",
+        "submitted_count",
+        "pending_checks",
+        "my_assignment_refs",
+        "next_responsible_role",
+        "row_version",
+        "allowed_actions"
+      ],
+      "filters": [
+        "view=mine|assigned|all_authorized",
+        "task_id",
+        "state",
+        "purpose"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "只返回当前人可处理或可管理的批次；初评人只取得本人assignment引用，不返回他人意见或AI建议。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op115Response"
+    },
+    {
+      "id": "FE-READ-02",
+      "method": "GET",
+      "path": "/api/v1/calibrations",
+      "operation_id": "op116",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "自动评分",
+      "primary_work_package": "WP-19",
+      "response_dto": "CalibrationProjection",
+      "required_projection_fields": [
+        "id",
+        "scorer_ref",
+        "reference_ref",
+        "purpose",
+        "state",
+        "scope_hash",
+        "split_summary",
+        "statistics",
+        "serious_error_counts",
+        "qualification_decisions",
+        "result_refs",
+        "operation_id",
+        "limitations",
+        "row_version",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "scorer_id",
+        "purpose",
+        "state",
+        "view=summary|samples"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "裁判开发者不能取得被禁止的封存留出正文；资格审核按当前授权查看精确统计和材料引用。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op116Response"
+    },
+    {
+      "id": "FE-READ-03",
+      "method": "GET",
+      "path": "/api/v1/score-jobs",
+      "operation_id": "op117",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "自动评分",
+      "primary_work_package": "WP-18",
+      "response_dto": "ScoreJobProjection",
+      "required_projection_fields": [
+        "id",
+        "task_id",
+        "flow_id",
+        "unit_id",
+        "round",
+        "state",
+        "metric_ref",
+        "scorer_ref",
+        "material_hash",
+        "progress",
+        "validity",
+        "judgment",
+        "result_refs",
+        "qualification_ref",
+        "gaps",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "task_id",
+        "flow_id",
+        "state",
+        "validity"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "仅当前授权任务；处于盲评初评职责时不经本查询泄露应隐藏的自动判断或他人意见。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op117Response"
+    },
+    {
+      "id": "FE-READ-04",
+      "method": "GET",
+      "path": "/api/v1/runs",
+      "operation_id": "op118",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "流程编排",
+      "primary_work_package": "WP-16",
+      "response_dto": "RunProjection",
+      "required_projection_fields": [
+        "id",
+        "task_id",
+        "flow_id",
+        "manifest_id",
+        "object_ref",
+        "state",
+        "cleanup_state",
+        "record_origin",
+        "environment_kind",
+        "started_at",
+        "finished_at",
+        "snapshot_refs",
+        "pending_actions",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "task_id",
+        "object_id",
+        "state",
+        "environment_kind"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "已有记录且无真实执行不返回虚构run；只读实际运行，独立显示清理和质量引用。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op118Response"
+    },
+    {
+      "id": "FE-READ-05",
+      "method": "GET",
+      "path": "/api/v1/tasks/{id}/runtime-records",
+      "operation_id": "op119",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "流程编排",
+      "primary_work_package": "WP-16",
+      "response_dto": "RuntimeRecordProjection",
+      "required_projection_fields": [
+        "kind",
+        "id",
+        "task_id",
+        "flow_id",
+        "parent_refs",
+        "state",
+        "occurred_at",
+        "evidence_refs",
+        "source_refs",
+        "row_version",
+        "allowed_actions;manual_execution分支含当前指派与本人获准租约；attempt分支含真实发生/清理核验；action分支含已发生事实和核查原因"
+      ],
+      "filters": [
+        "kind=node|trial|attempt|manual_execution|external_action|checkpoint",
+        "record_id",
+        "flow_id",
+        "run_id",
+        "trial_id"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "字段按kind使用闭合联合Schema；workflow调用dispatch/evidence公开读取Port，不跨域查仓储；普通用户不获得Worker令牌。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op119Response"
+    },
+    {
+      "id": "FE-READ-06",
+      "method": "GET",
+      "path": "/api/v1/comparisons",
+      "operation_id": "op120",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "结果与报告",
+      "primary_work_package": "WP-30",
+      "response_dto": "ComparisonProjection",
+      "required_projection_fields": [
+        "id",
+        "reference_snapshot_id",
+        "candidate_snapshot_id",
+        "declared_variables",
+        "comparability",
+        "non_comparable_reasons",
+        "paired_count",
+        "unmatched_count",
+        "unknown_count",
+        "differences",
+        "statistics",
+        "baseline_status",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "object_id",
+        "view=summary|pairs"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "仅有权访问的两个精确快照；不可比结果仍可读，不能隐藏失败、未知或未匹配样本。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op120Response"
+    },
+    {
+      "id": "FE-READ-07",
+      "method": "GET",
+      "path": "/api/v1/quality-trends/selections",
+      "operation_id": "op121",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "结果与报告",
+      "primary_work_package": "WP-30",
+      "response_dto": "TrendSelectionProjection",
+      "required_projection_fields": [
+        "id",
+        "window",
+        "cutoff_at",
+        "selection_rule_ref",
+        "selected_flow_snapshot_refs",
+        "numerators",
+        "denominators",
+        "missing",
+        "non_comparable_reasons",
+        "grouping",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "object_id",
+        "suite_id",
+        "view=summary|items"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "返回已持久化选择及精确快照，不在浏览器重选最好历史结果或平均百分比。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op121Response"
+    },
+    {
+      "id": "FE-READ-08",
+      "method": "GET",
+      "path": "/api/v1/diagnoses",
+      "operation_id": "op122",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "结果与报告",
+      "primary_work_package": "WP-31",
+      "response_dto": "DiagnosisProjection",
+      "required_projection_fields": [
+        "id",
+        "snapshot_id",
+        "result_source_refs",
+        "classification",
+        "confirmed_by",
+        "evidence_refs",
+        "missing_evidence",
+        "responsible_role",
+        "external_issue_links",
+        "external_sync_state",
+        "regression_refs",
+        "row_version",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "snapshot_id",
+        "task_id",
+        "classification"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "五类为产品质量、需求准备、数据标注、评分、平台环境；外部缺陷状态经集成公开Port读取，关闭权留在外部。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op122Response"
+    },
+    {
+      "id": "FE-READ-09",
+      "method": "GET",
+      "path": "/api/v1/subscriptions",
+      "operation_id": "op123",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "消息与集成",
+      "primary_work_package": "WP-31",
+      "response_dto": "SubscriptionProjection",
+      "required_projection_fields": [
+        "id",
+        "object_ref",
+        "suite_ref",
+        "event_filter",
+        "state",
+        "validation_state",
+        "budget_ref",
+        "last_trigger_receipts",
+        "last_task_refs",
+        "missing_dependencies",
+        "row_version",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "object_id",
+        "state"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "未接通或验证未完成显示待接入；服务身份/签名密钥不回传浏览器。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op123Response"
+    },
+    {
+      "id": "FE-READ-10",
+      "method": "GET",
+      "path": "/api/v1/feedback",
+      "operation_id": "op124",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "结果与报告",
+      "primary_work_package": "WP-31",
+      "response_dto": "FeedbackProjection",
+      "required_projection_fields": [
+        "id",
+        "source_ref",
+        "object_ref",
+        "content_summary",
+        "authorization_ref",
+        "state",
+        "review_decision",
+        "candidate_refs",
+        "regression_task_refs",
+        "source_quality",
+        "limitations",
+        "row_version",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "object_id",
+        "state"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "反馈含隐私或参考内容时按当前用途裁剪；不将富集样本统计包装成线上缺陷率。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op124Response"
+    },
+    {
+      "id": "FE-READ-11",
+      "method": "GET",
+      "path": "/api/v1/proposals",
+      "operation_id": "op125",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "AI助手",
+      "primary_work_package": "WP-32",
+      "response_dto": "ProposalProjection",
+      "required_projection_fields": [
+        "id",
+        "context_refs",
+        "base_revision",
+        "state",
+        "proposal_type",
+        "proposed_changes",
+        "comparison_before_after",
+        "validation_gaps",
+        "adoption_ref",
+        "operation_id",
+        "row_version",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "task_id",
+        "asset_id",
+        "state"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "只读获准建议及差异；不暴露封存参考、凭据或其他盲评意见；读取不采纳不发布。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op125Response"
+    },
+    {
+      "id": "FE-READ-12",
+      "method": "GET",
+      "path": "/api/v1/collaboration-items",
+      "operation_id": "op126",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "AI助手",
+      "primary_work_package": "WP-32",
+      "response_dto": "CollaborationProjection",
+      "required_projection_fields": [
+        "id",
+        "title",
+        "task_ref",
+        "asset_ref",
+        "state",
+        "participants",
+        "current_revision",
+        "discussion_projection",
+        "proposal_refs",
+        "handoff_history",
+        "next_responsible_role",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "task_id",
+        "asset_id",
+        "view=mine|all_authorized",
+        "state"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "显式共享范围内读取；他人未共享讨论不因关联同任务自动可见。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op126Response"
+    },
+    {
+      "id": "FE-READ-13",
+      "method": "GET",
+      "path": "/api/v1/permission-packs",
+      "operation_id": "op127",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "权限管理",
+      "primary_work_package": "WP-03",
+      "response_dto": "PermissionPackProjection",
+      "required_projection_fields": [
+        "id",
+        "version",
+        "state",
+        "roles",
+        "node_actions",
+        "independence_rules",
+        "scope",
+        "publication",
+        "usage_refs",
+        "row_version",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "version",
+        "state"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "仅获准权限管理范围；普通任务参与人只读取与自己相关的生效投影，不获包管理权。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op127Response"
+    },
+    {
+      "id": "FE-READ-14",
+      "method": "GET",
+      "path": "/api/v1/permission-rules",
+      "operation_id": "op128",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "权限管理",
+      "primary_work_package": "WP-25",
+      "response_dto": "PermissionRuleProjection",
+      "required_projection_fields": [
+        "id",
+        "version",
+        "state",
+        "match_conditions",
+        "priority",
+        "pack_ref",
+        "conflicts",
+        "publication",
+        "affected_task_summary",
+        "row_version",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "version",
+        "state"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "迁移预览只含当前权限范围；冲突和已冻结任务规则按服务端判定。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op128Response"
+    },
+    {
+      "id": "FE-READ-15",
+      "method": "GET",
+      "path": "/api/v1/permission-grants",
+      "operation_id": "op129",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "权限管理",
+      "primary_work_package": "WP-03",
+      "response_dto": "PermissionGrantProjection",
+      "required_projection_fields": [
+        "id",
+        "subject_ref",
+        "project_id",
+        "task_ref",
+        "purpose",
+        "resource_scope",
+        "expires_at",
+        "revoked_at",
+        "reason",
+        "row_version",
+        "allowed_actions"
+      ],
+      "filters": [
+        "id",
+        "task_id",
+        "subject_id",
+        "purpose",
+        "state"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "主体查询参数不能扩大本人或授权管理员范围；不返回密钥和可冒用授权凭据。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op129Response"
+    },
+    {
+      "id": "FE-READ-16",
+      "method": "GET",
+      "path": "/api/v1/uploads/{id}",
+      "operation_id": "op130",
+      "status": "CONTRACT_DEFINED",
+      "provider_module": "证据管理",
+      "primary_work_package": "WP-13",
+      "response_dto": "UploadStatus",
+      "required_projection_fields": [
+        "upload_id",
+        "state",
+        "expected_length",
+        "content_hash",
+        "received_length",
+        "expires_at",
+        "file_id",
+        "validation_state",
+        "errors",
+        "allowed_actions"
+      ],
+      "filters": [
+        "无集合查询；仅精确upload_id"
+      ],
+      "query_rules": "集合读取统一cursor/limit；可选精确id返回当前有权对象的同类型投影。view=样本或配对明细时必须给精确id并分页。",
+      "authorization": "仅创建人或获准协作主体；刷新先查暂存/校验/提交状态，不能把对象存储成功当正式证据完成。",
+      "acceptance": "创建后刷新或通过已存精确链接重新进入，数据、版本和允许动作可恢复；跨项目/越权精确ID拒绝且不泄露存在性。",
+      "response_schema": "op130Response"
+    }
+  ],
+  "existing_contract_extensions": [
+    {
+      "id": "FE-EXT-01",
+      "api_ids": [
+        "op016",
+        "op003",
+        "op070"
+      ],
+      "requirement": "明确服务端q/type/status/owner/scope/record_origin等适用筛选；TaskListItem和资产行含当前allowed_actions与下一责任信息，筛选改变重置游标；不以本地数组代替权限分页。",
+      "status": "CONTRACT_DESIGN_VERIFIED"
+    },
+    {
+      "id": "FE-EXT-02",
+      "api_ids": [
+        "op077"
+      ],
+      "requirement": "补当前主体获准的assignment_refs、批次round/purpose/task/flow、材料/审核缺口及锁定结果引用；不得向初评人返回其他意见或AI分数。",
+      "status": "CONTRACT_DESIGN_VERIFIED"
+    },
+    {
+      "id": "FE-EXT-03",
+      "api_ids": [
+        "op043"
+      ],
+      "requirement": "typed accounts/usage/prices/reservations/alerts查询投影；无费率金额nullable、实际原始量/计价版本/用途分列。B1读取由WP-45交付，B2预算由WP-26扩展。",
+      "status": "CONTRACT_DESIGN_VERIFIED"
+    },
+    {
+      "id": "FE-EXT-04",
+      "api_ids": [
+        "op076"
+      ],
+      "requirement": "typed pool/resource/connector/lease/alert投影与可用/占用/隔离/清理状态；精确版本和服务身份引用可见，secret不可见。",
+      "status": "CONTRACT_DESIGN_VERIFIED"
+    },
+    {
+      "id": "FE-EXT-05",
+      "api_ids": [
+        "op017",
+        "op033"
+      ],
+      "requirement": "TaskView需提供当前flow/run/manifest、配置/运行/清理/质量和独立人评/报告/验收/费用投影及精确链接；SnapshotView按RR01—RR07提供来源/统计/限制和可读人评链，关联状态不改写历史快照。",
+      "status": "CONTRACT_DESIGN_VERIFIED"
+    },
+    {
+      "id": "FE-EXT-06",
+      "api_ids": [
+        "op015",
+        "op002"
+      ],
+      "requirement": "显式采用示例时保存服务器核验的来源引用和USER_FROM_EXAMPLE；客户端不可伪造SYSTEM_EXAMPLE或继承批准。打开示例不调用写接口。",
+      "status": "CONTRACT_DESIGN_VERIFIED"
+    }
+  ],
+  "validation_plan": [
+    "每个§8.1入口恰有一个FE编号和明确前端路径/角色/产品/批次/业务工作包",
+    "TS01—06、RR01—07、IX01—09、FRONT-C01—11完整且有验证结果",
+    "所有HTTP引用存在；内部Worker接口不由浏览器调用；读合同缺口有固定DTO和当前授权",
+    "所有页面能从精确链接刷新恢复，不能依赖创建响应或localStorage保业务事实",
+    "全栈图将FE入口、共享组件、HTTP/SSE、API/控制端/Worker/参考/存储分别展示",
+    "仅方案设计完成不等于React工程、联调或PRD配图视觉验收完成",
+    "核对19入口+结果/需求二级视图和3类对象专项组件均可追到真实API及主实现工作包；所有目录标为规划。",
+    "每个FC01—FC12至少由一个实际页面消费，不以公共组件存在代替业务页面交付。"
+  ],
+  "secondary_views": [
+    {
+      "id": "FV01",
+      "name": "结果与报告详情",
+      "source": "主PRD §8.3 七区与§12.4报告分享交付",
+      "routes": [
+        "/results/:snapshotId",
+        "/reports/:reportId"
+      ],
+      "path": "web/src/features/results",
+      "parent_features": [
+        "FE08",
+        "FE09",
+        "FE10",
+        "FE11",
+        "FE13",
+        "FE15"
+      ],
+      "product_ids": [
+        "P08",
+        "P09",
+        "P10",
+        "P11"
+      ],
+      "user_roles": [
+        "有权查看当前结果的任务参与人",
+        "业务验收负责人",
+        "获准报告接收人"
+      ],
+      "read_api_ids": [
+        "op033",
+        "op078",
+        "op122"
+      ],
+      "command_api_ids": [
+        "op034",
+        "op035",
+        "op075",
+        "op136",
+        "op137",
+        "op138",
+        "op139"
+      ],
+      "support_api_ids": [
+        "op001",
+        "op045"
+      ],
+      "sse_api_ids": [
+        "op067"
+      ],
+      "shared_components": [
+        "FC02",
+        "FC05",
+        "FC06",
+        "FC07",
+        "FC08",
+        "FC11"
+      ],
+      "state_policy_refs": [
+        "FRONT-C05",
+        "FRONT-C08",
+        "FRONT-C09",
+        "FRONT-C10"
+      ],
+      "regions": [
+        "RR01",
+        "RR02",
+        "RR03",
+        "RR04",
+        "RR05",
+        "RR06",
+        "RR07"
+      ],
+      "work_packages": [
+        "WP-13",
+        "WP-21",
+        "WP-22",
+        "WP-23",
+        "WP-30",
+        "WP-31"
+      ],
+      "acceptance": [
+        "深链恢复同一snapshot；后续更正仅显示新版本入口，不替换当前历史。",
+        "首轮盲评主体即使知道snapshot/report ID也不能绕过阶段限制取得AI/他人意见。",
+        "报告分享、外部收讫、业务验收各自留状态；撤销分享后的再次读取拒绝；报告生成失败仅重试制品。"
+      ]
+    },
+    {
+      "id": "FV02",
+      "name": "需求来源与修订",
+      "source": "主PRD §2.2、FR-P02-03、§12.2/12.4",
+      "routes": [
+        "/tasks/:id/requirement",
+        "/requirements/:id"
+      ],
+      "path": "web/src/features/tasks/requirements",
+      "parent_features": [
+        "FE01",
+        "FE08"
+      ],
+      "product_ids": [
+        "P02"
+      ],
+      "user_roles": [
+        "业务负责人",
+        "评测负责人",
+        "获准集成人"
+      ],
+      "read_api_ids": [
+        "op132",
+        "op017"
+      ],
+      "command_api_ids": [
+        "op131",
+        "op133",
+        "op134",
+        "op015"
+      ],
+      "support_api_ids": [
+        "op001"
+      ],
+      "sse_api_ids": [],
+      "shared_components": [
+        "FC02",
+        "FC04",
+        "FC05",
+        "FC06"
+      ],
+      "state_policy_refs": [
+        "FRONT-C04",
+        "FRONT-C06",
+        "FRONT-C08",
+        "FRONT-C09"
+      ],
+      "work_packages": [
+        "WP-14"
+      ],
+      "acceptance": [
+        "同来源修订同摘要重放，异内容冲突；新需求修订保留旧方案/运行/验收引用。",
+        "业务负责人确认精确修订，评测员代录不代签；未确认的新目标禁止按旧确认正式冻结。"
+      ]
+    }
+  ],
+  "domain_components": [
+    {
+      "id": "FD01",
+      "name": "模型评测配置与结果",
+      "path": "web/src/features/tasks/strategies/model",
+      "feature_ids": [
+        "FE03",
+        "FE08",
+        "FE10",
+        "FE11"
+      ],
+      "products": [
+        "P03"
+      ],
+      "fr_ids": [
+        "FR-P03-01",
+        "FR-P03-02",
+        "FR-P03-03",
+        "FR-P03-04",
+        "FR-P03-05",
+        "FR-P03-06",
+        "FR-P03-07"
+      ],
+      "components": [
+        "ModelInferenceForm",
+        "BenchmarkSelection",
+        "FineTuneComparison",
+        "QuantizationComparison",
+        "DeviceMeasurementPlan",
+        "PerformanceCostPanel"
+      ],
+      "schema_refs": [
+        "StrategyModel",
+        "StrategyQuantized",
+        "StrategyEdge"
+      ],
+      "read_api_ids": [
+        "op071",
+        "op072",
+        "op033",
+        "op120"
+      ],
+      "command_api_ids": [
+        "op018",
+        "op019",
+        "op020",
+        "op021",
+        "op022",
+        "op036"
+      ],
+      "phase": "B3正式；B1/B2只建设共用底座",
+      "work_packages": [
+        "WP-15",
+        "WP-30",
+        "WP-34",
+        "WP-35"
+      ],
+      "acceptance": [
+        "按基准/微调/量化/设备分别展示独立数据、对照条件、质量及资源记录；缺必测不能以更快或更低成本显示通过。",
+        "保留仿真/目标实机、模型与runtime版本；不能将未知设备测量显示为零。"
+      ]
+    },
+    {
+      "id": "FD02",
+      "name": "Agent专项配置与轨迹",
+      "path": "web/src/features/tasks/strategies/agent",
+      "feature_ids": [
+        "FE03",
+        "FE08",
+        "FE09",
+        "FE11"
+      ],
+      "products": [
+        "P04"
+      ],
+      "fr_ids": [
+        "FR-P04-01",
+        "FR-P04-02",
+        "FR-P04-03",
+        "FR-P04-04",
+        "FR-P04-05",
+        "FR-P04-06",
+        "FR-P04-07"
+      ],
+      "components": [
+        "SingleTurnEnvironmentForm",
+        "MultiTurnStopAndMemoryForm",
+        "MultiAgentTopology",
+        "FactoryTwoStagePlan",
+        "ActionObservationTimeline",
+        "MemberHandoffTrace"
+      ],
+      "schema_refs": [
+        "StrategyMultiTurn",
+        "StrategyMultiAgent",
+        "StrategyAIFactory"
+      ],
+      "read_api_ids": [
+        "op071",
+        "op072",
+        "op119",
+        "op033"
+      ],
+      "command_api_ids": [
+        "op018",
+        "op019",
+        "op020",
+        "op021",
+        "op022"
+      ],
+      "phase": "B1单轮与Office；B2多轮/多Agent；B3Factory",
+      "work_packages": [
+        "WP-12",
+        "WP-15",
+        "WP-17",
+        "WP-28",
+        "WP-36"
+      ],
+      "acceptance": [
+        "感知、动作意图、独立终态分开；自报成功和缺内部记录不显示状态或成员过程通过。",
+        "多轮退出预算和记忆隔离可见；Factory生成发布与产物业务执行两层结果独立。"
+      ]
+    },
+    {
+      "id": "FD03",
+      "name": "非Agent应用专项判据",
+      "path": "web/src/features/tasks/strategies/application",
+      "feature_ids": [
+        "FE03",
+        "FE07",
+        "FE08",
+        "FE11"
+      ],
+      "products": [
+        "P05"
+      ],
+      "fr_ids": [
+        "FR-P05-01",
+        "FR-P05-02",
+        "FR-P05-03",
+        "FR-P05-04",
+        "FR-P05-05",
+        "FR-P05-06",
+        "FR-P05-07"
+      ],
+      "components": [
+        "RagEvidenceAndCitation",
+        "SummaryFactComparison",
+        "ExtractionSchemaEditor",
+        "ApplicationErrorLayers"
+      ],
+      "schema_refs": [
+        "StrategyStandard",
+        "MetricResult"
+      ],
+      "read_api_ids": [
+        "op071",
+        "op072",
+        "op033"
+      ],
+      "command_api_ids": [
+        "op018",
+        "op019",
+        "op020",
+        "op021",
+        "op022"
+      ],
+      "phase": "B1RAG；B2摘要/抽取",
+      "work_packages": [
+        "WP-15",
+        "WP-29",
+        "WP-46"
+      ],
+      "acceptance": [
+        "检索、输出、来源权限及工具故障分层；空值、缺字段、不适用分开，不能先修被测输出再评分。",
+        "RAG无答案/过期/冲突/越权与摘要遗漏和抽取单位容差反例可定位原文。"
+      ]
+    }
+  ],
+  "design_review": {
+    "review_round": 3,
+    "reviewer": "Agent B",
+    "closed": true,
+    "generated_body_reviewed": true,
+    "read_api_count": 16,
+    "write_schema_test_methods_passed": 9,
+    "runtime_implementation_verified": false,
+    "overall_baseline_approved_by_this_reviewer": false
+  }
+}

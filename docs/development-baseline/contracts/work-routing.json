@@ -18,7 +18,9 @@
       "routing_key": "work.completed.import",
       "completion_port": "ingestion.complete_work",
       "event_handler": "ingestion.on_work_completed",
-      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "consumer_runtime": "apps/control",
+      "worker_transport": "HTTPS op049领取/op050续租/op088完成；不直接消费本队列"
     },
     {
       "kind": "VALIDATION",
@@ -29,7 +31,12 @@
       "routing_key": "work.completed.validation",
       "completion_port": "registry.complete_work",
       "event_handler": "registry.on_work_completed",
-      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "consumer_runtime": "apps/control",
+      "worker_transport": "HTTPS op049领取/op050续租/op088完成；不直接消费本队列",
+      "completion_payload": "ValidationCompletionPayload",
+      "result_ref": "registry.validation.id",
+      "acceptance_path": "op014 execution控制服务 → registry owner Port；op088同事务提交检查结果"
     },
     {
       "kind": "PILOT",
@@ -40,7 +47,17 @@
       "routing_key": "work.completed.pilot",
       "completion_port": "plan_compiler.complete_work",
       "event_handler": "plan_compiler.on_work_completed",
-      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "consumer_runtime": "apps/control",
+      "worker_transport": "HTTPS op049领取/op050续租/op088完成；不直接消费本队列",
+      "completion_payload": "PilotPhaseCompletionPayload",
+      "result_ref": "planning.pilot.id",
+      "phases": [
+        "EXECUTE",
+        "SCORE"
+      ],
+      "phase_identity": "kind+pilot_id+config_hash+phase+case_group，写入logical_intent/spec_ref",
+      "owner_completion": "全部所选phase与人工试评/分歧屏障满足才完成pilot/operation；本work成功不能代替owner完成"
     },
     {
       "kind": "CALIBRATION",
@@ -51,7 +68,9 @@
       "routing_key": "work.completed.calibration",
       "completion_port": "assessment.complete_work",
       "event_handler": "assessment.on_work_completed",
-      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "consumer_runtime": "apps/control",
+      "worker_transport": "HTTPS op049领取/op050续租/op088完成；不直接消费本队列"
     },
     {
       "kind": "SCORE",
@@ -62,7 +81,9 @@
       "routing_key": "work.completed.score",
       "completion_port": "assessment.complete_work",
       "event_handler": "assessment.on_work_completed",
-      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "consumer_runtime": "apps/control",
+      "worker_transport": "HTTPS op049领取/op050续租/op088完成；不直接消费本队列"
     },
     {
       "kind": "REPORT",
@@ -73,7 +94,10 @@
       "routing_key": "work.completed.report",
       "completion_port": "aggregation.complete_work",
       "event_handler": "aggregation.on_work_completed",
-      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "consumer_runtime": "apps/control",
+      "worker_transport": "HTTPS op049领取/op050续租/op088完成；不直接消费本队列",
+      "artifact_commit": "op053上传 → op060(upload_id/content_hash或file_id) → evidence FileCommitPort → results.report"
     },
     {
       "kind": "EXECUTE",
@@ -84,11 +108,15 @@
       "routing_key": "work.completed.execute",
       "completion_port": "workflow.complete_work",
       "event_handler": "workflow.on_work_completed",
-      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果"
+      "effect": "完成事务已提交owner事实；消费者只刷新本领域投影，有node_id时经workflow公开Port重查材料屏障，不再次创建结果",
+      "consumer_runtime": "apps/control",
+      "worker_transport": "HTTPS op049领取/op050续租/op088完成；不直接消费本队列"
     }
   ],
   "node_mapping": {
-    "AUTO_SCORE": "SCORE"
+    "AUTO_SCORE": "SCORE",
+    "EXECUTE": "EXECUTE",
+    "REPORT": "REPORT"
   },
   "non_work_actions": [
     "RECONCILE",

@@ -73,5 +73,7 @@ ns={'MODULE_PATHS':{'执行器':'execution'}};exec(compile(ast.Module(body=[code
 boundary=ns['code_boundary']({'id':'EX09','kind':'插件接口','providers':['执行器'],'callers':['执行器']})
 assert 'plugins/tools' in boundary and '无DB/MQ凭据' in boundary
 checks.append('EX09 P03 tools port; EX07 remains P04 terminal observer')
-assert len([op for methods in p['paths'].values()for op in methods.values()if isinstance(op,dict)and 'operationId'in op])==114
-print(json.dumps({'schemas':len(s),'schema_syntax_and_local_refs':'pass','checks':len(checks),'passed':checks,'http_operations':114,'note':'Runtime equality/current grants/window checks are specified server guards; no backend implementation claimed.'},ensure_ascii=False,indent=2))
+operation_ids={op['operationId'] for methods in p['paths'].values() for op in methods.values() if isinstance(op,dict) and 'operationId' in op}
+assert operation_ids=={op['id'] for op in json.loads((R/'docs/development-baseline/contracts/api-catalog.json').read_text())}
+assert {f'op{i:03d}' for i in range(1,115)}<=operation_ids
+print(json.dumps({'schemas':len(s),'schema_syntax_and_local_refs':'pass','checks':len(checks),'passed':checks,'http_operations':len(operation_ids),'note':'Runtime equality/current grants/window checks are specified server guards; no backend implementation claimed.'},ensure_ascii=False,indent=2))

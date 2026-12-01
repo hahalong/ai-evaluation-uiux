@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:ai-evaluation:plugin-protocol:1.0",
   "title": "平台引擎封装合同 v1.0",
-  "description": "平台Port形状；不是第三方原生SDK声明。取消ACK不等于取消终态；清理只有验证后CLEANED。独立验证/试评/校准由各专用Bundle驱动内部运行时，不伪造正式ExecutionBundle。",
+  "description": "平台Port形状；不是第三方原生SDK声明。取消ACK不等于取消终态；清理只有验证后CLEANED。独立验证/试评/校准由各专用Bundle驱动内部运行时，不伪造正式ExecutionBundle。 PILOT的EXECUTE与SCORE分段使用独立工作身份；插件不得借混合Bundle同时获得执行与参考权限。",
   "oneOf": [
     {
       "$ref": "#/$defs/PrepareRequest"
@@ -210,7 +210,18 @@
           "$ref": "#/$defs/InvocationContext"
         },
         "bundle": {
-          "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/ExecutionBundle"
+          "oneOf": [
+            {
+              "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/ExecutionBundle"
+            },
+            {
+              "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/ValidationBundle"
+            },
+            {
+              "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/PilotExecutionBundle"
+            }
+          ],
+          "description": "正式执行、独立验证、试评执行分型；生命周期复用不要求技术工作伪造正式manifest/run/trial。"
         }
       },
       "required": [
@@ -271,7 +282,18 @@
           "minLength": 1
         },
         "bundle": {
-          "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/ExecutionBundle"
+          "oneOf": [
+            {
+              "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/ExecutionBundle"
+            },
+            {
+              "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/ValidationBundle"
+            },
+            {
+              "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/PilotExecutionBundle"
+            }
+          ],
+          "description": "正式执行、独立验证、试评执行分型；生命周期复用不要求技术工作伪造正式manifest/run/trial。"
         },
         "source_key": {
           "type": "string",
@@ -498,7 +520,18 @@
           "$ref": "#/$defs/InvocationContext"
         },
         "bundle": {
-          "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/ScoringBundle"
+          "oneOf": [
+            {
+              "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/ScoringBundle"
+            },
+            {
+              "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/CalibrationBundle"
+            },
+            {
+              "$ref": "../development-baseline/contracts/openapi.json#/components/schemas/PilotScoringBundle"
+            }
+          ],
+          "description": "正式评分、独立校准、试评评分分型；按真实上下文提交，不制造正式score_job。"
         },
         "metric_mapping_version": {
           "type": "string",

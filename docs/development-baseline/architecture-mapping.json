@@ -6,9 +6,11 @@
     "url": "https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd",
     "title": "主PRD V1.3 整合评审稿（人工评测与配置简化修订）",
     "body_date": "2026-11-21",
-    "verified_at": "2026-12-01",
-    "verified_scope": "§4.4完整表P01—P15；§4.2五层、八项核心能力与AI辅助配套位置；当前设计§2.2全部24个具名框",
-    "full_prd_verified": false
+    "verified_at": "2026-12-02",
+    "verified_scope": "§1—14主正文及全部表格，§4/5/8/12关键配图；按正常浏览逐章实读，外链附册未代替正文核实",
+    "full_prd_verified": true,
+    "capture_file": "source-reading-20261202.md",
+    "capture_sha256": "343dd45c3aeb729697649a30679013fe72c1ba83d591ad9cebf7bdc8a01ac4ee"
   },
   "products": {
     "P01": "评测资产",
@@ -194,7 +196,10 @@
         "workflow.runtime_checkpoint",
         "workflow.manual_execution",
         "workflow.manual_step",
-        "workflow.task_relation"
+        "workflow.task_relation",
+        "workflow.requirement",
+        "workflow.requirement_revision",
+        "workflow.requirement_confirmation"
       ],
       "work_packages": [
         "WP-14",
@@ -297,11 +302,13 @@
         "op042",
         "op097",
         "op098",
-        "op099"
+        "op099",
+        "op153"
       ],
       "record_tables": [
         "assistance.proposal",
-        "assistance.work_item"
+        "assistance.work_item",
+        "assistance.proposal_decision"
       ],
       "work_packages": [
         "WP-32"
@@ -364,7 +371,9 @@
         "op007",
         "op009",
         "op058",
-        "RF01"
+        "RF01",
+        "op148",
+        "op149"
       ],
       "record_tables": [
         "ingestion.import_job",
@@ -377,7 +386,8 @@
         "registry.asset_release",
         "registry.sample",
         "reference.stage",
-        "reference.item"
+        "reference.item",
+        "registry.source_disclosure"
       ],
       "work_packages": [
         "WP-06",
@@ -516,7 +526,7 @@
       "responsibility": "把模型类型、版本来源、任务效果和部署测量要求编译为计划；运行时执行模型调用，统一评分后形成版本对照。按冻结配置进入自动评分和/或人工评测。",
       "inputs": "模型精确版本/来源关系、样本与参考、指标、目标设备方案",
       "outputs": "PlanFragment、实际模型输出/设备测量、评分与版本对照",
-      "acceptance": "规划器不调用对象或占设备；没有目标设备实测不得给出端侧通过。B1基本模型路径，B3微调/量化/端侧及可选引擎。"
+      "acceptance": "B1只交付模型/Agent/应用共用规划、执行和评分基础；P03基础模型、微调、量化、端侧的正式场景均由B3 WP-34/WP-35验收，不计入B1三对象。"
     },
     {
       "id": "A08",
@@ -801,7 +811,9 @@
         "op032",
         "op059",
         "op089",
-        "op104"
+        "op104",
+        "op150",
+        "op151"
       ],
       "record_tables": [
         "assessment.score_job",
@@ -819,7 +831,8 @@
         "review.audit_decision",
         "review.pilot_assignment",
         "review.pilot_opinion",
-        "review.pilot_resolution"
+        "review.pilot_resolution",
+        "assessment.scorer_change_validation"
       ],
       "work_packages": [
         "WP-18",
@@ -920,12 +933,14 @@
         "AP037",
         "op038",
         "AP038",
-        "RG03"
+        "RG03",
+        "op154"
       ],
       "record_tables": [
         "results.diagnosis",
         "integration.issue_link",
-        "integration.delivery"
+        "integration.delivery",
+        "results.diagnosis_decision"
       ],
       "work_packages": [
         "WP-31"
@@ -996,7 +1011,8 @@
         "RG02",
         "RG03",
         "RG04",
-        "CT31.2"
+        "CT31.2",
+        "op152"
       ],
       "record_tables": [
         "integration.subscription",
@@ -1006,7 +1022,8 @@
         "planning.plan_revision",
         "workflow.task",
         "workflow.task_relation",
-        "registry.asset_draft"
+        "registry.asset_draft",
+        "integration.subscription_decision"
       ],
       "work_packages": [
         "WP-30",
@@ -1559,7 +1576,9 @@
         "dispatch.budget_ledger",
         "dispatch.usage_valuation",
         "dispatch.effort_entry",
-        "dispatch.effort_confirmation"
+        "dispatch.effort_confirmation",
+        "dispatch.price_rule_version",
+        "dispatch.usage_pricing_job"
       ],
       "work_packages": [
         "WP-10",
@@ -1602,7 +1621,8 @@
         "integration.inbox",
         "integration.delivery",
         "integration.trigger_receipt",
-        "integration.issue_link"
+        "integration.issue_link",
+        "integration.delivery_receipt"
       ],
       "work_packages": [
         "WP-23",
@@ -1670,7 +1690,10 @@
         "policy.match_rule_version",
         "policy.task_binding",
         "ops.audit_event",
-        "ops.operation"
+        "ops.operation",
+        "ops.alert",
+        "ops.alert_action",
+        "ops.alert_rule"
       ],
       "work_packages": [
         "WP-03",
@@ -1762,17 +1785,16 @@
         "results.snapshot"
       ],
       "work_packages": [
-        "WP-11",
-        "WP-15",
-        "WP-18",
-        "WP-24"
+        "WP-34"
       ],
-      "expected_result": "保存真实模型输出；分类/检测/预测等按批准算法计算，不能将相邻帧当独立样本。",
+      "expected_result": "B3 保存真实模型输出；分类/检测/预测等按批准算法计算，不能将相邻帧当独立样本。",
       "design_refs": [
         "s34",
         "s78"
       ],
-      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+      "source_status": "本次主PRD §6对应FR已逐条实读；设计闭合结论见prd-alignment-fr.json，尚非运行验收。",
+      "phase": "B3",
+      "acceptance": "B3真实基础模型按分类/检测/预测/知识数值等批准算法交付；保留逐例输出和独立组，邻帧不当独立样本。B1共用底座完成不等于本场景验收。"
     },
     {
       "id": "M02",
@@ -1803,7 +1825,7 @@
         "s34",
         "s78"
       ],
-      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+      "source_status": "本次主PRD §6对应FR已逐条实读；设计闭合结论见prd-alignment-fr.json，尚非运行验收。"
     },
     {
       "id": "M03",
@@ -1837,7 +1859,7 @@
         "s34",
         "s78"
       ],
-      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+      "source_status": "本次主PRD §6对应FR已逐条实读；设计闭合结论见prd-alignment-fr.json，尚非运行验收。"
     },
     {
       "id": "M04",
@@ -1871,7 +1893,7 @@
         "s34",
         "s78"
       ],
-      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+      "source_status": "本次主PRD §6对应FR已逐条实读；设计闭合结论见prd-alignment-fr.json，尚非运行验收。"
     },
     {
       "id": "G01",
@@ -1903,7 +1925,7 @@
         "s34",
         "s78"
       ],
-      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+      "source_status": "本次主PRD §6对应FR已逐条实读；设计闭合结论见prd-alignment-fr.json，尚非运行验收。"
     },
     {
       "id": "G02",
@@ -1931,7 +1953,7 @@
         "s34",
         "s78"
       ],
-      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+      "source_status": "本次主PRD §6对应FR已逐条实读；设计闭合结论见prd-alignment-fr.json，尚非运行验收。"
     },
     {
       "id": "G03",
@@ -1960,7 +1982,7 @@
         "s34",
         "s78"
       ],
-      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+      "source_status": "本次主PRD §6对应FR已逐条实读；设计闭合结论见prd-alignment-fr.json，尚非运行验收。"
     },
     {
       "id": "G04",
@@ -1992,7 +2014,7 @@
         "s34",
         "s78"
       ],
-      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+      "source_status": "本次主PRD §6对应FR已逐条实读；设计闭合结论见prd-alignment-fr.json，尚非运行验收。"
     },
     {
       "id": "G05",
@@ -2025,7 +2047,7 @@
         "s34",
         "s78"
       ],
-      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+      "source_status": "本次主PRD §6对应FR已逐条实读；设计闭合结论见prd-alignment-fr.json，尚非运行验收。"
     },
     {
       "id": "N01",
@@ -2055,7 +2077,7 @@
         "s34",
         "s78"
       ],
-      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+      "source_status": "本次主PRD §6对应FR已逐条实读；设计闭合结论见prd-alignment-fr.json，尚非运行验收。"
     },
     {
       "id": "N02",
@@ -2082,7 +2104,7 @@
         "s34",
         "s78"
       ],
-      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+      "source_status": "本次主PRD §6对应FR已逐条实读；设计闭合结论见prd-alignment-fr.json，尚非运行验收。"
     },
     {
       "id": "N03",
@@ -2110,7 +2132,7 @@
         "s34",
         "s78"
       ],
-      "source_status": "沿用已存详细设计；专项FR全文尚未重新核对"
+      "source_status": "本次主PRD §6对应FR已逐条实读；设计闭合结论见prd-alignment-fr.json，尚非运行验收。"
     }
   ],
   "module_runtimes": {
