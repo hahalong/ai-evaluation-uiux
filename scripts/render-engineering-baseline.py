@@ -101,7 +101,7 @@ part=text[start:end]
 for a,b in [('packages/eval_platform/components/{16技术包}/','packages/backend/src/eval_platform/{16技术包}/'),('domain、application、ports.py、adapters、runtime','domain、application、ports、infrastructure'),('packages/eval_platform/planners/{model,agent,application}/','packages/backend/src/eval_platform/plan_compiler/domain/planners/{model,agent,application}/'),('packages/eval_platform/contracts/','packages/contracts/'),('workers/{importing,execution,browser,scoring,reporting}/','apps/workers/{importing,execution,browser,scoring,reporting}/'),('deployment、migrations、docs/decisions、tests','deploy/local、migrations、docs/decisions、tests')]:part=part.replace(a,b)
 part=re.sub(r'(?:apps/)+workers/', 'apps/workers/', part)
 text=text[:start]+part+text[end:]
-text=text.replace('10.4 框架代码位置与交付边界','10.4 历史框架样例位置与交付边界')
+text=re.sub(r'10\.4 (?:历史框架样例位置|框架代码位置)与交付边界', '10.4 插件交付', text)
 overview.write_text(text)
 
 task=OUT/'tasks.html';text=task.read_text()
