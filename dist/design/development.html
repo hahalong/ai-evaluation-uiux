@@ -1,184 +1,336 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI评测平台开发设计候选稿 V1.3</title><style>body{margin:0;background:#f3f6fa;color:#19354c;font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{max-width:1200px;margin:auto;padding:28px 24px 70px}h1{font-size:32px}h2{font-size:25px;margin-top:42px}a{color:#126298}table{border-collapse:collapse;width:100%;background:white}th,td{border:1px solid #d7e3eb;padding:12px;text-align:left;vertical-align:top}pre{overflow:auto;background:#eef3f7;padding:16px}code{overflow-wrap:anywhere}nav{display:flex;gap:16px;flex-wrap:wrap;border-bottom:1px solid #d7e3eb;padding-bottom:16px}.table-wrap{overflow:auto}details{margin:16px 0;padding:16px;background:white;border:1px solid #d7e3eb;border-radius:8px}summary{cursor:pointer;font-weight:600}.baseline-banner{padding:14px 18px;border-left:4px solid #277ba8;background:#e5f0f7}a:focus-visible,summary:focus-visible{outline:3px solid #277ba8;outline-offset:4px}@media(max-width:650px){main{padding:16px}h1{font-size:27px}table{min-width:680px}}</style></head><body><main><nav class="doc-site-nav" aria-label="设计文档导航"><a href="documents.html">文档中心</a><a href="development.html" aria-current="page">开发基线</a><a href="overview.html">概要设计</a><a href="index.html">详细设计</a><a href="tasks.html">开发任务</a><a href="review.html">澄清与评审</a><a href="engineering.html">工程规范</a></nav><h1>AI 评测平台开发设计候选稿 V1.3</h1>
-<p><strong>状态：完整主 PRD 对齐待完成，尚未封版。</strong> 已读条款内的问题修复与合同一致性检查通过，不能据此证明全部需求已覆盖。本稿可用于技术讨论和可逆原型验证，不能作为完整交付承诺或全量需求验收依据。第三轮结束前的补核要求见<a href="review.html#convergence-review">评审记录</a>。</p>
-<p>2026-12-01。本文汇集候选设计的范围、责任、流程与验收场景，包括概要设计、详细设计、114 个 HTTP 合同、模块 Port 与事件协议、数据库字典、46 个工作包及工程规范。下述业务规则仍须与完整主 PRD 逐条对齐；工作包实施状态和实际测试证据另行记录。</p>
-<h2>交付范围与顺序</h2>
-<p><strong>B1 先交付可独立工作的闭环。</strong> 任务草稿可缺项；方案按自动采集、人工采集或已有记录分别准备。每个指标选择自动或人工评分，混合方式从规则派生。试评、只读预检、确认、冻结之后启动正式流程，最终生成同一套可追溯快照，供页面、报告、API 与业务验收使用。纯人工流程无需经过自动评分。B1 同时包含权限包最低实现、独立人工仲裁与抽检、真实用量及工时、RAG 最低闭环和真实任务收益基线。</p>
-<p><strong>B2/B3 按场景与工作包扩展。</strong> 多轮、多 Agent、应用场景、预算、持续评测、模型谱系、端侧和 Factory 双层等能力的主责包与阶段见<a href="index.html#s416">需求追踪表</a>和<a href="tasks.html">开发任务</a>。OpenCompass、AgentCompass、Ragas 封装是按资格启用的条件包；没有启用这些框架不阻断平台自有或人工流程。B4 汇总试用和收益确认。估算是实现与验证工时，日历日期在具名投入和依赖窗口确认后承诺。</p>
-<p>不在本期交付供应商财务对账、退款冲正、封账与分摊；助手只生成有依据的建议，采纳仍走当前用户权限和正常业务命令。实际对象改造和企业外部系统由对应技术负责人负责，平台以批准的接入合同联调。</p>
-<h2>角色与交付责任</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI评测平台项目开发与交付说明 V1.3（候选稿）</title><style>body{margin:0;background:#f3f6fa;color:#19354c;font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{max-width:1200px;margin:auto;padding:28px 24px 70px}h1{font-size:32px}h2{font-size:25px;margin-top:42px}a{color:#126298}table{border-collapse:collapse;width:100%;background:white}th,td{border:1px solid #d7e3eb;padding:12px;text-align:left;vertical-align:top}pre{overflow:auto;background:#eef3f7;padding:16px}code{overflow-wrap:anywhere}nav{display:flex;gap:16px;flex-wrap:wrap;border-bottom:1px solid #d7e3eb;padding-bottom:16px}.table-wrap{overflow:auto}details{margin:16px 0;padding:16px;background:white;border:1px solid #d7e3eb;border-radius:8px}summary{cursor:pointer;font-weight:600}.baseline-banner{padding:14px 18px;border-left:4px solid #277ba8;background:#e5f0f7}a:focus-visible,summary:focus-visible{outline:3px solid #277ba8;outline-offset:4px}@media(max-width:650px){main{padding:16px}h1{font-size:27px}table{min-width:680px}}</style></head><body><main><nav class="doc-site-nav" aria-label="设计文档导航"><a href="documents.html">文档中心</a><a href="development.html" aria-current="page">平台开发说明</a><a href="overview.html">概要设计</a><a href="index.html">详细设计</a><a href="tasks.html">开发工作包</a><a href="review.html">澄清与评审</a><a href="engineering.html">工程规范</a></nav><h1>AI 评测平台项目开发与交付说明 V1.3</h1>
+<p>本文面向 <strong>AI 评测平台建设项目的产品、研发、测试和交付人员</strong>，说明要建设哪些平台能力、由谁实施、如何组织研发以及用什么证据验收平台。平台建成后，用户会在其中创建针对模型、Agent 或 AI 应用的对象评测任务；这些任务是平台需要支持的业务。</p>
+<p><strong>文档状态：候选稿，完整主 PRD 对齐待完成。</strong> 当前设计包含已读条款内的修订和合同一致性验证。第三轮须完成完整需求对照后，才能确认平台项目的正式开发基线；进度与缺口统一记录在文末的评审入口。</p>
+<h2>1. 本文区分的两类工作</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>角色</th>
-<th>应采取的动作</th>
-<th>完成结果</th>
+<th>用语</th>
+<th>AI 评测平台建设项目</th>
+<th>平台内的对象评测业务</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>产品/评测负责人</td>
-<td>维护适用需求、精确对象与资产、方案及验收场景；协调缺口</td>
-<td>可冻结范围、逐项工作包与证据入口</td>
+<td>任务</td>
+<td>开发工作包 WP-01—WP-46，交付平台代码、配置、测试和部署材料</td>
+<td>用户创建的对象评测任务，记录评测目标、对象版本、方案及结果</td>
 </tr>
 <tr>
-<td>业务负责人</td>
-<td>核对真实任务基线、人工工时和业务验收；记录退回理由/条件</td>
-<td>独立确认记录，不覆盖技术质量</td>
+<td>负责人</td>
+<td>平台项目负责人、产品负责人、研发负责人、平台测试负责人等</td>
+<td>对象评测业务负责人、对象评测负责人、对象技术负责人及人评人员</td>
 </tr>
 <tr>
-<td>对象技术负责人</td>
-<td>提供接口能力、环境、身份、真实副作用及复位观察方式</td>
-<td>接入验证和环境就绪记录</td>
+<td>基线或冻结</td>
+<td>确认本次平台建设的需求范围与设计版本，作为研发和项目验收依据</td>
+<td>固定某次对象评测所用的对象、材料、规则及配置，形成不可变评测清单</td>
 </tr>
 <tr>
-<td>评审员/仲裁人/质量审核人</td>
-<td>依冻结协议独立提交意见、处理分歧、完成必要抽检与锁定</td>
-<td>精确版本的锁定结果，盲态与独立性可查</td>
+<td>验收</td>
+<td>验证平台功能、性能、安全、恢复能力及交付物是否满足项目要求</td>
+<td>对象评测业务负责人接受、退回或附条件接受该项评测报告；该动作不改变对象质量结论</td>
 </tr>
 <tr>
-<td>模块开发负责人</td>
-<td>依唯一写入权实现 Port、领域事务、迁移与错误恢复</td>
-<td>同源合同、代码及该工作包验证证据</td>
+<td>结论</td>
+<td>平台功能测试结果、项目交付验收意见及上线决定</td>
+<td>PASS、BLOCK、INCONCLUSIVE 等针对被测对象的评测结论</td>
 </tr>
 <tr>
-<td>测试负责人</td>
-<td>按验收矩阵执行正常、缺项、撤权、重放、冲突与恢复场景</td>
-<td>请求、数据库事实、出口结果可对应的记录</td>
+<td>工时与收益</td>
+<td>工作包估算用于安排平台研发投入和排期</td>
+<td>平台记录评测参与人的实际投入；与既定基线对照，衡量使用平台后的评测效率</td>
 </tr>
 <tr>
-<td>运维负责人</td>
-<td>配置获准端点/凭据、隔离、恢复及发布回滚</td>
-<td>就绪证据和演练结果；不代做业务验收</td>
+<td>批次与轮次</td>
+<td>B0—B4 是平台项目的建设、验收和试用交付批次</td>
+<td>正式运行、技术重试、人评及重评分轮次属于一项对象评测业务</td>
 </tr>
 </tbody>
 </table></div>
-<p>任务业务负责人和评测负责人由不同真实人员承担。其余授权、盲态和审核条件在对应<a href="index.html#s35">领域规则</a>与<a href="index.html#s76">人工流程</a>中定义。</p>
-<h2>从需求到验收</h2>
+<p>下文使用“平台项目验收”“平台功能验收”和“对象评测报告验收”三个明确名称，不单独用“业务验收”指代其中任意一个。系统内的项目或工作空间用于组织业务数据和权限，也不等同于本次平台建设项目。</p>
+<h2>2. 平台项目要交付什么</h2>
+<p>本期建设 S1 模式的评测平台：用户或获准集成提出对象评测需求，平台按所选路径组织材料、执行、评分、结果追溯和报告，AI 助手在允许范围内提供建议。S2 自主编排模式在 S1 验收后另行立项。</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>步骤</th>
-<th>主责及输入</th>
-<th>输出与通过条件</th>
-<th>未满足时</th>
+<th>平台交付批次</th>
+<th>要完成的平台建设内容</th>
+<th>平台项目交付物与验证重点</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1. 受理/准备</td>
-<td>评测负责人记录目标、对象、来源和材料；允许缺项</td>
-<td>task 与 PlanDraftConfig 可保存，缺口可定位</td>
-<td>保留草稿，不假设默认对象或评分方式</td>
+<td>B0：需求与工程准备</td>
+<td>完整需求对照、技术基线、代码框架、合同生成、基础部署与环境计划</td>
+<td>可追踪的需求矩阵、可构建工程、配置与部署骨架；对应 WP-01/02/05</td>
 </tr>
 <tr>
-<td>2. 小规模试评</td>
-<td>适用参与人检查正例、反例、缺证据及故障</td>
-<td>固定配置摘要与真实试评结果；人工标准分歧已处理</td>
-<td>修订方案/标准后重做受影响试评</td>
+<td>B1：基础版本</td>
+<td>资产与对象管理、身份与用途授权、任务与方案、自动/人工/已有记录路径、评分、人评、结果与报告、原始用量及基础 RAG</td>
+<td>可运行的平台版本；通过真实代表场景和独立人工流程验证端到端能力；WP-24 汇总阶段验证证据</td>
 </tr>
 <tr>
-<td>3. 预检/确认/冻结</td>
-<td>方案模块只读检查所选路径；获准责任人确认</td>
-<td>READY、有效 preflight_id/config_hash、不可变 manifest</td>
-<td>BLOCKED 列字段/责任/入口；不占资源</td>
+<td>B2：扩展版本</td>
+<td>多权限包、预算、多轮与多 Agent、RAG/摘要/抽取、对比与趋势、问题反馈与持续回归、助手和协作</td>
+<td>对应能力的实现、迁移及测试证据；各场景由指定工作包交付，不能只完成共用组件</td>
 </tr>
 <tr>
-<td>4. 正式启动</td>
-<td>编排复核权限资格，创建 flow</td>
-<td>精确清单、节点及本次材料归属</td>
-<td>禁止启动或等待适用资源；不伪造运行</td>
+<td>B3：全范围验证</td>
+<td>模型与微调/量化版本评测、端侧、可执行程序包、Factory 双层评测、生产监控与恢复</td>
+<td>补齐适用场景，完成平台容量、安全、恢复与全范围功能验证；WP-40/41 汇总证据</td>
 </tr>
 <tr>
-<td>5. 采集/评分</td>
-<td>所选执行、既有材料和评分模块按用途提交</td>
-<td>真实证据、候选分数或锁定人工结果</td>
-<td>UNKNOWN/INVALID/待人工保留；副作用先核查</td>
-</tr>
-<tr>
-<td>6. 汇总发布</td>
-<td>P08 校验正式采用集合</td>
-<td>原子提交不可变 snapshot；按规则为 PASS/BLOCK/INCONCLUSIVE</td>
-<td>缺口进入结论和责任入口，不挑较优旧快照</td>
-</tr>
-<tr>
-<td>7. 验收/改进</td>
-<td>业务负责人验收；相关人员诊断和回归</td>
-<td>验收独立记录；反馈形成新版本与新正式流程</td>
-<td>退回/附条件不改历史快照；导出失败不阻断验收</td>
+<td>B4：试用与交接</td>
+<td>平台试用支持、缺陷修复、受影响能力回归、收益复核、正式交接和上线决定材料</td>
+<td>试用记录、遗留问题清单、运维接收材料及具名决定；对应 WP-42—WP-44</td>
 </tr>
 </tbody>
 </table></div>
-<p>具体事务、幂等及恢复分别见详细设计<a href="index.html#s13">§3</a>、<a href="index.html#s21">§5</a>、<a href="index.html#s27">§6</a>和<a href="index.html#s70">§18</a>。正式结论只在<a href="index.html#s32">§6.5</a>定义，其他出口引用同一 snapshot。</p>
-<p>REFERENCE_LOCK 使用统一任务和准备流程，但终点是锁定参考、精确候选关联及按资产规则发布，不进入对象质量快照。纯参考整理不要求虚构对象；实际采集对象材料时仍固定对象、执行事实和适用授权。</p>
-<h2>开发进入条件与验收证据</h2>
-<p>正式开发基线的前置是本次三方完成完整主 PRD 的条款映射与冲突复核。目前可以开展技术讨论和可逆原型验证。另行记录的 Q 项只作用于对应业务节点，例如对象接入资格、人员名单、批准阈值和企业端点；不能把这些环境条件与本次来源覆盖缺口混为一项。技术选型、目录边界和工程实施规则见<a href="engineering.html">工程规范</a>。</p>
-<p>每个工作包的完成证据应同时满足：实现合同和迁移已评审；适用自动检查通过；真实联调有请求与结果；验收条件有明确观察结果。尚未执行写“待执行”，不使用设计评审记录代替运行证据。新增功能导致的工时增量由负责人复核后更新排期。</p>
+<p>OpenCompass、AgentCompass、Ragas 是按批准组合启用的适配工作包，须验证具体版本及支持能力。工作包的阶段、主责、依赖和条件启用范围以文末任务清单为准；B1/B2/B3 表示平台交付时间安排，不表示每个对象评测任务都要依次经过三个批次。</p>
+<p>平台保存评测所需的对象版本与证据。被测对象自身的训练、构建、量化、端侧工程改造以及外部业务系统的缺陷关闭由对象团队负责；平台具备评测这些版本的能力，不代表平台负责生产这些版本。本期用量与预算功能不包含供应商财务对账、退款冲正、封账和分摊。</p>
+<h2>3. 平台项目团队的责任</h2>
+<p>下表描述建设和交付平台的项目分工。具体人员由项目组织落实，不据此增加系统内审批角色或授予业务数据权限。</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>必测场景</th>
-<th>期望观察结果</th>
-<th>责任包</th>
+<th>平台项目角色</th>
+<th>负责的工作</th>
+<th>应提交的结果</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>只填目标保存方案；非法类型保存</td>
-<td>缺项可回读，非法值拒绝；缺项不能冻结</td>
+<td>平台项目负责人</td>
+<td>组织交付范围、人员投入、依赖窗口、排期及交接；协调跨团队问题</td>
+<td>阶段计划、责任清单、缺口处理记录和交接材料</td>
+</tr>
+<tr>
+<td>平台产品负责人</td>
+<td>将完整主 PRD 转为平台能力与验收判据，核对需求变更及遗漏</td>
+<td>需求—设计—工作包—平台验收矩阵，以及明确的范围决定</td>
+</tr>
+<tr>
+<td>平台研发负责人及模块负责人</td>
+<td>按接口和数据写入责任实现平台，完成迁移、错误恢复和模块联调</td>
+<td>平台代码、版本化合同、迁移脚本、模块测试与联调证据</td>
+</tr>
+<tr>
+<td>平台测试负责人</td>
+<td>设计并执行平台功能、权限、并发、失败恢复和真实场景验证</td>
+<td>每项适用要求的测试结果、缺陷记录及复验结论</td>
+</tr>
+<tr>
+<td>平台运维负责人</td>
+<td>准备部署环境、配置、备份恢复、监控告警与运维接收</td>
+<td>可执行部署和恢复材料、演练记录、运行手册及接收记录</td>
+</tr>
+<tr>
+<td>平台项目验收方</td>
+<td>按项目确认的范围审阅交付物与验证证据，决定是否接受交付及遗留条件</td>
+<td>平台项目验收意见；上线决定另按项目既定责任执行</td>
+</tr>
+</tbody>
+</table></div>
+<p>对象评测业务负责人、评测员和仲裁人属于平台需要支持的用户角色，其职责见第 6 节。选择真实对象参加平台试点时，对象团队提供获准的对象、材料和接入条件，平台项目团队负责用这些输入验证平台能力。</p>
+<h2>4. 平台项目如何研发和交付</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目步骤</th>
+<th>执行人及动作</th>
+<th>完成时应看到的结果</th>
+<th>未完成时的处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 完成需求与设计对照</td>
+<td>本次三方评审补齐完整 PRD 对照，平台产品负责人核定建设范围和验收判据</td>
+<td>每项要求均能定位设计、主责工作包和验收场景，冲突已有处理结论</td>
+<td>来源或覆盖缺口保留为未完成，候选稿不封版</td>
+</tr>
+<tr>
+<td>2. 制订实施计划与准备工程</td>
+<td>平台项目负责人落实投入和依赖；研发负责人建立合同生成、代码框架和构建基础</td>
+<td>可执行的阶段计划、工程仓库、合同及配置基线</td>
+<td>外部条件记录责任人与所影响节点；在基线未定期间可开展技术讨论和可逆原型验证</td>
+</tr>
+<tr>
+<td>3. 按工作包实现平台</td>
+<td>模块负责人依据已确认范围完成实现、迁移和模块验证</td>
+<td>对应平台代码、接口及数据行为与合同一致，工作包验证有记录</td>
+<td>代码、合同或数据行为不一致时修正后复验，不能仅更改工作包状态</td>
+</tr>
+<tr>
+<td>4. 集成平台并验证业务场景</td>
+<td>研发与平台测试团队将模块组成完整平台，执行第 5 节的适用场景</td>
+<td>自动、人工及已有记录等所选业务路径可运行；异常和拒绝路径有可观察结果</td>
+<td>缺陷回到所属模块修复，重测受影响的权限、数据和结果链</td>
+</tr>
+<tr>
+<td>5. 验证代表对象与生产条件</td>
+<td>平台测试负责人组织真实对象试点及性能、安全、恢复验证</td>
+<td>WP-24、WP-40/41 对应的真实证据、问题与复验记录</td>
+<td>缺少实际验证证据时标记待验证；按影响范围补齐，不将文档检查当作平台测试</td>
+</tr>
+<tr>
+<td>6. 验收平台交付并组织试用</td>
+<td>平台项目验收方审阅约定批次的交付证据；项目与运维团队组织试用、修复和移交</td>
+<td>平台项目验收意见、运行接收记录及上线决定材料</td>
+<td>遗留问题列影响、责任和处理期限，按项目决定处理；不因计划日期到达自动上线</td>
+</tr>
+</tbody>
+</table></div>
+<p>平台项目的需求确认与版本交付使用项目管理记录。系统中的 preflight、manifest、flow 和 snapshot 是对象评测业务的数据，不能拿来表示平台项目研发已经完成或项目验收通过。</p>
+<h2>5. 如何验收 AI 评测平台</h2>
+<h3>5.1 平台功能验收</h3>
+<p>平台测试团队输入明确的评测场景，检查平台产生的状态、证据、权限结果和质量结论是否符合需求。例如，对象确实触发强制失败且必要人工流程已完成时，平台应给出 BLOCK；若判定和追溯均正确，该项平台功能测试可以通过。平台错误地将该对象判为 PASS，才是该场景中的平台缺陷。</p>
+<p>下面是验证<strong>平台实现</strong>的代表场景。每项测试需保存输入版本、操作、实际结果及判定依据；更完整的覆盖范围由需求对照矩阵确定。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>平台测试场景</th>
+<th>平台应表现出的行为</th>
+<th>主要责任包</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>只填评测目标保存方案，随后尝试冻结</td>
+<td>草稿可保存和回读；缺少必要信息时禁止冻结并显示缺口</td>
 <td>WP-04/14/15</td>
 </tr>
 <tr>
-<td>同清单启动两次；同键重放；原流程重试</td>
-<td>两次新意图的 flow 分离；重放回原 flow；技术重试不重做已成功副作用</td>
+<td>同一清单再次启动、同键重放及技术重试</td>
+<td>新评测流程与原流程分离；重放返回原回执；技术重试不重复已成功的副作用</td>
 <td>WP-10/16/18/21</td>
 </tr>
 <tr>
-<td>已有记录→独立人评→锁定→汇总</td>
-<td>无假 run/attempt，不等待自动评分；真实锁定结果直达 P08</td>
+<td>已有记录进入独立人评并完成锁定</td>
+<td>不伪造对象运行，不等待未选择的自动评分，锁定结果进入正式汇总</td>
 <td>WP-08/19/20/21/24</td>
 </tr>
 <tr>
-<td>人评未完但已知强制失败；完成后失败</td>
-<td>先 INCONCLUSIVE 且保留失败，再 BLOCK；各出口 snapshot 一致</td>
+<td>已知强制失败但必要人评未结束，随后人评完成</td>
+<td>先保持 INCONCLUSIVE 并保留失败事实，满足条件后变为 BLOCK；各出口引用同一快照</td>
 <td>WP-20/21/24</td>
 </tr>
 <tr>
-<td>各 202 受理、回执丢失及查询</td>
-<td>全部有合法 owner、完成条件和当前授权；不越权查别人的订阅</td>
+<td>异步受理后响应丢失、刷新查询或越权查询</td>
+<td>回执可恢复，完成状态有领域依据，拒绝读取无权访问的操作</td>
 <td>WP-02 及领域主责包</td>
 </tr>
 <tr>
-<td>参考暂存后任一事务失败</td>
-<td>原键恢复、精确关联、无半发布；关联完成前不得发布资产</td>
+<td>参考数据暂存或关联事务失败</td>
+<td>同键可恢复，精确关联，不产生半发布的参考资产</td>
 <td>WP-08，WP-06/07/20 联调</td>
 </tr>
 <tr>
-<td>人工设备租约到期/转派；验证与试评占资源</td>
-<td>所有路径有 grants；旧操作者不能续租或释放新代次，进入核查/隔离</td>
+<td>人工设备租约到期或操作员转派</td>
+<td>旧操作者不能续租或推进受限动作，进入相应核查与隔离流程</td>
 <td>WP-10/11/15/17</td>
 </tr>
 <tr>
-<td>work 完成重放/乱序；撤权事件延迟</td>
-<td>每 kind 唯一处理人，无重复推进；敏感命令实时鉴权</td>
+<td>工作完成事件重放、乱序或撤权通知延迟</td>
+<td>不重复推进业务，敏感命令仍校验当前权威权限</td>
 <td>WP-10/16/23</td>
 </tr>
 <tr>
-<td>工时提交、退回、更正、无费率</td>
-<td>确认绑定精确条目，待确认更正不抹旧事实；等待单列，无费率不记零成本</td>
+<td>评测参与人提交、更正、查询工时，业务负责人核实</td>
+<td>更正和确认可追溯，不重复计量；无费率保持金额未知</td>
 <td>WP-45/24/41/44</td>
 </tr>
 <tr>
-<td>快照事务失败、报告失败及证据暂不可读</td>
-<td>无半发布；只重试报告；不改历史有效性或质量</td>
+<td>快照提交失败、报告渲染失败或证据暂不可读</td>
+<td>不产生半发布快照；报告失败不重跑对象；历史质量不因暂时读取失败被改写</td>
 <td>WP-13/21/22</td>
 </tr>
 </tbody>
 </table></div>
-<h2>统一规则、来源与执行材料</h2>
-<ul>
-<li><a href="index.html">详细设计及可读机器合同</a>：附录 B 为 HTTP，C 为完整 Schema/状态，D 为数据库，E 为事件/Port/插件协议，F 为需求与工作包追踪。所有这些页面使用同一仓库版本生成。</li>
-<li><a href="tasks.html">工作包</a>：46 包的责任、阶段、依赖、输入、验收及条件启用；<a href="overview.html">概要设计</a>解释五层/16 个模块；<a href="engineering.html">工程规范</a>定义具体落地方式。</li>
-<li><a href="review.html#convergence-review">本轮评审与修订记录</a>：两位 GPT-6-Astra Max 独立首审、三方修订、最终交叉复核，最多三轮；记录源覆盖及未执行的运行验证。</li>
-<li><a href="https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd">主 PRD V1.3</a>：正文日期 2026-11-21。当前页实际核实的条款、沿用条款和设计裁定分开登记；本轮没有把 32 项总览冒充全部 88 条 FR 的当前全文复核。</li>
-<li>仓库源：<code>docs/development-baseline</code> 保存正文规则、HTTP/事件/状态、数据库、工作包与生成清单；<code>docs/interface-directory</code> 保存接口归属和插件封装协议。详细内容直接在线阅读，不另建附件下载入口。</li>
-</ul></main></body></html>
+<h3>5.2 平台项目交付验收</h3>
+<p>平台项目验收方按确认的批次检查：适用需求是否全部有实现与验证证据，代码、合同和迁移是否对应同一版本，真实场景和生产条件是否满足要求，以及部署、恢复、运维交接和遗留问题是否可接收。单个对象的评测报告不能替代这项项目验收；本次文档和合同检查也不是已完成的平台运行测试。</p>
+<h3>5.3 平台使用收益验证</h3>
+<p>WP-24 选择三项真实的<strong>对象评测业务</strong>记录评测周期、评测参与人的有效人工投入及资产复用，形成平台使用收益的比较基线；WP-41 在 B3 按确认口径复测，WP-44 在 B4 汇总试用数据。这些工时是使用平台开展评测的投入，不是研发团队开发平台的编码工时，也不是 WP 工作包估算。</p>
+<p>收益目标及纳入范围由指定业务与评测责任人确认。未知输入、范围变化或零分母须保留说明，不生成没有依据的改善比例。具体口径集中在详细设计 §6.8，工时记录与核实规则集中在 §8.1。</p>
+<h2>6. 平台必须支持的对象评测业务流程</h2>
+<p>本节描述待开发软件的业务行为，用于设计页面、权限、接口和平台测试；执行这些步骤的是平台用户及系统服务。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>对象评测业务步骤</th>
+<th>平台用户或系统的动作</th>
+<th>业务产出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 提出对象评测需求</td>
+<td>对象评测负责人记录目标、对象和材料来源，允许先保存缺项草稿</td>
+<td>一项可继续准备的对象评测任务</td>
+</tr>
+<tr>
+<td>2. 准备方案并试评</td>
+<td>参与人选择取得材料的方式及逐指标评分规则，试判代表样例和异常情况</td>
+<td>方案修订、试评结果及待补缺口</td>
+</tr>
+<tr>
+<td>3. 预检、确认和冻结评测方案</td>
+<td>平台检查所选路径的材料、资格和授权；获准业务角色确认后固定配置</td>
+<td>本次对象评测的不可变清单；缺项则阻断并给出修复入口</td>
+</tr>
+<tr>
+<td>4. 取得材料并执行所选评分</td>
+<td>系统或操作员采集材料，或使用获准已有记录；自动评分或人评按规则处理</td>
+<td>真实证据、评分候选或锁定人工结果</td>
+</tr>
+<tr>
+<td>5. 形成对象评测结果</td>
+<td>平台按正式采用、覆盖和结论规则汇总</td>
+<td>可追溯的结果快照与所需报告</td>
+</tr>
+<tr>
+<td>6. 接受报告并开展改进</td>
+<td>对象评测业务负责人接受、退回或附条件接受报告；对象团队据问题修复并发起回归</td>
+<td>对象评测报告验收记录、新版本及后续评测需求</td>
+</tr>
+</tbody>
+</table></div>
+<p>对象技术负责人提供对象接入、可观测能力及适用的复位条件。人评人员按职责完成独立意见、仲裁和质量审核。权限、人员独立性、证据要求及质量判定在详细设计对应业务章节集中定义；平台项目分工不替代这些业务授权。</p>
+<p>REFERENCE_LOCK 是参考数据准备分支：产出锁定参考及候选资产关联，按资产规则发布，不产生被测对象的正式质量快照。纯参考整理不要求虚构对象；实际采集对象材料时仍需真实对象版本、执行事实和适用授权。</p>
+<h2>7. 统一资料入口</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>材料</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd">主 PRD V1.3</a></td>
+<td>平台项目需求依据；正文日期 2026-11-21，当前全文对齐尚未完成</td>
+</tr>
+<tr>
+<td><a href="overview.html">概要设计</a></td>
+<td>平台架构、五层与 16 个技术模块的职责和协作</td>
+</tr>
+<tr>
+<td><a href="index.html">详细设计</a></td>
+<td>平台业务规则、接口、状态、事务和数据约束；附录 B—E 在线展示同源合同</td>
+</tr>
+<tr>
+<td><a href="tasks.html">平台开发工作包</a>及<a href="index.html#s416">需求追踪</a></td>
+<td>46 个 WP 的实现、阶段、依赖与验收；F32 总览不代表全部细化需求已核验</td>
+</tr>
+<tr>
+<td><a href="engineering.html">工程规范</a></td>
+<td>平台代码边界、版本管理、工程检查、部署和恢复要求</td>
+</tr>
+<tr>
+<td><a href="review.html#convergence-review">评审记录</a></td>
+<td>本次三方意见、已读来源范围、已修问题及尚未完成的全量 PRD 对齐</td>
+</tr>
+</tbody>
+</table></div>
+<p>版本化源位于仓库 <code>docs/development-baseline</code> 和 <code>docs/interface-directory</code>。本稿汇集 114 个 HTTP 接口、105 张表及相应状态和事件合同；这些数量用于定位实现规格，不代表需求覆盖率或平台已实现程度。</p></main></body></html>

@@ -119,7 +119,7 @@ def standalone(title,body,current):
     style='body{margin:0;background:#f3f6fa;color:#19354c;font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{max-width:1200px;margin:auto;padding:28px 24px 70px}h1{font-size:32px}h2{font-size:25px;margin-top:42px}a{color:#126298}table{border-collapse:collapse;width:100%;background:white}th,td{border:1px solid #d7e3eb;padding:12px;text-align:left;vertical-align:top}pre{overflow:auto;background:#eef3f7;padding:16px}code{overflow-wrap:anywhere}nav{display:flex;gap:16px;flex-wrap:wrap;border-bottom:1px solid #d7e3eb;padding-bottom:16px}.table-wrap{overflow:auto}details{margin:16px 0;padding:16px;background:white;border:1px solid #d7e3eb;border-radius:8px}summary{cursor:pointer;font-weight:600}.baseline-banner{padding:14px 18px;border-left:4px solid #277ba8;background:#e5f0f7}a:focus-visible,summary:focus-visible{outline:3px solid #277ba8;outline-offset:4px}@media(max-width:650px){main{padding:16px}h1{font-size:27px}table{min-width:680px}}'
     return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+E(title)+'</title><style>'+style+'</style></head><body><main>'+nav(current)+body+'</main></body></html>'
 def nav(current):
-    pages=[('documents.html','文档中心'),('development.html','开发基线'),('overview.html','概要设计'),('index.html','详细设计'),('tasks.html','开发任务'),('review.html','澄清与评审'),('engineering.html','工程规范')]
+    pages=[('documents.html','文档中心'),('development.html','平台开发说明'),('overview.html','概要设计'),('index.html','详细设计'),('tasks.html','开发工作包'),('review.html','澄清与评审'),('engineering.html','工程规范')]
     return '<nav class="doc-site-nav" aria-label="设计文档导航">'+''.join('<a href="'+p+'"'+(' aria-current="page"' if p==current else '')+'>'+label+'</a>' for p,label in pages)+'</nav>'
 def render_review():
     p=SITE/'review.html';s=BeautifulSoup(p.read_text(),'html.parser')
@@ -143,16 +143,21 @@ def integrate_pages():
         for n in s.select('.baseline-banner'):n.decompose()
         if page!='documents.html':
             h=s.main.find('nav') or s.main.find('h1')
-            insert_after(h,'<p class="baseline-banner"><strong>V1.3 候选稿：主 PRD 全量对齐待完成</strong> · <a href="development.html">范围、责任、流程与验收入口</a> · <a href="review.html#convergence-review">三方评审记录</a></p>')
+            insert_after(h,'<p class="baseline-banner"><strong>V1.3 候选稿：主 PRD 全量对齐待完成</strong> · <a href="development.html">平台项目范围、研发流程与验收</a> · <a href="review.html#convergence-review">三方评审记录</a></p>')
         else:
             s.header.p.string='V1.3 候选稿 · 完整主 PRD 对齐待完成 · 2026-12-01'
             grid=s.select_one('.grid');old=grid.find('a',href='development.html')
             if old:old.decompose()
-            grid.insert(0,nodes('<a class="card" href="development.html"><span>V1.3 候选稿 · 开发入口</span><h2>开发基线与验收</h2><p>交付范围、角色责任、核心流程、开发进入条件与验收证据。</p><b>打开文档 →</b></a>')[0])
+            grid.insert(0,nodes('<a class="card" href="development.html"><span>V1.3 候选稿 · 平台建设入口</span><h2>平台项目开发与交付</h2><p>平台建设范围、团队分工、研发交付流程和平台验收；附平台需支持的对象评测业务流程。</p><b>打开文档 →</b></a>')[0])
             for a in grid.find_all('a',class_='card'):
                 versions={'overview.html':'V2.5','index.html':'V1.3','tasks.html':'V1.3','review.html':'V1.3','engineering.html':'V1.2'}
                 if a.get('href') in versions:a.span.string=versions[a['href']]+' · 2026-12-01'
                 if a.get('href')=='review.html':a.p.string='本轮三方意见、修订和交叉复核，以及真实环境就绪条件。'
+                if a.get('href')=='tasks.html':
+                    a.h2.string='平台开发工作包';a.p.string='平台建设批次、研发责任、实施依赖、交付物与平台功能验收要求。'
+        if page=='tasks.html':
+            for n in s.select('#task-project-scope'):n.decompose()
+            insert_after(s.main.find('h1'),'<p id="task-project-scope">本页 WP 表示建设 AI 评测平台的研发工作包。各包的验收条目检查平台功能与交付物；条目中的对象评测任务、方案冻结和报告验收是待验证的系统业务行为。被测对象的质量结论不代表平台项目验收结论。</p>')
         if page in ['overview.html','engineering.html']:
             for x in s.find_all(string=True):
                 if x.parent.name in ('script','style','code'):continue
@@ -174,7 +179,7 @@ def integrate_pages():
         p.write_text(str(s))
     guide=md((D/'development.md').read_text())
     guide=re.sub(r'<table>', '<div class="table-wrap"><table>',guide).replace('</table>','</table></div>')
-    (SITE/'development.html').write_text(standalone('AI评测平台开发设计候选稿 V1.3',guide,'development.html'))
+    (SITE/'development.html').write_text(standalone('AI评测平台项目开发与交付说明 V1.3（候选稿）',guide,'development.html'))
 
 if __name__=='__main__':
     render_index();render_review();integrate_pages()

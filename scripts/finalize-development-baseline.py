@@ -19,6 +19,7 @@ source_files={'overview.html':'dist/design/overview.html','index.html':'docs/dev
 existing={v['page']:v for v in pub['sources']}
 for page,version in versions.items():
     v=existing.get(page,{'page':page,'title':'开发基线与验收'})
+    if page=='development.html':v['title']='平台项目开发与交付说明'
     v.update(version=version,source_file=source_files[page],source_sha256=sha(R/source_files[page]),published_sha256=sha(SITE/page));existing[page]=v
 pub['sources']=list(existing.values())
 pub['checks']=[{'page':p.name,'bytes':p.stat().st_size,'svg':p.read_text().count('<svg'),'anchors_and_local_links':'passed by validate-development-baseline.py','no_download_controls':'passed by validate-development-baseline.py'} for p in sorted(SITE.glob('*.html'))]

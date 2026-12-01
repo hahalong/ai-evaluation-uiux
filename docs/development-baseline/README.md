@@ -12,7 +12,7 @@
 - `database/catalog.json`、`database/schema.sql`：字段与约束；SQL 为目标合同，须在工程工作包实际迁移验证。
 - `tasks/tasks.json`、`traceability.json`：46 个工作包和 F32 场景映射；估算增量待负责人复核，状态不代表已实现。
 - `../interface-directory/inventory.json`：全模块交互目录；`contracts/interface-directory.json` 仅为生成镜像，不独立编辑。`plugin-contracts.schema.json` 是平台封装协议，不是第三方 SDK 声明。
-- `development.md`、`review.md`：开发入口与当轮评审；`validation.json`、`manifest.json`：检查结果与版本内容摘要。
+- `development.md`：面向平台建设项目的范围、团队、研发流程和交付验收说明；对象评测流程作为待开发的系统行为单独说明。`review.md` 记录当轮评审；`validation.json`、`manifest.json` 保存检查结果与版本内容摘要。
 
 ## 更新与生成
 
