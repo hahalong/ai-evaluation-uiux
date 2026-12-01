@@ -4663,7 +4663,7 @@
       "related": [],
       "component": "Policy.require",
       "inputs": "当前主体/项目/用途/资源",
-      "outputs": "允许或拒绝及义务",
+      "outputs": "允许或拒绝及附加限制",
       "call_chain": "API接口 → 权限管理",
       "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
@@ -4708,7 +4708,7 @@
       "related": [],
       "component": "Registry.resolve_exact",
       "inputs": "精确版本",
-      "outputs": "元数据、内容/制品引用、依赖摘要",
+      "outputs": "元数据、内容/构建产物引用、依赖摘要",
       "call_chain": "方案管理、自动评分、结果与报告、AI助手、参考数据管理 → 资产管理",
       "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/registry/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
@@ -5469,7 +5469,7 @@
       "related": [],
       "component": "读取统一结果（内部调用入口待明确）",
       "inputs": "snapshot/决定",
-      "outputs": "统一投影/验收记录",
+      "outputs": "统一结果视图/验收记录",
       "call_chain": "消息与集成、AI助手 → 结果与报告",
       "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/aggregation/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
@@ -16299,7 +16299,7 @@
       "API接口 → 权限管理",
       "Port/Q",
       "Policy.require(scope, action, resource)",
-      "当前主体/项目/用途/资源 → 允许或拒绝及义务",
+      "当前主体/项目/用途/资源 → 允许或拒绝及附加限制",
       "所有关键动作；拒绝不缓存为允许"
     ],
     "CT02": [
@@ -16307,7 +16307,7 @@
       "方案管理/自动评分/结果与报告/AI助手/参考数据管理 → 资产管理",
       "Port/Q",
       "Registry.resolve_exact(version_refs, purpose)",
-      "精确版本 → 元数据、内容/制品引用、依赖摘要",
+      "精确版本 → 元数据、内容/构建产物引用、依赖摘要",
       "不返回未授权参考正文；latest 禁止进入正式清单"
     ],
     "CT03": [
@@ -16395,7 +16395,7 @@
       "各 Worker → API接口内部/任务调度",
       "HTTPS/W",
       "POST /internal/v1/work/claim",
-      "pool、worker_id、build、能力 → work/lease/token/投影",
+      "pool、worker_id、build、能力 → work/lease/token/授权数据",
       "原子领取；项目公平；无匹配返回204/退避"
     ],
     "CT14": [
@@ -16412,7 +16412,7 @@
       "HTTPS/W",
       "POST /internal/v1/actions/prepare",
       "logical_action_key、intent_hash、资源授权 → action_id/准许令牌",
-      "落库和当下授权成功后才发送；键跨重试稳定"
+      "落库和当前授权成功后才发送；键跨重试稳定"
     ],
     "CT16": [
       "CT16",
@@ -16451,7 +16451,7 @@
       "数据处理导入/自动评分评分/API接口人评 → 参考数据管理",
       "HTTPS/F",
       "POST /internal/v1/references/stage；POST /internal/v1/references/resolve",
-      "import/job/batch grant、版本、unit → 暂存回执/许可参考投影",
+      "import/job/batch grant、版本、unit → 暂存回执/获准读取的参考数据",
       "导入只能写当前暂存；执行身份无权；封存用途独立"
     ],
     "CT21": [
@@ -16484,7 +16484,7 @@
       "HTTPS/C",
       "POST /api/v1/review-tasks/{id}/opinions；POST /api/v1/review-batches/{id}/lock",
       "版本、意见/审核依据 → 锁定回执/缺口",
-      "盲评投影、真实主体独立；未仲裁/抽检不足不锁"
+      "盲评可见字段、真实主体独立；未仲裁/抽检不足不锁"
     ],
     "CT25": [
       "CT25",
@@ -16499,8 +16499,8 @@
       "API接口/消息与集成/AI助手 → 结果与报告",
       "HTTPS或Port/Q/C",
       "GET /api/v1/results/{snapshot_id}；POST /api/v1/acceptance",
-      "snapshot/决定 → 统一投影/验收记录",
-      "质量与业务决定分离；成本晚到更新成本投影不改旧快照"
+      "snapshot/决定 → 统一结果视图/验收记录",
+      "质量与业务决定分离；成本晚到更新成本视图不改旧快照"
     ],
     "CT27": [
       "CT27",
@@ -16564,7 +16564,7 @@
       "HTTPS/C+Port",
       "drain/isolate/reconcile/replay",
       "范围、原因、版本 → operation_id",
-      "责任模块守卫；不直接改业务表/分数"
+      "责任模块校验；不直接改业务表/分数"
     ],
     "CT35": [
       "CT35",

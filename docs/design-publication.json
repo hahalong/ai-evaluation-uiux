@@ -7,7 +7,7 @@
       "version": "V2.4",
       "source_file": "AI评测平台概要设计说明书_V2.4.html",
       "source_sha256": "e35c014fd853d402b49c89870d8eb63fd121b60f75017302bfe2ad73dcdd1857",
-      "published_sha256": "981463bb680b627fd5bf6f45d2b5247621378701d8af4b2a679151bcfc664b14"
+      "published_sha256": "5c813b1825afc82c04b8d54f44ef8af395a1444a4fbdc57a552ae48e5649a4b6"
     },
     {
       "page": "index.html",
@@ -15,7 +15,7 @@
       "version": "V1.2 · ER修订版",
       "source_file": "AI评测平台详细设计说明书_V1.2.html",
       "source_sha256": "32d8a5a92a0d7a38af3ecbfa742f0b606d21abf15678c44b68bd8bce14f1e191",
-      "published_sha256": "165b435e8ea5b7f3ff79ffb52b05657a25fe6d4fde06ac149345407a55cd341f"
+      "published_sha256": "eac8a0d980cfc898223ef80cd36a251fc0f7f216748c470f3a1b0e9128e22272"
     },
     {
       "page": "tasks.html",
@@ -45,7 +45,7 @@
   "checks": [
     {
       "page": "index.html",
-      "bytes": 1736360,
+      "bytes": 1736378,
       "svg": 17,
       "anchors_and_local_links": "passed",
       "no_download_controls": "passed"
@@ -73,7 +73,7 @@
     },
     {
       "page": "overview.html",
-      "bytes": 386532,
+      "bytes": 393891,
       "svg": 30,
       "anchors_and_local_links": "passed",
       "no_download_controls": "passed"
@@ -155,7 +155,7 @@
     "date": "2026-12-01",
     "page": "overview.html",
     "source_file": "docs/architecture-terms/terms.json",
-    "source_sha256": "39ceabb276725d7e79a2934a403e2d6d32cb29c22c2ea53cdb197b0e7f1eb01a",
+    "source_sha256": "7e31893e4b1066938ceef601b4c632a92dbfd03ef8a2d3226a5a2a4a32cbd06c",
     "groups": 7,
     "terms": 24,
     "references": 7,
@@ -164,6 +164,12 @@
       "architecture-terms",
       "term-example",
       "term-references"
-    ]
+    ],
+    "readability": {
+      "source_file": "docs/architecture-terms/readability.json",
+      "source_sha256": "9738aa9ba1989a6765b5f4650bb7ec69c57556e5a2ae98eff840b6d508253cb1",
+      "additional_terms": 19,
+      "section": "term-other"
+    }
   }
 }
