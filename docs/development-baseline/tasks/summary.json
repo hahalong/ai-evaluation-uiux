@@ -30,8 +30,8 @@
   "hours_low": 3616,
   "hours_high": 6040,
   "conditional": 3,
-  "updated_at": "2026-12-01",
-  "round": 2,
+  "updated_at": "2026-12-02",
+  "round": 3,
   "estimate_status": "保留原估算；本轮细化增量待负责人排期前复核。",
   "phase_semantics": "phase 为原工作包首批交付归属；delivery_slices 列明后续批次扩展，状态分别核验。"
 }

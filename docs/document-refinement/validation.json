@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-02",
+  "status": "passed",
+  "base_commit": "ee5e5cf98023c75a43fa6a756721593e7a3fd67e",
+  "checks": [
+    "Seven pages have one title, a reading entry, and all prior anchors.",
+    "The interface index follows the narrative; all HTTP, Schema, table/DDL and event/plugin entries remain searchable.",
+    "Environment setup is chapter 3; old environment/framework links and quality commands are preserved.",
+    "Full-stack, request routing and repository diagrams retain zoom controls; task titles and history presentation are current.",
+    "Repeated reader rendering produces identical pages."
+  ],
+  "pages": {
+    "index.html": {
+      "legacy_anchors_retained": 2361,
+      "page_titles": 1,
+      "reading_entries": 1,
+      "bytes": 3570032
+    },
+    "review.html": {
+      "legacy_anchors_retained": 631,
+      "page_titles": 1,
+      "reading_entries": 1,
+      "bytes": 468805
+    },
+    "tasks.html": {
+      "legacy_anchors_retained": 57,
+      "page_titles": 1,
+      "reading_entries": 1,
+      "bytes": 132585
+    },
+    "documents.html": {
+      "legacy_anchors_retained": 1,
+      "page_titles": 1,
+      "reading_entries": 1,
+      "bytes": 7158
+    },
+    "overview.html": {
+      "legacy_anchors_retained": 262,
+      "page_titles": 1,
+      "reading_entries": 1,
+      "bytes": 579770
+    },
+    "engineering.html": {
+      "legacy_anchors_retained": 36,
+      "page_titles": 1,
+      "reading_entries": 1,
+      "bytes": 77872
+    },
+    "development.html": {
+      "legacy_anchors_retained": 0,
+      "page_titles": 1,
+      "reading_entries": 1,
+      "bytes": 23049
+    }
+  },
+  "reference_entries": {
+    "http": 154,
+    "schema": 449,
+    "database": 120,
+    "event": 19
+  },
+  "scope": "Document structure, navigation and rendering. Business contracts are checked by validate-prd-alignment.py --release and validate-development-baseline.py."
+}

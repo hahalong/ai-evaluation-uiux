@@ -39,6 +39,8 @@ def render(text):
             anchor='eng-'+num[1].replace('.','-') if num else 'engineering-title'
             # Subheadings use both components, including their final digit.
             if level==3: anchor='eng-'+re.match(r'(\d+\.\d+)',title)[1].replace('.','-')
+            # Preserve existing links while placing environment setup immediately after the stack.
+            anchor=re.sub(r'^eng-(3|16)(?=-|$)', lambda m:'eng-'+{'3':'16','16':'3'}[m[1]], anchor)
             out.append(f'<h{level} id="{anchor}">{inline(title)}</h{level}>')
             if level==2: toc.append((anchor,title))
             i+=1; continue
@@ -69,8 +71,9 @@ page='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="
 (OUT/'engineering.html').write_text(page)
 
 # Extract literal configuration templates from the same source.
+quality_source=md[md.index('## 13.'):md.index('## 14.')]
 for lang,name in [('toml','pyproject-quality.toml'),('json','tsconfig.json'),('bash','quality-commands.sh')]:
-    content=re.search(r'```'+lang+r'\n(.*?)\n```',md,re.S)[1]+'\n'
+    content=re.search(r'```'+lang+r'\n(.*?)\n```',quality_source,re.S)[1]+'\n'
     (BASE/'templates'/name).write_text(content)
 
 def block(text,key,content,before):

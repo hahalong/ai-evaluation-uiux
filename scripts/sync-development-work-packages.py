@@ -61,7 +61,6 @@ for t in tasks:
     for label,key in [('主责需求','primary_requirement_ids'),('支持需求','supporting_requirement_ids'),('开发进入条件','entry_conditions'),('正式节点条件','formal_gates')]:value+='<p><b>'+label+'：</b>'+E('；'.join(t[key]))+'</p>'
     value+='<p><b>验收依据：</b>'+E(t['basis'])+'</p><p><b>验证：</b>'+E(t['verification'])+'</p>'
     value+='<p><b>交付仓库：</b>'+E('、'.join(t['target_repositories']))+'；结构见<a href="overview.html#section-65">每仓库代码结构图</a></p>'
-    value+='<p><b>工时依据：</b>'+E(t['effort_assumption'])+'</p>'
     detail.clear()
     for n in list(BeautifulSoup(value,'html.parser').contents):detail.append(n)
 (R/'dist/design/tasks.html').write_text(str(soup))

@@ -1,0 +1,62 @@
+{
+  "schema": "editorial-revision/1.0",
+  "date": "2026-12-02",
+  "base_commit": "ee5e5cf98023c75a43fa6a756721593e7a3fd67e",
+  "scope": "narrative and reading structure only",
+  "requested_by": "User: review overall structure, duplication, declarations and readability; refine directly.",
+  "new_review_rounds": 0,
+  "reviewer": "root",
+  "changes": [
+    "One reading purpose per document and task-oriented navigation",
+    "Centralized review/provenance statements; removed repeated historical scaffolds",
+    "Moved interface index to reference section; added reference search",
+    "Moved environment setup to chapter 3 while preserving old anchors",
+    "Shortened engineering ownership explanations and task estimate repetitions"
+  ],
+  "files": {
+    "docs/development-baseline/rules.md": {
+      "approved_source_sha256": "1295bb358edb4c8083aae2bb6aac773d720c49c340158c1a90bb63f62ff183a1",
+      "edited_source_sha256": "50e381d75befb945e6216025b026a909e778e23f8414eaf26c29c6b79276f646"
+    },
+    "docs/development-baseline/development.md": {
+      "approved_source_sha256": "ead4a19bb9268b769914df99f049178595d6cb14c3526d77d269a9642a1121f2",
+      "edited_source_sha256": "d1fa3cae812a975441d5f8ecdba65d77566be83cc06ef9fa82d8a15f6831f3dc"
+    },
+    "docs/development-baseline/review.md": {
+      "approved_source_sha256": "9c395e4d72910a81e0b5ed30c12f5e82f35f4e6c65f0b8d439bb086c408d6936",
+      "edited_source_sha256": "318259d7947fd899ebf7c95ba847bb327bf81f923c3df43994380d16f94c1fe8"
+    }
+  },
+  "protected_rule_sections": {
+    "s5": "0d45fae9e09ff5300b4cffb41275bd730c5a85cd4e7c9c3ae93208972b03d3f5",
+    "s20": "aa0efb1f9763e91c55433bdf2a53c95d235bf36756d178b3b1705d3b5d6d9b6b",
+    "s6": "b979289358a962cb02b0202e539d7c404962d5a69800021a5353a63fbeb4fc15",
+    "s13": "6a69626d717ab5fa1444e7dbf9f940a5720a5cac025e071004872ad6fc292ffc",
+    "s15": "ef13a83dbdd93947c11ee6e16ed1cea7fd0c51d10ef306d43a101391cc9d13b3",
+    "s24": "b6e926b3062c11738f163ae7e0fcb6633b586615f59b82114171ee10392f1c1f",
+    "s25": "c10727d7cf8721d65cdfcd16b04a9062f6199991de7fcb275f4ef506d92442f5",
+    "s29": "6b3dcfb4742ee27a154f54069356dd356105542ecc4593ab1bf318e80c25b5c3",
+    "s32": "41265d456d03f46eb883323769b76dfeb1abf9d17dbd7671b1c011af1ef5cca0",
+    "s33": "a10fa293aa3d89d3b09195b8f202d51eca8552ca483d434ce48f39bbb4349724",
+    "s35": "386abfa31317cfdac9808e0fd284f900ff223293ef6017e472e7b75b8324abd0",
+    "s41": "712466b0d2db45117cf4cbb30b91e759066a5b09115cfc053cf64ec76f76fabd",
+    "s44": "c8a9a87c88d6f386eeffa2a14e51622657e463df3f863ce4c00368ed4d5c6602",
+    "s47": "9f8281b9829ee8f632616bac91f1b9145d849330563de666d5c0d3b09ad25c97",
+    "s48": "14e78e0debf94f90660243482119934d0c251565f3249f65600872c283d0e36c",
+    "s61": "30fe0f93bd0aec34bd5a582d1a3e2b61204f468c91c7ca4eb80afb8fe0d8ba67",
+    "s73": "27ba07d61b1146a7857067acfbd183a1b5853434df1080956276da2143e202ed",
+    "s74": "d0f83b585b009420370dffb3d17222169fcd54988e0adbd694a8c4ef5528e985",
+    "s75": "6716d72b8156629aa541c458fc6c09c3334a4a3c544115bd8979d21210d61e92",
+    "s76": "d7b696e126948fe0264aa6cd4b12df9dd48b5050d080b8ad25e93860f64851e6",
+    "s77": "0c3af0a811a70562e285b686e43ddcb3980502f1449536e25e44c94bd8bfe07f",
+    "s82": "b568ca525f0d75d008828edb1c8e79d62328ad98745759c61429358d7b20ea59",
+    "s19": "28eddb9c52c5e958862f40fd7326d5edb1630c30a4038c1bf0e520d9526ab407",
+    "s17": "36b3e046bcf4a721acf27ace17bbfc8252df6ebfd61b962d755279424fd80664",
+    "s30": "5a130826b319a5c2cf4c53ce69081124186475c33b691ad27de2c9b264e84605",
+    "s31": "c342e2ce72e0bc8c8b5cbc874b9968517cdb4c0aeeb50bb23eb413bfa178acdb",
+    "s43": "099f1a1a0c36a018e1c45898f5254a5edcacc1def34717bb091f8ad8f5bc89b9",
+    "s80": "f315685fed26360c5d9363b02e573a0925f67986f18fe60f89ba40244529fe59"
+  },
+  "business_contract_validation": "All original reviewed sources except the three recorded prose files must retain their approved SHA256; non-editorial rule sections retain whitespace-normalized content.",
+  "evidence": "docs/document-refinement/validation.json"
+}

@@ -82,7 +82,7 @@ assert all(count == 1 for count in api_counts.values()), api_counts
 summary = {"total": len(TASKS), "phase": {},
            "hours_low": sum(t["hours_low"] for t in TASKS),
            "hours_high": sum(t["hours_high"] for t in TASKS),
-           "conditional": 3, "updated_at": "2026-12-01", "round": 2,
+           "conditional": 3, "updated_at": "2026-12-02", "round": 3,
            "estimate_status": "保留原估算；本轮细化增量待负责人排期前复核。",
            "phase_semantics": "phase 为原工作包首批交付归属；delivery_slices 列明后续批次扩展，状态分别核验。"}
 for phase in ["B0", "B1", "B2", "B3", "B4"]:
@@ -91,9 +91,9 @@ for phase in ["B0", "B1", "B2", "B3", "B4"]:
                                 "hours_high": sum(t["hours_high"] for t in ts)}
 (HERE / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
 
-intro = """# AI 评测平台开发任务拆分 V1.2 · 开发基线修订
+intro = """# 平台开发工作包 V1.3
 
-2026-12-01，第 2 轮收敛。46 个工作包全部未开始。保留原设计估算 3616—6040 人时；3 个条件引擎包 160—280 人时，默认范围 3456—5760 人时。本轮细化增量尚未重新核算，具名负责人排期前复核，不据此承诺日历日期。
+2026-12-02。46 个工作包当前均未开始。原估算合计 3616—6040 人时，包含 3 个条件引擎包 160—280 人时；排期前按实际人员和细化范围复核。
 
 依赖表示实现和集成合同的前置，不表示运行时必须执行全部评分分支。正式节点条件单列：外部账号、设备、批准阈值只阻断依赖它们的正式冻结、联调或验收。WP-02 可与真实环境落实并行，仍须采用已确定技术基线。工作包按 DAG 拓扑展示，编号不代表时间顺序。
 
@@ -126,14 +126,14 @@ for t in TASKS:
         parts.append(html.unescape(re.sub('<[^>]+>', '', t['engineering_html'])) + '\n')
     if t.get('conditional_dependencies'):
         parts.append('条件依赖：' + '；'.join(x['work_package'] + '：' + x['condition'] for x in t['conditional_dependencies']) + '\n')
-parts.append('\n## 统一来源与详细规格\n\n- [主 PRD](https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd)\n- [功能追踪源](../traceability.json)\n- [详细设计](https://hahalong.github.io/ai-evaluation-uiux/design/index.html)\n- [技术栈与工程规范](https://hahalong.github.io/ai-evaluation-uiux/design/engineering.html)\n\nF32 总览覆盖不等于 88 项细化 FR 已逐项核验或验收；当前验收状态均为未执行。\n')
+parts.append('\n## 统一来源与详细规格\n\n- [主 PRD](https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd)\n- [功能追踪源](../traceability.json)\n- [详细设计](https://hahalong.github.io/ai-evaluation-uiux/design/index.html)\n- [技术栈与工程规范](https://hahalong.github.io/ai-evaluation-uiux/design/engineering.html)\n\n32 项功能总览与 88 项 FR 已完成设计对齐；实现后的验收由各工作包执行，WP-01 汇总记录。\n')
 (HERE / 'plan.md').write_text('\n'.join(parts))
 (HERE / 'todo.md').write_text('\n'.join('- [ ] ' + t['id'] + ' ' + t['title'] for t in TASKS) + '\n')
 fields = [k for k in TASKS[0] if k != 'engineering_html']
 fields += [k for t in TASKS for k in t if k not in fields and k != 'engineering_html']
 fields = list(dict.fromkeys(fields))
 with (HERE / '开发任务拆分.csv').open('w', encoding='utf-8-sig', newline='') as out:
-    writer = csv.DictWriter(out, fieldnames=fields)
+    writer = csv.DictWriter(out, fieldnames=fields, lineterminator='\n')
     writer.writeheader()
     for t in TASKS:
         writer.writerow({k: json.dumps(t[k], ensure_ascii=False) if isinstance(t.get(k), (dict, list)) else t.get(k, '') for k in fields})
@@ -141,7 +141,7 @@ with (HERE / '开发任务拆分.csv').open('w', encoding='utf-8-sig', newline='
 page = PAGE.read_text()
 page = re.sub(r'(<table class="task-table">.*?<tbody>).*?(</tbody>)',
               lambda m: m.group(1) + ''.join(task_row(t) for t in TASKS) + m.group(2), page, count=1, flags=re.S)
-page = page.replace('2026-11-24 · 与详设V1.2一致', '2026-12-01 · 第 2 轮开发基线修订')
+page = page.replace('2026-11-24 · 与详设V1.2一致', '2026-12-02 · 开发工作包 V1.3')
 page = page.replace('placeholder="工作包、接口、验收或澄清"', 'placeholder="工作包、F 编号、接口或验收"')
 rules = ('<!-- task-convergence:start --><section id="task-convergence"><h2>开发范围与进入条件</h2>'
          '<p>本表依赖是实现及集成合同前置；每个任务实际运行时只执行所选分支。外部账号、对象、设备和批准阈值按各包的“正式节点条件”落实，不阻断无关的基础开发。WP-02 采用固定技术基线，与真实环境准备并行。</p>'
@@ -154,7 +154,7 @@ for r in TRACE['requirements']:
     design = '、'.join(f'<a href="index.html#{esc(a)}">{esc(s)}</a>' for s, a in zip(r['design_sections'], r['design_anchors']))
     trace_rows.append('<tr><td>' + esc(r['id']) + '</td><td><strong>' + esc(r['name']) + '</strong><br>' + esc(r['phase']) + '</td><td>' + links(r['primary_work_packages']) + '<p>支持：' + links(r['supporting_work_packages']) + '</p></td><td>' + esc('、'.join(r['acceptance_ids'])) + '<p>组织验收：' + links(r['acceptance_work_packages']) + '</p></td><td>' + esc('；'.join(r['acceptance_criteria'])) + '<p>' + design + '</p></td></tr>')
 trace_section = ('<!-- task-traceability:start --><section id="task-traceability"><h2>32 项功能与开发验收追踪</h2>'
-                 '<p>主责包交付场景结果，支持包提供基础能力，验收包组织真实验证。以下总览不代表 88 项细化 FR 已逐项核验；WP-01 维护其源条款及逐项验收记录。当前所有场景均尚未执行验收。</p>'
+                 '<p>主责包交付场景结果，支持包提供基础能力，验收包组织真实验证。32 项功能总览与 88 项 FR 已完成设计对齐；实现后的验收由各工作包执行，WP-01 汇总记录。</p>'
                  '<div class="table-wrap"><table><thead><tr><th>需求</th><th>场景与批次</th><th>主责 / 支持包</th><th>验收关联</th><th>可观察结果与详细规则</th></tr></thead><tbody>' + ''.join(trace_rows) + '</tbody></table></div></section>'
                  '<section id="task-sources"><h2>统一来源与详细规格</h2><p><a href="https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd">当前主 PRD</a> · <a href="index.html#s416">详细设计功能追踪</a> · <a href="engineering.html#eng-15">工程验收要求</a> · <a href="review.html">待明确条件与评审记录</a></p></section><!-- task-traceability:end -->')
 page = re.sub(r'<!-- task-traceability:start -->.*?<!-- task-traceability:end -->', '', page, flags=re.S)

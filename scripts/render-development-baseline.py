@@ -200,4 +200,5 @@ if __name__=='__main__':
     runpy.run_path(str(R/'scripts/render-architecture-mapping.py'), run_name='__main__')
     runpy.run_path(str(R/'scripts/render-system-architecture.py'), run_name='__main__')
     runpy.run_path(str(R/'scripts/render-prd-alignment.py'), run_name='__main__')
+    runpy.run_path(str(R/'scripts/refine-document-reading.py'), run_name='__main__')
     print('Rendered reviewed rules, HTTP, schemas, states, database, events, traceability and development entry.')

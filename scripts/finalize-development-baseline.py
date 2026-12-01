@@ -39,6 +39,14 @@ engineering_files=[engineering/name for name in ['技术栈基线与开发规范
 engineering_files += [environment/name for name in environment_templates]
 engineering_files += [R/'scripts'/name for name in ['render-dev-environment.py','validate-dev-environment.py']]
 pub['engineering_supplement']['artifacts']=[{'path':str(p.relative_to(R)),'sha256':sha(p)} for p in engineering_files]
+refinement_files=['docs/development-baseline/editorial-revision.json','docs/document-refinement/review.md',
+                  'docs/document-refinement/reading-overrides.md','docs/document-refinement/validation.json',
+                  'docs/document-refinement/browser-verification.json',
+                  'scripts/refine-document-reading.py','scripts/document-reader.js','scripts/validate-document-reading.py']
+if all((R/p).exists() for p in refinement_files):
+    pub['document_refinement']={'date':'2026-12-02','scope':'Reading structure and narrative; original technical review decision retained',
+                               'new_technical_review_rounds':0,
+                               'artifacts':[{'path':p,'sha256':sha(R/p)} for p in refinement_files]}
 write(R/'docs/design-publication.json',pub)
 files=[]
 for root in [D,R/'docs/interface-directory']:

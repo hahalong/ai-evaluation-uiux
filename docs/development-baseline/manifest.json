@@ -206,8 +206,13 @@
     },
     {
       "path": "docs/development-baseline/development.md",
-      "sha256": "ead4a19bb9268b769914df99f049178595d6cb14c3526d77d269a9642a1121f2",
-      "bytes": 17753
+      "sha256": "d1fa3cae812a975441d5f8ecdba65d77566be83cc06ef9fa82d8a15f6831f3dc",
+      "bytes": 15950
+    },
+    {
+      "path": "docs/development-baseline/editorial-revision.json",
+      "sha256": "47f1c9902471d383a38b5bfdf9864ad4340f06b2207e8522eee8dd00b572571c",
+      "bytes": 4019
     },
     {
       "path": "docs/development-baseline/frontend-architecture.json",
@@ -216,8 +221,8 @@
     },
     {
       "path": "docs/development-baseline/frontend-architecture.md",
-      "sha256": "ec72391f88b5f80654e64bc2b875c6021990e52d589975e186ff4f36034f2135",
-      "bytes": 14270
+      "sha256": "e2e8c5cd79d8d635204d04e8a83574563bee7a7ccfb52e2bec5ea0b6c29f17c4",
+      "bytes": 13807
     },
     {
       "path": "docs/development-baseline/prd-alignment-fr.json",
@@ -241,8 +246,8 @@
     },
     {
       "path": "docs/development-baseline/review.md",
-      "sha256": "9c395e4d72910a81e0b5ed30c12f5e82f35f4e6c65f0b8d439bb086c408d6936",
-      "bytes": 7146
+      "sha256": "318259d7947fd899ebf7c95ba847bb327bf81f923c3df43994380d16f94c1fe8",
+      "bytes": 6370
     },
     {
       "path": "docs/development-baseline/reviews/full-prd-a-findings.md",
@@ -306,8 +311,8 @@
     },
     {
       "path": "docs/development-baseline/rules.md",
-      "sha256": "1295bb358edb4c8083aae2bb6aac773d720c49c340158c1a90bb63f62ff183a1",
-      "bytes": 60390
+      "sha256": "50e381d75befb945e6216025b026a909e778e23f8414eaf26c29c6b79276f646",
+      "bytes": 59528
     },
     {
       "path": "docs/development-baseline/source-reading-20261202.md",
@@ -321,17 +326,17 @@
     },
     {
       "path": "docs/development-baseline/tasks/plan.md",
-      "sha256": "50f31324dd6dc8aec1f3e967f520b99c3f814bee85ea57c08faf72a6c545e59c",
-      "bytes": 71376
+      "sha256": "eda29c801875a3bf47ce299dde82b19c65a2adb23d2ded6c1110284290d984d7",
+      "bytes": 74296
     },
     {
       "path": "docs/development-baseline/tasks/render.py",
-      "sha256": "e9ef0b39dbdc5c70339fb1fae2bd75e097fc16510950046b6b93c273a65bd47f",
-      "bytes": 13701
+      "sha256": "301b9a97cf00ac92c10645b01836ead135f469540393c511e0d7f33c914a18c1",
+      "bytes": 13566
     },
     {
       "path": "docs/development-baseline/tasks/summary.json",
-      "sha256": "912ed43bbc07b79053f9343f1e32be00470c6e907f596bd717d596931a0ab6e4",
+      "sha256": "600d832ffb554b451fe2bce818440979e1af27fa8b3306feb531976556c64d67",
       "bytes": 794
     },
     {
@@ -356,8 +361,8 @@
     },
     {
       "path": "docs/development-baseline/tasks/开发任务拆分.csv",
-      "sha256": "66ad5015d55b99cc0d0925c312c11ca53892633b97942ffcc26c7a0c0c4f7a3b",
-      "bytes": 85724
+      "sha256": "d44ee2d56ee200be470b7c2fd69bea1b13bf807c1ea65a83d751440786419fa1",
+      "bytes": 97388
     },
     {
       "path": "docs/development-baseline/traceability.json",
@@ -366,8 +371,8 @@
     },
     {
       "path": "docs/development-baseline/validation.json",
-      "sha256": "696ac0febc7710ff51681a158110c65788e9b379e617dbfd1691b5ed12e72566",
-      "bytes": 1492
+      "sha256": "7b87ba4d54dfea5d31215dde5b186e4f9124ee0182840d4dd3a4003893b04177",
+      "bytes": 1493
     },
     {
       "path": "docs/development-baseline/worker-architecture.json",
@@ -376,8 +381,8 @@
     },
     {
       "path": "docs/development-baseline/worker-architecture.md",
-      "sha256": "edbf5875e57f53c6c87d07cc9b370086e0faa23bbe00c7594fa8ec9499556189",
-      "bytes": 27648
+      "sha256": "35ae82974d98abfed7e093c2d6366e2371c038ddb4063030b587fa016198626f",
+      "bytes": 27364
     },
     {
       "path": "docs/interface-directory/README.md",
@@ -413,38 +418,38 @@
   "pages": [
     {
       "path": "dist/design/development.html",
-      "sha256": "e47d9f08501c9ef356b4f36695f749a7e1915cc9ad7475072084d3334ec0b567",
-      "bytes": 21700
+      "sha256": "49a4acd7fb502c598ab53df299679351d725528ce1d52a7516d5dba2333952d3",
+      "bytes": 23049
     },
     {
       "path": "dist/design/documents.html",
-      "sha256": "daa17cc3ebf74bce7d4c4ef26d580299630412792d73b1fc5bd2569efed1b949",
-      "bytes": 3816
+      "sha256": "8bc71eee832bbf1ba9ab306efd0a9c5bf1953b48b17b9e56d33e5d1abac6bc27",
+      "bytes": 7158
     },
     {
       "path": "dist/design/engineering.html",
-      "sha256": "3b7025a1539664c3959219a0a1159e8e731cee260cfb0db02195212c95c59b8c",
-      "bytes": 85083
+      "sha256": "d23745f8cf00018be9bd8db19b8c8dd3eda9e18ea2c803be8f87ac0590a75f6b",
+      "bytes": 77872
     },
     {
       "path": "dist/design/index.html",
-      "sha256": "3a3315b7dae6c21a883aab18a7b75a138c4f230029ba6c215fce397b05238a85",
-      "bytes": 3721893
+      "sha256": "586fd7c4ca2f3ec02e39d04f7c5a8ccafd1436bcdab6a176b9d905e33a9bf984",
+      "bytes": 3570032
     },
     {
       "path": "dist/design/overview.html",
-      "sha256": "8970415035ef23c74765caddf390b618a385d5b192a49844bd010316365fad60",
-      "bytes": 590777
+      "sha256": "4e75cb26ab2ac4b0f925786f0ab9744ccfb134ab313cab948a98aec835da1736",
+      "bytes": 579770
     },
     {
       "path": "dist/design/review.html",
-      "sha256": "7924abf8402e8c76347c80caf4ef420c06b650a696c9f37122c34ef6233a7e53",
-      "bytes": 472098
+      "sha256": "5b2a45a7386be1820e20e71da3837cc40bd48ea70e607028b4555e13d72a3868",
+      "bytes": 468805
     },
     {
       "path": "dist/design/tasks.html",
-      "sha256": "d6090350ddb89cb8803afdc0512c4e6d08476821e1a2b6b2f3bdd65ded9620c9",
-      "bytes": 140884
+      "sha256": "79af1033967b67cb33184c39b29d261c4b5a036192e36c22bc75899e6c7c0442",
+      "bytes": 132585
     }
   ]
 }

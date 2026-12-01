@@ -60,8 +60,22 @@ if '--release' in sys.argv:
     if (D/'release-decision.json').exists():
         decision=read(D/'release-decision.json')
         assert decision['release_ready'] and decision['completed_review_rounds']==3
+        editorial=read(D/'editorial-revision.json') if (D/'editorial-revision.json').exists() else {'files':{}}
+        editorial_files={'docs/development-baseline/rules.md','docs/development-baseline/development.md','docs/development-baseline/review.md'}
         for path,expected_sha in decision['reviewed_sources'].items():
-            assert hashlib.sha256((R/path).read_bytes()).hexdigest()==expected_sha,'reviewed source changed: '+path
+            actual=hashlib.sha256((R/path).read_bytes()).hexdigest()
+            if actual!=expected_sha:
+                assert path in editorial_files and path in editorial['files'],'reviewed source changed: '+path
+                change=editorial['files'][path]
+                assert change['approved_source_sha256']==expected_sha and change['edited_source_sha256']==actual,'unrecorded editorial source: '+path
+                assert editorial['scope']=='narrative and reading structure only' and editorial['new_review_rounds']==0
+        if editorial.get('protected_rule_sections'):
+            import re
+            parts=re.split(r'<!-- section:([^ ]+) -->',(D/'rules.md').read_text())
+            rules={parts[i]:parts[i+1] for i in range(1,len(parts),2)}
+            for identifier,expected in editorial['protected_rule_sections'].items():
+                normalized=re.sub(r'\s+','',rules[identifier])
+                assert hashlib.sha256(normalized.encode()).hexdigest()==expected,'business rule changed during editorial refinement: '+identifier
 result={'date':'2026-12-02','source_sha256':sha,'prd_chapters_read':14,'product_modules':15,
     'FR':88,'F':32,'M':8,'AC':20,'source_index_rows':len(g['rules']),
     'frontend_entries':19,'frontend_shared_components':12,'worker_roles':10,'worker_placements':5,

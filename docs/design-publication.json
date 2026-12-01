@@ -6,16 +6,16 @@
       "title": "概要设计",
       "version": "V2.5",
       "source_file": "dist/design/overview.html",
-      "source_sha256": "8970415035ef23c74765caddf390b618a385d5b192a49844bd010316365fad60",
-      "generated_sha256": "8970415035ef23c74765caddf390b618a385d5b192a49844bd010316365fad60"
+      "source_sha256": "4e75cb26ab2ac4b0f925786f0ab9744ccfb134ab313cab948a98aec835da1736",
+      "generated_sha256": "4e75cb26ab2ac4b0f925786f0ab9744ccfb134ab313cab948a98aec835da1736"
     },
     {
       "page": "index.html",
       "title": "详细设计",
       "version": "V1.3",
       "source_file": "docs/development-baseline/rules.md",
-      "source_sha256": "1295bb358edb4c8083aae2bb6aac773d720c49c340158c1a90bb63f62ff183a1",
-      "generated_sha256": "3a3315b7dae6c21a883aab18a7b75a138c4f230029ba6c215fce397b05238a85"
+      "source_sha256": "50e381d75befb945e6216025b026a909e778e23f8414eaf26c29c6b79276f646",
+      "generated_sha256": "586fd7c4ca2f3ec02e39d04f7c5a8ccafd1436bcdab6a176b9d905e33a9bf984"
     },
     {
       "page": "tasks.html",
@@ -23,85 +23,85 @@
       "version": "V1.3",
       "source_file": "docs/development-baseline/tasks/tasks.json",
       "source_sha256": "8b572eb9ab64e9a8279292cc1112536a2969fcd5149ec414f1602f0b43291550",
-      "generated_sha256": "d6090350ddb89cb8803afdc0512c4e6d08476821e1a2b6b2f3bdd65ded9620c9"
+      "generated_sha256": "79af1033967b67cb33184c39b29d261c4b5a036192e36c22bc75899e6c7c0442"
     },
     {
       "page": "review.html",
       "title": "需求澄清与评审记录",
       "version": "V1.3",
       "source_file": "docs/development-baseline/review.md",
-      "source_sha256": "9c395e4d72910a81e0b5ed30c12f5e82f35f4e6c65f0b8d439bb086c408d6936",
-      "generated_sha256": "7924abf8402e8c76347c80caf4ef420c06b650a696c9f37122c34ef6233a7e53"
+      "source_sha256": "318259d7947fd899ebf7c95ba847bb327bf81f923c3df43994380d16f94c1fe8",
+      "generated_sha256": "5b2a45a7386be1820e20e71da3837cc40bd48ea70e607028b4555e13d72a3868"
     },
     {
       "page": "development.html",
       "title": "平台项目开发与交付说明",
       "version": "V1.3",
       "source_file": "docs/development-baseline/development.md",
-      "source_sha256": "ead4a19bb9268b769914df99f049178595d6cb14c3526d77d269a9642a1121f2",
-      "generated_sha256": "e47d9f08501c9ef356b4f36695f749a7e1915cc9ad7475072084d3334ec0b567"
+      "source_sha256": "d1fa3cae812a975441d5f8ecdba65d77566be83cc06ef9fa82d8a15f6831f3dc",
+      "generated_sha256": "49a4acd7fb502c598ab53df299679351d725528ce1d52a7516d5dba2333952d3"
     },
     {
       "page": "engineering.html",
       "title": "技术栈与开发规范",
       "version": "V1.3",
       "source_file": "docs/engineering-baseline/技术栈基线与开发规范.md",
-      "source_sha256": "1df9645e1be070779235a097918aea5d161bd002e0f4fe530fc5581aa5b9c75a",
+      "source_sha256": "d8ca6f063a21d41df6befd66efcb00baec16a7c347411f264bd2c3fbc8a65610",
       "supplemental_sources": [
         {
           "path": "docs/engineering-baseline/开发环境清单与搭建.md",
-          "sha256": "ac4213ad00cfccfdee96717ec4dfe18246a072be213135e75f4aa32d4f7fa545"
+          "sha256": "22846556141a1ea8401d1d2a85d3b666d472c370056359c3b8c916b6cd11f19c"
         }
       ],
-      "generated_sha256": "3b7025a1539664c3959219a0a1159e8e731cee260cfb0db02195212c95c59b8c"
+      "generated_sha256": "d23745f8cf00018be9bd8db19b8c8dd3eda9e18ea2c803be8f87ac0590a75f6b"
     }
   ],
   "checks": [
     {
       "page": "development.html",
-      "bytes": 21700,
+      "bytes": 23049,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "documents.html",
-      "bytes": 3816,
+      "bytes": 7158,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "engineering.html",
-      "bytes": 85083,
+      "bytes": 77872,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "index.html",
-      "bytes": 3721893,
+      "bytes": 3570032,
       "svg": 13,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "overview.html",
-      "bytes": 590777,
+      "bytes": 579770,
       "svg": 34,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "review.html",
-      "bytes": 472098,
+      "bytes": 468805,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "tasks.html",
-      "bytes": 140884,
+      "bytes": 132585,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
@@ -184,11 +184,11 @@
     "artifacts": [
       {
         "path": "docs/engineering-baseline/技术栈基线与开发规范.md",
-        "sha256": "1df9645e1be070779235a097918aea5d161bd002e0f4fe530fc5581aa5b9c75a"
+        "sha256": "d8ca6f063a21d41df6befd66efcb00baec16a7c347411f264bd2c3fbc8a65610"
       },
       {
         "path": "docs/engineering-baseline/开发环境清单与搭建.md",
-        "sha256": "ac4213ad00cfccfdee96717ec4dfe18246a072be213135e75f4aa32d4f7fa545"
+        "sha256": "22846556141a1ea8401d1d2a85d3b666d472c370056359c3b8c916b6cd11f19c"
       },
       {
         "path": "docs/engineering-baseline/environment-validation.json",
@@ -236,7 +236,7 @@
       },
       {
         "path": "scripts/validate-dev-environment.py",
-        "sha256": "650c213944cdf91cb538181872616d5e8fd1ecde4a7f7401ed54468d8aa3faae"
+        "sha256": "2b6d4805c8b0aa1d0eb10331d4f830336a1c14ac6b049063c6726b5fe810c4d0"
       }
     ]
   },
@@ -279,5 +279,44 @@
     "reason": "GitHub connector write denied: 403 Resource not accessible by integration; HTTPS push credentials unavailable.",
     "local_artifacts": "development baseline",
     "generated_hashes_are_remote_verification": false
+  },
+  "document_refinement": {
+    "date": "2026-12-02",
+    "scope": "Reading structure and narrative; original technical review decision retained",
+    "new_technical_review_rounds": 0,
+    "artifacts": [
+      {
+        "path": "docs/development-baseline/editorial-revision.json",
+        "sha256": "47f1c9902471d383a38b5bfdf9864ad4340f06b2207e8522eee8dd00b572571c"
+      },
+      {
+        "path": "docs/document-refinement/review.md",
+        "sha256": "4529876ae135419c489cc42c6328ee0b47c760e2c98f527efd217bbf55dbf310"
+      },
+      {
+        "path": "docs/document-refinement/reading-overrides.md",
+        "sha256": "2511ceffa0777edac6d8c302714461ccdd4347eb20dcc0aeec755e3fa4e59e66"
+      },
+      {
+        "path": "docs/document-refinement/validation.json",
+        "sha256": "38e9c38e6ad975d35049247df010ef05e884605b2491a55663c8ef2f08f9aad5"
+      },
+      {
+        "path": "docs/document-refinement/browser-verification.json",
+        "sha256": "619089d115b1420014a781a97f4b2ed8b1cb2363c4a925c910b8b64c3fdf505c"
+      },
+      {
+        "path": "scripts/refine-document-reading.py",
+        "sha256": "b15dff690c160ec6a0e713b7f4cb76b0ce865a0a7834aeb8cfbe5a0f61f1e3d1"
+      },
+      {
+        "path": "scripts/document-reader.js",
+        "sha256": "5cc09cc539b501da547b6d4663eff7f47294084bac2d3ce49b7e59dca43a7a17"
+      },
+      {
+        "path": "scripts/validate-document-reading.py",
+        "sha256": "8af5d42eaaaeba9746b6da968d7f53b89838ea3195e6937a9905b0714eb1ee4a"
+      }
+    ]
   }
 }

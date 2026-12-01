@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-02",
+  "base_commit": "ee5e5cf98023c75a43fa6a756721593e7a3fd67e",
+  "pages": {
+    "index.html": {
+      "bytes": 3721893,
+      "text_characters": 2054130,
+      "visible_paragraphs": 264,
+      "process_or_disclaimer_paragraphs": 12
+    },
+    "review.html": {
+      "bytes": 472098,
+      "text_characters": 154568,
+      "visible_paragraphs": 15,
+      "process_or_disclaimer_paragraphs": 5
+    },
+    "tasks.html": {
+      "bytes": 140884,
+      "text_characters": 39343,
+      "visible_paragraphs": 108,
+      "process_or_disclaimer_paragraphs": 3
+    },
+    "documents.html": {
+      "bytes": 3816,
+      "text_characters": 550,
+      "visible_paragraphs": 7,
+      "process_or_disclaimer_paragraphs": 2
+    },
+    "overview.html": {
+      "bytes": 590777,
+      "text_characters": 128583,
+      "visible_paragraphs": 236,
+      "process_or_disclaimer_paragraphs": 10
+    },
+    "engineering.html": {
+      "bytes": 85083,
+      "text_characters": 34584,
+      "visible_paragraphs": 73,
+      "process_or_disclaimer_paragraphs": 5
+    },
+    "development.html": {
+      "bytes": 21700,
+      "text_characters": 6439,
+      "visible_paragraphs": 22,
+      "process_or_disclaimer_paragraphs": 1
+    }
+  },
+  "source_hashes": {
+    "docs/development-baseline/rules.md": "1295bb358edb4c8083aae2bb6aac773d720c49c340158c1a90bb63f62ff183a1",
+    "docs/development-baseline/development.md": "ead4a19bb9268b769914df99f049178595d6cb14c3526d77d269a9642a1121f2",
+    "docs/development-baseline/review.md": "9c395e4d72910a81e0b5ed30c12f5e82f35f4e6c65f0b8d439bb086c408d6936"
+  }
+}

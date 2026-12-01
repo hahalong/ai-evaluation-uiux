@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-02",
+  "reviewer": "root",
+  "entry": "http://127.0.0.1:8765/design/documents.html",
+  "browser_checks": [
+    {
+      "scenario": "Reading entry and document purpose",
+      "result": "passed: six document cards and the first-reading route are visible"
+    },
+    {
+      "scenario": "Existing environment link engineering.html#eng-16",
+      "result": "passed: points to chapter 3, 开发环境清单与搭建"
+    },
+    {
+      "scenario": "Schema lookup",
+      "result": "passed: PilotScoringBundle returns 3 of 449 entries; a nonexistent query returns 0"
+    },
+    {
+      "scenario": "Direct link while filtered",
+      "result": "passed: definition-PilotScoringBundle clears the conflicting filter, restores 449 entries and opens the requested entry"
+    },
+    {
+      "scenario": "Combined interface filter",
+      "result": "passed: op049 keyword plus HTTP type shows exactly one row"
+    },
+    {
+      "scenario": "Repository diagram zoom",
+      "result": "passed: platform structure opens in the dialog, displays the diagram and closes"
+    },
+    {
+      "scenario": "Navigation style and current version",
+      "result": "passed: reading guide is legible in the main header; sidebar shows V1.3 / 2026-12-02 and matches current section titles"
+    }
+  ],
+  "automated_checks": {
+    "command": "node --test tests/*.test.cjs",
+    "total": 177,
+    "passed": 177,
+    "failed": 0,
+    "scope": "Existing prototype and contract tests; no production runtime acceptance"
+  },
+  "other_evidence": [
+    "docs/document-refinement/validation.json",
+    "docs/development-baseline/validation.json",
+    "docs/development-baseline/prd-alignment-validation.json",
+    "docs/engineering-baseline/environment-validation.json"
+  ]
+}

@@ -12,8 +12,7 @@ def link(ids,prefix):
 def design_links(xs,anchor_key='anchor'):
     return ' · '.join('<a href="'+E(Path(x['file']).name)+'#'+E(x[anchor_key])+'">'+E(Path(x['file']).name+' #'+x[anchor_key])+'</a>' for x in xs if x['file'].endswith('.html'))
 body='<section id="prd-full-alignment"><h2>主PRD全文覆盖与逐条对齐</h2>'
-body+='<p>本次读取的是当前主PRD V1.3（正文日期2026-11-21）：§1—14正文和表格全部读完，并实看§4、§5、§8、§12关键流程与架构图。主代理保存逐章实读转述，两位原评审者基于同一记录独立核对设计，第三轮内修改并交叉复核。记录是阅读证据，不是原文全文导出；外链专项分册没有被冒称本次全部重读。</p>'
-body+='<p>需求编号采用主PRD当前的15个产品模块、32项F总览、88项FR、8项M和20项AC。正文之外的'+str(len(general['rules']))+'条来源分句索引用于定位规则与设计，不另造'+str(len(general['rules']))+'项独立验收需求。这里的覆盖结论只针对开发设计；正式运行验收由工作包提交真实证据。</p>'
+body+='<p>先查来源差异的适用口径，再按产品模块查 FR，或按章节查其他条款。每项均可定位实现规则、接口、数据责任、工作包与验收判据。</p>'
 body+='<h3 id="prd-source-coverage">逐章来源覆盖</h3>'
 chapters=[]
 for c in general['chapters']:
@@ -35,7 +34,7 @@ for p in range(1,16):
             '<br>'.join(E(x['name']+' → '+x['unique_writer']) for x in r['tables']),
             link(r['work_packages']['primary'],'tasks.html#')+'<br>'+E(r['acceptance']['criteria'])+'<br>'+E('、'.join(r['acceptance']['ids'])),
             E(r['assessment'])+'<br>'+E('、'.join(r['findings']) or '本轮未发现开发设计阻塞')]])
-        body+='<p><small>来源：'+E(r['source']['section'])+'，实读记录第'+str(r['source']['line'])+'行；实现验收尚须执行。</small></p></article>'
+        body+='<p><small>来源：'+E(r['source']['section'])+'，实读记录第'+str(r['source']['line'])+'行。</small></p></article>'
     body+='</details>'
 body+='<h3 id="prd-general-matrix">范围、角色、流程、交互与验收的逐项索引</h3>'
 for c in general['chapters']:

@@ -10,7 +10,7 @@
   "async_http": 20,
   "work_kinds": 7,
   "pages": 7,
-  "inline_scripts": 5,
+  "inline_scripts": 12,
   "checks": [
     "JSON Schema syntax/local refs",
     "PostgreSQL DDL parse",

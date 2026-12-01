@@ -1,6 +1,6 @@
 # Worker、执行路由与代码边界
 
-2026-12-02，第3轮。主线程已正常浏览完成主PRD §1—14正文、表格与关键配图，来源为仓库内 `source-reading-20261202.md` 的逐章实读转述。本文的Worker形态、请求路由、专用Bundle、唯一写入者、取消与报告回传及三仓库代码边界已完成本轮设计复核；机器可读映射为 `worker-architecture.json`。文中代码路径是开发目标，生产Worker实现与正式环境验收仍待工作包交付。
+本文说明请求如何交给 Worker，以及 Worker 的代码、运行环境和异常处理。机器索引为 `worker-architecture.json`；在线架构图与实现表见概要设计。
 
 平台采用模块化Python控制端、独立计算Worker、PostgreSQL持久状态及RabbitMQ可靠事件。Worker通过HTTPS领取和回传；七条完成队列由control内的语义处理器消费。一个产品模块可以使用多个Worker，一个Worker也可以执行多种获准技术作业。
 

@@ -123,7 +123,7 @@ checked('Private directory symlinks are rejected before credential writes')
 
 doc = (ROOT / 'docs/engineering-baseline/开发环境清单与搭建.md').read_text()
 assert {f'ENV-{i:02}' for i in range(1, 12)} <= set(re.findall(r'ENV-\d+', doc))
-assert len(re.findall(r'^### 16\.\d+ ', doc, re.M)) == 10
+assert len(re.findall(r'^### 3\.\d+ ', doc, re.M)) == 10
 for command in re.findall(r'```bash\n(.*?)\n```', doc, re.S):
     subprocess.run(['bash', '-n'], input=command, text=True, check=True, capture_output=True)
 assert 'down -v' not in '\n'.join(re.findall(r'```bash\n(.*?)\n```', doc, re.S))
