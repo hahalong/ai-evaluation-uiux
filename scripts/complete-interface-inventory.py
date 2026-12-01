@@ -7,6 +7,42 @@ from collections import Counter
 R=Path(__file__).resolve().parents[1];D=R/'docs/interface-directory'
 MODULE_PATHS=dict(zip(json.loads((D/'base.json').read_text())['modules'],['access_api','policy','registry','ingestion','plan_compiler','workflow','dispatch','execution','evidence','assessment','review','aggregation','integration','assistance','operations','reference']))
 
+def code_boundary(row):
+ """Map contracts to actual design roles, never equate providers with backend packages."""
+ id=row['id'];kind=row['kind'];base='packages/backend/src/eval_platform/'
+ mods=[base+MODULE_PATHS[m] for m in row['providers']]
+ callers=[base+MODULE_PATHS[m] for m in row['callers']]
+ if kind=='HTTP':
+  entry='apps/reference_api' if '参考数据管理' in row['providers'] else ('apps/worker_gateway' if '/internal/' in row['operation'] else 'apps/api')
+  return 'ai-evaluation-platform: contracts/http（合同）；'+entry+'（路由装配）；'+'；'.join(m+'/application（业务入口）' for m in mods)
+ if kind=='消息事件':
+  return 'ai-evaluation-platform: contracts/events（信封与payload源）；所属生产模块 application（同事务Outbox）；integration（投递）；infra 只部署RabbitMQ'
+ if kind=='消息处理接口':
+  return 'ai-evaluation-platform: '+'；'.join(m+'/application/handlers（业务处理）' for m in mods)+'；integration 路由；消费者Inbox与业务事务一致'
+ if id.startswith('DB'):
+  return 'ai-evaluation-platform: '+'；'.join(m+'/infrastructure（Repository/UoW实现）' for m in callers)+'；migrations（业务Schema）；ai-evaluation-infra/services/postgres（数据库部署）'
+ if id.startswith(('OC','AC','RS','OS','GS')):
+  engine={'OC':'opencompass','AC':'agentcompass','RS':'ragas','OS':'opencompass','GS':'agentcompass'}[id[:2]]
+  return 'ai-evaluation-platform: contracts/plugins → packages/contracts（轻量协议类型）；plugins/engines/'+engine+'（桥接实现/独立依赖）；apps/workers（按执行/评分用途装配）'
+ if id.startswith(('CT38.','CT39.')):
+  return 'ai-evaluation-platform: contracts/plugins → packages/contracts（通用协议）；plugins/engines/*（具体实现）；packages/worker_runtime（受控加载），无后端Repository依赖'
+ if id.startswith(('CT16.','AD')):
+  return 'ai-evaluation-platform: contracts/plugins（适配器协议）；plugins/adapters（对象协议实现）；apps/workers/execution 或 browser 装配；不直接导入后端'
+ if id.startswith('PL') and id!='PL06':
+  return 'ai-evaluation-platform: '+base+'plan_compiler/domain/'+('planners（类型纯策略）' if id in ['PL02','PL03','PL04'] else '（配置合并/计划编译纯规则）')+'；application 负责读取版本/授权并传入数据；contracts/schemas（PlanIR）'
+ if id=='WF02' or id in ['EX04','EX06','EX08']:
+  return 'ai-evaluation-platform: packages/worker_runtime（运行/恢复/产物采集）；apps/workers/execution（装配）；contracts/plugins 与 contracts/schemas（协议）；经网关回传'
+ if id.startswith('EX'):
+  plug='simulators' if id=='EX05' else ('tools' if id=='EX07' else 'executors')
+  return 'ai-evaluation-platform: plugins/'+plug+'（实现）；contracts/plugins（协议）；packages/worker_runtime（调用）；无DB/MQ凭据'
+ if id in ['DA01','DA02']:
+  return 'ai-evaluation-platform: packages/mapping（纯解析/映射/校验）；apps/workers/importing（装配）；后端 ingestion/application 负责提交；不在计算包持有Session'
+ if id.startswith('AS'):
+  return 'ai-evaluation-platform: plugins/scorers（计算/规范化实现）；contracts/plugins（协议）；apps/workers/scoring（装配）；assessment/application 负责候选结果验证入库'
+ if not mods:
+  return '提供方为平台外部服务；ai-evaluation-platform 调用侧 infrastructure 或 Worker 插件包含协议适配；ai-evaluation-infra 维护获准环境端点/中间件，不保存业务实现'
+ return 'ai-evaluation-platform: '+'；'.join(m+'/ports（协议），application 或 infrastructure（实现，按Port职责）' for m in mods)
+
 def complete(data):
  rows=data['rows'];by={r['id']:r for r in rows};products=data['products'];dtos=json.loads((D/'http-dto-index.json').read_text())
  def ids(s):return [f'P{int(x):02}' for x in s.split()]
@@ -138,6 +174,7 @@ def complete(data):
  data['questions'] += [
  ['IF-Q07','类型策略/运行插件及引擎绑定','新增平台封装契约需落到精确DTO Schema与锁定引擎版本；每个引擎支持动作、超时与取消语义需资格测试确认。','方案管理、执行器、自动评分','PL/EX/AD/OC/AC/RS/OS/GS标设计补充，不宣称第三方具备同名SDK方法。'],
  ['IF-Q08','跨进程参考关联与外部协议配置','RF01的内部HTTPS路径、失败恢复与引用关联补偿，以及模型、告警、遥测的企业端点/认证配置需确认。','参考数据管理、权限管理、运维监控','先明确责任与输入输出，不捏造已有HTTP地址或凭据。']]
+ for row in rows:row['code_boundary']=code_boundary(row)
  return data
 
 def render(data):
@@ -164,7 +201,7 @@ def render(data):
   meta['product_caller_labels']=[p+' '+products[p] for p in r['product_callers']]
   meta['product_labels']=meta['product_provider_labels']+meta['product_caller_labels']
   info='<details><summary>输入／输出与调用约束</summary><p><strong>输入：</strong>'+E(r['inputs'])+'</p><p><strong>输出：</strong>'+E(r['outputs'])+'</p><p><strong>约束：</strong>'+E(r['scenario'])+'</p><p><strong>说明：</strong>'+E(r['note'])+'</p>'
-  info+='<p><strong>提供方代码边界：</strong>'+E('；'.join('packages/backend/src/eval_platform/'+MODULE_PATHS[m]+'/ports/（接口），application/或infrastructure/（实现）' for m in r['providers']) or '平台外部；调用侧infrastructure适配')+'</p>'
+  info+='<p><strong>合同与实现代码位置：</strong>'+E(r['code_boundary'])+'</p>'
   if r.get('call_chain'):info+='<p><strong>链路：</strong>'+E(r['call_chain'])+'</p>'
   info+='</details>'
   source='<a href="#'+E(r.get('target_source',r['target']))+'">原合同</a>' if r.get('target_source') or not r['target'].startswith('contract-') else E(r['source'])
@@ -183,7 +220,7 @@ def render(data):
   for role,key,event in [('provide','providers',False),('call','callers',False),('publish','providers',True),('subscribe','callers',True)]:
    count=sum(m in r[key] and (r['kind']=='消息事件')==event for r in rows)
    nums.append('<button type="button" data-iface-module="'+m+'" data-iface-role="'+role+'">'+str(count)+'</button>')
-  mr.append([E(m),*nums,'<code>'+MODULE_PATHS[m]+'/ports/</code>'])
+  mr.append([E(m),*nums,'<a href="engineering.html#eng-4-4">'+MODULE_PATHS[m]+'：控制端/计算端分工</a>'])
  out.append(table(['技术模块','提供接口','调用接口','生产事件','消费事件','代码边界'],mr)+'</details>')
  out.append('<details open id="interface-product-coverage"><summary>15个产品模块能力覆盖（提供与调用分别核对）</summary><p>产品能力可由多个技术组件实现；以下列出提供侧代表契约，不能把公共服务调用数当作产品能力数。点击条目可定位，完整清单用上方产品筛选。</p>')
  pr=[]

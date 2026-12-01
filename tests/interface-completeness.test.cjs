@@ -44,3 +44,20 @@ test('publication counts and fragment targets cannot drift from the complete cat
  for(const m of section.matchAll(/href="#([^"]+)"/g))assert(ids.has(m[1]),'Broken link '+m[1]);
  assert(!/<a\b[^>]*\bdownload(?:=|\s|>)/i.test(section));
 });
+
+test('code placement distinguishes routes, pure planners, runtime plugins and infrastructure',()=>{
+ for(const r of rows) assert(r.code_boundary,r.id+' needs code ownership');
+ assert.match(by.op049.code_boundary,/apps\/worker_gateway/);
+ assert.match(by.op057.code_boundary,/apps\/reference_api/);
+ assert.match(by.PL03.code_boundary,/plan_compiler\/domain\/planners/);
+ assert.match(by.EX02.code_boundary,/plugins\/executors/);
+ assert.match(by.EX05.code_boundary,/plugins\/simulators/);
+ assert.match(by.WF02.code_boundary,/packages\/worker_runtime/);
+ assert.match(by.AC01.code_boundary,/plugins\/engines\/agentcompass/);
+ assert.match(by.RS01.code_boundary,/plugins\/engines\/ragas/);
+ assert.match(by['CT38.1'].code_boundary,/contracts\/plugins/);
+ assert(!by.AC01.code_boundary.includes('backend/src'));
+ assert.match(by.DB06.code_boundary,/workflow\/infrastructure/);
+ assert.match(by.AP051.code_boundary,/workflow\/ports/); // Action ledger remains with workflow.
+ assert.match(page,/合同与实现代码位置/);
+});
