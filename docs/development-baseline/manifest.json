@@ -1,11 +1,13 @@
 {
   "version": "1.3",
+  "status": "candidate; full PRD alignment incomplete",
+  "release_ready": false,
   "date": "2026-12-01",
   "files": [
     {
       "path": "docs/development-baseline/README.md",
-      "sha256": "4e3a750228b8b85c16d625b045e5b2356fd4e5c8cbc40111a24a3861571c4274",
-      "bytes": 2465
+      "sha256": "8af5e329509ef4957e109cb09c8afc72ad84444811326dd9c41b72d3d50d6541",
+      "bytes": 2680
     },
     {
       "path": "docs/development-baseline/code-framework/README.md",
@@ -164,13 +166,13 @@
     },
     {
       "path": "docs/development-baseline/development.md",
-      "sha256": "ccc81934d92edd7b3e144983cda1d58fc54532361dd129aa18b88c1cd1da62ca",
-      "bytes": 8595
+      "sha256": "5ec2662a5d411d529bf11aae18bf753caa6007863e690d351d4b3fd5dead3fcc",
+      "bytes": 8985
     },
     {
       "path": "docs/development-baseline/review.md",
-      "sha256": "8d6aef0703471829b34744cef5cd46d9b0a3530d899ab92ed4b5f448eb5deaed",
-      "bytes": 6263
+      "sha256": "dea65e8af7b9c542e7b8fbb0128d94947356e401da524680b7c57a2fb42bf46e",
+      "bytes": 7326
     },
     {
       "path": "docs/development-baseline/reviews/review-a-r1.md",
@@ -209,8 +211,8 @@
     },
     {
       "path": "docs/development-baseline/rules.md",
-      "sha256": "21db9b36f0975de0965a2498af5142191f9e1697696575d2b4e7be0d4093e780",
-      "bytes": 28214
+      "sha256": "adbb13c9e6d90c3897728f1030590fef498b8b1b9543f1aa04402ac55bc10fff",
+      "bytes": 28276
     },
     {
       "path": "docs/development-baseline/tasks/README.md",
@@ -301,38 +303,38 @@
   "pages": [
     {
       "path": "dist/design/development.html",
-      "sha256": "ec82bd3effac1ef5b0d96e960451b798ba514077b00e138bf1b6af7e79609572",
-      "bytes": 11548
+      "sha256": "4d38eee5b4cd545e497e70f597261604dbe1306e6cbf29d3bd0b60c2fce2b1e2",
+      "bytes": 11977
     },
     {
       "path": "dist/design/documents.html",
-      "sha256": "5276dd9b9551b1b64503d2bcc0835885b2e7e83908074ae9f47d4c024c5e33f9",
-      "bytes": 3714
+      "sha256": "54628987b8552d754f36ca4cb5ca908df91581fc9a2ec2d54e39f79c3bd3c78b",
+      "bytes": 3727
     },
     {
       "path": "dist/design/engineering.html",
-      "sha256": "1f835a518a15f8961c5823dc75eb664e8c3354d0cba070fac4d5317b1a5572c3",
-      "bytes": 57536
+      "sha256": "083d9b74aff879945af44f4f1a8a65e0ec7faeeb83a06d68278dda2ebfc48b8f",
+      "bytes": 57554
     },
     {
       "path": "dist/design/index.html",
-      "sha256": "51acc59c6e1130b4f94f82eab48d2810f84bcb7045158e2a192b9726bd743807",
-      "bytes": 2734211
+      "sha256": "8211d105ab2aa9543a8e23bf88a414658f6771a4042db5d3645f306dcd5ac25d",
+      "bytes": 2734329
     },
     {
       "path": "dist/design/overview.html",
-      "sha256": "fb04723736ff07f90a8350fd1e2e5b3c13e48cd8ce769def071d4b8dc9a35017",
-      "bytes": 401538
+      "sha256": "7453ddc9c94eea9f6256c322c4eec20c9bdcb3f9b7db4b94b46b654abbc39d42",
+      "bytes": 401556
     },
     {
       "path": "dist/design/review.html",
-      "sha256": "d46a672a7711caf1b4ac1a07c65f3da6097a37f70d7227bd200c17f7c5e861ca",
-      "bytes": 38906
+      "sha256": "b81198dabb1118cea3a2307ab451ea55ad0f609fc5a6847bfd93b44a06ad9297",
+      "bytes": 40032
     },
     {
       "path": "dist/design/tasks.html",
-      "sha256": "b2a14fc1479117f217beeaedd5d3dc991de653dcf8872930b6e488b6876f19cf",
-      "bytes": 120152
+      "sha256": "db6cb8bfec48eacc10261946cc145e1f46741e88c556cf58ea081fc5e6b807c0",
+      "bytes": 120170
     }
   ]
 }

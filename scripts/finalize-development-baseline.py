@@ -23,11 +23,11 @@ for page,version in versions.items():
 pub['sources']=list(existing.values())
 pub['checks']=[{'page':p.name,'bytes':p.stat().st_size,'svg':p.read_text().count('<svg'),'anchors_and_local_links':'passed by validate-development-baseline.py','no_download_controls':'passed by validate-development-baseline.py'} for p in sorted(SITE.glob('*.html'))]
 pub['interface_directory'].update(HTTP=inv['coverage']['http_count'],total_rows=len(inv['rows']),internal=inv['coverage']['kinds']['内部接口'],coverage=inv['coverage'],interface_kinds=inv['coverage']['kinds'],technical_questions=0,decisions=len(inv['decisions']),updated='2026-12-01')
-pub['development_baseline']={'version':'1.3','date':'2026-12-01','review_rounds':3,'entry':'development.html','manifest':'docs/development-baseline/manifest.json','runtime_validation':'See validation.json and work package evidence; not a deployed backend acceptance'}
+pub['development_baseline']={'version':'1.3','date':'2026-12-01','review_round_limit':3,'completed_review_rounds':2,'active_review_round':3,'prd_alignment_status':'incomplete','release_ready':False,'entry':'development.html','manifest':'docs/development-baseline/manifest.json','runtime_validation':'See validation.json and work package evidence; not a deployed backend acceptance'}
 write(R/'docs/design-publication.json',pub)
 files=[]
 for root in [D,R/'docs/interface-directory']:
     for p in sorted(root.rglob('*')):
         if p.is_file() and p.name!='manifest.json' and '__pycache__' not in p.parts:files.append({'path':str(p.relative_to(R)),'sha256':sha(p),'bytes':p.stat().st_size})
-write(D/'manifest.json',{'version':'1.3','date':'2026-12-01','files':files,'pages':[{'path':str(p.relative_to(R)),'sha256':sha(p),'bytes':p.stat().st_size} for p in sorted(SITE.glob('*.html'))]})
+write(D/'manifest.json',{'version':'1.3','status':'candidate; full PRD alignment incomplete','release_ready':False,'date':'2026-12-01','files':files,'pages':[{'path':str(p.relative_to(R)),'sha256':sha(p),'bytes':p.stat().st_size} for p in sorted(SITE.glob('*.html'))]})
 print('Synchronized mirrors and hashed '+str(len(files))+' design source files and 7 reading pages.')

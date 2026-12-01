@@ -6,16 +6,16 @@
       "title": "概要设计",
       "version": "V2.5",
       "source_file": "dist/design/overview.html",
-      "source_sha256": "fb04723736ff07f90a8350fd1e2e5b3c13e48cd8ce769def071d4b8dc9a35017",
-      "published_sha256": "fb04723736ff07f90a8350fd1e2e5b3c13e48cd8ce769def071d4b8dc9a35017"
+      "source_sha256": "7453ddc9c94eea9f6256c322c4eec20c9bdcb3f9b7db4b94b46b654abbc39d42",
+      "published_sha256": "7453ddc9c94eea9f6256c322c4eec20c9bdcb3f9b7db4b94b46b654abbc39d42"
     },
     {
       "page": "index.html",
       "title": "详细设计",
       "version": "V1.3",
       "source_file": "docs/development-baseline/rules.md",
-      "source_sha256": "21db9b36f0975de0965a2498af5142191f9e1697696575d2b4e7be0d4093e780",
-      "published_sha256": "51acc59c6e1130b4f94f82eab48d2810f84bcb7045158e2a192b9726bd743807"
+      "source_sha256": "adbb13c9e6d90c3897728f1030590fef498b8b1b9543f1aa04402ac55bc10fff",
+      "published_sha256": "8211d105ab2aa9543a8e23bf88a414658f6771a4042db5d3645f306dcd5ac25d"
     },
     {
       "page": "tasks.html",
@@ -23,15 +23,15 @@
       "version": "V1.3",
       "source_file": "docs/development-baseline/tasks/tasks.json",
       "source_sha256": "aa4f0026e54fca38a7bb8afcad28e55010064792614327dde6c0ba3821ff00d2",
-      "published_sha256": "b2a14fc1479117f217beeaedd5d3dc991de653dcf8872930b6e488b6876f19cf"
+      "published_sha256": "db6cb8bfec48eacc10261946cc145e1f46741e88c556cf58ea081fc5e6b807c0"
     },
     {
       "page": "review.html",
       "title": "需求澄清与评审记录",
       "version": "V1.3",
       "source_file": "docs/development-baseline/review.md",
-      "source_sha256": "8d6aef0703471829b34744cef5cd46d9b0a3530d899ab92ed4b5f448eb5deaed",
-      "published_sha256": "d46a672a7711caf1b4ac1a07c65f3da6097a37f70d7227bd200c17f7c5e861ca"
+      "source_sha256": "dea65e8af7b9c542e7b8fbb0128d94947356e401da524680b7c57a2fb42bf46e",
+      "published_sha256": "b81198dabb1118cea3a2307ab451ea55ad0f609fc5a6847bfd93b44a06ad9297"
     },
     {
       "page": "engineering.html",
@@ -39,63 +39,63 @@
       "version": "V1.2",
       "source_file": "docs/engineering-baseline/技术栈基线与开发规范.md",
       "source_sha256": "2104cae501f62f892d5a69e63e3c6b65f016246aaa4afee6128acd591efc1e84",
-      "published_sha256": "1f835a518a15f8961c5823dc75eb664e8c3354d0cba070fac4d5317b1a5572c3"
+      "published_sha256": "083d9b74aff879945af44f4f1a8a65e0ec7faeeb83a06d68278dda2ebfc48b8f"
     },
     {
       "page": "development.html",
       "title": "开发基线与验收",
       "version": "V1.3",
       "source_file": "docs/development-baseline/development.md",
-      "source_sha256": "ccc81934d92edd7b3e144983cda1d58fc54532361dd129aa18b88c1cd1da62ca",
-      "published_sha256": "ec82bd3effac1ef5b0d96e960451b798ba514077b00e138bf1b6af7e79609572"
+      "source_sha256": "5ec2662a5d411d529bf11aae18bf753caa6007863e690d351d4b3fd5dead3fcc",
+      "published_sha256": "4d38eee5b4cd545e497e70f597261604dbe1306e6cbf29d3bd0b60c2fce2b1e2"
     }
   ],
   "checks": [
     {
       "page": "development.html",
-      "bytes": 11548,
+      "bytes": 11977,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "documents.html",
-      "bytes": 3714,
+      "bytes": 3727,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "engineering.html",
-      "bytes": 57536,
+      "bytes": 57554,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "index.html",
-      "bytes": 2734211,
+      "bytes": 2734329,
       "svg": 13,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "overview.html",
-      "bytes": 401538,
+      "bytes": 401556,
       "svg": 30,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "review.html",
-      "bytes": 38906,
+      "bytes": 40032,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "tasks.html",
-      "bytes": 120152,
+      "bytes": 120170,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
@@ -191,7 +191,11 @@
   "development_baseline": {
     "version": "1.3",
     "date": "2026-12-01",
-    "review_rounds": 3,
+    "review_round_limit": 3,
+    "completed_review_rounds": 2,
+    "active_review_round": 3,
+    "prd_alignment_status": "incomplete",
+    "release_ready": false,
     "entry": "development.html",
     "manifest": "docs/development-baseline/manifest.json",
     "runtime_validation": "See validation.json and work package evidence; not a deployed backend acceptance"
