@@ -7,7 +7,7 @@
       "version": "V2.4",
       "source_file": "AI评测平台概要设计说明书_V2.4.html",
       "source_sha256": "e35c014fd853d402b49c89870d8eb63fd121b60f75017302bfe2ad73dcdd1857",
-      "published_sha256": "0f05d72a2eedfb32a40018d8ad5017c51c91ea932bcf4b0e4876c2f26e5c9acd"
+      "published_sha256": "981463bb680b627fd5bf6f45d2b5247621378701d8af4b2a679151bcfc664b14"
     },
     {
       "page": "index.html",
@@ -73,7 +73,7 @@
     },
     {
       "page": "overview.html",
-      "bytes": 386718,
+      "bytes": 386532,
       "svg": 30,
       "anchors_and_local_links": "passed",
       "no_download_controls": "passed"
