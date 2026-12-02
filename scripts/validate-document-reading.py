@@ -55,13 +55,17 @@ assert commands.read_bytes() == old_commands, 'chapter move changed quality comm
 checks.append('Environment setup is chapter 3; old environment/framework links and quality commands are preserved.')
 
 overview = pages['overview.html']
-for identifier in ['fig-full-stack', 'fig-request-routing', 'fig-repo-platform', 'fig-repo-infra', 'fig-repo-uiux']:
+for identifier in ['fig-full-stack', 'fig-request-routing']:
     figure = overview.find(id=identifier)
-    visual = '.repo-code-tree code' if identifier.startswith('fig-repo-') else 'svg'
-    assert figure and figure.select_one(visual) and figure.find('button'), identifier
+    assert figure and figure.find('svg') and figure.find('button'), identifier
+for identifier in ['fig-repo-platform', 'fig-repo-infra', 'fig-repo-uiux']:
+    section = overview.find(id=identifier)
+    code = section.select_one('pre > code')
+    assert code and not code.find() and '├── ' in code.get_text(), identifier
+    assert not section.select('figure, svg, button, .figure-scroll'), identifier
 assert pages['tasks.html'].h1.get_text().endswith('V1.3')
 assert not pages['review.html'].select('#historical-review[open]')
-checks.append('Full-stack, request routing and repository diagrams retain zoom controls; task titles and history presentation are current.')
+checks.append('Architecture diagrams retain zoom controls; repository structures use plain-text code blocks without diagram controls; task titles and history presentation are current.')
 
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 initial = {name: sha(ROOT / 'dist/design' / name) for name in pages}

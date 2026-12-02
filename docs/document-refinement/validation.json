@@ -6,7 +6,7 @@
     "Seven pages have one title, a reading entry, and all prior anchors.",
     "The interface index follows the narrative; all HTTP, Schema, table/DDL and event/plugin entries remain searchable.",
     "Environment setup is chapter 3; old environment/framework links and quality commands are preserved.",
-    "Full-stack, request routing and repository diagrams retain zoom controls; task titles and history presentation are current.",
+    "Architecture diagrams retain zoom controls; repository structures use plain-text code blocks without diagram controls; task titles and history presentation are current.",
     "Repeated reader rendering produces identical pages."
   ],
   "pages": {
@@ -14,7 +14,7 @@
       "legacy_anchors_retained": 2355,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 3571377
+      "bytes": 3570112
     },
     "review.html": {
       "legacy_anchors_retained": 631,
@@ -38,7 +38,7 @@
       "legacy_anchors_retained": 230,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 618259
+      "bytes": 566424
     },
     "engineering.html": {
       "legacy_anchors_retained": 36,

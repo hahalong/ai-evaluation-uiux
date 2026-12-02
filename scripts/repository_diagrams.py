@@ -242,26 +242,16 @@ def repository_lines(repo):
     return lines
 
 
-def render_repository(repo):
-    """A selectable code block: line numbers, directory tree, aligned responsibility comments."""
+def repository_text(repo):
     lines = repository_lines(repo)
     columns = max(units(line['tree']) for line in lines) + 3
-    out = [f'<pre class="repo-code-tree" style="--tree-columns:{columns}" '
-           f'aria-label="{escape(repo["name"])} 代码结构"><code>']
-    for number, line in enumerate(lines, 1):
-        out.append(f'<span class="repo-code-row" data-repo-path="{escape(line["path"])}" '
-                   f'data-repo-level="{line["level"]}">'
-                   f'<span class="repo-line-number" aria-hidden="true">{number}</span>'
-                   f'<span class="repo-code-path">{escape(line["tree"])}</span>'
-                   f'<span class="repo-code-comment">{escape("# " + line["role"]) if line["role"] else ""}</span>'
-                   '</span>')
-    out.append('</code></pre>')
-    return ''.join(out)
+    return '\n'.join(line['tree'] + (' ' * (columns - units(line['tree'])) + '# ' + line['role']
+                                   if line['role'] else '') for line in lines)
+
+
+def render_repository(repo):
+    return '<pre class="repo-code-tree"><code>' + escape(repository_text(repo)) + '</code></pre>'
 
 
 def markdown_repository(repo, index):
-    lines = repository_lines(repo)
-    columns = max(units(line['tree']) for line in lines) + 3
-    content = [line['tree'] + (' ' * (columns - units(line['tree'])) + '# ' + line['role']
-                             if line['role'] else '') for line in lines]
-    return '\n'.join(['## ' + repo['name'], '', '```text', *content, '```'])
+    return '\n'.join(['## ' + repo['name'], '', '```text', repository_text(repo), '```'])

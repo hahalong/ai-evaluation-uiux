@@ -46,10 +46,14 @@ assert all(x['operation_id'] in ops and x['status']=='CONTRACT_DEFINED' for x in
 assert len(worker['worker_profiles'])==10 and len(worker['placement_profiles'])==5 and len(worker['work_routes'])==7
 for x in worker['worker_profiles']:assert not x['database_access'] and not x['message_broker_access'] and not x['inbound_listener']
 for x in worker['work_routes']:assert x['consumer_runtime']=='apps/control' and '不是Worker' in x['queue_purpose']
-for fig in ['fig-full-stack','fig-request-routing','fig-repo-platform','fig-repo-infra','fig-repo-uiux']:
+for fig in ['fig-full-stack','fig-request-routing']:
     n=pages['overview.html'].find(id=fig)
-    visual='.repo-code-tree code' if fig.startswith('fig-repo-') else 'svg'
-    assert n and n.select_one(visual) and n.find('button')
+    assert n and n.find('svg') and n.find('button')
+for identifier in ['fig-repo-platform','fig-repo-infra','fig-repo-uiux']:
+    n=pages['overview.html'].find(id=identifier)
+    code=n.select_one('pre > code')
+    assert code and not code.find() and '├── ' in code.get_text()
+    assert not n.select('figure, svg, button')
 assert 'op043' in tasks['WP-45']['api_ids'] and 'op043' not in tasks['WP-26']['api_ids']
 findings=fr['findings']+g['findings']
 pending=[x['id'] for x in findings if any(token in x['status'].upper() for token in ['PENDING','GAP','MISSING','CONFLICT'])]
@@ -81,7 +85,7 @@ if '--release' in sys.argv:
 result={'date':'2026-12-02','source_sha256':sha,'prd_chapters_read':14,'product_modules':15,
     'FR':88,'F':32,'M':8,'AC':20,'source_index_rows':len(g['rules']),
     'frontend_entries':19,'frontend_shared_components':12,'worker_roles':10,'worker_placements':5,
-    'repository_structure_diagrams':3,'unclosed_design_findings':pending,
+    'repository_code_blocks':3,'unclosed_design_findings':pending,
     'release_gate_checked':'--release' in sys.argv,'runtime_acceptance':'not claimed'}
 (D/'prd-alignment-validation.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
 print(json.dumps(result,ensure_ascii=False))

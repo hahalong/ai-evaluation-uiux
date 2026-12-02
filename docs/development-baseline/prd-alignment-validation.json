@@ -12,7 +12,7 @@
   "frontend_shared_components": 12,
   "worker_roles": 10,
   "worker_placements": 5,
-  "repository_structure_diagrams": 3,
+  "repository_code_blocks": 3,
   "unclosed_design_findings": [],
   "release_gate_checked": true,
   "runtime_acceptance": "not claimed"

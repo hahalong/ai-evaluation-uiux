@@ -92,6 +92,23 @@
       "Opening another tree resets scrollTop to zero; the existing full-stack SVG still opens and fits at 88%",
       "No browser console errors were observed; reading view returned to section 10.1"
     ],
-    "scope": "Presentation and concise directory annotations; approved product, API, database and runtime responsibilities are unchanged"
+    "scope": "Presentation and concise directory annotations; approved product, API, database and runtime responsibilities are unchanged",
+    "presentation_status": "Superseded by repository_plain_text below."
+  },
+  "repository_plain_text": {
+    "date": "2026-12-02",
+    "presentation": "One ordinary pre/code text block per repository; no SVG, figure wrapper, row markup, line numbers or zoom controls",
+    "rows": {
+      "platform": 127,
+      "infra": 22,
+      "uiux": 76
+    },
+    "checks": [
+      "Each repository contains one pre/code element with a single text node and no nested markup or controls",
+      "All three text contents exactly match the shared directory-tree source",
+      "All blocks fit the observed 951px reading width and expand naturally with the page; no internal vertical scroller",
+      "Browser screenshot confirms plain code-block presentation and aligned textual comments",
+      "No browser console errors observed; section 10.1 remains open"
+    ]
   }
 }

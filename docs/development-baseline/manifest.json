@@ -236,8 +236,8 @@
     },
     {
       "path": "docs/development-baseline/prd-alignment-validation.json",
-      "sha256": "d2a5f93db1c6655768dfe2f7e6235489fba6d5020984a8b0cea21bcbf8dc86f6",
-      "bytes": 492
+      "sha256": "c549e5563eed1ad14817e17c6b525258b7935e7188efd3b19be1849ceaeb3431",
+      "bytes": 485
     },
     {
       "path": "docs/development-baseline/release-decision.json",
@@ -433,13 +433,13 @@
     },
     {
       "path": "dist/design/index.html",
-      "sha256": "b38ec3557125de0acc67428ef02d9371ccf0bda68d2bdc09e776cff777c8b488",
-      "bytes": 3571377
+      "sha256": "fb92c3c096a14e9cdbb1ba92e0270d85a544aa75b805b3dd2f631bbc2763e3d4",
+      "bytes": 3570112
     },
     {
       "path": "dist/design/overview.html",
-      "sha256": "c405cf3707d64680db31eb608e8bfabca1b175ce94b0e342099fee45f1f1c73b",
-      "bytes": 618259
+      "sha256": "8a378c884b205470f8403745a40efc38352a207389de13fc3498c46878f96d42",
+      "bytes": 566424
     },
     {
       "path": "dist/design/review.html",
