@@ -143,7 +143,7 @@ def routing():
         '取消ACK不等于业务停止，进程重启不等于成功；最终页面保留事实、缺口、责任人及恢复入口'],'#fff1ed')
     return s.finish()
 
-repository_specs = repositories(R, front, worker, modules)
+repository_specs = repositories(R, front, worker, modules, mapping)
 
 def worker_body():
     value='<p>Worker是主动领取技术作业的计算进程。基础角色5种；可选引擎按执行和评分分成5种部署角色；部署位置另有5种形态。它们复用7个work.kind，不能将角色、部署形态或被测对象类型互相替代。</p>'

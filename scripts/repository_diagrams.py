@@ -13,7 +13,7 @@ def branch(label, children=()):
     return (label, list(children))
 
 
-def repositories(root, front, worker, modules):
+def repositories(root, front, worker, modules, architecture):
     features = [Path(x['path']).name + '/' for x in front['features']]
     # Results is a secondary route; task strategies and requirements live below tasks.
     features.insert(features.index('scoring/'), 'results/')
@@ -98,6 +98,28 @@ def repositories(root, front, worker, modules):
             ('recovery.py', '检查点、迟到事实与恢复'),
         ]
     })
+    # Mark direct L5 implementations, not every module that collaborates with L5.
+    platform['layer_marks'] = {}
+    for component in architecture['components']:
+        if component['layer'] != 'L5':
+            continue
+        for implementation in component['implementations']:
+            path = implementation['path']
+            if path.startswith('infra:'):
+                continue
+            module = next((m for m in modules if path == m['path'] or
+                           path.startswith(m['path'] + '/')), None)
+            if module:
+                path = module['path']
+            label = ('含基础设施层' if module and module['layer'] != '平台基础设施'
+                     else '基础设施层')
+            platform['layer_marks'][path] = f'【{label} {component["id"]}】'
+    # The shared runtime implements A24's Worker hosting mechanisms; plugins
+    # retain their execution/scoring responsibilities in the other layers.
+    platform['layer_marks']['packages/worker_runtime'] = '【基础设施层 A24】'
+    platform['annotations']['packages/backend/src/eval_platform/integration'] += '；回归策略属核心层'
+    platform['note'] = ('【基础设施层】按总体架构 §2.2 的 L5 标注。Worker 标记指进程承载与通用运行机制，'
+                        '具体执行和评分算法仍归所属业务层；各模块的 infrastructure/ 另标为【模块内适配层】。')
     infra = {
         'name': 'ai-evaluation-infra', 'kind': '目标基础设施代码结构', 'files': [],
         'groups': [
@@ -222,11 +244,14 @@ def repository_lines(repo):
     entries(root, repo['files'])
     annotations = repo.get('annotations', {})
     layers = {'domain/': '领域模型与规则', 'application/': '用例与流程',
-              'ports/': '依赖接口', 'infrastructure/': '存储及外部系统实现'}
+              'ports/': '依赖接口', 'infrastructure/': '【模块内适配层】存储、消息与 HTTP 实现'}
     lines = []
 
     def visit(current, prefix='', connector='', level=0):
         role = current['role'] or annotations.get(current['path'].rstrip('/'), '')
+        mark = repo.get('layer_marks', {}).get(current['path'].rstrip('/'))
+        if mark:
+            role = mark + role
         if current.get('example'):
             role += '（共用分层示例）'
             for child in current['children'].values():
@@ -250,8 +275,10 @@ def repository_text(repo):
 
 
 def render_repository(repo):
-    return '<pre class="repo-code-tree"><code>' + escape(repository_text(repo)) + '</code></pre>'
+    note = '<p>' + escape(repo['note']) + '</p>' if repo.get('note') else ''
+    return note + '<pre class="repo-code-tree"><code>' + escape(repository_text(repo)) + '</code></pre>'
 
 
 def markdown_repository(repo, index):
-    return '\n'.join(['## ' + repo['name'], '', '```text', repository_text(repo), '```'])
+    note = [repo['note'], ''] if repo.get('note') else []
+    return '\n'.join(['## ' + repo['name'], '', *note, '```text', repository_text(repo), '```'])

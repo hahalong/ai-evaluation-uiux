@@ -6,8 +6,8 @@
       "title": "概要设计",
       "version": "V2.5",
       "source_file": "dist/design/overview.html",
-      "source_sha256": "8a378c884b205470f8403745a40efc38352a207389de13fc3498c46878f96d42",
-      "generated_sha256": "8a378c884b205470f8403745a40efc38352a207389de13fc3498c46878f96d42"
+      "source_sha256": "04501fb47be5a2921f2309280500e5ff4485fc46e75ac008cf36fa5ad1f4737c",
+      "generated_sha256": "04501fb47be5a2921f2309280500e5ff4485fc46e75ac008cf36fa5ad1f4737c"
     },
     {
       "page": "index.html",
@@ -87,7 +87,7 @@
     },
     {
       "page": "overview.html",
-      "bytes": 566424,
+      "bytes": 566865,
       "svg": 31,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
@@ -291,7 +291,7 @@
       },
       {
         "path": "docs/document-refinement/review.md",
-        "sha256": "e3b5d8823eff2ad8b7c30404ee5d4739fd8476d89f3c5372e6938807d870457a"
+        "sha256": "ef28b8ba086df71333345d19004b9b2932b182c03dd4947508c677a49dac26d3"
       },
       {
         "path": "docs/document-refinement/reading-overrides.md",
@@ -299,7 +299,7 @@
       },
       {
         "path": "docs/document-refinement/validation.json",
-        "sha256": "db4cd28875c4103858d2b3c9c9a2032a7bb6f71cc67a91a74c135df9da6d142a"
+        "sha256": "51043b62c2905218a5437ef2b120567f66158ebed9289d142fabdb061eaf36d6"
       },
       {
         "path": "docs/document-refinement/browser-verification.json",
@@ -307,15 +307,15 @@
       },
       {
         "path": "scripts/repository_diagrams.py",
-        "sha256": "50f0bba5d404ae9034de9e0fd8a787321a6879ddca0416810fefa1b1d8fdbc2b"
+        "sha256": "83fdfbdd5ef5d0e8e2aa49d79f1b97381ae929ee9bb6206e37a06df58e01082e"
       },
       {
         "path": "scripts/render-system-architecture.py",
-        "sha256": "3285e4c4635754d086db8dccb527f923302b6a5e78fe95c9115faa259a5b6ba3"
+        "sha256": "91e43d90c622cd79d832596048510e2acbbd544dc55dcd491c58da63e9393eb5"
       },
       {
         "path": "docs/development-baseline/code-framework/repository-structure.md",
-        "sha256": "98f308b9bcda810a563e9c1ed417d6400038c2419cb4138247ad1ece99987361"
+        "sha256": "f974137c1ec390a2d31e498b5491c063cd146676e95e0a2c8aac5f7da9787a75"
       },
       {
         "path": "scripts/refine-document-reading.py",

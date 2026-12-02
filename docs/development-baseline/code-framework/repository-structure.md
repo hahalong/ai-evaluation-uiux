@@ -5,6 +5,8 @@
 
 ## ai-evaluation-platform
 
+【基础设施层】按总体架构 §2.2 的 L5 标注。Worker 标记指进程承载与通用运行机制，具体执行和评分算法仍归所属业务层；各模块的 infrastructure/ 另标为【模块内适配层】。
+
 ```text
 ai-evaluation-platform/                   # 目标生产代码结构
 ├── web/                                  # 生产前端
@@ -57,7 +59,7 @@ ai-evaluation-platform/                   # 目标生产代码结构
 │   ├── control/                          # 编排、调度与完成事件消费者
 │   ├── worker_gateway/                   # Worker 领取、续租与回传入口
 │   ├── reference_api/                    # 独立身份下的参考材料访问
-│   └── workers/                          # 按计算角色装配工作进程
+│   └── workers/                          # 【基础设施层 A24】按计算角色装配工作进程
 │       ├── importing/
 │       ├── execution/
 │       ├── browser/
@@ -71,23 +73,23 @@ ai-evaluation-platform/                   # 目标生产代码结构
 │   │           │   ├── domain/           # 领域模型与规则
 │   │           │   ├── application/      # 用例与流程
 │   │           │   ├── ports/            # 依赖接口
-│   │           │   └── infrastructure/   # 存储及外部系统实现
-│   │           ├── policy/               # 权限管理
+│   │           │   └── infrastructure/   # 【模块内适配层】存储、消息与 HTTP 实现
+│   │           ├── policy/               # 【基础设施层 A23】权限管理
 │   │           ├── registry/             # 资产管理
 │   │           ├── ingestion/            # 数据处理
 │   │           ├── plan_compiler/        # 方案管理
 │   │           ├── workflow/             # 流程编排
-│   │           ├── dispatch/             # 任务调度
+│   │           ├── dispatch/             # 【基础设施层 A21】任务调度
 │   │           ├── execution/            # 执行器
 │   │           ├── evidence/             # 证据管理
 │   │           ├── assessment/           # 自动评分
 │   │           ├── review/               # 人工评测
 │   │           ├── aggregation/          # 结果与报告
-│   │           ├── integration/          # 消息与集成
+│   │           ├── integration/          # 【含基础设施层 A22】消息与集成；回归策略属核心层
 │   │           ├── assistance/           # AI助手
-│   │           ├── operations/           # 运维监控
+│   │           ├── operations/           # 【基础设施层 A23】运维监控
 │   │           └── reference/            # 参考数据管理
-│   ├── worker_runtime/                   # Worker 共用领取与恢复逻辑
+│   ├── worker_runtime/                   # 【基础设施层 A24】Worker 共用领取与恢复逻辑
 │   │   ├── work_loop.py                  # 领取、退避、并发与进程生命周期
 │   │   ├── gateway_client.py             # HTTP 合同、授权与请求重试
 │   │   ├── heartbeat.py                  # 续租、控制指令与授权轮换
