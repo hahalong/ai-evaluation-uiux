@@ -47,13 +47,13 @@ for c in components.values():
     for x in c['implementations']:
         assert x['module'] in c['modules'] and x['runtime'],(c['id'],x)
         path=x['path']
-        if path == 'packages/platform_infra/src/eval_platform_infra/messaging':
+        if path == 'platform-infra:platform_infra/src/eval_platform_infra/messaging':
             assert c['id']=='A22' and x['module']=='消息与集成' and not x['direct_database_write']
-        elif path.startswith(('packages/backend/','packages/platform_infra/')):
+        elif path.startswith(('packages/backend/','platform-infra:platform_infra/')):
             assert path.startswith(module_by[x['module']]['path']+'/'),(c['id'],path)
         else:
-            assert path.startswith(('plugins/','packages/mapping','packages/worker_runtime','apps/','infra:')),(c['id'],path)
-        if '/domain' in path or path.startswith(('plugins/','packages/worker_runtime','packages/mapping','apps/','infra:')):
+            assert path.startswith(('plugins/','packages/mapping','platform-infra:worker_runtime/src/eval_worker_runtime','apps/','infra:')),(c['id'],path)
+        if '/domain' in path or path.startswith(('plugins/','platform-infra:worker_runtime/src/eval_worker_runtime','packages/mapping','apps/','infra:')):
             assert not x['direct_database_write'],(c['id'],path,'pure/worker code writes database')
         if 'reference-api' in x['runtime'] and x['module']!='参考数据管理':
             assert not x['direct_database_write'],(c['id'],x,'reference role writes another domain')

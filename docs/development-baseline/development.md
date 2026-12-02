@@ -117,7 +117,7 @@ REFERENCE_LOCK 是参考数据准备分支：产出锁定参考及候选资产�
 | 材料 | 用途 |
 | --- | --- |
 | [主 PRD V1.3](https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd) | 平台项目需求依据；正文日期 2026-11-21 |
-| [概要设计](overview.html#section-13) | 产品模块、架构组件、前端业务模块/公共组件和 16 个后端模块的对应关系；全栈调用、Worker、三个仓库与专项对象的实现责任 |
+| [概要设计](overview.html#section-13) | 产品模块、架构组件、前端业务模块/公共组件和 16 个后端模块的对应关系；全栈调用、Worker、四个仓库与专项对象的实现责任 |
 | [详细设计](index.html) | 平台业务规则、接口、状态、事务和数据约束；附录 B—E 在线展示同源合同 |
 | [平台开发工作包](tasks.html)及[需求追踪](index.html#s416) | 46 个 WP 的实现、阶段、依赖与验收；细化 FR 见评审页的逐项矩阵 |
 | [工程规范](engineering.html)及[开发环境搭建](engineering.html#eng-16) | 技术栈、开发依赖、代码规范、CI、部署和恢复 |

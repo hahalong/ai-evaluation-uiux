@@ -60,7 +60,11 @@ for t in tasks:
     value+='<p><b>细化需求：</b>'+('、'.join('<a href="review.html#prd-'+x+'">'+x+'</a>' for x in t['primary_fr_ids']) or '公共基础支撑，见F/AC追踪')+'</p>'
     for label,key in [('主责需求','primary_requirement_ids'),('支持需求','supporting_requirement_ids'),('开发进入条件','entry_conditions'),('正式节点条件','formal_gates')]:value+='<p><b>'+label+'：</b>'+E('；'.join(t[key]))+'</p>'
     value+='<p><b>验收依据：</b>'+E(t['basis'])+'</p><p><b>验证：</b>'+E(t['verification'])+'</p>'
-    value+='<p><b>交付仓库：</b>'+E('、'.join(t['target_repositories']))+'；结构见<a href="overview.html#section-65">每仓库代码结构图</a></p>'
+    value+='<p><b>交付仓库：</b>'+E('、'.join(t['target_repositories']))+'；结构见<a href="overview.html#section-65">每仓库文本目录树</a></p>'
+    if t.get('repository_deliverables'):
+        value+='<ul>'+''.join('<li>'+E(repo+'：'+'；'.join(items))+'</li>'
+                             for repo,items in t['repository_deliverables'].items())+'</ul>'
+    value+='<p><b>实现位置：</b></p><ul>'+''.join('<li><code>'+E(path)+'</code></li>' for path in t['files'])+'</ul>'
     detail.clear()
     for n in list(BeautifulSoup(value,'html.parser').contents):detail.append(n)
 (R/'dist/design/tasks.html').write_text(str(soup))

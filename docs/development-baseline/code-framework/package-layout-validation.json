@@ -10,5 +10,11 @@
   "original_review_hashes_reconstructed": 3,
   "table_owners_preserved": 119,
   "stale_paths": 0,
+  "repositories": 4,
+  "shared_library_repository_packages": [
+    "platform_infra",
+    "worker_runtime"
+  ],
+  "repository_revision_sources_restored": 5,
   "scope": "Design package organization and generated views; production implementation remains in work packages"
 }

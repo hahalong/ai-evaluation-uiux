@@ -20,11 +20,11 @@
     },
     "docs/development-baseline/development.md": {
       "approved_source_sha256": "ead4a19bb9268b769914df99f049178595d6cb14c3526d77d269a9642a1121f2",
-      "edited_source_sha256": "d1fa3cae812a975441d5f8ecdba65d77566be83cc06ef9fa82d8a15f6831f3dc"
+      "edited_source_sha256": "e780e258382441f08cb9c32310c8f94739d467eae8a0a3a2b4823491b7950257"
     },
     "docs/development-baseline/review.md": {
       "approved_source_sha256": "9c395e4d72910a81e0b5ed30c12f5e82f35f4e6c65f0b8d439bb086c408d6936",
-      "edited_source_sha256": "318259d7947fd899ebf7c95ba847bb327bf81f923c3df43994380d16f94c1fe8"
+      "edited_source_sha256": "5a24e28513a99a1671b259a958b1ef0e4274036dc86b05c27f365684c6c2805c"
     }
   },
   "protected_rule_sections": {

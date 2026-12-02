@@ -61,7 +61,7 @@ overview = pages['overview.html']
 for identifier in ['fig-full-stack', 'fig-request-routing']:
     figure = overview.find(id=identifier)
     assert figure and figure.find('svg') and figure.find('button'), identifier
-for identifier in ['fig-repo-platform', 'fig-repo-infra', 'fig-repo-uiux']:
+for identifier in ['fig-repo-platform', 'fig-repo-platform-infra', 'fig-repo-infra', 'fig-repo-uiux']:
     section = overview.find(id=identifier)
     code = section.select_one('pre > code')
     assert code and '├── ' in code.get_text(), identifier

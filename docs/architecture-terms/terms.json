@@ -185,7 +185,7 @@
         {
           "term": "模块化业务后端",
           "what": "在同一个平台工程中，按资产、方案、编排、调度、评分等职责划分代码模块，并为模块规定公开接口及数据写入责任。",
-          "how": "platform 的 16 个技术模块分为 packages/backend 下的 13 个业务与控制模块，以及 packages/platform_infra 下的 policy、dispatch、operations；apps/api、control 等入口按需装配。模块间通过公开 Port（接口协议）和 DTO 协作，不直接导入别的模块 Repository（数据库访问实现）。",
+          "how": "16 个技术模块分为平台仓库 packages/backend 下的 13 个业务与控制模块，以及基础运行库仓库 platform_infra/ 下的 policy、dispatch、operations；平台 apps/api、control 等入口按固定库版本装配。模块间通过公开 Port（接口协议）和 DTO 协作，不直接导入别的模块 Repository（数据库访问实现）。",
           "example": "流程编排请求调度模块派发工作，而不直接修改调度表。模块化不要求每个模块都建独立服务或仓库。"
         },
         {

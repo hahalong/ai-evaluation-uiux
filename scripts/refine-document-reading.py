@@ -46,7 +46,7 @@ guides = {
     'development.html': ('从这里了解项目', '建设范围、团队责任、研发步骤和项目验收。', [
         ('overview.html#full-stack-architecture', '看系统如何组成'), ('tasks.html', '查看工作包'), ('engineering.html#eng-16', '准备开发环境')]),
     'overview.html': ('先看图，再查职责', '先沿全栈图和请求路由理解一次评测，再查模块、Worker 与仓库结构。', [
-        ('#full-stack-architecture', '前后端全栈图'), ('#request-execution-routing', '请求执行路由'), ('#section-15', '模块与数据责任'), ('#section-58', 'Worker 实现'), ('#section-65', '三个仓库结构'), ('#term-example', '完整业务例子')]),
+        ('#full-stack-architecture', '前后端全栈图'), ('#request-execution-routing', '请求执行路由'), ('#section-15', '模块与数据责任'), ('#section-58', 'Worker 实现'), ('#section-65', '四个仓库结构'), ('#term-example', '完整业务例子')]),
     'index.html': ('按实现问题查阅', '正文定义业务规则与异常处理；附录提供接口、字段、状态和事件的精确规格。', [
         ('#s16', '资产与对象'), ('#s21', '方案与调度'), ('#s27', '评分与结果'), ('#s70', '关键流程实现'), ('#interface-directory', '接口检索'), ('#s212', '字段与状态'), ('#s299', '数据库')]),
     'engineering.html': ('从环境到交付', '先准备工具和依赖，再按代码规范开发；验证与发布按对应章节执行。', [
@@ -90,7 +90,7 @@ for card in portal.select('.card'):
     target = card.get('href')
     descriptions = {
         'development.html': ('平台项目与交付', '交付哪些能力、团队如何分工、平台怎样验收。'),
-        'overview.html': ('系统架构', '全栈调用、请求路由、模块与数据责任、Worker 和三个仓库。'),
+        'overview.html': ('系统架构', '全栈调用、请求路由、模块与数据责任、Worker 和四个仓库。'),
         'index.html': ('详细设计与接口参考', '业务规则、状态和异常处理；可检索的接口、Schema、数据表。'),
         'engineering.html': ('开发环境与工程规范', '依赖搭建、工具版本、代码规范、CI、部署和恢复。'),
         'tasks.html': ('开发工作包', '按阶段与模块查范围、依赖、责任、交付物和验收。'),
@@ -131,9 +131,9 @@ for node in overview.find_all('p'):
     elif '不代表已有实现或专项FR已完成全文复核' in text:
         node.clear();node.append('以下列出 12 个对象专项场景；实现规则和错误分支统一见详细设计 §6.7、§18.8。')
     elif text.startswith('2026-12-01 修订：采用'):
-        node.string = '三个仓库分别交付平台代码、运行环境、设计原型；下图显示制品如何交接。'
+        node.string = '四个仓库分别交付平台应用、基础运行库、运行环境、设计原型；下图显示制品如何交接。'
     elif text.startswith('图中代码为目标工程结构；历史 scaffold'):
-        node.string = '平台交付应用、迁移和配置合同，infra 组合部署并执行恢复，uiux 发布设计与合同快照。'
+        node.string = '基础运行库交付两个 wheel，平台交付应用、迁移和配置合同，infra 组合部署并执行恢复，uiux 发布设计与合同快照。'
     elif text.startswith('技术栈已由配套'):
         node.clear(); node.extend(fragment('技术栈与版本锁定见<a href="engineering.html#eng-2">工程规范 §2</a>。运行机制的官方参考集中在文末。'))
 for alias, target in [('architecture-source-evidence', 'section-4'), ('technical-reading-help', 'section-67')]:

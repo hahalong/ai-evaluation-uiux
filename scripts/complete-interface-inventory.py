@@ -7,7 +7,7 @@ from collections import Counter
 R=Path(__file__).resolve().parents[1];D=R/'docs/interface-directory'
 MODULE_PATHS={m['module']:m['path'] for m in json.loads((R/'docs/development-baseline/code-framework/modules.json').read_text())}
 
-def code_boundary(row):
+def _code_boundary(row):
  """Map contracts to actual design roles, never equate providers with backend packages."""
  id=row['id'];kind=row['kind'];base='packages/backend/src/eval_platform/'
  mods=[MODULE_PATHS[m] for m in row['providers']]
@@ -25,16 +25,16 @@ def code_boundary(row):
   engine={'OC':'opencompass','AC':'agentcompass','RS':'ragas','OS':'opencompass','GS':'agentcompass'}[id[:2]]
   return 'ai-evaluation-platform: contracts/plugins → packages/contracts（轻量协议类型）；plugins/engines/'+engine+'（桥接实现/独立依赖）；apps/workers（按执行/评分用途装配）'
  if id.startswith(('CT38.','CT39.')):
-  return 'ai-evaluation-platform: contracts/plugins → packages/contracts（通用协议）；plugins/engines/*（具体实现）；packages/worker_runtime（受控加载），无后端Repository依赖'
+  return 'ai-evaluation-platform: contracts/plugins → packages/contracts（通用协议）；plugins/engines/*（具体实现）；platform-infra:worker_runtime/src/eval_worker_runtime（受控加载），无后端Repository依赖'
  if id.startswith(('CT16.','AD')):
   return 'ai-evaluation-platform: contracts/plugins（适配器协议）；plugins/adapters（对象协议实现）；apps/workers/execution 或 browser 装配；不直接导入后端'
  if id.startswith('PL') and id!='PL06':
   return 'ai-evaluation-platform: '+base+'plan_compiler/domain/'+('planners（类型纯策略）' if id in ['PL02','PL03','PL04'] else '（配置合并/计划编译纯规则）')+'；application 负责读取版本/授权并传入数据；contracts/schemas（PlanIR）'
  if id=='WF02' or id in ['EX04','EX06','EX08']:
-  return 'ai-evaluation-platform: packages/worker_runtime（运行/恢复/产物采集）；apps/workers/execution（装配）；contracts/plugins 与 contracts/schemas（协议）；经网关回传'
+  return 'ai-evaluation-platform: platform-infra:worker_runtime/src/eval_worker_runtime（运行/恢复/产物采集）；apps/workers/execution（装配）；contracts/plugins 与 contracts/schemas（协议）；经网关回传'
  if id.startswith('EX'):
   plug='simulators' if id=='EX05' else ('tools' if id in ['EX07','EX09'] else 'executors')
-  return 'ai-evaluation-platform: plugins/'+plug+'（实现）；contracts/plugins（协议）；packages/worker_runtime（调用）；无DB/MQ凭据'
+  return 'ai-evaluation-platform: plugins/'+plug+'（实现）；contracts/plugins（协议）；platform-infra:worker_runtime/src/eval_worker_runtime（调用）；无DB/MQ凭据'
  if id in ['DA01','DA02']:
   return 'ai-evaluation-platform: packages/mapping（纯解析/映射/校验）；apps/workers/importing（装配）；后端 ingestion/application 负责提交；不在计算包持有Session'
  if id.startswith('AS'):
@@ -42,6 +42,13 @@ def code_boundary(row):
  if not mods:
   return '提供方为平台外部服务；ai-evaluation-platform 调用侧 infrastructure 或 Worker 插件包含协议适配；ai-evaluation-infra 维护获准环境端点/中间件，不保存业务实现'
  return 'ai-evaluation-platform: '+'；'.join(m+'/ports（协议），application 或 infrastructure（实现，按Port职责）' for m in mods)
+
+def code_boundary(row):
+ value = _code_boundary(row)
+ if 'platform-infra:' in value:
+  value = value.replace('ai-evaluation-platform: ', '跨仓库（无前缀路径位于 ai-evaluation-platform）：')
+ return value
+
 
 def complete(data):
  rows=data['rows'];by={r['id']:r for r in rows};products=data['products'];dtos=json.loads((D/'http-dto-index.json').read_text())

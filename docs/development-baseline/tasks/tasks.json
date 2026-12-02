@@ -110,10 +110,16 @@
       "pyproject.toml",
       "uv.lock",
       "packages/backend/pyproject.toml",
-      "packages/platform_infra/pyproject.toml",
+      "platform-infra:platform_infra/pyproject.toml",
       "packages/contracts",
       "tests/integration/test_uow.py",
-      "tests/contracts/test_package_boundaries.py"
+      "tests/contracts/test_package_boundaries.py",
+      "platform-infra:pyproject.toml",
+      "platform-infra:uv.lock",
+      "platform-infra:worker_runtime/pyproject.toml",
+      "platform-infra:compatibility.json",
+      "platform-infra:scripts/check_boundaries.py",
+      "platform-infra:scripts/check_worker_install.py"
     ],
     "basis": "CT01；PRD§12.4—12.5",
     "clarifications": "",
@@ -130,14 +136,15 @@
     ],
     "out_of_scope": "不含未批准业务阈值、真实授权与外部对象本身改造；不以演示代正式验收。",
     "effort_assumption": "原工时仅作估算参考；本轮新增合同、前端与验收切片已明确交付范围，开工排期前由具名负责人更新实现和验证工时，不以旧数承诺日期。",
-    "engineering_html": "<p><strong>工程规范补充：</strong>交付 platform 目录、uv workspace/锁文件、质量配置、合同唯一源/生成与模块导入边界；划清 infra/uiux 职责。 <a href=\"engineering.html#eng-15\">验收要求</a></p>",
+    "engineering_html": "<p><strong>工程交付：</strong>建立 platform 与 platform-infra 两个代码 workspace、独立锁文件、合同轻量包、双 wheel 发布及导入边界检查；跨仓库通过固定版本包集成。 <a href=\"engineering.html#eng-4-2\">代码与依赖规则</a></p>",
     "uses_api_ids": [],
     "entry_conditions": [
       "已明确模块边界、事务规则与技术栈，可与 WP-01 的真实条件落实并行；不得等待全部外部账号、端点或设备齐备才建工程。"
     ],
     "formal_gates": [],
     "target_repositories": [
-      "ai-evaluation-platform"
+      "ai-evaluation-platform",
+      "ai-evaluation-platform-infra"
     ],
     "primary_requirement_ids": [],
     "supporting_requirement_ids": [
@@ -149,7 +156,12 @@
       "AC-15"
     ],
     "frontend_deliverables": [],
-    "primary_fr_ids": []
+    "primary_fr_ids": [],
+    "repository_deliverables": {
+      "ai-evaluation-platform-infra": [
+        "同仓双包 workspace、合同轻量包消费、独立wheel构建与包边界检查"
+      ]
+    }
   },
   {
     "id": "WP-05",
@@ -187,7 +199,9 @@
     "files": [
       "docs/deployment-contract",
       "apps/bootstrap",
-      "tests/deployment"
+      "tests/deployment",
+      "platform-infra:.github/workflows/ci.yml",
+      "platform-infra:.github/workflows/release.yml"
     ],
     "basis": "PRD§9.2；AC-11",
     "clarifications": "Q-03,Q-05",
@@ -211,6 +225,7 @@
     ],
     "target_repositories": [
       "ai-evaluation-platform",
+      "ai-evaluation-platform-infra",
       "ai-evaluation-infra"
     ],
     "repository_deliverables": {
@@ -219,6 +234,9 @@
       ],
       "ai-evaluation-infra": [
         "环境 Compose、自建中间件、网络/卷/密钥挂载、版本清单及兼容性验证"
+      ],
+      "ai-evaluation-platform-infra": [
+        "两个wheel的CI发布、包仓库权限、兼容清单、最小依赖安装和SBOM"
       ]
     },
     "primary_requirement_ids": [
@@ -297,8 +315,9 @@
       "op090—094 的基础实现由本包交付；B2 的多包匹配/管理扩展沿同一合同和写入模块，不重复建立另一套权限来源。"
     ],
     "files": [
-      "packages/platform_infra/src/eval_platform_infra/policy",
-      "tests/security"
+      "platform-infra:platform_infra/src/eval_platform_infra/policy",
+      "tests/security",
+      "platform-infra:tests/security"
     ],
     "basis": "P13；AC-10、AC-16；M-06",
     "clarifications": "Q-05",
@@ -326,7 +345,8 @@
       "Q-05：实际 SSO、不同真实人员及其任务职责在多人正式联调前落实。"
     ],
     "target_repositories": [
-      "ai-evaluation-platform"
+      "ai-evaluation-platform",
+      "ai-evaluation-platform-infra"
     ],
     "primary_requirement_ids": [
       "F-26"
@@ -780,8 +800,12 @@
       "op111 续租由任务调度实现；人工采集场景调用同一当前租约校验，不产生第二套人工资源所有权。"
     ],
     "files": [
-      "packages/platform_infra/src/eval_platform_infra/dispatch",
-      "tests/integration/test_leases.py"
+      "platform-infra:platform_infra/src/eval_platform_infra/dispatch",
+      "tests/integration/test_leases.py",
+      "platform-infra:worker_runtime/src/eval_worker_runtime/work_loop.py",
+      "platform-infra:worker_runtime/src/eval_worker_runtime/gateway_client.py",
+      "platform-infra:worker_runtime/src/eval_worker_runtime/heartbeat.py",
+      "platform-infra:tests/integration"
     ],
     "basis": "CT38—41；AC-12",
     "clarifications": "",
@@ -807,7 +831,8 @@
     ],
     "formal_gates": [],
     "target_repositories": [
-      "ai-evaluation-platform"
+      "ai-evaluation-platform",
+      "ai-evaluation-platform-infra"
     ],
     "primary_requirement_ids": [
       "F-07",
@@ -845,7 +870,12 @@
       "FR-P02-07",
       "FR-P02-08",
       "FR-P04-07"
-    ]
+    ],
+    "repository_deliverables": {
+      "ai-evaluation-platform-infra": [
+        "dispatch与Worker领取/续租/取消运行库；平台gateway入口联调"
+      ]
+    }
   },
   {
     "id": "WP-13",
@@ -1188,7 +1218,8 @@
     ],
     "files": [
       "packages/backend/src/eval_platform/execution/api",
-      "packages/backend/src/eval_platform/workflow/actions.py"
+      "packages/backend/src/eval_platform/workflow/actions.py",
+      "platform-infra:worker_runtime/src/eval_worker_runtime/executor_lifecycle.py"
     ],
     "basis": "CT13—18；P02；M-03",
     "clarifications": "Q-02",
@@ -1233,7 +1264,8 @@
       "Q-02 按各问题明确的节点落实；只阻断依赖该输入的正式冻结、联调或验收，不阻断机制与拒绝路径开发。"
     ],
     "target_repositories": [
-      "ai-evaluation-platform"
+      "ai-evaluation-platform",
+      "ai-evaluation-platform-infra"
     ],
     "primary_requirement_ids": [
       "F-07",
@@ -1264,7 +1296,12 @@
     "primary_fr_ids": [
       "FR-P04-01",
       "FR-P04-02"
-    ]
+    ],
+    "repository_deliverables": {
+      "ai-evaluation-platform-infra": [
+        "执行生命周期与动作回执的运行库实现；平台执行插件联调"
+      ]
+    }
   },
   {
     "id": "WP-12",
@@ -1676,7 +1713,11 @@
     ],
     "files": [
       "packages/backend/src/eval_platform/workflow",
-      "tests/integration/test_recovery.py"
+      "tests/integration/test_recovery.py",
+      "platform-infra:worker_runtime/src/eval_worker_runtime/plugin_loader.py",
+      "platform-infra:worker_runtime/src/eval_worker_runtime/artifacts.py",
+      "platform-infra:worker_runtime/src/eval_worker_runtime/recovery.py",
+      "platform-infra:tests/recovery"
     ],
     "basis": "CT12/18；M-03；AC-12",
     "clarifications": "",
@@ -1703,7 +1744,8 @@
     ],
     "formal_gates": [],
     "target_repositories": [
-      "ai-evaluation-platform"
+      "ai-evaluation-platform",
+      "ai-evaluation-platform-infra"
     ],
     "primary_requirement_ids": [
       "F-07"
@@ -1739,7 +1781,12 @@
     ],
     "primary_fr_ids": [
       "FR-P15-06"
-    ]
+    ],
+    "repository_deliverables": {
+      "ai-evaluation-platform-infra": [
+        "Worker通用循环、恢复与产物提交；平台工作流推进联调"
+      ]
+    }
   },
   {
     "id": "WP-17",
@@ -2441,8 +2488,8 @@
     ],
     "files": [
       "packages/backend/src/eval_platform/integration",
-      "packages/platform_infra/src/eval_platform_infra/messaging",
-      "packages/platform_infra/src/eval_platform_infra/operations",
+      "platform-infra:platform_infra/src/eval_platform_infra/messaging",
+      "platform-infra:platform_infra/src/eval_platform_infra/operations",
       "web/src/lib/events"
     ],
     "basis": "PRD§12.5；AC-12",
@@ -2466,7 +2513,8 @@
     ],
     "formal_gates": [],
     "target_repositories": [
-      "ai-evaluation-platform"
+      "ai-evaluation-platform",
+      "ai-evaluation-platform-infra"
     ],
     "component_owners": {
       "消息与集成": "Outbox/Inbox、回调与触发回执",
@@ -2505,7 +2553,12 @@
     "primary_fr_ids": [
       "FR-P15-01",
       "FR-P15-04"
-    ]
+    ],
+    "repository_deliverables": {
+      "ai-evaluation-platform-infra": [
+        "无业务状态的MQ/Webhook传输适配与operations；integration事务保留在平台"
+      ]
+    }
   },
   {
     "id": "WP-45",
@@ -2550,10 +2603,10 @@
       "补价追加计价修订、不改原用量；历史金额可追溯价格版本，供应商结算/预算预留扩展由B2 WP-26交付。"
     ],
     "files": [
-      "packages/platform_infra/src/eval_platform_infra/dispatch/budget.py",
+      "platform-infra:platform_infra/src/eval_platform_infra/dispatch/budget.py",
       "web/src/features/budget",
       "tests/integration/test_budget.py",
-      "packages/platform_infra/src/eval_platform_infra/dispatch/labor.py",
+      "platform-infra:platform_infra/src/eval_platform_infra/dispatch/labor.py",
       "web/src/features/labor"
     ],
     "basis": "P14；PRD§1.2；AC-12；B1 原始用量与平台收益基线",
@@ -2576,7 +2629,8 @@
       "Q-09：实际费率未批准不阻断原始用量及工时记录，只阻断按该费率形成确认金额。"
     ],
     "target_repositories": [
-      "ai-evaluation-platform"
+      "ai-evaluation-platform",
+      "ai-evaluation-platform-infra"
     ],
     "primary_requirement_ids": [
       "F-31"
@@ -2774,7 +2828,7 @@
       "B1 已绑定的基础包能继续使用；新增匹配规则不会静默更改已冻结或在途任务，准备期迁移使受影响确认失效。"
     ],
     "files": [
-      "packages/platform_infra/src/eval_platform_infra/policy/packs.py",
+      "platform-infra:platform_infra/src/eval_platform_infra/policy/packs.py",
       "web/src/features/permissions"
     ],
     "basis": "P13；AC-16",
@@ -2805,7 +2859,8 @@
       "Q-05,Q-08 按各问题明确的节点落实；只阻断依赖该输入的正式冻结、联调或验收，不阻断机制与拒绝路径开发。"
     ],
     "target_repositories": [
-      "ai-evaluation-platform"
+      "ai-evaluation-platform",
+      "ai-evaluation-platform-infra"
     ],
     "primary_requirement_ids": [
       "F-26"
@@ -2864,7 +2919,7 @@
       "不重复实现或重复估算 B1 原始用量与人工工时；未知价格、在途费用和可用额度分开显示。"
     ],
     "files": [
-      "packages/platform_infra/src/eval_platform_infra/dispatch/budget.py",
+      "platform-infra:platform_infra/src/eval_platform_infra/dispatch/budget.py",
       "web/src/features/budget",
       "tests/integration/test_budget.py"
     ],
@@ -2894,7 +2949,8 @@
       "Q-09 按各问题明确的节点落实；只阻断依赖该输入的正式冻结、联调或验收，不阻断机制与拒绝路径开发。"
     ],
     "target_repositories": [
-      "ai-evaluation-platform"
+      "ai-evaluation-platform",
+      "ai-evaluation-platform-infra"
     ],
     "primary_requirement_ids": [
       "F-31"
@@ -4011,7 +4067,9 @@
     ],
     "files": [
       "tools/recovery",
-      "tests/recovery"
+      "tests/recovery",
+      "platform-infra:platform_infra/src/eval_platform_infra/operations",
+      "platform-infra:tests/recovery"
     ],
     "basis": "P15；AC-12、AC-15",
     "clarifications": "Q-03",
@@ -4035,14 +4093,18 @@
     ],
     "target_repositories": [
       "ai-evaluation-platform",
+      "ai-evaluation-platform-infra",
       "ai-evaluation-infra"
     ],
     "repository_deliverables": {
       "ai-evaluation-platform": [
-        "业务恢复后不变量、租约/动作/Outbox 核查工具"
+        "业务恢复后不变量、动作/Outbox核查工具及基础运行包联调"
       ],
       "ai-evaluation-infra": [
         "监控、备份恢复、卷与网络运行手册和演练"
+      ],
+      "ai-evaluation-platform-infra": [
+        "operations告警/审计与Worker恢复机制；环境演练联调"
       ]
     },
     "primary_requirement_ids": [
@@ -4297,7 +4359,9 @@
     ],
     "files": [
       "docs/handover",
-      "docs/release"
+      "docs/release",
+      "platform-infra:compatibility.json",
+      "platform-infra:CHANGELOG.md"
     ],
     "basis": "PRD§10.4",
     "clarifications": "Q-05,Q-12",
@@ -4319,6 +4383,7 @@
     ],
     "target_repositories": [
       "ai-evaluation-platform",
+      "ai-evaluation-platform-infra",
       "ai-evaluation-infra"
     ],
     "repository_deliverables": {
@@ -4327,6 +4392,9 @@
       ],
       "ai-evaluation-infra": [
         "环境清单、运维接收、备份和恢复记录"
+      ],
+      "ai-evaluation-platform-infra": [
+        "固定双包版本/hash及兼容记录、库维护与升级交接"
       ]
     },
     "primary_requirement_ids": [],

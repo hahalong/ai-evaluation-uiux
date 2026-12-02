@@ -222,7 +222,7 @@ overview=BeautifulSoup((SITE/'overview.html').read_text(),'html.parser')
 body(overview,'section-4','<p>本说明书指导AI评测平台项目的前端、后端、执行面和部署实现。模型、Agent和非Agent应用是平台要支持的被测对象；对象本身的开发、训练和生产发布仍由其责任团队完成。</p><p>主依据为主PRD V1.3（2026-11-21正文）；2026-12-02已全文核对§1—14正文、表格及关键流程图。规则、接口、数据、工作包与验收的逐项追踪见<a href="review.html#prd-full-alignment">全文对齐记录</a>；原始来源统一见<a href="review.html#prd-source-links">来源入口</a>。历史已读专项材料保留适用补充，冲突时按现行主PRD；不将本次主PRD全文读取扩大为所有外链分册重新全文核对。</p><p>第三方框架采用受控插件绑定，具体发行版、镜像与组合资格由对应工作包实现和测试后登记；平台协议不冒称第三方原生SDK。本稿定义开发合同与验收条件，不代表生产服务已部署。</p>')
 if overview.find(id='section-75'):overview.find(id='section-75').string='12.4 专项实现与真实环境验收条件'
 evidence=overview.find(id='architecture-source-evidence')
-if evidence:evidence.replace_with(nodes('<p id="architecture-source-evidence">2026-12-02主PRD全文实读已完成，当前为15个产品模块、24个逻辑组件、16个后端技术模块、19个前端入口及12个对象专项场景。前后端、Worker路由和三仓库结构同步修订；完整条款与修复记录见<a href="review.html#prd-full-alignment">本轮全文对齐表</a>。</p>')[0])
+if evidence:evidence.replace_with(nodes('<p id="architecture-source-evidence">2026-12-02主PRD全文实读已完成，当前为15个产品模块、24个逻辑组件、16个后端技术模块、19个前端入口及12个对象专项场景。前后端、Worker路由和四仓库结构同步修订；完整条款与修复记录见<a href="review.html#prd-full-alignment">本轮全文对齐表</a>。</p>')[0])
 for t in list(overview.find_all(string=True)):
     if t.parent.name in ['script','style','code']:continue
     v=str(t).replace('主PRD最新在线内容及自动评分专项后续修订未重新读到，不宣称已穷尽这些未取得版本中的变更。','主PRD当前版本已全文核实；外链专项后续修订和真实运行资格按各自工作包落实。')
@@ -237,9 +237,9 @@ supplement(overview,'section-19','request-execution-routing','<p>本图称为“
 body(overview,'section-58',worker_body())
 overview.find(id='section-58').string='8.6 Worker角色、部署形态与具体实现'
 overview.find(id='section-65').string='10.1 每个仓库的代码结构'
-body(overview,'section-65','<p>平台仓库交付生产代码，基础设施仓库交付环境和发布组合，设计仓库交付设计、原型及追踪。目录树右侧的 <code>#</code> 注释说明职责。</p><p><a href="#fig-repo-platform">平台仓库</a> · <a href="#fig-repo-infra">基础设施仓库</a> · <a href="#fig-repo-uiux">设计与原型仓库</a></p>' + ''.join(
-    '<section id="fig-repo-'+key+'"><h4>'+E(repo['name'])+'</h4>'+render_repository(repo)+'</section>'
-    for key,repo in zip(['platform','infra','uiux'],repository_specs)) +
+body(overview,'section-65','<p>平台仓库交付应用；基础运行库仓库同仓维护 platform_infra 与 worker_runtime 两个包；环境仓库交付部署和发布组合；设计仓库交付文档与原型。目录树右侧的 <code>#</code> 注释说明职责。</p><p><a href="#fig-repo-platform">平台仓库</a> · <a href="#fig-repo-platform-infra">基础运行库仓库（两个包）</a> · <a href="#fig-repo-infra">环境部署仓库</a> · <a href="#fig-repo-uiux">设计与原型仓库</a></p>' + ''.join(
+    '<section id="fig-repo-'+repo['key']+'"><h4>'+E(repo['name'])+'</h4>'+render_repository(repo)+'</section>'
+    for repo in repository_specs) +
     '<h4 id="package-management">其他层的统一管理</h4>' +
     table(['职责层','统一管理位置','组织决定'],[
         [E(x['layer']),E(x['locations']),E(x['decision'])] for x in package_layout['layer_review']]) +
@@ -250,17 +250,17 @@ install_zoom(overview)
 detail=BeautifulSoup((SITE/'index.html').read_text(),'html.parser')
 body(detail,'s81',frontend_body())
 supplement(detail,'s8','full-stack-reading','<p>前后端进程与数据连接见<a href="overview.html#full-stack-architecture">前后端一体架构</a>；不同请求怎样选择Worker见<a href="overview.html#request-execution-routing">请求执行路由图</a>；角色、部署形态和代码实现见<a href="overview.html#section-58">Worker架构</a>。</p>')
-supplement(detail,'s53','repository-code-reading','<p>三个仓库的<a href="overview.html#section-65">代码目录结构</a>列出目录职责、前后端模块及Worker/插件边界，与本节类接口共同构成开发交付约束。</p>')
+supplement(detail,'s53','repository-code-reading','<p>四个仓库的<a href="overview.html#section-65">代码目录结构</a>列出目录职责、前后端模块及Worker/插件边界，与本节类接口共同构成开发交付约束。</p>')
 install_zoom(detail)
 (SITE/'index.html').write_text(str(detail))
-trees=['# 三个仓库的代码结构\n\n每个仓库用一份等宽目录树展开层级，右侧 # 注释说明职责。平台与基础设施是目标结构，设计与原型仓库按实际主干目录列出。\n']
+trees=['# 四个仓库的代码结构\n\n每个仓库用一份等宽目录树展开层级，右侧 # 注释说明职责。平台、基础运行库及环境仓库是目标结构，设计与原型仓库按实际主干目录列出。\n']
 trees += [markdown_repository(repo, index) for index,repo in enumerate(repository_specs)]
 (D/'code-framework/repository-structure.md').write_text('\n\n'.join(trees)+'\n')
 review=BeautifulSoup((SITE/'review.html').read_text(),'html.parser')
 supplement(review,'source-coverage','code-organization-update',
     '<h4>代码包组织调整 · 2026-12-02</h4><p>按用户确认，将policy、dispatch、operations归入platform_infra，'
-    '并集中消息传输适配；其余层的管理位置见<a href="overview.html#package-management">代码包组织</a>。'
-    '原三轮评审记录保留。本次由主Agent核对包依赖、实现路径和页面一致性；还原目录迁移与传输适配说明后，'
+    '并集中消息传输适配；platform_infra 与 worker_runtime 两包现共同归入独立的 ai-evaluation-platform-infra 仓库。其余层的管理位置见<a href="overview.html#package-management">代码包组织</a>。'
+    '原三轮评审记录保留。本次由主Agent核对包依赖、实现路径和页面一致性；还原限定的仓库交付元数据、目录迁移与传输适配说明后，'
     '三个受影响的机器源必须匹配原评审摘要，产品、接口、状态及数据写入责任保持原定义。</p>')
 (SITE/'review.html').write_text(str(review))
-print('Rendered full-stack/routing diagrams, three plain-text repository trees, 19 frontend entries and 10 Worker roles.')
+print('Rendered full-stack/routing diagrams, four plain-text repository trees, 19 frontend entries and 10 Worker roles.')

@@ -14,19 +14,19 @@
       "legacy_anchors_retained": 2355,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 3572578
+      "bytes": 3578303
     },
     "review.html": {
       "legacy_anchors_retained": 631,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 469364
+      "bytes": 469614
     },
     "tasks.html": {
       "legacy_anchors_retained": 57,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 133220
+      "bytes": 144188
     },
     "documents.html": {
       "legacy_anchors_retained": 1,
@@ -38,13 +38,13 @@
       "legacy_anchors_retained": 230,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 571897
+      "bytes": 575347
     },
     "engineering.html": {
       "legacy_anchors_retained": 36,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 81218
+      "bytes": 86008
     },
     "development.html": {
       "legacy_anchors_retained": 0,

@@ -1,12 +1,15 @@
 """Verify the narrow, user-authorized package revision against the original review."""
 import hashlib
 import json
+from repository_split import restore_split
 
 
 def verify_revision(root, path, reviewed_sha):
     baseline = root / 'docs/development-baseline'
     revision = json.loads((baseline / 'code-organization-revision.json').read_text())
-    layout = json.loads((baseline / 'code-framework/package-layout.json').read_text())
+    split_record = baseline / 'repository-split-revision.json'
+    layout = (json.loads(split_record.read_text())['layout_before'] if split_record.exists()
+              else json.loads((baseline / 'code-framework/package-layout.json').read_text()))
     changes = revision['files']
     assert path in changes, path
     assert set(changes) == {
@@ -14,7 +17,7 @@ def verify_revision(root, path, reviewed_sha):
         'docs/development-baseline/worker-architecture.json',
         'docs/development-baseline/tasks/tasks.json',
     }
-    current = (root / path).read_bytes()
+    current = restore_split(root, path)
     assert changes[path]['reviewed_source_sha256'] == reviewed_sha
     assert hashlib.sha256(current).hexdigest() == changes[path]['revised_source_sha256'], path
     expected_moves = {

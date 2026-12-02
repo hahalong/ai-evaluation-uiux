@@ -56,7 +56,8 @@ test('code placement distinguishes routes, pure planners, runtime plugins and in
  assert.match(by.PL03.code_boundary,/plan_compiler\/domain\/planners/);
  assert.match(by.EX02.code_boundary,/plugins\/executors/);
  assert.match(by.EX05.code_boundary,/plugins\/simulators/);
- assert.match(by.WF02.code_boundary,/packages\/worker_runtime/);
+ assert.match(by.WF02.code_boundary,/platform-infra:worker_runtime\/src\/eval_worker_runtime/);
+ assert.match(by.op049.code_boundary,/platform-infra:platform_infra\/src\/eval_platform_infra\/dispatch/);
  assert.match(by.AC01.code_boundary,/plugins\/engines\/agentcompass/);
  assert.match(by.RS01.code_boundary,/plugins\/engines\/ragas/);
  assert.match(by['CT38.1'].code_boundary,/contracts\/plugins/);

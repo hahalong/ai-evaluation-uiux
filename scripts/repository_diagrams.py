@@ -24,11 +24,11 @@ def repositories(root, front, worker, modules, architecture):
     domains = [Path(x['path']).name + '/' for x in modules
                if x['path'].startswith('packages/backend/')]
     platform_modules = [Path(x['path']).name + '/' for x in modules
-                        if x['path'].startswith('packages/platform_infra/')]
+                        if x['path'].startswith('platform-infra:platform_infra/')]
     runtimes = [Path(x['path']).name for x in worker['runtime_components']]
 
     platform = {
-        'name': 'ai-evaluation-platform', 'kind': '目标生产代码结构',
+        'name': 'ai-evaluation-platform', 'key': 'platform', 'prefix': '', 'kind': '目标生产应用代码结构',
         'files': ['pyproject.toml', 'uv.lock'],
         'groups': [
             node('web/', '生产前端', ['package.json', 'pnpm-lock.yaml', 'Dockerfile'], [
@@ -45,18 +45,14 @@ def repositories(root, front, worker, modules, architecture):
                 node('workers/', '按计算角色装配工作进程', [
                     'importing/', 'execution/', 'browser/', 'scoring/', 'reporting/']),
             ]),
-            node('packages/', '业务、平台基础设施与共用包', children=[
+            node('packages/', '业务、合同与纯映射包；基础运行包从独立仓库安装', children=[
                 node('backend/', f'{len(domains)} 个业务与控制模块', [
                     'pyproject.toml', branch('src/', [branch('eval_platform/', domains)])],
                     common=['domain/', 'application/', 'ports/', 'infrastructure/']),
-                node('platform_infra/', '服务端基础设施包', [
-                    'pyproject.toml', branch('src/', [branch('eval_platform_infra/', [
-                        *platform_modules, branch('messaging/', [
-                            'rabbitmq.py', 'webhook_http.py'])])])],
-                    common=['domain/', 'application/', 'ports/', 'infrastructure/']),
-                node('worker_runtime/', 'Worker 共用领取与恢复逻辑', runtimes),
-                node('contracts/', '生成的 Python DTO 与合同校验'),
-                node('mapping/', '纯解析与字段映射'),
+                node('contracts/', '生成类型与合同校验；发布 eval-contracts', [
+                    'pyproject.toml', branch('src/', ['eval_contracts/'])]),
+                node('mapping/', '纯解析与字段映射；发布 eval-mapping', [
+                    'pyproject.toml', branch('src/', ['eval_mapping/'])]),
             ]),
             node('plugins/', '受控插件实现', children=[
                 node('engines/', '独立依赖、镜像与资格验证', [
@@ -94,9 +90,35 @@ def repositories(root, front, worker, modules, architecture):
         ['features', 'secondary_views', 'domain_components', 'shared_components']
         for x in front[key]
     }
-    platform['annotations'].update({x['path']: x['module'] for x in modules})
-    platform['annotations'].update({
-        'packages/worker_runtime/' + name: role for name, role in [
+    platform['annotations'].update({x['path']: x['module'] for x in modules
+                                    if x['path'].startswith('packages/backend/')})
+    library = {
+        'name': 'ai-evaluation-platform-infra', 'key': 'platform-infra', 'prefix': 'platform-infra:',
+        'kind': '目标基础运行库；两个包同仓维护、分别构建和安装',
+        'files': ['pyproject.toml', 'uv.lock', 'compatibility.json', 'CHANGELOG.md', 'README.md'],
+        'groups': [
+            node('platform_infra/', '服务端基础设施；发布 eval-platform-infra', [
+                'pyproject.toml', branch('src/', [branch('eval_platform_infra/', [
+                    *platform_modules, branch('messaging/', ['rabbitmq.py', 'webhook_http.py'])])])],
+                common=['domain/', 'application/', 'ports/', 'infrastructure/']),
+            node('worker_runtime/', 'Worker 通用运行库；发布 eval-worker-runtime', [
+                'pyproject.toml', branch('src/', [branch('eval_worker_runtime/', runtimes)])]),
+            node('tests/', '两个包分别测试，并验证跨仓库合同', [
+                'unit/', 'contracts/', 'integration/', 'security/', 'recovery/']),
+            node('scripts/', '包依赖与最小安装检查', [
+                'check_boundaries.py', 'check_worker_install.py']),
+            node('.github/', '代码与制品流水线', children=[
+                node('workflows/', '双包验证与发布', ['ci.yml', 'release.yml'])]),
+        ],
+        'annotations': {x['path'].removeprefix('platform-infra:'): x['module'] for x in modules
+                        if x['path'].startswith('platform-infra:')},
+        'layer_marks': {},
+        'note': ('platform_infra/ 与 worker_runtime/ 放在同一个独立仓库；根 uv.lock 锁定仓库开发环境，'
+                 '两个子目录各有 pyproject.toml，分别产出 wheel。平台服务和 Worker 角色入口仍在 '
+                 'ai-evaluation-platform，按固定版本安装所需包。版本与发布规则见工程规范 §4.2—4.5。'),
+    }
+    library['annotations'].update({
+        'worker_runtime/src/eval_worker_runtime/' + name: role for name, role in [
             ('work_loop.py', '领取、退避、并发与进程生命周期'),
             ('gateway_client.py', 'HTTP 合同、授权与请求重试'),
             ('heartbeat.py', '续租、控制指令与授权轮换'),
@@ -121,21 +143,23 @@ def repositories(root, front, worker, modules, architecture):
                 path = module['path']
             label = ('含基础设施层' if module and module['layer'] != '平台基础设施'
                      else '基础设施层')
-            platform['layer_marks'][path] = f'【{label} {component["id"]}】'
+            repo = library if path.startswith('platform-infra:') else platform
+            repo['layer_marks'][path.removeprefix('platform-infra:')] = f'【{label} {component["id"]}】'
     # The shared runtime implements A24's Worker hosting mechanisms; plugins
     # retain their execution/scoring responsibilities in the other layers.
-    platform['layer_marks']['packages/worker_runtime'] = '【基础设施层 A24】'
-    platform['layer_marks']['packages/platform_infra'] = '【基础设施层 A21–A23】'
-    platform['annotations']['packages/platform_infra/src/eval_platform_infra/messaging'] = '消息传输适配；不读写 Outbox/Inbox'
-    platform['annotations']['packages/platform_infra/src/eval_platform_infra/messaging/rabbitmq.py'] = '连接、发布确认与投递；幂等由调用模块处理'
-    platform['annotations']['packages/platform_infra/src/eval_platform_infra/messaging/webhook_http.py'] = 'HTTP 发送与响应；结果未知由 integration 核查'
+    library['layer_marks']['worker_runtime'] = '【基础设施层 A24】'
+    library['layer_marks']['platform_infra'] = '【基础设施层 A21–A23】'
+    library['annotations']['platform_infra/src/eval_platform_infra/messaging'] = '消息传输适配；不读写 Outbox/Inbox'
+    library['annotations']['platform_infra/src/eval_platform_infra/messaging/rabbitmq.py'] = '连接、发布确认与投递；幂等由调用模块处理'
+    library['annotations']['platform_infra/src/eval_platform_infra/messaging/webhook_http.py'] = 'HTTP 发送与响应；结果未知由 integration 核查'
     platform['annotations']['packages/backend/src/eval_platform/integration'] += '；回归策略属核心层'
     platform['note'] = ('16 个后端责任模块分为 backend 下的 13 个业务与控制模块，以及 platform_infra 下的 '
-                        'policy、dispatch、operations。messaging 是消息与集成模块使用的传输适配代码，不新增数据写入模块。'
+                        'policy、dispatch、operations；后者与 worker_runtime 共同位于下方基础运行库仓库。'
+                        'messaging 是消息与集成模块使用的传输适配代码，不新增数据写入模块。'
                         '【基础设施层】按总体架构 §2.2 的 L5 标注。Worker 标记指进程承载与通用运行机制，'
                         '具体执行和评分算法仍归所属业务层；各模块的 infrastructure/ 另标为【模块内适配层】。')
     infra = {
-        'name': 'ai-evaluation-infra', 'kind': '目标基础设施代码结构', 'files': [],
+        'name': 'ai-evaluation-infra', 'key': 'infra', 'prefix': 'infra:', 'kind': '目标环境部署与运维结构', 'files': [],
         'groups': [
             node('compose/', '引用平台制品并组装环境', [
                 'infrastructure.yaml', 'platform.yaml', 'observability.yaml']),
@@ -160,7 +184,7 @@ def repositories(root, front, worker, modules, architecture):
         ],
     }
     uiux = {
-        'name': 'ai-evaluation-uiux', 'kind': '当前设计与原型主干目录',
+        'name': 'ai-evaluation-uiux', 'key': 'uiux', 'prefix': 'uiux:', 'kind': '当前设计与原型主干目录',
         'files': ['README.md', 'AGENTS.md'],
         'groups': [
             node('docs/', '设计来源与开发规格', children=[
@@ -211,7 +235,7 @@ def repositories(root, front, worker, modules, architecture):
         verify_entries(path, current['entries'])
         for child in current['children']:verify_actual(path, child)
     for group in uiux['groups']:verify_actual(root, group)
-    return [platform, infra, uiux]
+    return [platform, library, infra, uiux]
 
 
 def units(text):

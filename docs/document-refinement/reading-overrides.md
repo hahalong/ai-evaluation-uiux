@@ -13,7 +13,7 @@
 | 环境与发布 | 工程规范的环境、CI 和发布章节 | 依赖连接、业务闭环与恢复演练 |
 
 <!-- page:overview.html section:section-68 -->
-平台在 plugins/engines 下分别交付 OpenCompass、AgentCompass、Ragas 的适配实现、锁文件、镜像与资格用例；执行和评分使用独立身份。对象适配器放在 plugins/adapters，具体目录见上方仓库图。
+平台在 plugins/engines 下分别交付 OpenCompass、AgentCompass、Ragas 的适配实现、锁文件、镜像与资格用例；执行和评分使用独立身份。对象适配器放在 plugins/adapters，具体目录见上方文本目录树。
 
 执行插件统一实现 prepare、submit、query、cancel、artifacts、cleanup 六个动作；不支持的能力显式返回缺口。字段和失败处理按[详细设计 §7](index.html#s36)与[Worker 运行协议](#section-58)实现。
 
@@ -55,7 +55,7 @@
 各场景的业务规则和错误分支见[详细设计 §6.7](index.html#s34)及[§18](index.html#s70)，工作包负责提交真实运行证据。
 
 <!-- page:index.html section:s54 -->
-三个仓库的完整结构见[概要设计 §10.1](overview.html#section-65)。平台仓库包含前后端、Worker、插件、机器合同和业务迁移；infra 负责环境编排；uiux 负责设计与原型。
+四个仓库的完整结构见[概要设计 §10.1](overview.html#section-65)。平台仓库包含前后端、Worker 角色入口、插件、机器合同和业务迁移；platform-infra 同仓维护 platform_infra 与 worker_runtime 两个包；infra 负责环境编排；uiux 负责设计与原型。
 
 应用入口调用所属模块的 application，后者组织 domain、ports 和事务；infrastructure 实现外部访问。跨模块通过公开 Port 协作，Worker 只依赖轻量合同、运行库与插件。目录和导入检查按[工程规范 §4](engineering.html#eng-4)执行。
 

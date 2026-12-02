@@ -10,7 +10,7 @@
 2. **api/所属应用服务 → PostgreSQL本模块记录 + access.operation_job + integration.outbox**（同一数据库事务）：需要异步时先保存明确owner与命令；202返回operation_id。同步查询直接投影，不进Worker。
 3. **control/workflow/领域owner → dispatch.work_item**（同进程公开Port/本地UoW）：读取冻结计划或独立技术规格；通过依赖/授权/资格/预算屏障后创建七种kind之一。人工节点不派Worker。
 4. **Worker → worker-gateway → dispatch**（op049 HTTPS拉取）：核对服务身份与批准池/build/能力；原子领取work_attempt/资源租约；无匹配204，返回专用Bundle和短期grant。
-5. **packages/worker_runtime → 插件 → 获准对象/沙箱/设备/引擎**（同进程插件Port＋批准目标协议）：校验Bundle与当前grant；每子任务唯一主执行器；副作用先op051，真实回执op052；op050续租。
+5. **platform-infra:worker_runtime/src/eval_worker_runtime → 插件 → 获准对象/沙箱/设备/引擎**（同进程插件Port＋批准目标协议）：校验Bundle与当前grant；每子任务唯一主执行器；副作用先op051，真实回执op052；op050续租。
 6. **Worker → worker-gateway/参考专用服务**（现有op053—064/089/106等HTTPS）：上传及核验材料、保存类型化结果/真实完成事实；执行身份不得读取参考；独立验证和试评使用op088的类型化结果。
 7. **Worker → dispatch → 领域owner**（op088 + 同库公开Port）：锁work/work_attempt并核对结果引用/摘要/身份/代次；同事务保存工作/operation完成投影与Outbox；不是再次评分。
 8. **control OutboxPublisher → eval.events.v2 → 已登记完成队列 → owner handler**（AMQP至少一次）：消费者Inbox去重后读已提交事实，刷新投影或推进材料屏障；业务提交后ACK。
@@ -36,11 +36,11 @@
 
 | Worker | 作业kind | 代码装配与内部实现 | 运行边界 |
 | --- | --- | --- |
-| asset-worker | IMPORT | `apps/workers/importing`；packages/mapping: ParserRegistry、MappingEngine、RowValidator；packages/worker_runtime: ImportRunner | importing；不可读封存参考；基础进程。只读当前获准源文件；逐行解析/受限映射；参考正文只能写当前IMPORT暂存。完成不自动发布资产。 |
-| exec-worker | EXECUTE, VALIDATION, PILOT | `apps/workers/execution`；packages/worker_runtime: ExecutorLifecycle、WorkLoop、ArtifactCollector；plugins/executors: ModelExecutor、AgentExecutor、ApplicationExecutor；plugins/adapters: API/SDK/RemoteContainer/Executable；plugins/simulators、plugins/tools（含EX09） | execution；不可读封存参考；基础进程。正式执行先提交真实attempt完成事实；VALIDATION/PILOT保持独立上下文，不造正式run/attempt。独立验证/试评经op088提交类型化结果；PILOT执行段不含参考。 |
-| browser-worker | EXECUTE, VALIDATION, PILOT | `apps/workers/browser`；Playwright受控浏览器进程；plugins/adapters: WebAdapter；packages/worker_runtime: ExecutorLifecycle、ArtifactCollector | execution；不可读封存参考；基础进程。每个工作独立browser context/profile与临时目录；固定脚本/浏览器组合；关闭浏览器不证明业务副作用撤销。独立作业经op088提交类型化结果。 |
-| score-worker | SCORE, CALIBRATION, PILOT(SCORE) | `apps/workers/scoring`；plugins/scorers: RuleScorer、ModelJudge、MetricNormalizer；packages/worker_runtime: ScoreRunner | scoring；按工作用途可读参考；基础进程。只评价获准实际材料；SCORE提交候选，CALIBRATION提交固定规格的逐样本结果；不调用对象重跑、不写总体结论。PILOT评分段使用PilotScoringBundle并独立领取工作。 |
-| report-worker | REPORT | `apps/workers/reporting`；packages/worker_runtime: ReportRunner；固定模板渲染器与受限文件处理 | reporting；不可读封存参考；基础进程。只渲染固定snapshot/template与允许披露字段；报告失败重试不重跑对象、评分或改质量。 报告经op053上传及op060登记，不编造FORMAL unit。 |
+| asset-worker | IMPORT | `apps/workers/importing`；packages/mapping: ParserRegistry、MappingEngine、RowValidator；platform-infra:worker_runtime/src/eval_worker_runtime: ImportRunner | importing；不可读封存参考；基础进程。只读当前获准源文件；逐行解析/受限映射；参考正文只能写当前IMPORT暂存。完成不自动发布资产。 |
+| exec-worker | EXECUTE, VALIDATION, PILOT | `apps/workers/execution`；platform-infra:worker_runtime/src/eval_worker_runtime: ExecutorLifecycle、WorkLoop、ArtifactCollector；plugins/executors: ModelExecutor、AgentExecutor、ApplicationExecutor；plugins/adapters: API/SDK/RemoteContainer/Executable；plugins/simulators、plugins/tools（含EX09） | execution；不可读封存参考；基础进程。正式执行先提交真实attempt完成事实；VALIDATION/PILOT保持独立上下文，不造正式run/attempt。独立验证/试评经op088提交类型化结果；PILOT执行段不含参考。 |
+| browser-worker | EXECUTE, VALIDATION, PILOT | `apps/workers/browser`；Playwright受控浏览器进程；plugins/adapters: WebAdapter；platform-infra:worker_runtime/src/eval_worker_runtime: ExecutorLifecycle、ArtifactCollector | execution；不可读封存参考；基础进程。每个工作独立browser context/profile与临时目录；固定脚本/浏览器组合；关闭浏览器不证明业务副作用撤销。独立作业经op088提交类型化结果。 |
+| score-worker | SCORE, CALIBRATION, PILOT(SCORE) | `apps/workers/scoring`；plugins/scorers: RuleScorer、ModelJudge、MetricNormalizer；platform-infra:worker_runtime/src/eval_worker_runtime: ScoreRunner | scoring；按工作用途可读参考；基础进程。只评价获准实际材料；SCORE提交候选，CALIBRATION提交固定规格的逐样本结果；不调用对象重跑、不写总体结论。PILOT评分段使用PilotScoringBundle并独立领取工作。 |
+| report-worker | REPORT | `apps/workers/reporting`；platform-infra:worker_runtime/src/eval_worker_runtime: ReportRunner；固定模板渲染器与受限文件处理 | reporting；不可读封存参考；基础进程。只渲染固定snapshot/template与允许披露字段；报告失败重试不重跑对象、评分或改质量。 报告经op053上传及op060登记，不编造FORMAL unit。 |
 | exec-opencompass | EXECUTE | `plugins/engines/opencompass`；OC01—OC06执行桥接；apps/workers/execution装配 | execution；不可读封存参考；OpenCompass执行组合资格通过后启用opencompass profile。推理输入不含参考；固定镜像/依赖/版本映射。 |
 | score-opencompass | SCORE, CALIBRATION | `plugins/engines/opencompass`；OS01评分桥接；apps/workers/scoring装配 | scoring；按工作用途可读参考；OpenCompass评分组合资格通过后启用opencompass profile。Evaluator与模型推理分身份；评分原值经平台规范化。 |
 | exec-agentcompass | EXECUTE | `plugins/engines/agentcompass`；AC01—AC06执行桥接；apps/workers/execution装配 | execution；不可读封存参考；AgentCompass确切版本/环境/工具资格通过后启用agentcompass profile。不接管被测多Agent内部编排；Docker Environment另需批准隔离环境，不挂宿主socket。 |
@@ -85,13 +85,13 @@ dispatch根据当前项目、版本、资格、预算、能力、资源租约和
 
 | 运行库目标文件 | 职责 |
 | --- | --- |
-| `packages/worker_runtime/work_loop.py` | 领取/退避/并发槽/生命周期与信号组织；不实现业务结果规则。 |
-| `packages/worker_runtime/gateway_client.py` | HTTP DTO、短期授权、幂等键、请求关联与重试；无DB/MQ。 |
-| `packages/worker_runtime/heartbeat.py` | generation/work epoch/严格sequence续租；取消指令由op050.control传达，并更新work_grant。 |
-| `packages/worker_runtime/plugin_loader.py` | 按精确manifest/digest/能力装配插件，禁止任意名称动态加载或运行时装依赖。 |
-| `packages/worker_runtime/artifacts.py` | 允许目录、大小/媒体、摘要、op053上传/op054提交与断点补交。 |
-| `packages/worker_runtime/executor_lifecycle.py` | prepare/submit/query/cancel/artifacts/cleanup及动作账本引用；未知副作用先核查。 |
-| `packages/worker_runtime/recovery.py` | 持久checkpoint引用、迟到事实与恢复；不自行复活终态业务流程。 |
+| `platform-infra:worker_runtime/src/eval_worker_runtime/work_loop.py` | 领取/退避/并发槽/生命周期与信号组织；不实现业务结果规则。 |
+| `platform-infra:worker_runtime/src/eval_worker_runtime/gateway_client.py` | HTTP DTO、短期授权、幂等键、请求关联与重试；无DB/MQ。 |
+| `platform-infra:worker_runtime/src/eval_worker_runtime/heartbeat.py` | generation/work epoch/严格sequence续租；取消指令由op050.control传达，并更新work_grant。 |
+| `platform-infra:worker_runtime/src/eval_worker_runtime/plugin_loader.py` | 按精确manifest/digest/能力装配插件，禁止任意名称动态加载或运行时装依赖。 |
+| `platform-infra:worker_runtime/src/eval_worker_runtime/artifacts.py` | 允许目录、大小/媒体、摘要、op053上传/op054提交与断点补交。 |
+| `platform-infra:worker_runtime/src/eval_worker_runtime/executor_lifecycle.py` | prepare/submit/query/cancel/artifacts/cleanup及动作账本引用；未知副作用先核查。 |
+| `platform-infra:worker_runtime/src/eval_worker_runtime/recovery.py` | 持久checkpoint引用、迟到事实与恢复；不自行复活终态业务流程。 |
 
 | 条件 | 责任动作与结果 |
 | --- | --- |
@@ -113,60 +113,16 @@ dispatch根据当前项目、版本、资格、预算、能力、资源租约和
 - 所有对象/模型/依赖/遥测通过批准出口；默认拒绝任意公网与内部管理地址。
 - 当前项目、任务、work、用途、generation、work epoch、resource epoch由服务端核验；客户端声明不授予权限。
 
-## 三仓库代码交付
+## 四仓库代码交付
 
-### ai-evaluation-platform
+各仓库完整文本目录树集中在[代码结构](code-framework/repository-structure.md)。platform-infra: 前缀表示基础运行库仓库，平台保留 Worker 角色入口和插件。
 
-生产前端、控制服务、Worker/插件、唯一机器合同及业务迁移。
-
-```text
-web/{src/app,src/features,src/shared,src/generated,package.json,pnpm-lock.yaml,Dockerfile}
-apps/{api,control,worker_gateway,reference_api}
-apps/workers/{importing,execution,browser,scoring,reporting}
-packages/backend/src/eval_platform/{13个业务与控制模块}/{domain,application,ports,infrastructure}
-packages/platform_infra/{pyproject.toml,src/eval_platform_infra/{policy,dispatch,operations,messaging}}
-packages/{contracts,mapping,worker_runtime}
-plugins/{executors,adapters,simulators,tools,scorers,engines/{opencompass,agentcompass,ragas}}
-contracts/{http,events,schemas,plugins,interfaces}
-migrations/
-build/；pyproject.toml；uv.lock
-deploy/local/；docs/decisions/
-tests/{unit,contracts,integration,e2e,security,recovery}
-```
-
-交付：独立前端/API/Worker镜像digest；合同和配置Schema/生成DTO；业务迁移制品；权限网络健康检查合同。
-
-### ai-evaluation-infra
-
-部署、主机/网络/身份供应、中间件、备份恢复与发布组合。
-
-```text
-compose/{infrastructure.yaml,platform.yaml,observability.yaml}
-environments/{dev,test,prod}
-services/{postgres,rabbitmq,object-storage,gateway}
-monitoring/
-provisioning/；backup/；recovery/
-scripts/；tests/；runbooks/
-releases/
-```
-
-交付：引用平台已构建镜像的环境编排；发布组合/合同/迁移/配置摘要；环境就绪、备份恢复和出口验证记录。
-
-### ai-evaluation-uiux
-
-设计、PRD追踪、开发工作包、演示原型及只读文档站。
-
-```text
-docs/{development-baseline,engineering-baseline,interface-directory}
-dist/design/
-src或现有原型页面及示例数据目录（沿本仓库结构）
-scripts/（设计生成和校验）
-tests/（原型与文档验证）
-```
-
-交付：带来源/版本的设计与接口快照；图示和开发追踪；独立GitHub Pages；无生产运行依赖。
-
-平台提供业务镜像、唯一合同、配置Schema和迁移制品；infra只引用已验证版本部署并执行备份恢复；uiux发布带版本设计快照，不成为生产运行依赖。各仓库结构图应保持此方向。
+| 仓库 | 职责 | 制品 |
+| --- | --- | --- |
+| ai-evaluation-platform | 生产前端、控制服务、Worker角色入口/插件、唯一机器合同及业务迁移；按固定版本消费基础运行包 | 独立前端/API/Worker镜像digest；合同和配置Schema/生成DTO，以及版本化 contracts、mapping 轻量包；业务迁移制品；权限网络健康检查合同 |
+| ai-evaluation-platform-infra | 服务端平台基础设施与Worker通用运行库；同仓维护、两个独立可安装的Python包 | 同一发布标签下的 eval-platform-infra 和 eval-worker-runtime 两个 wheel、版本与SHA256；两个包各自的依赖清单/SBOM、合同及迁移兼容范围；导入边界、纯Worker安装、跨仓库合同与恢复验证记录 |
+| ai-evaluation-infra | 部署、主机/网络/身份供应、中间件、备份恢复与发布组合 | 引用平台已构建镜像的环境编排；发布组合/合同/迁移/配置摘要；环境就绪、备份恢复和出口验证记录 |
+| ai-evaluation-uiux | 设计、PRD追踪、开发工作包、演示原型及只读文档站 | 带来源/版本的设计与接口快照；图示和开发追踪；独立GitHub Pages；无生产运行依赖 |
 
 ## 验收与合同修复记录
 
@@ -180,7 +136,7 @@ tests/（原型与文档验证）
 | WA-AC06 | 取消有实际传达界限；未知副作用经query核查；清理失败隔离且设备不能重新领取 | WP-10, WP-11, WP-12, WP-17, WP-35, WP-41 |
 | WA-AC07 | 执行器/对象/浏览器不能读参考、DB/MQ或偷取Worker凭据；评分只读本任务授权投影 | WP-03, WP-05, WP-08, WP-27, WP-41 |
 | WA-AC08 | 每种获准接入真实代表完成成功/拒绝/超时/取消/采集/清理，框架按锁定组合独立资格 | WP-09, WP-11, WP-12, WP-27, WP-33, WP-37, WP-38, WP-39 |
-| WA-AC09 | 三仓库交付匹配合同/config/migration/digest；目标平台全新环境可起、停、升级与恢复 | WP-02, WP-05, WP-40, WP-41 |
+| WA-AC09 | 四仓库交付匹配合同/config/migration/digest；目标平台全新环境可起、停、升级与恢复 | WP-02, WP-05, WP-40, WP-41 |
 
 以下审查问题已完成合同修复与本轮复核；32项Worker正反例已通过，统一目录/页面由主线程同源生成。真实设备型号、端点、窗口等作为相应正式节点配置，不阻断无关技术开发。
 
@@ -300,6 +256,6 @@ tests/（原型与文档验证）
 - 当次主PRD读取：[逐章实读记录](source-reading-20261202.md)，本专项直接使用§4.2—4.6、§5、相关FR及§12。
 - [Worker机器映射](worker-architecture.json)；[工作路由](contracts/work-routing.json)；[异步命令](contracts/operation-registry.json)。
 - [OpenAPI与Bundle](contracts/openapi.json)；[事件合同](contracts/event-contracts.json)。
-- [代码框架](code-framework/README.md)；[工程选型与三仓库规范](../engineering-baseline/技术栈基线与开发规范.md)。
+- [代码框架](code-framework/README.md)；[工程选型与四仓库规范](../engineering-baseline/技术栈基线与开发规范.md)。
 
 合同验证：`python docs/development-baseline/code-framework/test_worker_contracts.py` 的 32 项检查通过；EX09 为 23 项，完整 FR 合同为 74 项。当前合同含 154 个 HTTP、449 个 Schema、119 张表；54 项 PG19/PGlite WASM 数据库约束检查通过。WA-01—06 已在本轮关闭，生产 Worker 实现、目标 PG17 迁移和真实环境运行验收仍按工作包交付。

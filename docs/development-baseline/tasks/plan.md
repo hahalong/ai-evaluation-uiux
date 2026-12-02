@@ -8,7 +8,7 @@ B1 交付原始用量/人工工时 WP-45、基础 RAG WP-46 和基础权限包 W
 
 阶段门：G0 按节点核查技术及真实条件；G1 三类真实对象、独立人工和收益基线；G2 复杂业务及预算；G3 全适用 AC、专项场景、生产恢复和收益复测；G4 一个月试用、复验、移交及具名批准。条件引擎只在批准组合后加入 WP-41，平台能力不因没有选用某框架而自动缺失。
 
-所有代码路径相对指定的生产仓库，是实施目标而非文档仓库中已存在的运行代码。统一来源和详细规范见文末。
+代码路径无前缀时相对 ai-evaluation-platform；platform-infra: 表示基础运行库仓库，infra: 表示环境仓库。路径是实施目标，统一目录与规范见概要设计 §10.1 和工程规范 §4。
 
 
 ## WP-01 基线、真实对象与验收材料就绪
@@ -67,9 +67,11 @@ B1 交付原始用量/人工工时 WP-45、基础 RAG WP-46 和基础权限包 W
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：apps/api；apps/control；pyproject.toml；uv.lock；packages/backend/pyproject.toml；packages/platform_infra/pyproject.toml；packages/contracts；tests/integration/test_uow.py；tests/contracts/test_package_boundaries.py
+交付仓库：ai-evaluation-platform、ai-evaluation-platform-infra。路径：apps/api；apps/control；pyproject.toml；uv.lock；packages/backend/pyproject.toml；platform-infra:platform_infra/pyproject.toml；packages/contracts；tests/integration/test_uow.py；tests/contracts/test_package_boundaries.py；platform-infra:pyproject.toml；platform-infra:uv.lock；platform-infra:worker_runtime/pyproject.toml；platform-infra:compatibility.json；platform-infra:scripts/check_boundaries.py；platform-infra:scripts/check_worker_install.py
 
-工程规范补充：交付 platform 目录、uv workspace/锁文件、质量配置、合同唯一源/生成与模块导入边界；划清 infra/uiux 职责。 验收要求
+仓库交付：ai-evaluation-platform-infra：同仓双包 workspace、合同轻量包消费、独立wheel构建与包边界检查
+
+工程交付：建立 platform 与 platform-infra 两个代码 workspace、独立锁文件、合同轻量包、双 wheel 发布及导入边界检查；跨仓库通过固定版本包集成。 代码与依赖规则
 
 
 ## WP-05 Compose、构建、配置与内网出口
@@ -98,14 +100,14 @@ B1 交付原始用量/人工工时 WP-45、基础 RAG WP-46 和基础权限包 W
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform、ai-evaluation-infra。路径：docs/deployment-contract；apps/bootstrap；tests/deployment
+交付仓库：ai-evaluation-platform、ai-evaluation-platform-infra、ai-evaluation-infra。路径：docs/deployment-contract；apps/bootstrap；tests/deployment；platform-infra:.github/workflows/ci.yml；platform-infra:.github/workflows/release.yml
 
 分批交付：
 
 - B0：日志、指标、追踪与告警基础框架（未开始）
 - B1：基础告警规则、认领、处置关闭与审计闭环（op142–145）（未开始）
 
-仓库交付：ai-evaluation-platform：本地启动、业务镜像/SBOM、迁移及配置合同；ai-evaluation-infra：环境 Compose、自建中间件、网络/卷/密钥挂载、版本清单及兼容性验证
+仓库交付：ai-evaluation-platform：本地启动、业务镜像/SBOM、迁移及配置合同；ai-evaluation-infra：环境 Compose、自建中间件、网络/卷/密钥挂载、版本清单及兼容性验证；ai-evaluation-platform-infra：两个wheel的CI发布、包仓库权限、兼容清单、最小依赖安装和SBOM
 
 工程规范补充：平台交付本地启动、业务 CI、镜像/SBOM、迁移及配置合同；infra 交付环境 Compose、自建中间件、版本清单与兼容性部署验证。 验收要求
 
@@ -136,7 +138,7 @@ OIDC、当前授权、person_key、RLS，以及 B1 基础权限包/可执行流�
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/platform_infra/src/eval_platform_infra/policy；tests/security
+交付仓库：ai-evaluation-platform、ai-evaluation-platform-infra。路径：platform-infra:platform_infra/src/eval_platform_infra/policy；tests/security；platform-infra:tests/security
 
 工程规范补充：补齐 Session/CSRF、audience 隔离、项目越权、参考隔离与撤权验证。 验收要求
 
@@ -258,7 +260,9 @@ OIDC、当前授权、person_key、RLS，以及 B1 基础权限包/可执行流�
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/platform_infra/src/eval_platform_infra/dispatch；tests/integration/test_leases.py
+交付仓库：ai-evaluation-platform、ai-evaluation-platform-infra。路径：platform-infra:platform_infra/src/eval_platform_infra/dispatch；tests/integration/test_leases.py；platform-infra:worker_runtime/src/eval_worker_runtime/work_loop.py；platform-infra:worker_runtime/src/eval_worker_runtime/gateway_client.py；platform-infra:worker_runtime/src/eval_worker_runtime/heartbeat.py；platform-infra:tests/integration
+
+仓库交付：ai-evaluation-platform-infra：dispatch与Worker领取/续租/取消运行库；平台gateway入口联调
 
 
 ## WP-13 文件上传、证据四类上下文与安全读取
@@ -371,7 +375,9 @@ OIDC、当前授权、person_key、RLS，以及 B1 基础权限包/可执行流�
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/backend/src/eval_platform/execution/api；packages/backend/src/eval_platform/workflow/actions.py
+交付仓库：ai-evaluation-platform、ai-evaluation-platform-infra。路径：packages/backend/src/eval_platform/execution/api；packages/backend/src/eval_platform/workflow/actions.py；platform-infra:worker_runtime/src/eval_worker_runtime/executor_lifecycle.py
+
+仓库交付：ai-evaluation-platform-infra：执行生命周期与动作回执的运行库实现；平台执行插件联调
 
 
 ## WP-12 网页执行器与会话清理
@@ -487,7 +493,9 @@ OIDC、当前授权、person_key、RLS，以及 B1 基础权限包/可执行流�
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/backend/src/eval_platform/workflow；tests/integration/test_recovery.py
+交付仓库：ai-evaluation-platform、ai-evaluation-platform-infra。路径：packages/backend/src/eval_platform/workflow；tests/integration/test_recovery.py；platform-infra:worker_runtime/src/eval_worker_runtime/plugin_loader.py；platform-infra:worker_runtime/src/eval_worker_runtime/artifacts.py；platform-infra:worker_runtime/src/eval_worker_runtime/recovery.py；platform-infra:tests/recovery
+
+仓库交付：ai-evaluation-platform-infra：Worker通用循环、恢复与产物提交；平台工作流推进联调
 
 
 ## WP-17 人工现场采集和已有记录路径
@@ -699,9 +707,11 @@ typed event、重试死信、补投、可恢复进度
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/backend/src/eval_platform/integration；packages/platform_infra/src/eval_platform_infra/messaging；packages/platform_infra/src/eval_platform_infra/operations；web/src/lib/events
+交付仓库：ai-evaluation-platform、ai-evaluation-platform-infra。路径：packages/backend/src/eval_platform/integration；platform-infra:platform_infra/src/eval_platform_infra/messaging；platform-infra:platform_infra/src/eval_platform_infra/operations；web/src/lib/events
 
 组件责任：消息与集成：Outbox/Inbox、回调与触发回执；API接口：SSE 授权投影；运维监控：追加审计与审计检索
+
+仓库交付：ai-evaluation-platform-infra：无业务状态的MQ/Webhook传输适配与operations；integration事务保留在平台
 
 
 ## WP-45 原始用量、人工工时与业务核实
@@ -734,7 +744,7 @@ B1 实际调用/Token/设备与人工工时事实、未定价状态、用户提�
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/platform_infra/src/eval_platform_infra/dispatch/budget.py；web/src/features/budget；tests/integration/test_budget.py；packages/platform_infra/src/eval_platform_infra/dispatch/labor.py；web/src/features/labor
+交付仓库：ai-evaluation-platform、ai-evaluation-platform-infra。路径：platform-infra:platform_infra/src/eval_platform_infra/dispatch/budget.py；web/src/features/budget；tests/integration/test_budget.py；platform-infra:platform_infra/src/eval_platform_infra/dispatch/labor.py；web/src/features/labor
 
 
 ## WP-46 B1 RAG基础评分与证据
@@ -819,7 +829,7 @@ B1实际问题、上下文、检索、事实与引用基础评分
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/platform_infra/src/eval_platform_infra/policy/packs.py；web/src/features/permissions
+交付仓库：ai-evaluation-platform、ai-evaluation-platform-infra。路径：platform-infra:platform_infra/src/eval_platform_infra/policy/packs.py；web/src/features/permissions
 
 
 ## WP-26 预算计价、预留与核查
@@ -847,7 +857,7 @@ B1实际问题、上下文、检索、事实与引用基础评分
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/platform_infra/src/eval_platform_infra/dispatch/budget.py；web/src/features/budget；tests/integration/test_budget.py
+交付仓库：ai-evaluation-platform、ai-evaluation-platform-infra。路径：platform-infra:platform_infra/src/eval_platform_infra/dispatch/budget.py；web/src/features/budget；tests/integration/test_budget.py
 
 
 ## WP-27 容器与SDK适配及隔离
@@ -1243,9 +1253,9 @@ B2摘要、结构化抽取与RAG增强；基础RAG见WP-46
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform、ai-evaluation-infra。路径：tools/recovery；tests/recovery
+交付仓库：ai-evaluation-platform、ai-evaluation-platform-infra、ai-evaluation-infra。路径：tools/recovery；tests/recovery；platform-infra:platform_infra/src/eval_platform_infra/operations；platform-infra:tests/recovery
 
-仓库交付：ai-evaluation-platform：业务恢复后不变量、租约/动作/Outbox 核查工具；ai-evaluation-infra：监控、备份恢复、卷与网络运行手册和演练
+仓库交付：ai-evaluation-platform：业务恢复后不变量、动作/Outbox核查工具及基础运行包联调；ai-evaluation-infra：监控、备份恢复、卷与网络运行手册和演练；ai-evaluation-platform-infra：operations告警/审计与Worker恢复机制；环境演练联调
 
 
 ## WP-41 生产容量、安全与全范围验收
@@ -1360,9 +1370,9 @@ B2摘要、结构化抽取与RAG增强；基础RAG见WP-46
 
 验证：核查移交清单、恢复演练、实际投入、收益确认和具名上线决定，业务验收与上线批准分别有记录；未通过条件不得因到日期自动上线。
 
-交付仓库：ai-evaluation-platform、ai-evaluation-infra。路径：docs/handover；docs/release
+交付仓库：ai-evaluation-platform、ai-evaluation-platform-infra、ai-evaluation-infra。路径：docs/handover；docs/release；platform-infra:compatibility.json；platform-infra:CHANGELOG.md
 
-仓库交付：ai-evaluation-platform：版本及业务验证清单、恢复检查工具、产品移交；ai-evaluation-infra：环境清单、运维接收、备份和恢复记录
+仓库交付：ai-evaluation-platform：版本及业务验证清单、恢复检查工具、产品移交；ai-evaluation-infra：环境清单、运维接收、备份和恢复记录；ai-evaluation-platform-infra：固定双包版本/hash及兼容记录、库维护与升级交接
 
 工程规范补充：联合交付版本清单和恢复演练：运维执行备份/恢复，平台提供租约、动作、Outbox 与业务不变量检查工具。 验收要求
 

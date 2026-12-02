@@ -50,6 +50,9 @@ if all((R/p).exists() for p in refinement_files):
                                'new_technical_review_rounds':0,
                                'artifacts':[{'path':p,'sha256':sha(R/p)} for p in refinement_files]}
 package_sources=['docs/development-baseline/code-organization-revision.json',
+                 'docs/development-baseline/repository-split-revision.json',
+                 'docs/development-baseline/code-framework/repository-split.md',
+                 'scripts/repository_split.py',
                  'docs/development-baseline/code-framework/package-layout.json',
                  'docs/development-baseline/code-framework/package-organization.md',
                  'docs/development-baseline/code-framework/package-layout-validation.json',

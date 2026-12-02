@@ -1,14 +1,14 @@
-# 三个仓库的代码结构
+# 四个仓库的代码结构
 
-每个仓库用一份等宽目录树展开层级，右侧 # 注释说明职责。平台与基础设施是目标结构，设计与原型仓库按实际主干目录列出。
+每个仓库用一份等宽目录树展开层级，右侧 # 注释说明职责。平台、基础运行库及环境仓库是目标结构，设计与原型仓库按实际主干目录列出。
 
 
 ## ai-evaluation-platform
 
-16 个后端责任模块分为 backend 下的 13 个业务与控制模块，以及 platform_infra 下的 policy、dispatch、operations。messaging 是消息与集成模块使用的传输适配代码，不新增数据写入模块。【基础设施层】按总体架构 §2.2 的 L5 标注。Worker 标记指进程承载与通用运行机制，具体执行和评分算法仍归所属业务层；各模块的 infrastructure/ 另标为【模块内适配层】。
+16 个后端责任模块分为 backend 下的 13 个业务与控制模块，以及 platform_infra 下的 policy、dispatch、operations；后者与 worker_runtime 共同位于下方基础运行库仓库。messaging 是消息与集成模块使用的传输适配代码，不新增数据写入模块。【基础设施层】按总体架构 §2.2 的 L5 标注。Worker 标记指进程承载与通用运行机制，具体执行和评分算法仍归所属业务层；各模块的 infrastructure/ 另标为【模块内适配层】。
 
 ```text
-ai-evaluation-platform/                   # 目标生产代码结构
+ai-evaluation-platform/                   # 目标生产应用代码结构
 ├── web/                                  # 生产前端
 │   ├── src/
 │   │   ├── features/                     # 业务页面与专项组件
@@ -65,7 +65,7 @@ ai-evaluation-platform/                   # 目标生产代码结构
 │       ├── browser/
 │       ├── scoring/
 │       └── reporting/
-├── packages/                             # 业务、平台基础设施与共用包
+├── packages/                             # 业务、合同与纯映射包；基础运行包从独立仓库安装
 │   ├── backend/                          # 13 个业务与控制模块；模块四层目录在下方 access_api/ 展开
 │   │   ├── src/
 │   │   │   └── eval_platform/
@@ -87,30 +87,14 @@ ai-evaluation-platform/                   # 目标生产代码结构
 │   │   │       ├── assistance/           # AI助手
 │   │   │       └── reference/            # 参考数据管理
 │   │   └── pyproject.toml
-│   ├── platform_infra/                   # 【基础设施层 A21–A23】服务端基础设施包；模块四层目录在下方 policy/ 展开
+│   ├── contracts/                        # 生成类型与合同校验；发布 eval-contracts
 │   │   ├── src/
-│   │   │   └── eval_platform_infra/
-│   │   │       ├── policy/               # 【基础设施层 A23】权限管理（四层子目录在此展开）
-│   │   │       │   ├── domain/           # 领域模型与规则
-│   │   │       │   ├── application/      # 用例与流程
-│   │   │       │   ├── ports/            # 依赖接口
-│   │   │       │   └── infrastructure/   # 【模块内适配层】存储、消息与 HTTP 实现
-│   │   │       ├── dispatch/             # 【基础设施层 A21】任务调度
-│   │   │       ├── operations/           # 【基础设施层 A23】运维监控
-│   │   │       └── messaging/            # 【基础设施层 A22】消息传输适配；不读写 Outbox/Inbox
-│   │   │           ├── rabbitmq.py       # 连接、发布确认与投递；幂等由调用模块处理
-│   │   │           └── webhook_http.py   # HTTP 发送与响应；结果未知由 integration 核查
+│   │   │   └── eval_contracts/
 │   │   └── pyproject.toml
-│   ├── worker_runtime/                   # 【基础设施层 A24】Worker 共用领取与恢复逻辑
-│   │   ├── work_loop.py                  # 领取、退避、并发与进程生命周期
-│   │   ├── gateway_client.py             # HTTP 合同、授权与请求重试
-│   │   ├── heartbeat.py                  # 续租、控制指令与授权轮换
-│   │   ├── plugin_loader.py              # 按固定版本及能力装配插件
-│   │   ├── artifacts.py                  # 产物校验、上传与断点补交
-│   │   ├── executor_lifecycle.py         # 执行、取消、清理与副作用核查
-│   │   └── recovery.py                   # 检查点、迟到事实与恢复
-│   ├── contracts/                        # 生成的 Python DTO 与合同校验
-│   └── mapping/                          # 纯解析与字段映射
+│   └── mapping/                          # 纯解析与字段映射；发布 eval-mapping
+│       ├── src/
+│       │   └── eval_mapping/
+│       └── pyproject.toml
 ├── plugins/                              # 受控插件实现
 │   ├── engines/                          # 独立依赖、镜像与资格验证
 │   │   ├── opencompass/
@@ -149,10 +133,61 @@ ai-evaluation-platform/                   # 目标生产代码结构
 └── uv.lock
 ```
 
+## ai-evaluation-platform-infra
+
+platform_infra/ 与 worker_runtime/ 放在同一个独立仓库；根 uv.lock 锁定仓库开发环境，两个子目录各有 pyproject.toml，分别产出 wheel。平台服务和 Worker 角色入口仍在 ai-evaluation-platform，按固定版本安装所需包。版本与发布规则见工程规范 §4.2—4.5。
+
+```text
+ai-evaluation-platform-infra/           # 目标基础运行库；两个包同仓维护、分别构建和安装
+├── platform_infra/                     # 【基础设施层 A21–A23】服务端基础设施；发布 eval-platform-infra；模块四层目录在下方 policy/ 展开
+│   ├── src/
+│   │   └── eval_platform_infra/
+│   │       ├── policy/                 # 【基础设施层 A23】权限管理（四层子目录在此展开）
+│   │       │   ├── domain/             # 领域模型与规则
+│   │       │   ├── application/        # 用例与流程
+│   │       │   ├── ports/              # 依赖接口
+│   │       │   └── infrastructure/     # 【模块内适配层】存储、消息与 HTTP 实现
+│   │       ├── dispatch/               # 【基础设施层 A21】任务调度
+│   │       ├── operations/             # 【基础设施层 A23】运维监控
+│   │       └── messaging/              # 【基础设施层 A22】消息传输适配；不读写 Outbox/Inbox
+│   │           ├── rabbitmq.py         # 连接、发布确认与投递；幂等由调用模块处理
+│   │           └── webhook_http.py     # HTTP 发送与响应；结果未知由 integration 核查
+│   └── pyproject.toml
+├── worker_runtime/                     # 【基础设施层 A24】Worker 通用运行库；发布 eval-worker-runtime
+│   ├── src/
+│   │   └── eval_worker_runtime/
+│   │       ├── work_loop.py            # 领取、退避、并发与进程生命周期
+│   │       ├── gateway_client.py       # HTTP 合同、授权与请求重试
+│   │       ├── heartbeat.py            # 续租、控制指令与授权轮换
+│   │       ├── plugin_loader.py        # 按固定版本及能力装配插件
+│   │       ├── artifacts.py            # 产物校验、上传与断点补交
+│   │       ├── executor_lifecycle.py   # 执行、取消、清理与副作用核查
+│   │       └── recovery.py             # 检查点、迟到事实与恢复
+│   └── pyproject.toml
+├── tests/                              # 两个包分别测试，并验证跨仓库合同
+│   ├── unit/
+│   ├── contracts/
+│   ├── integration/
+│   ├── security/
+│   └── recovery/
+├── scripts/                            # 包依赖与最小安装检查
+│   ├── check_boundaries.py
+│   └── check_worker_install.py
+├── .github/                            # 代码与制品流水线
+│   └── workflows/                      # 双包验证与发布
+│       ├── ci.yml
+│       └── release.yml
+├── pyproject.toml
+├── uv.lock
+├── compatibility.json
+├── CHANGELOG.md
+└── README.md
+```
+
 ## ai-evaluation-infra
 
 ```text
-ai-evaluation-infra/          # 目标基础设施代码结构
+ai-evaluation-infra/          # 目标环境部署与运维结构
 ├── compose/                  # 引用平台制品并组装环境
 │   ├── infrastructure.yaml
 │   ├── platform.yaml

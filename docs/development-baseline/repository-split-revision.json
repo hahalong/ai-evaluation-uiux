@@ -1,0 +1,735 @@
+{
+  "schema": "repository-split-revision/1.0",
+  "date": "2026-12-02",
+  "base_commit": "632c8ad16a88462a7341483f6ad3778d8c3828e7",
+  "requested_by": "用户：platform_infra 与 worker_runtime 放在同一个独立仓库。",
+  "scope": "repository locations, dual-package build/release, and work-package delivery metadata only",
+  "reviewer": "root",
+  "new_review_rounds": 0,
+  "repository": "ai-evaluation-platform-infra",
+  "packages": [
+    "platform_infra",
+    "worker_runtime"
+  ],
+  "path_moves": {
+    "packages/platform_infra": "platform-infra:platform_infra",
+    "packages/worker_runtime": "platform-infra:worker_runtime/src/eval_worker_runtime"
+  },
+  "delivery_label_change": "WA-AC09 仓库数量由三改四，其余验收语义不变。",
+  "layout_before": {
+    "schema": "code-package-layout/1.0",
+    "date": "2026-12-02",
+    "status": "accepted",
+    "module_path_moves": {
+      "packages/backend/src/eval_platform/policy": "packages/platform_infra/src/eval_platform_infra/policy",
+      "packages/backend/src/eval_platform/dispatch": "packages/platform_infra/src/eval_platform_infra/dispatch",
+      "packages/backend/src/eval_platform/operations": "packages/platform_infra/src/eval_platform_infra/operations"
+    },
+    "support_implementation": {
+      "module": "消息与集成",
+      "components": "RabbitMqTransport / WebhookHttpTransport（无业务状态的传输适配）",
+      "path": "packages/platform_infra/src/eval_platform_infra/messaging",
+      "runtime": "api/control；由 integration 注入调用，Worker 不加载",
+      "direct_database_write": false
+    },
+    "packages": [
+      {
+        "id": "backend",
+        "path": "packages/backend",
+        "import_root": "eval_platform",
+        "role": "13 个业务与控制模块",
+        "dependencies": [
+          "platform_infra",
+          "contracts",
+          "mapping"
+        ],
+        "work_packages": [
+          "WP-02"
+        ]
+      },
+      {
+        "id": "platform_infra",
+        "path": "packages/platform_infra",
+        "import_root": "eval_platform_infra",
+        "role": "policy、dispatch、operations 三个责任模块及无业务状态的消息传输适配",
+        "dependencies": [
+          "contracts",
+          "mapping"
+        ],
+        "work_packages": [
+          "WP-02",
+          "WP-03",
+          "WP-05",
+          "WP-10",
+          "WP-23",
+          "WP-40"
+        ]
+      },
+      {
+        "id": "worker_runtime",
+        "path": "packages/worker_runtime",
+        "role": "Worker 领取、续租、取消、产物回传与恢复；独立构建和安装",
+        "dependencies": [
+          "contracts",
+          "mapping"
+        ],
+        "work_packages": [
+          "WP-10",
+          "WP-11",
+          "WP-16"
+        ]
+      },
+      {
+        "id": "contracts",
+        "path": "packages/contracts",
+        "role": "由根 contracts/ 生成的轻量接口类型；不含 ORM、数据库连接或业务实现",
+        "dependencies": [],
+        "work_packages": [
+          "WP-02"
+        ]
+      },
+      {
+        "id": "mapping",
+        "path": "packages/mapping",
+        "role": "纯解析与字段映射，不持有网络或数据库连接",
+        "dependencies": [
+          "contracts"
+        ],
+        "work_packages": [
+          "WP-07"
+        ]
+      }
+    ],
+    "layer_review": [
+      {
+        "layer": "L1 入口与控制",
+        "locations": "apps/ + backend 中的 access_api、workflow 等",
+        "decision": "统一由 apps 装配入口；流程规则留在负责模块，不新增入口业务包。"
+      },
+      {
+        "layer": "L2 核心评测",
+        "locations": "packages/backend + plugins/scorers",
+        "decision": "业务与控制模块在 backend 中统一管理；各模块保存独立规则、接口和数据责任。模型、Agent、应用复用这些模块。"
+      },
+      {
+        "layer": "L3 执行适配",
+        "locations": "plugins/ + packages/worker_runtime",
+        "decision": "插件实现统一归 plugins；Worker 通用机制归 worker_runtime。插件继续各自锁定依赖并按用途隔离镜像。"
+      },
+      {
+        "layer": "L4 数据与记录",
+        "locations": "各责任模块 infrastructure/ + migrations/",
+        "decision": "迁移统一管理；Repository 留在所属模块。跨模块通过公开接口协作，不建立能任意写所有表的公共数据包。"
+      },
+      {
+        "layer": "L5 平台基础设施",
+        "locations": "packages/platform_infra + worker_runtime + apps/workers；环境在 ai-evaluation-infra",
+        "decision": "服务端基础能力集中成 platform_infra；Worker 运行库与进程入口保留独立依赖和身份。"
+      },
+      {
+        "layer": "跨层合同与纯映射",
+        "locations": "contracts/ → packages/contracts、web/src/generated；packages/mapping",
+        "decision": "合同唯一源与生成物分开，统一管理可跨包复用的类型及纯映射逻辑。"
+      },
+      {
+        "layer": "前端共享能力",
+        "locations": "web/src/shared + web/src/app",
+        "decision": "公共组件、查询与交互机制归 shared；路由和装配归 app；业务流程留在 features。"
+      }
+    ]
+  },
+  "files": {
+    "docs/development-baseline/code-framework/modules.json": {
+      "base_source_sha256": "06d36db8f741a2141292f6bc3aa7e21430a75380bbe82820668e9ab0fd12b22b",
+      "revised_source_sha256": "3a5ce2e0902c4768af56e8d3dd8d53ebc710d9b1b0b4cc65c9d7d220ae246c27",
+      "metadata_changes": []
+    },
+    "docs/development-baseline/architecture-mapping.json": {
+      "base_source_sha256": "b82f45bc6d352b3a0f26d11806478aab8f1783f0ccb64ac7e0bf3f2b56efd51c",
+      "revised_source_sha256": "7ce877025b5bfff58fd61055b74eee6684a269c79de72f5afb1c6284b4a151b1",
+      "metadata_changes": []
+    },
+    "docs/development-baseline/worker-architecture.json": {
+      "base_source_sha256": "6c8ccdd32a202735366d56c54bebb41bc22e2505e264642dd8499da5c3143c1f",
+      "revised_source_sha256": "c2c632255a49a165cf5f5ab8dd14244744ad1077ddad1c43daa903a05242ff2f",
+      "metadata_changes": [
+        {
+          "field": "repositories",
+          "before_present": true,
+          "before": [
+            {
+              "name": "ai-evaluation-platform",
+              "owns": "生产前端、控制服务、Worker/插件、唯一机器合同及业务迁移",
+              "tree": [
+                "web/{src/app,src/features,src/shared,src/generated,package.json,pnpm-lock.yaml,Dockerfile}",
+                "apps/{api,control,worker_gateway,reference_api}",
+                "apps/workers/{importing,execution,browser,scoring,reporting}",
+                "packages/backend/src/eval_platform/{13个业务与控制模块}/{domain,application,ports,infrastructure}",
+                "packages/platform_infra/{pyproject.toml,src/eval_platform_infra/{policy,dispatch,operations,messaging}}",
+                "packages/{contracts,mapping,worker_runtime}",
+                "plugins/{executors,adapters,simulators,tools,scorers,engines/{opencompass,agentcompass,ragas}}",
+                "contracts/{http,events,schemas,plugins,interfaces}",
+                "migrations/",
+                "build/；pyproject.toml；uv.lock",
+                "deploy/local/；docs/decisions/",
+                "tests/{unit,contracts,integration,e2e,security,recovery}"
+              ],
+              "delivers": [
+                "独立前端/API/Worker镜像digest",
+                "合同和配置Schema/生成DTO",
+                "业务迁移制品",
+                "权限网络健康检查合同"
+              ]
+            },
+            {
+              "name": "ai-evaluation-infra",
+              "owns": "部署、主机/网络/身份供应、中间件、备份恢复与发布组合",
+              "tree": [
+                "compose/{infrastructure.yaml,platform.yaml,observability.yaml}",
+                "environments/{dev,test,prod}",
+                "services/{postgres,rabbitmq,object-storage,gateway}",
+                "monitoring/",
+                "provisioning/；backup/；recovery/",
+                "scripts/；tests/；runbooks/",
+                "releases/"
+              ],
+              "delivers": [
+                "引用平台已构建镜像的环境编排",
+                "发布组合/合同/迁移/配置摘要",
+                "环境就绪、备份恢复和出口验证记录"
+              ]
+            },
+            {
+              "name": "ai-evaluation-uiux",
+              "owns": "设计、PRD追踪、开发工作包、演示原型及只读文档站",
+              "tree": [
+                "docs/{development-baseline,engineering-baseline,interface-directory}",
+                "dist/design/",
+                "src或现有原型页面及示例数据目录（沿本仓库结构）",
+                "scripts/（设计生成和校验）",
+                "tests/（原型与文档验证）"
+              ],
+              "delivers": [
+                "带来源/版本的设计与接口快照",
+                "图示和开发追踪",
+                "独立GitHub Pages；无生产运行依赖"
+              ]
+            }
+          ],
+          "after": [
+            {
+              "name": "ai-evaluation-platform",
+              "owns": "生产前端、控制服务、Worker角色入口/插件、唯一机器合同及业务迁移；按固定版本消费基础运行包",
+              "tree": [
+                "web/{src/app,src/features,src/shared,src/generated,package.json,pnpm-lock.yaml,Dockerfile}",
+                "apps/{api,control,worker_gateway,reference_api}",
+                "apps/workers/{importing,execution,browser,scoring,reporting}",
+                "packages/backend/src/eval_platform/{13个业务与控制模块}/{domain,application,ports,infrastructure}",
+                "packages/{contracts,mapping}",
+                "plugins/{executors,adapters,simulators,tools,scorers,engines/{opencompass,agentcompass,ragas}}",
+                "contracts/{http,events,schemas,plugins,interfaces}",
+                "migrations/",
+                "build/；pyproject.toml；uv.lock",
+                "deploy/local/；docs/decisions/",
+                "tests/{unit,contracts,integration,e2e,security,recovery}"
+              ],
+              "delivers": [
+                "独立前端/API/Worker镜像digest",
+                "合同和配置Schema/生成DTO，以及版本化 contracts、mapping 轻量包",
+                "业务迁移制品",
+                "权限网络健康检查合同"
+              ]
+            },
+            {
+              "name": "ai-evaluation-platform-infra",
+              "owns": "服务端平台基础设施与Worker通用运行库；同仓维护、两个独立可安装的Python包",
+              "tree": [
+                "platform_infra/{pyproject.toml,src/eval_platform_infra/{policy,dispatch,operations,messaging}}",
+                "worker_runtime/{pyproject.toml,src/eval_worker_runtime/{work_loop.py,gateway_client.py,heartbeat.py,plugin_loader.py,artifacts.py,executor_lifecycle.py,recovery.py}}",
+                "tests/{unit,contracts,integration,security,recovery}",
+                "pyproject.toml；uv.lock；compatibility.json；CHANGELOG.md",
+                "scripts/{check_boundaries.py,check_worker_install.py}；.github/workflows/{ci.yml,release.yml}"
+              ],
+              "delivers": [
+                "同一发布标签下的 eval-platform-infra 和 eval-worker-runtime 两个 wheel、版本与SHA256",
+                "两个包各自的依赖清单/SBOM、合同及迁移兼容范围",
+                "导入边界、纯Worker安装、跨仓库合同与恢复验证记录"
+              ]
+            },
+            {
+              "name": "ai-evaluation-infra",
+              "owns": "部署、主机/网络/身份供应、中间件、备份恢复与发布组合",
+              "tree": [
+                "compose/{infrastructure.yaml,platform.yaml,observability.yaml}",
+                "environments/{dev,test,prod}",
+                "services/{postgres,rabbitmq,object-storage,gateway}",
+                "monitoring/",
+                "provisioning/；backup/；recovery/",
+                "scripts/；tests/；runbooks/",
+                "releases/"
+              ],
+              "delivers": [
+                "引用平台已构建镜像的环境编排",
+                "发布组合/合同/迁移/配置摘要",
+                "环境就绪、备份恢复和出口验证记录"
+              ]
+            },
+            {
+              "name": "ai-evaluation-uiux",
+              "owns": "设计、PRD追踪、开发工作包、演示原型及只读文档站",
+              "tree": [
+                "docs/{development-baseline,engineering-baseline,interface-directory}",
+                "dist/design/",
+                "src或现有原型页面及示例数据目录（沿本仓库结构）",
+                "scripts/（设计生成和校验）",
+                "tests/（原型与文档验证）"
+              ],
+              "delivers": [
+                "带来源/版本的设计与接口快照",
+                "图示和开发追踪",
+                "独立GitHub Pages；无生产运行依赖"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "docs/development-baseline/tasks/tasks.json": {
+      "base_source_sha256": "5b59b3eab1f46cdae2f59959042c95561fa620d18e442f319f1c4474e78e87a3",
+      "revised_source_sha256": "32fa04b9db997e6580e5c6fb8d587f96ea596ec5708a1d801d5e4ad2a8ab3d9f",
+      "metadata_changes": [
+        {
+          "task": "WP-02",
+          "field": "files",
+          "before_present": true,
+          "before": [
+            "apps/api",
+            "apps/control",
+            "pyproject.toml",
+            "uv.lock",
+            "packages/backend/pyproject.toml",
+            "packages/platform_infra/pyproject.toml",
+            "packages/contracts",
+            "tests/integration/test_uow.py",
+            "tests/contracts/test_package_boundaries.py"
+          ],
+          "after": [
+            "apps/api",
+            "apps/control",
+            "pyproject.toml",
+            "uv.lock",
+            "packages/backend/pyproject.toml",
+            "packages/platform_infra/pyproject.toml",
+            "packages/contracts",
+            "tests/integration/test_uow.py",
+            "tests/contracts/test_package_boundaries.py",
+            "platform-infra:pyproject.toml",
+            "platform-infra:uv.lock",
+            "platform-infra:worker_runtime/pyproject.toml",
+            "platform-infra:compatibility.json",
+            "platform-infra:scripts/check_boundaries.py",
+            "platform-infra:scripts/check_worker_install.py"
+          ]
+        },
+        {
+          "task": "WP-02",
+          "field": "engineering_html",
+          "before_present": true,
+          "before": "<p><strong>工程规范补充：</strong>交付 platform 目录、uv workspace/锁文件、质量配置、合同唯一源/生成与模块导入边界；划清 infra/uiux 职责。 <a href=\"engineering.html#eng-15\">验收要求</a></p>",
+          "after": "<p><strong>工程交付：</strong>建立 platform 与 platform-infra 两个代码 workspace、独立锁文件、合同轻量包、双 wheel 发布及导入边界检查；跨仓库通过固定版本包集成。 <a href=\"engineering.html#eng-4-2\">代码与依赖规则</a></p>"
+        },
+        {
+          "task": "WP-02",
+          "field": "target_repositories",
+          "before_present": true,
+          "before": [
+            "ai-evaluation-platform"
+          ],
+          "after": [
+            "ai-evaluation-platform",
+            "ai-evaluation-platform-infra"
+          ]
+        },
+        {
+          "task": "WP-02",
+          "field": "repository_deliverables",
+          "before_present": false,
+          "before": null,
+          "after": {
+            "ai-evaluation-platform-infra": [
+              "同仓双包 workspace、合同轻量包消费、独立wheel构建与包边界检查"
+            ]
+          }
+        },
+        {
+          "task": "WP-05",
+          "field": "files",
+          "before_present": true,
+          "before": [
+            "docs/deployment-contract",
+            "apps/bootstrap",
+            "tests/deployment"
+          ],
+          "after": [
+            "docs/deployment-contract",
+            "apps/bootstrap",
+            "tests/deployment",
+            "platform-infra:.github/workflows/ci.yml",
+            "platform-infra:.github/workflows/release.yml"
+          ]
+        },
+        {
+          "task": "WP-05",
+          "field": "target_repositories",
+          "before_present": true,
+          "before": [
+            "ai-evaluation-platform",
+            "ai-evaluation-infra"
+          ],
+          "after": [
+            "ai-evaluation-platform",
+            "ai-evaluation-platform-infra",
+            "ai-evaluation-infra"
+          ]
+        },
+        {
+          "task": "WP-05",
+          "field": "repository_deliverables",
+          "before_present": true,
+          "before": {
+            "ai-evaluation-platform": [
+              "本地启动、业务镜像/SBOM、迁移及配置合同"
+            ],
+            "ai-evaluation-infra": [
+              "环境 Compose、自建中间件、网络/卷/密钥挂载、版本清单及兼容性验证"
+            ]
+          },
+          "after": {
+            "ai-evaluation-platform": [
+              "本地启动、业务镜像/SBOM、迁移及配置合同"
+            ],
+            "ai-evaluation-infra": [
+              "环境 Compose、自建中间件、网络/卷/密钥挂载、版本清单及兼容性验证"
+            ],
+            "ai-evaluation-platform-infra": [
+              "两个wheel的CI发布、包仓库权限、兼容清单、最小依赖安装和SBOM"
+            ]
+          }
+        },
+        {
+          "task": "WP-03",
+          "field": "files",
+          "before_present": true,
+          "before": [
+            "packages/platform_infra/src/eval_platform_infra/policy",
+            "tests/security"
+          ],
+          "after": [
+            "packages/platform_infra/src/eval_platform_infra/policy",
+            "tests/security",
+            "platform-infra:tests/security"
+          ]
+        },
+        {
+          "task": "WP-03",
+          "field": "target_repositories",
+          "before_present": true,
+          "before": [
+            "ai-evaluation-platform"
+          ],
+          "after": [
+            "ai-evaluation-platform",
+            "ai-evaluation-platform-infra"
+          ]
+        },
+        {
+          "task": "WP-10",
+          "field": "files",
+          "before_present": true,
+          "before": [
+            "packages/platform_infra/src/eval_platform_infra/dispatch",
+            "tests/integration/test_leases.py"
+          ],
+          "after": [
+            "packages/platform_infra/src/eval_platform_infra/dispatch",
+            "tests/integration/test_leases.py",
+            "packages/worker_runtime/work_loop.py",
+            "packages/worker_runtime/gateway_client.py",
+            "packages/worker_runtime/heartbeat.py",
+            "platform-infra:tests/integration"
+          ]
+        },
+        {
+          "task": "WP-10",
+          "field": "target_repositories",
+          "before_present": true,
+          "before": [
+            "ai-evaluation-platform"
+          ],
+          "after": [
+            "ai-evaluation-platform",
+            "ai-evaluation-platform-infra"
+          ]
+        },
+        {
+          "task": "WP-10",
+          "field": "repository_deliverables",
+          "before_present": false,
+          "before": null,
+          "after": {
+            "ai-evaluation-platform-infra": [
+              "dispatch与Worker领取/续租/取消运行库；平台gateway入口联调"
+            ]
+          }
+        },
+        {
+          "task": "WP-11",
+          "field": "files",
+          "before_present": true,
+          "before": [
+            "packages/backend/src/eval_platform/execution/api",
+            "packages/backend/src/eval_platform/workflow/actions.py"
+          ],
+          "after": [
+            "packages/backend/src/eval_platform/execution/api",
+            "packages/backend/src/eval_platform/workflow/actions.py",
+            "packages/worker_runtime/executor_lifecycle.py"
+          ]
+        },
+        {
+          "task": "WP-11",
+          "field": "target_repositories",
+          "before_present": true,
+          "before": [
+            "ai-evaluation-platform"
+          ],
+          "after": [
+            "ai-evaluation-platform",
+            "ai-evaluation-platform-infra"
+          ]
+        },
+        {
+          "task": "WP-11",
+          "field": "repository_deliverables",
+          "before_present": false,
+          "before": null,
+          "after": {
+            "ai-evaluation-platform-infra": [
+              "执行生命周期与动作回执的运行库实现；平台执行插件联调"
+            ]
+          }
+        },
+        {
+          "task": "WP-16",
+          "field": "files",
+          "before_present": true,
+          "before": [
+            "packages/backend/src/eval_platform/workflow",
+            "tests/integration/test_recovery.py"
+          ],
+          "after": [
+            "packages/backend/src/eval_platform/workflow",
+            "tests/integration/test_recovery.py",
+            "packages/worker_runtime/plugin_loader.py",
+            "packages/worker_runtime/artifacts.py",
+            "packages/worker_runtime/recovery.py",
+            "platform-infra:tests/recovery"
+          ]
+        },
+        {
+          "task": "WP-16",
+          "field": "target_repositories",
+          "before_present": true,
+          "before": [
+            "ai-evaluation-platform"
+          ],
+          "after": [
+            "ai-evaluation-platform",
+            "ai-evaluation-platform-infra"
+          ]
+        },
+        {
+          "task": "WP-16",
+          "field": "repository_deliverables",
+          "before_present": false,
+          "before": null,
+          "after": {
+            "ai-evaluation-platform-infra": [
+              "Worker通用循环、恢复与产物提交；平台工作流推进联调"
+            ]
+          }
+        },
+        {
+          "task": "WP-23",
+          "field": "target_repositories",
+          "before_present": true,
+          "before": [
+            "ai-evaluation-platform"
+          ],
+          "after": [
+            "ai-evaluation-platform",
+            "ai-evaluation-platform-infra"
+          ]
+        },
+        {
+          "task": "WP-23",
+          "field": "repository_deliverables",
+          "before_present": false,
+          "before": null,
+          "after": {
+            "ai-evaluation-platform-infra": [
+              "无业务状态的MQ/Webhook传输适配与operations；integration事务保留在平台"
+            ]
+          }
+        },
+        {
+          "task": "WP-45",
+          "field": "target_repositories",
+          "before_present": true,
+          "before": [
+            "ai-evaluation-platform"
+          ],
+          "after": [
+            "ai-evaluation-platform",
+            "ai-evaluation-platform-infra"
+          ]
+        },
+        {
+          "task": "WP-25",
+          "field": "target_repositories",
+          "before_present": true,
+          "before": [
+            "ai-evaluation-platform"
+          ],
+          "after": [
+            "ai-evaluation-platform",
+            "ai-evaluation-platform-infra"
+          ]
+        },
+        {
+          "task": "WP-26",
+          "field": "target_repositories",
+          "before_present": true,
+          "before": [
+            "ai-evaluation-platform"
+          ],
+          "after": [
+            "ai-evaluation-platform",
+            "ai-evaluation-platform-infra"
+          ]
+        },
+        {
+          "task": "WP-40",
+          "field": "files",
+          "before_present": true,
+          "before": [
+            "tools/recovery",
+            "tests/recovery"
+          ],
+          "after": [
+            "tools/recovery",
+            "tests/recovery",
+            "packages/platform_infra/src/eval_platform_infra/operations",
+            "platform-infra:tests/recovery"
+          ]
+        },
+        {
+          "task": "WP-40",
+          "field": "target_repositories",
+          "before_present": true,
+          "before": [
+            "ai-evaluation-platform",
+            "ai-evaluation-infra"
+          ],
+          "after": [
+            "ai-evaluation-platform",
+            "ai-evaluation-platform-infra",
+            "ai-evaluation-infra"
+          ]
+        },
+        {
+          "task": "WP-40",
+          "field": "repository_deliverables",
+          "before_present": true,
+          "before": {
+            "ai-evaluation-platform": [
+              "业务恢复后不变量、租约/动作/Outbox 核查工具"
+            ],
+            "ai-evaluation-infra": [
+              "监控、备份恢复、卷与网络运行手册和演练"
+            ]
+          },
+          "after": {
+            "ai-evaluation-platform": [
+              "业务恢复后不变量、动作/Outbox核查工具及基础运行包联调"
+            ],
+            "ai-evaluation-infra": [
+              "监控、备份恢复、卷与网络运行手册和演练"
+            ],
+            "ai-evaluation-platform-infra": [
+              "operations告警/审计与Worker恢复机制；环境演练联调"
+            ]
+          }
+        },
+        {
+          "task": "WP-44",
+          "field": "files",
+          "before_present": true,
+          "before": [
+            "docs/handover",
+            "docs/release"
+          ],
+          "after": [
+            "docs/handover",
+            "docs/release",
+            "platform-infra:compatibility.json",
+            "platform-infra:CHANGELOG.md"
+          ]
+        },
+        {
+          "task": "WP-44",
+          "field": "target_repositories",
+          "before_present": true,
+          "before": [
+            "ai-evaluation-platform",
+            "ai-evaluation-infra"
+          ],
+          "after": [
+            "ai-evaluation-platform",
+            "ai-evaluation-platform-infra",
+            "ai-evaluation-infra"
+          ]
+        },
+        {
+          "task": "WP-44",
+          "field": "repository_deliverables",
+          "before_present": true,
+          "before": {
+            "ai-evaluation-platform": [
+              "版本及业务验证清单、恢复检查工具、产品移交"
+            ],
+            "ai-evaluation-infra": [
+              "环境清单、运维接收、备份和恢复记录"
+            ]
+          },
+          "after": {
+            "ai-evaluation-platform": [
+              "版本及业务验证清单、恢复检查工具、产品移交"
+            ],
+            "ai-evaluation-infra": [
+              "环境清单、运维接收、备份和恢复记录"
+            ],
+            "ai-evaluation-platform-infra": [
+              "固定双包版本/hash及兼容记录、库维护与升级交接"
+            ]
+          }
+        }
+      ]
+    },
+    "docs/interface-directory/inventory.json": {
+      "base_source_sha256": "cad26ba32e6989432c63c628a76a8dc69ecaf744ba1a836aaf54962e85195d2c",
+      "revised_source_sha256": "2f372b5c4a97d20bfc00ea9036afeaa84be89b1dbceb26a42fccf77fc9b320b2",
+      "metadata_changes": []
+    }
+  }
+}

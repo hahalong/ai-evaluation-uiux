@@ -84,7 +84,7 @@
     },
     {
       "step": 5,
-      "from": "packages/worker_runtime",
+      "from": "platform-infra:worker_runtime/src/eval_worker_runtime",
       "to": "插件 → 获准对象/沙箱/设备/引擎",
       "transport": "同进程插件Port＋批准目标协议",
       "action": "校验Bundle与当前grant；每子任务唯一主执行器；副作用先op051，真实回执op052；op050续租。"
@@ -624,7 +624,7 @@
       "network": "importing",
       "components": [
         "packages/mapping: ParserRegistry、MappingEngine、RowValidator",
-        "packages/worker_runtime: ImportRunner"
+        "platform-infra:worker_runtime/src/eval_worker_runtime: ImportRunner"
       ],
       "completion_operations": [
         "op058",
@@ -663,7 +663,7 @@
       ],
       "network": "execution",
       "components": [
-        "packages/worker_runtime: ExecutorLifecycle、WorkLoop、ArtifactCollector",
+        "platform-infra:worker_runtime/src/eval_worker_runtime: ExecutorLifecycle、WorkLoop、ArtifactCollector",
         "plugins/executors: ModelExecutor、AgentExecutor、ApplicationExecutor",
         "plugins/adapters: API/SDK/RemoteContainer/Executable",
         "plugins/simulators、plugins/tools（含EX09）"
@@ -718,7 +718,7 @@
       "components": [
         "Playwright受控浏览器进程",
         "plugins/adapters: WebAdapter",
-        "packages/worker_runtime: ExecutorLifecycle、ArtifactCollector"
+        "platform-infra:worker_runtime/src/eval_worker_runtime: ExecutorLifecycle、ArtifactCollector"
       ],
       "completion_operations": [
         "op051",
@@ -763,7 +763,7 @@
       "network": "scoring",
       "components": [
         "plugins/scorers: RuleScorer、ModelJudge、MetricNormalizer",
-        "packages/worker_runtime: ScoreRunner"
+        "platform-infra:worker_runtime/src/eval_worker_runtime: ScoreRunner"
       ],
       "completion_operations": [
         "op057",
@@ -804,7 +804,7 @@
       ],
       "network": "reporting",
       "components": [
-        "packages/worker_runtime: ReportRunner",
+        "platform-infra:worker_runtime/src/eval_worker_runtime: ReportRunner",
         "固定模板渲染器与受限文件处理"
       ],
       "completion_operations": [
@@ -1117,31 +1117,31 @@
   },
   "runtime_components": [
     {
-      "path": "packages/worker_runtime/work_loop.py",
+      "path": "platform-infra:worker_runtime/src/eval_worker_runtime/work_loop.py",
       "responsibility": "领取/退避/并发槽/生命周期与信号组织；不实现业务结果规则。"
     },
     {
-      "path": "packages/worker_runtime/gateway_client.py",
+      "path": "platform-infra:worker_runtime/src/eval_worker_runtime/gateway_client.py",
       "responsibility": "HTTP DTO、短期授权、幂等键、请求关联与重试；无DB/MQ。"
     },
     {
-      "path": "packages/worker_runtime/heartbeat.py",
+      "path": "platform-infra:worker_runtime/src/eval_worker_runtime/heartbeat.py",
       "responsibility": "generation/work epoch/严格sequence续租；处理op050 WorkerControlDirective和轮换work_grant，取消后仅执行获准核查及清理。"
     },
     {
-      "path": "packages/worker_runtime/plugin_loader.py",
+      "path": "platform-infra:worker_runtime/src/eval_worker_runtime/plugin_loader.py",
       "responsibility": "按精确manifest/digest/能力装配插件，禁止任意名称动态加载或运行时装依赖。"
     },
     {
-      "path": "packages/worker_runtime/artifacts.py",
+      "path": "platform-infra:worker_runtime/src/eval_worker_runtime/artifacts.py",
       "responsibility": "允许目录、大小/媒体、摘要、op053上传/op054提交与断点补交。"
     },
     {
-      "path": "packages/worker_runtime/executor_lifecycle.py",
+      "path": "platform-infra:worker_runtime/src/eval_worker_runtime/executor_lifecycle.py",
       "responsibility": "prepare/submit/query/cancel/artifacts/cleanup及动作账本引用；未知副作用先核查。"
     },
     {
-      "path": "packages/worker_runtime/recovery.py",
+      "path": "platform-infra:worker_runtime/src/eval_worker_runtime/recovery.py",
       "responsibility": "持久checkpoint引用、迟到事实与恢复；不自行复活终态业务流程。"
     }
   ],
@@ -1190,14 +1190,13 @@
   "repositories": [
     {
       "name": "ai-evaluation-platform",
-      "owns": "生产前端、控制服务、Worker/插件、唯一机器合同及业务迁移",
+      "owns": "生产前端、控制服务、Worker角色入口/插件、唯一机器合同及业务迁移；按固定版本消费基础运行包",
       "tree": [
         "web/{src/app,src/features,src/shared,src/generated,package.json,pnpm-lock.yaml,Dockerfile}",
         "apps/{api,control,worker_gateway,reference_api}",
         "apps/workers/{importing,execution,browser,scoring,reporting}",
         "packages/backend/src/eval_platform/{13个业务与控制模块}/{domain,application,ports,infrastructure}",
-        "packages/platform_infra/{pyproject.toml,src/eval_platform_infra/{policy,dispatch,operations,messaging}}",
-        "packages/{contracts,mapping,worker_runtime}",
+        "packages/{contracts,mapping}",
         "plugins/{executors,adapters,simulators,tools,scorers,engines/{opencompass,agentcompass,ragas}}",
         "contracts/{http,events,schemas,plugins,interfaces}",
         "migrations/",
@@ -1207,9 +1206,25 @@
       ],
       "delivers": [
         "独立前端/API/Worker镜像digest",
-        "合同和配置Schema/生成DTO",
+        "合同和配置Schema/生成DTO，以及版本化 contracts、mapping 轻量包",
         "业务迁移制品",
         "权限网络健康检查合同"
+      ]
+    },
+    {
+      "name": "ai-evaluation-platform-infra",
+      "owns": "服务端平台基础设施与Worker通用运行库；同仓维护、两个独立可安装的Python包",
+      "tree": [
+        "platform_infra/{pyproject.toml,src/eval_platform_infra/{policy,dispatch,operations,messaging}}",
+        "worker_runtime/{pyproject.toml,src/eval_worker_runtime/{work_loop.py,gateway_client.py,heartbeat.py,plugin_loader.py,artifacts.py,executor_lifecycle.py,recovery.py}}",
+        "tests/{unit,contracts,integration,security,recovery}",
+        "pyproject.toml；uv.lock；compatibility.json；CHANGELOG.md",
+        "scripts/{check_boundaries.py,check_worker_install.py}；.github/workflows/{ci.yml,release.yml}"
+      ],
+      "delivers": [
+        "同一发布标签下的 eval-platform-infra 和 eval-worker-runtime 两个 wheel、版本与SHA256",
+        "两个包各自的依赖清单/SBOM、合同及迁移兼容范围",
+        "导入边界、纯Worker安装、跨仓库合同与恢复验证记录"
       ]
     },
     {
@@ -1335,7 +1350,7 @@
     },
     {
       "id": "WA-AC09",
-      "test": "三仓库交付匹配合同/config/migration/digest；目标平台全新环境可起、停、升级与恢复",
+      "test": "四仓库交付匹配合同/config/migration/digest；目标平台全新环境可起、停、升级与恢复",
       "work_packages": [
         "WP-02",
         "WP-05",

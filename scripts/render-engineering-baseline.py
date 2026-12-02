@@ -93,7 +93,7 @@ if 'href="#engineering-baseline"' not in text: text=text.replace(old,old+'<a hre
 detail.write_text(text)
 
 overview=OUT/'overview.html'; text=overview.read_text().replace('技术栈基线与开发规范 V1.0','技术栈基线与开发规范 V1.3')
-text=block(text,'engineering-summary','''<h3 id="engineering-overview">10.5 工程基线与目录统一</h3><p>2026-12-02 补充：<a href="engineering.html">技术栈基线与开发规范 V1.3</a>统一规定版本线、锁定方式、16 模块代码边界、CI 与 Compose 发布门槛。技术选型已明确；精确运行版本、引擎资格与企业环境仍需工程验收。</p><p>本章前述 scaffold 是历史设计样例。采用三仓库（见 §10.6），平台仓库目录统一采用 apps/*、packages/backend（13个业务与控制模块）、packages/platform_infra（policy、dispatch、operations及消息传输适配）、packages/contracts、plugins/*、web/src、migrations 和 deploy/local；模块实现子目录统一为 domain/application/ports/infrastructure。旧 components 路径与 adapters 子目录按<a href="engineering.html#eng-4">目录映射</a>迁移，不保留第二套实施结构。</p>''','<h2 id="section-69">')
+text=block(text,'engineering-summary','<h3 id="engineering-overview">10.5 工程基线与目录统一</h3><p>代码组织采用四仓库分工；基础运行库中的 platform_infra 与 worker_runtime 分别构建和安装。工具版本、导入边界、发布顺序与兼容验证统一见<a href="engineering.html#eng-4">工程规范 §4</a>。</p>','<h2 id="section-69">')
 text=text.replace('技术栈候选继续使用 React/TypeScript、Python/FastAPI、SQLAlchemy/Alembic、PostgreSQL 17兼容基线、RabbitMQ、企业S3。版本与digest由研发交付清单锁定，本文不把候选当已部署事实。','技术栈已由配套《技术栈基线与开发规范 V1.3》确定，详见其第 2 节。继续采用 React/TypeScript、Python/FastAPI、SQLAlchemy/Alembic、PostgreSQL 17、RabbitMQ、企业 S3 和 Docker Compose；依赖精确版本与镜像 digest 经过工程资格测试后写入发布清单。选型决定不等于已部署验证。')
 # Update the operative directory table; keep historical scaffold descriptions labelled as historical.
 start=text.index('<h3 id="section-65">');end=text.index('<h3 id="section-66">',start)
@@ -108,7 +108,7 @@ task=OUT/'tasks.html';text=task.read_text()
 # General engineering requirements live in the engineering document; only package-specific task additions are repeated here.
 text=re.sub(r'<!-- eng-WP-\d+:start -->.*?<!-- eng-WP-\d+:end -->','',text,flags=re.S)
 task_notes={
-'WP-02':'交付 backend/platform_infra 独立包、uv workspace/锁文件、包与模块导入边界检查、质量配置及合同生成；验证 Worker 制品不含这两个服务端包。',
+'WP-02':'交付 platform 与 platform-infra 两个仓库的 workspace/锁文件、基础运行库双包构建、合同包消费及导入边界检查；Worker 只安装所需运行包与插件。',
 'WP-23':'交付 platform_infra 包内的 messaging 传输适配；integration 保留可靠交接、业务规则、状态核查与数据事务，传输适配不得读写业务表。'}
 for key,note in task_notes.items():
     pattern=r'(<tr[^>]*id="'+key+r'"[^>]*>)(.*?)(</tr>)'
