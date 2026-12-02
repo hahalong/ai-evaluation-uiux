@@ -47,7 +47,9 @@ assert len(worker['worker_profiles'])==10 and len(worker['placement_profiles'])=
 for x in worker['worker_profiles']:assert not x['database_access'] and not x['message_broker_access'] and not x['inbound_listener']
 for x in worker['work_routes']:assert x['consumer_runtime']=='apps/control' and '不是Worker' in x['queue_purpose']
 for fig in ['fig-full-stack','fig-request-routing','fig-repo-platform','fig-repo-infra','fig-repo-uiux']:
-    n=pages['overview.html'].find(id=fig);assert n and n.find('svg') and n.find('button')
+    n=pages['overview.html'].find(id=fig)
+    visual='.repo-code-tree code' if fig.startswith('fig-repo-') else 'svg'
+    assert n and n.select_one(visual) and n.find('button')
 assert 'op043' in tasks['WP-45']['api_ids'] and 'op043' not in tasks['WP-26']['api_ids']
 findings=fr['findings']+g['findings']
 pending=[x['id'] for x in findings if any(token in x['status'].upper() for token in ['PENDING','GAP','MISSING','CONFLICT'])]

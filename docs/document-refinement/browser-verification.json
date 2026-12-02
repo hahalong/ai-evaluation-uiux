@@ -71,6 +71,27 @@
       "After scrolling platform to 534.5px, opening infra resets scrollTop to 0",
       "All three diagrams render and no browser console errors were observed"
     ],
-    "scope": "Code structure visualization; no changes to the approved product, API, database or runtime responsibilities"
+    "scope": "Code structure visualization; no changes to the approved product, API, database or runtime responsibilities",
+    "presentation_status": "Superseded by repository_tree_revision below; retained as the earlier node-layout verification record."
+  },
+  "repository_tree_revision": {
+    "date": "2026-12-02",
+    "reference": "User-provided annotated directory-tree example",
+    "presentation": "One selectable monospace code block per repository, with line numbers, tree branches and aligned responsibility comments",
+    "rows": {
+      "platform": 127,
+      "infra": 22,
+      "uiux": 76
+    },
+    "checks": [
+      "All 59 indexed frontend, backend and Worker runtime paths remain represented",
+      "HTML rows and comments match the generated source; listed current uiux paths exist",
+      "All three blocks fit the observed 925px reading viewport; no row overflow; one aligned comment column per block",
+      "Fullscreen fit uses the available width: platform 148%, infra 179%, uiux 168%; content stays within the 1175px viewport",
+      "Original size returns to 100%; fit restores 148%; zoom controls and keyboard scrolling work",
+      "Opening another tree resets scrollTop to zero; the existing full-stack SVG still opens and fits at 88%",
+      "No browser console errors were observed; reading view returned to section 10.1"
+    ],
+    "scope": "Presentation and concise directory annotations; approved product, API, database and runtime responsibilities are unchanged"
   }
 }

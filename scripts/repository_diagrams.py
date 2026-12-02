@@ -1,4 +1,4 @@
-"""Directory-node diagrams, using the approved module paths and current design files."""
+"""Annotated code trees from the approved module paths and current design files."""
 from html import escape
 from pathlib import Path
 import unicodedata
@@ -11,16 +11,6 @@ def node(path, role, entries=(), children=(), common=()):
 
 def branch(label, children=()):
     return (label, list(children))
-
-
-def tree_lines(entries, prefix=''):
-    lines = []
-    for index, entry in enumerate(entries):
-        label, children = entry if isinstance(entry, tuple) else (entry, [])
-        last = index == len(entries) - 1
-        lines.append(prefix + ('└── ' if last else '├── ') + label)
-        lines.extend(tree_lines(children, prefix + ('    ' if last else '│   ')))
-    return lines
 
 
 def repositories(root, front, worker, modules):
@@ -91,6 +81,23 @@ def repositories(root, front, worker, modules):
             node('docs/', '工程决定', children=[node('decisions/', '技术裁定与迁移说明')]),
         ],
     }
+    platform['annotations'] = {
+        x['path']: x['name'] for key in
+        ['features', 'secondary_views', 'domain_components', 'shared_components']
+        for x in front[key]
+    }
+    platform['annotations'].update({x['path']: x['module'] for x in modules})
+    platform['annotations'].update({
+        'packages/worker_runtime/' + name: role for name, role in [
+            ('work_loop.py', '领取、退避、并发与进程生命周期'),
+            ('gateway_client.py', 'HTTP 合同、授权与请求重试'),
+            ('heartbeat.py', '续租、控制指令与授权轮换'),
+            ('plugin_loader.py', '按固定版本及能力装配插件'),
+            ('artifacts.py', '产物校验、上传与断点补交'),
+            ('executor_lifecycle.py', '执行、取消、清理与副作用核查'),
+            ('recovery.py', '检查点、迟到事实与恢复'),
+        ]
+    })
     infra = {
         'name': 'ai-evaluation-infra', 'kind': '目标基础设施代码结构', 'files': [],
         'groups': [
@@ -175,109 +182,86 @@ def units(text):
     return sum(2 if unicodedata.east_asian_width(ch) in ('W', 'F') else 1 for ch in text)
 
 
-def wrap(text, limit):
-    out, line = [], ''
-    for char in text:
-        if units(line + char) > limit:
-            out.append(line);line = ''
-        line += char
-    if line:out.append(line)
-    return out
+def repository_lines(repo):
+    """Expand shared path prefixes once, with the same annotated rows in HTML and Markdown."""
+    root = {'name': repo['name'] + '/', 'path': '', 'role': repo['kind'], 'children': {}}
 
+    def insert(parent, path, role=''):
+        parts = path.strip('/').split('/')
+        for index, part in enumerate(parts):
+            name = part + ('/' if index < len(parts) - 1 or path.endswith('/') else '')
+            child_path = parent['path'] + name
+            parent = parent['children'].setdefault(name, {
+                'name': name, 'path': child_path, 'role': '', 'children': {}})
+        if role:
+            parent['role'] = role
+        return parent
 
-def card_layout(item, width):
-    role = wrap(item['role'], int((width - 36) / 8.5))
-    lines = tree_lines(item['entries'])
-    common = tree_lines(item['common'])
-    height = 63 + len(role) * 23
-    if lines:height += 18 + len(lines) * 24
-    if common:height += 44 + len(common) * 24
-    return {'role': role, 'lines': lines, 'common': common, 'height': max(104, height)}
+    def entries(parent, values):
+        for value in values:
+            label, children = value if isinstance(value, tuple) else (value, [])
+            entries(insert(parent, label), children)
+
+    def add(parent, item):
+        current = insert(parent, item['path'], item['role'])
+        entries(current, item['entries'])
+        for child in item['children']:
+            add(current, child)
+        if item['common']:
+            # Show the shared four-layer pattern once under a real domain module.
+            domain = current
+            while len(domain['children']) == 1:
+                domain = next(iter(domain['children'].values()))
+            example = next(iter(domain['children'].values()))
+            entries(example, item['common'])
+            example['example'] = True
+            current['role'] = '16 个后端模块，均采用示例中的四层结构'
+
+    for group in repo['groups']:
+        add(root, group)
+    entries(root, repo['files'])
+    annotations = repo.get('annotations', {})
+    layers = {'domain/': '领域模型与规则', 'application/': '用例与流程',
+              'ports/': '依赖接口', 'infrastructure/': '存储及外部系统实现'}
+    lines = []
+
+    def visit(current, prefix='', connector='', level=0):
+        role = current['role'] or annotations.get(current['path'].rstrip('/'), '')
+        if current.get('example'):
+            role += '（共用分层示例）'
+            for child in current['children'].values():
+                child['role'] = layers.get(child['name'], '')
+        lines.append({'tree': prefix + connector + current['name'], 'role': role,
+                      'path': current['path'], 'level': level})
+        children = sorted(current['children'].values(), key=lambda x: not x['name'].endswith('/'))
+        child_prefix = prefix + ('    ' if connector == '└── ' else '│   ') if level else ''
+        for index, child in enumerate(children):
+            visit(child, child_prefix, '└── ' if index == len(children) - 1 else '├── ', level + 1)
+
+    visit(root)
+    return lines
 
 
 def render_repository(repo):
-    """Root → top-level directories → separate subdirectory nodes; deeper paths stay in trees."""
-    width = 1320
-    root_height = 96 + len(repo['files']) * 24
-    cursor = 98 + root_height + 44
-    groups = []
-    for group in repo['groups']:
-        parent_width = 264 if group['children'] else 1230
-        parent = card_layout(group, parent_width)
-        rows, row_y = [], cursor + 42
-        for index in range(0, len(group['children']), 2):
-            cards = []
-            for col, child in enumerate(group['children'][index:index + 2]):
-                layout = card_layout(child, 442)
-                cards.append((370 + col * 478, row_y, child, layout))
-            row_height = max(x[3]['height'] for x in cards)
-            rows.append(cards);row_y += row_height + 48
-        height = max(parent['height'] + 32, row_y - cursor if rows else parent['height'])
-        groups.append((cursor, group, parent, rows, height));cursor += height + 34
-    height = cursor + 22
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" class="repo-directory-tree" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{escape(repo["name"])}：仓库、目录和子目录节点图">',
-           f'<title>{escape(repo["name"])}代码结构图</title>',
-           '<desc>连线表示目录包含关系；蓝色为一级目录，白色为独立子目录，节点内用等宽目录树展开更深层内容。</desc>',
-           f'<rect width="{width}" height="{height}" fill="#fff"/>']
-    def text(x, y, value, size=18, color='#243f54', weight='400', mono=False):
-        font = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' if mono else 'PingFang SC,Microsoft YaHei,Arial,sans-serif'
-        out.append(f'<text x="{x}" y="{y}" font-family="{font}" font-size="{size}" font-weight="{weight}" fill="{color}" xml:space="preserve">{escape(value)}</text>')
-    def rect(x, y, w, h, fill, stroke='#c4d4df'):
-        out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{fill}" stroke="{stroke}"/>')
-    def line(d, kind='subdirectory'):
-        out.append(f'<path class="repo-edge" data-edge-kind="{kind}" d="{d}" fill="none" stroke="#648298" stroke-width="2"/>')
-    def card(x, y, w, item, layout, path, level):
-        out.append(f'<g class="repo-node" data-repo-path="{escape(path)}" data-repo-level="{level}">')
-        rect(x, y, w, layout['height'], '#edf4fa' if level == 1 else '#ffffff')
-        title_size = min(20, (w - 34) / max(1, units(item['path'])) / .61)
-        text(x + 17, y + 30, item['path'], title_size, '#173d60', '600', True)
-        ty = y + 58
-        for role in layout['role']:text(x + 17, ty, role, 17, '#536d80');ty += 23
-        if layout['lines']:
-            out.append(f'<path d="M{x+17},{ty-9} H{x+w-17}" stroke="#e0e8ee"/>');ty += 9
-            for value in layout['lines']:text(x + 17, ty, value, 18, mono=True);ty += 24
-        if layout['common']:
-            text(x + 17, ty + 15, '以上每个领域模块采用相同分层：', 16, '#536d80');ty += 44
-            for value in layout['common']:text(x + 17, ty, value, 18, mono=True);ty += 24
-        out.append('</g>')
-    text(50, 38, repo['name'], 25, '#173d60', '600')
-    text(50, 68, repo['kind'] + ' · 目录节点之间的连线表示包含关系', 17, '#536d80')
-    rect(50, 98, 1230, root_height, '#eaf5ef', '#b8d7c7')
-    text(70, 132, repo['name'] + '/', 22, '#205b49', '600', True)
-    text(70, 160, '仓库根目录', 17, '#536d80')
-    for index, value in enumerate(tree_lines(repo['files'])):text(70, 188 + index * 24, value, mono=True)
-    # Root and group spines are outside cards so the hierarchy never crosses the text.
-    last_y = groups[-1][0] + 45
-    line(f'M50,142 H26 V{last_y}', 'root')
-    for y, group, parent, rows, _ in groups:
-        line(f'M26,{y+45} H50', 'root')
-        if rows:
-            parent_mid = y + 50
-            line(f'M314,{parent_mid} H340')
-            line(f'M340,{min(parent_mid, rows[0][0][1]-18)} V{max(parent_mid, rows[-1][0][1]-18)}')
-            for row in rows:
-                lane = row[0][1] - 18
-                line(f'M340,{lane} H{row[-1][0]+221}')
-                for x, cy, child, layout in row:
-                    line(f'M{x+221},{lane} V{cy}')
-                    card(x, cy, 442, child, layout, group['path'] + child['path'], 2)
-            card(50, y, 264, group, parent, group['path'], 1)
-        else:
-            card(50, y, 1230, group, parent, group['path'], 1)
-    out.append('</svg>')
+    """A selectable code block: line numbers, directory tree, aligned responsibility comments."""
+    lines = repository_lines(repo)
+    columns = max(units(line['tree']) for line in lines) + 3
+    out = [f'<pre class="repo-code-tree" style="--tree-columns:{columns}" '
+           f'aria-label="{escape(repo["name"])} 代码结构"><code>']
+    for number, line in enumerate(lines, 1):
+        out.append(f'<span class="repo-code-row" data-repo-path="{escape(line["path"])}" '
+                   f'data-repo-level="{line["level"]}">'
+                   f'<span class="repo-line-number" aria-hidden="true">{number}</span>'
+                   f'<span class="repo-code-path">{escape(line["tree"])}</span>'
+                   f'<span class="repo-code-comment">{escape("# " + line["role"]) if line["role"] else ""}</span>'
+                   '</span>')
+    out.append('</code></pre>')
     return ''.join(out)
 
 
 def markdown_repository(repo, index):
-    """Keep the readable source diagram in sync with the browser diagram nodes."""
-    label = lambda item: '<br/>'.join([item['path'], item['role']] + tree_lines(item['entries']) +
-                                    (['各领域共用：'] + tree_lines(item['common']) if item['common'] else []))
-    root_label = '<br/>'.join([repo['name'] + '/'] + tree_lines(repo['files']))
-    lines = ['## ' + repo['name'], '', '```mermaid', 'flowchart LR',
-             f'  r{index}["{escape(root_label)}"]'.replace('&lt;br/&gt;', '<br/>')]
-    for j, group in enumerate(repo['groups']):
-        lines.append(f'  r{index} --> g{index}_{j}["{escape(label(group))}"]'.replace('&lt;br/&gt;', '<br/>'))
-        for k, child in enumerate(group['children']):
-            lines.append(f'  g{index}_{j} --> c{index}_{j}_{k}["{escape(label(child))}"]'.replace('&lt;br/&gt;', '<br/>'))
-    lines.append('```')
-    return '\n'.join(lines)
+    lines = repository_lines(repo)
+    columns = max(units(line['tree']) for line in lines) + 3
+    content = [line['tree'] + (' ' * (columns - units(line['tree'])) + '# ' + line['role']
+                             if line['role'] else '') for line in lines]
+    return '\n'.join(['## ' + repo['name'], '', '```text', *content, '```'])

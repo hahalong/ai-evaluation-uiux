@@ -6,8 +6,8 @@
       "title": "概要设计",
       "version": "V2.5",
       "source_file": "dist/design/overview.html",
-      "source_sha256": "c78f28e7986082f47e8618fa04bb1f9d178ddd6d0ecd050498b69650319be6f1",
-      "generated_sha256": "c78f28e7986082f47e8618fa04bb1f9d178ddd6d0ecd050498b69650319be6f1"
+      "source_sha256": "c405cf3707d64680db31eb608e8bfabca1b175ce94b0e342099fee45f1f1c73b",
+      "generated_sha256": "c405cf3707d64680db31eb608e8bfabca1b175ce94b0e342099fee45f1f1c73b"
     },
     {
       "page": "index.html",
@@ -15,7 +15,7 @@
       "version": "V1.3",
       "source_file": "docs/development-baseline/rules.md",
       "source_sha256": "50e381d75befb945e6216025b026a909e778e23f8414eaf26c29c6b79276f646",
-      "generated_sha256": "ad1f521de7337a3e0a0369eb403f5df3d3609097524002ca6e5f85cbef5d26fa"
+      "generated_sha256": "b38ec3557125de0acc67428ef02d9371ccf0bda68d2bdc09e776cff777c8b488"
     },
     {
       "page": "tasks.html",
@@ -80,15 +80,15 @@
     },
     {
       "page": "index.html",
-      "bytes": 3570201,
+      "bytes": 3571377,
       "svg": 13,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "overview.html",
-      "bytes": 643653,
-      "svg": 34,
+      "bytes": 618259,
+      "svg": 31,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
@@ -291,7 +291,7 @@
       },
       {
         "path": "docs/document-refinement/review.md",
-        "sha256": "2049972c733ad12172e8b4eace25f1f08dfafcdab1a38277e38be315c150e630"
+        "sha256": "6e756d0bfa48419dc0cb595c97aea4d434d49fc28b40d5e13485c8939931ed03"
       },
       {
         "path": "docs/document-refinement/reading-overrides.md",
@@ -299,23 +299,23 @@
       },
       {
         "path": "docs/document-refinement/validation.json",
-        "sha256": "9b52950fccab94bf9ded7c8f34061020199668eb20011b55df0545f1eeb3b928"
+        "sha256": "8a64431fe06d80641f0221dd90cb5288e497b975002f6375fa30b95e1d9614e4"
       },
       {
         "path": "docs/document-refinement/browser-verification.json",
-        "sha256": "1cc8eba45b5acf0d17a1dc5f896018ae67c360644dfbd27a4e4c6e5a5e88daad"
+        "sha256": "ac67f97d3c52cdb8a5c6b7ec481cb442c0b5d5077d594728f8139728342e0382"
       },
       {
         "path": "scripts/repository_diagrams.py",
-        "sha256": "06361ac4500c75e984683921b37f5807c9c00050b6e6c097411e60cb171ac73b"
+        "sha256": "4bb76bcb9953aec1ae230a0d27ffe3721ca0a7765afe89c652ea99ab995ed650"
       },
       {
         "path": "scripts/render-system-architecture.py",
-        "sha256": "520bfa4c897003464febe2536714db726f64bd9e377d5698d48d73cd26fa7724"
+        "sha256": "de810de0ace5afded4e8cb50e892abd4a05387e9220d65a23bfad30e802c579f"
       },
       {
         "path": "docs/development-baseline/code-framework/repository-structure.md",
-        "sha256": "1c73896e3f4b04158280f5fbc62ed524e03a7947d8953b9cdd0b1a831781595f"
+        "sha256": "98f308b9bcda810a563e9c1ed417d6400038c2419cb4138247ad1ece99987361"
       },
       {
         "path": "scripts/refine-document-reading.py",
@@ -327,7 +327,7 @@
       },
       {
         "path": "scripts/validate-document-reading.py",
-        "sha256": "723f544ce9775537f095fe7cca4e4e27893395a77d8477e93bdc4c6a084515ec"
+        "sha256": "3f0cd1423eedba4c1024d4002d1bc0ee29b3ab556de633014ef7428d4ad8c22d"
       }
     ]
   }

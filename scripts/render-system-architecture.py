@@ -166,17 +166,36 @@ def install_zoom(soup):
     if not dialog:return
     dialog.clear();dialog['aria-label']='架构图查看器'
     for n in nodes('<div class="diagram-toolbar"><button type="button" data-zoom="out" aria-label="缩小架构图">−</button><button type="button" data-zoom="in" aria-label="放大架构图">＋</button><button type="button" data-zoom="fit">适应宽度</button><button type="button" data-zoom="actual">原始尺寸</button><output aria-live="polite"></output><button type="button" data-zoom="close">关闭</button></div><div class="diagram-viewport" tabindex="0" aria-label="可滚动的架构图"></div>'):dialog.append(n)
-    css='<style id="architecture-zoom-style">dialog[open]{width:94vw;max-width:1500px;height:92vh;max-height:95vh;padding:14px;box-sizing:border-box;overflow:hidden}.diagram-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.diagram-toolbar button{float:none;padding:6px 10px;position:static}.diagram-toolbar output{min-width:48px}.diagram-viewport{overflow:auto;height:calc(100% - 80px);outline-offset:-3px}.diagram-viewport svg{display:block;min-width:0!important;max-width:none!important;max-height:none!important;flex-shrink:0}#fig-repo-platform,#fig-repo-infra,#fig-repo-uiux{max-width:none}#fig-repo-platform .figure-scroll,#fig-repo-infra .figure-scroll,#fig-repo-uiux .figure-scroll{display:block;overflow:auto;max-height:820px;border-top:1px solid #e0e8ee}#fig-repo-platform svg,#fig-repo-infra svg,#fig-repo-uiux svg{width:100%;max-width:none;max-height:none;min-width:900px}button:focus-visible,.diagram-viewport:focus-visible{outline:3px solid #227ba5;outline-offset:2px}</style>'
+    css='''<style id="architecture-zoom-style">
+dialog[open]{width:94vw;max-width:1500px;height:92vh;max-height:95vh;padding:14px;box-sizing:border-box;overflow:hidden}
+.diagram-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.diagram-toolbar button{float:none;padding:6px 10px;position:static}.diagram-toolbar output{min-width:48px}
+.diagram-viewport{overflow:auto;height:calc(100% - 80px);outline-offset:-3px}
+.diagram-viewport svg{display:block;min-width:0!important;max-width:none!important;max-height:none!important;flex-shrink:0}
+#fig-repo-platform,#fig-repo-infra,#fig-repo-uiux{max-width:none}
+#fig-repo-platform .figure-scroll,#fig-repo-infra .figure-scroll,#fig-repo-uiux .figure-scroll{display:block;overflow:auto;max-height:760px;border-top:1px solid #e1e4e8;background:#f6f7f8}
+.repo-code-tree{display:block;box-sizing:border-box;width:max-content;min-width:100%;max-width:none;height:auto;max-height:none;margin:0;padding:1.5em 1.6em;border:0;border-radius:0;box-shadow:none;background:#f6f7f8;color:#30343e;font:15px/1.85 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono","PingFang SC","Microsoft YaHei",monospace;text-align:left;white-space:pre;word-break:normal;overflow:visible}
+.repo-code-tree code{display:block;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;white-space:inherit}
+.repo-code-row{display:grid;grid-template-columns:3ch calc(var(--tree-columns)*1ch) max-content;column-gap:1.75ch;min-height:1.85em}
+.repo-line-number{color:#89909b;text-align:right;user-select:none}.repo-code-comment{color:#606873}
+.repo-code-row[data-repo-level="0"] .repo-code-path,.repo-code-row[data-repo-level="1"] .repo-code-path{font-weight:600}
+.diagram-viewport .repo-code-tree{min-width:0}
+.diagram-viewport:has(.repo-code-tree){background:#f6f7f8}
+button:focus-visible,.diagram-viewport:focus-visible{outline:3px solid #227ba5;outline-offset:2px}
+</style>'''
     soup.head.append(nodes(css)[0])
     script='''<script id="architecture-zoom-script">(()=>{
 const dialog=document.querySelector('dialog'),viewport=dialog.querySelector('.diagram-viewport');
-let svg,originalWidth=1,originalHeight=1,scale=1,trigger;
-function render(){svg.style.width=(originalWidth*scale)+'px';svg.style.height=(originalHeight*scale)+'px';dialog.querySelector('output').textContent=Math.round(scale*100)+'%';}
-function fit(){scale=Math.min(1,Math.max(.1,(viewport.clientWidth-12)/originalWidth));render();}
+let diagram,isTree=false,originalWidth=1,originalHeight=1,scale=1,trigger;
+function render(){if(isTree){diagram.style.fontSize=(15*scale)+'px';}else{diagram.style.width=(originalWidth*scale)+'px';diagram.style.height=(originalHeight*scale)+'px';}dialog.querySelector('output').textContent=Math.round(scale*100)+'%';}
+function fit(){scale=Math.min(isTree?3:1,Math.max(.1,(viewport.clientWidth-12)/originalWidth));render();}
 document.addEventListener('click',event=>{const button=event.target.closest('button[data-figure],button[data-fig]');if(!button)return;
- const source=document.getElementById(button.dataset.figure||button.dataset.fig)?.querySelector('svg');if(!source)return;
- trigger=button;svg=source.cloneNode(true);svg.removeAttribute('id');originalWidth=source.viewBox.baseVal.width||source.width.baseVal.value;originalHeight=source.viewBox.baseVal.height||source.height.baseVal.value;
- viewport.replaceChildren(svg);dialog.showModal();fit();viewport.scrollTop=0;viewport.scrollLeft=0;dialog.querySelector('[data-zoom="close"]').focus();});
+ const source=document.getElementById(button.dataset.figure||button.dataset.fig)?.querySelector('svg,.repo-code-tree');if(!source)return;
+ trigger=button;diagram=source.cloneNode(true);diagram.removeAttribute('id');isTree=source.matches('.repo-code-tree');
+ viewport.replaceChildren(diagram);dialog.showModal();
+ originalWidth=isTree?diagram.getBoundingClientRect().width:source.viewBox.baseVal.width||source.width.baseVal.value;
+ originalHeight=isTree?diagram.getBoundingClientRect().height:source.viewBox.baseVal.height||source.height.baseVal.value;
+ fit();viewport.scrollTop=0;viewport.scrollLeft=0;dialog.querySelector('[data-zoom="close"]').focus();});
 dialog.addEventListener('click',event=>{const button=event.target.closest('[data-zoom]');if(!button)return;switch(button.dataset.zoom){case'close':dialog.close();break;case'fit':fit();break;case'actual':scale=1;render();break;case'in':scale=Math.min(3,scale*1.4);render();break;case'out':scale=Math.max(.1,scale/1.4);render();break;}});
 dialog.addEventListener('close',()=>trigger?.focus());
 document.querySelector('#expand')?.addEventListener('click',()=>document.querySelectorAll('main details').forEach(d=>d.open=true));
@@ -222,7 +241,7 @@ supplement(overview,'section-19','request-execution-routing','<p>本图称为“
 body(overview,'section-58',worker_body())
 overview.find(id='section-58').string='8.6 Worker角色、部署形态与具体实现'
 overview.find(id='section-65').string='10.1 每个仓库的代码结构图'
-body(overview,'section-65','<p>平台仓库交付生产代码，基础设施仓库交付环境和发布组合，设计仓库交付设计、原型及追踪。仓库、一级目录和子目录分别成节点，更深层内容用目录树展开。图内可滚动，也可放大到原始尺寸；连线表示目录包含关系。</p><p><a href="#fig-repo-platform">平台仓库</a> · <a href="#fig-repo-infra">基础设施仓库</a> · <a href="#fig-repo-uiux">设计与原型仓库</a></p>' + ''.join(
+body(overview,'section-65','<p>平台仓库交付生产代码，基础设施仓库交付环境和发布组合，设计仓库交付设计、原型及追踪。每个仓库用一份目录树展开层级，右侧 <code>#</code> 注释说明职责；可滚动或放大查看。</p><p><a href="#fig-repo-platform">平台仓库</a> · <a href="#fig-repo-infra">基础设施仓库</a> · <a href="#fig-repo-uiux">设计与原型仓库</a></p>' + ''.join(
     figure('fig-repo-'+key, '图10-'+str(i+1)+' '+repo['name']+'：'+repo['kind'], render_repository(repo))
     for i,(key,repo) in enumerate(zip(['platform','infra','uiux'],repository_specs))))
 supplement(overview,'section-25','product-frontend-mapping','<h4>产品模块对应的前端入口</h4>'+table(['产品模块','前端入口','实现说明'],[[E(p+' '+name),'、'.join('<a href="index.html#frontend-features">'+E(x['id']+' '+x['name'])+'</a>' for x in front['features'] if p in x['product_ids']),'前端通过授权API连接本节列出的后端模块；无独立业务数据库写入权。'] for p,name in mapping['products'].items()]))
@@ -234,7 +253,7 @@ supplement(detail,'s8','full-stack-reading','<p>前后端进程与数据连接�
 supplement(detail,'s53','repository-code-reading','<p>三个仓库分别有一张<a href="overview.html#section-65">代码结构图</a>。图中目录责任、前后端模块及Worker/插件边界与本节类接口共同构成开发交付约束。</p>')
 install_zoom(detail)
 (SITE/'index.html').write_text(str(detail))
-trees=['# 三个仓库的代码结构\n\n仓库、一级目录和子目录分别成节点，节点内以目录树展开更深层内容。平台与基础设施是目标结构，设计与原型仓库按实际主干目录绘制。\n']
+trees=['# 三个仓库的代码结构\n\n每个仓库用一份等宽目录树展开层级，右侧 # 注释说明职责。平台与基础设施是目标结构，设计与原型仓库按实际主干目录列出。\n']
 trees += [markdown_repository(repo, index) for index,repo in enumerate(repository_specs)]
 (D/'code-framework/repository-structure.md').write_text('\n\n'.join(trees)+'\n')
 print('Rendered full-stack/routing/three repository diagrams, 19 frontend entries and 10 Worker roles.')

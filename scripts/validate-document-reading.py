@@ -57,7 +57,8 @@ checks.append('Environment setup is chapter 3; old environment/framework links a
 overview = pages['overview.html']
 for identifier in ['fig-full-stack', 'fig-request-routing', 'fig-repo-platform', 'fig-repo-infra', 'fig-repo-uiux']:
     figure = overview.find(id=identifier)
-    assert figure and figure.find('svg') and figure.find('button'), identifier
+    visual = '.repo-code-tree code' if identifier.startswith('fig-repo-') else 'svg'
+    assert figure and figure.select_one(visual) and figure.find('button'), identifier
 assert pages['tasks.html'].h1.get_text().endswith('V1.3')
 assert not pages['review.html'].select('#historical-review[open]')
 checks.append('Full-stack, request routing and repository diagrams retain zoom controls; task titles and history presentation are current.')
