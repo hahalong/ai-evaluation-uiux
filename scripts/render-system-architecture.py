@@ -14,6 +14,7 @@ E=html.escape
 read=lambda p: json.loads(p.read_text())
 front=read(D/'frontend-architecture.json'); worker=read(D/'worker-architecture.json')
 modules=read(D/'code-framework/modules.json'); mapping=read(D/'architecture-mapping.json')
+package_layout=read(D/'code-framework/package-layout.json')
 
 def nodes(s): return list(BeautifulSoup(s,'html.parser').contents)
 def after(n,s):
@@ -67,7 +68,7 @@ def full_stack():
     s.box(30,360,1260,90,'api / 身份与用户入口',[
         'SSO / 项目范围 / 用途权限 / 幂等与CAS → 领域应用服务；前端不持 Worker 凭据，不直连数据库或消息队列'])
     s.arrow(650,450,650,480)
-    s.rect(30,480,1260,210,'#eef3fb');s.text(46,508,'控制端：16 个后端技术模块（模块化单体，领域独占写入）',18,bold=True)
+    s.rect(30,480,1260,210,'#eef3fb');s.text(46,508,'控制端：backend 13 个模块 + platform_infra 3 个模块（各自负责所属表）',18,bold=True)
     groups=[('入口、授权与配置',['API接口 · 权限管理 · 资产管理 · 方案管理']),
             ('准备与执行控制',['数据处理 · 流程编排 · 任务调度 · 执行器']),
             ('证据与判定',['证据管理 · 参考数据管理 · 自动评分 · 人工评测']),
@@ -238,7 +239,11 @@ overview.find(id='section-58').string='8.6 Worker角色、部署形态与具体�
 overview.find(id='section-65').string='10.1 每个仓库的代码结构'
 body(overview,'section-65','<p>平台仓库交付生产代码，基础设施仓库交付环境和发布组合，设计仓库交付设计、原型及追踪。目录树右侧的 <code>#</code> 注释说明职责。</p><p><a href="#fig-repo-platform">平台仓库</a> · <a href="#fig-repo-infra">基础设施仓库</a> · <a href="#fig-repo-uiux">设计与原型仓库</a></p>' + ''.join(
     '<section id="fig-repo-'+key+'"><h4>'+E(repo['name'])+'</h4>'+render_repository(repo)+'</section>'
-    for key,repo in zip(['platform','infra','uiux'],repository_specs)))
+    for key,repo in zip(['platform','infra','uiux'],repository_specs)) +
+    '<h4 id="package-management">其他层的统一管理</h4>' +
+    table(['职责层','统一管理位置','组织决定'],[
+        [E(x['layer']),E(x['locations']),E(x['decision'])] for x in package_layout['layer_review']]) +
+    '<p>包依赖、消息传输的抽取边界及各模块的四层结构，统一按<a href="engineering.html#eng-4-2">工程规范 §4.2—4.4</a>实施。</p>')
 supplement(overview,'section-25','product-frontend-mapping','<h4>产品模块对应的前端入口</h4>'+table(['产品模块','前端入口','实现说明'],[[E(p+' '+name),'、'.join('<a href="index.html#frontend-features">'+E(x['id']+' '+x['name'])+'</a>' for x in front['features'] if p in x['product_ids']),'前端通过授权API连接本节列出的后端模块；无独立业务数据库写入权。'] for p,name in mapping['products'].items()]))
 install_zoom(overview)
 (SITE/'overview.html').write_text(str(overview))
@@ -251,4 +256,11 @@ install_zoom(detail)
 trees=['# 三个仓库的代码结构\n\n每个仓库用一份等宽目录树展开层级，右侧 # 注释说明职责。平台与基础设施是目标结构，设计与原型仓库按实际主干目录列出。\n']
 trees += [markdown_repository(repo, index) for index,repo in enumerate(repository_specs)]
 (D/'code-framework/repository-structure.md').write_text('\n\n'.join(trees)+'\n')
+review=BeautifulSoup((SITE/'review.html').read_text(),'html.parser')
+supplement(review,'source-coverage','code-organization-update',
+    '<h4>代码包组织调整 · 2026-12-02</h4><p>按用户确认，将policy、dispatch、operations归入platform_infra，'
+    '并集中消息传输适配；其余层的管理位置见<a href="overview.html#package-management">代码包组织</a>。'
+    '原三轮评审记录保留。本次由主Agent核对包依赖、实现路径和页面一致性；还原目录迁移与传输适配说明后，'
+    '三个受影响的机器源必须匹配原评审摘要，产品、接口、状态及数据写入责任保持原定义。</p>')
+(SITE/'review.html').write_text(str(review))
 print('Rendered full-stack/routing diagrams, three plain-text repository trees, 19 frontend entries and 10 Worker roles.')

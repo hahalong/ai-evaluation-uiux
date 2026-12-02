@@ -1,0 +1,63 @@
+{
+  "schema": "code-organization-revision/1.0",
+  "date": "2026-12-02",
+  "base_commit": "27751c03ced867edc3d8a1f89808c82df568de2e",
+  "requested_by": "用户：按照 platform_infra 包统一管理基础设施模块，并检查其他层的统一管理方式。",
+  "scope": "code package placement, stateless messaging adapter extraction and import boundaries",
+  "reviewer": "root",
+  "original_three_party_review": "原三轮评审记录及摘要保留；本次为用户确认后的代码组织调整，不重新宣称三方签核。",
+  "layout_source": "docs/development-baseline/code-framework/package-layout.json",
+  "files": {
+    "docs/development-baseline/architecture-mapping.json": {
+      "reviewed_source_sha256": "1b0f7bfa3a0e1842429f999fc7efecdb3a6ba7d156afb6dc0591e9f5df8120c4",
+      "revised_source_sha256": "b82f45bc6d352b3a0f26d11806478aab8f1783f0ccb64ac7e0bf3f2b56efd51c"
+    },
+    "docs/development-baseline/tasks/tasks.json": {
+      "reviewed_source_sha256": "8b572eb9ab64e9a8279292cc1112536a2969fcd5149ec414f1602f0b43291550",
+      "revised_source_sha256": "5b59b3eab1f46cdae2f59959042c95561fa620d18e442f319f1c4474e78e87a3"
+    },
+    "docs/development-baseline/worker-architecture.json": {
+      "reviewed_source_sha256": "714dd77b49d05307301e5f261049c2ef5f2695c4e479f11f08e6254512248d9d",
+      "revised_source_sha256": "6c8ccdd32a202735366d56c54bebb41bc22e2505e264642dd8499da5c3143c1f"
+    }
+  },
+  "preserved": "原产品范围、16 个责任模块、数据写入者、HTTP/事件/状态和 PRD 验收合同；还原本次代码位置及传输适配说明后须匹配原评审文件摘要。",
+  "path_only_sources": {
+    "docs/development-baseline/code-framework/modules.json": "176a0d37353a4ba2dd8d985071c4b51344cfa4c37b0491496c301991305a87c0",
+    "docs/interface-directory/inventory.json": "81cc5593fcba75523697aa7e5bc52c0f16854676029c5bdf3b612864db325e25"
+  },
+  "task_delivery_paths": {
+    "WP-02": {
+      "before": [
+        "apps/api",
+        "apps/control",
+        "packages/backend/src/eval_platform/shared",
+        "tests/integration/test_uow.py"
+      ],
+      "after": [
+        "apps/api",
+        "apps/control",
+        "pyproject.toml",
+        "uv.lock",
+        "packages/backend/pyproject.toml",
+        "packages/platform_infra/pyproject.toml",
+        "packages/contracts",
+        "tests/integration/test_uow.py",
+        "tests/contracts/test_package_boundaries.py"
+      ]
+    },
+    "WP-23": {
+      "before": [
+        "packages/backend/src/eval_platform/integration",
+        "packages/backend/src/eval_platform/operations",
+        "web/src/lib/events"
+      ],
+      "after": [
+        "packages/backend/src/eval_platform/integration",
+        "packages/platform_infra/src/eval_platform_infra/messaging",
+        "packages/platform_infra/src/eval_platform_infra/operations",
+        "web/src/lib/events"
+      ]
+    }
+  }
+}

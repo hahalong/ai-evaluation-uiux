@@ -1,7 +1,7 @@
 # 工程框架 · 2026-12-02 开发设计基线
-这是设计骨架与可执行参考算法，不是业务平台实现。16模块保持概要名称和归属；各模块domain/application/ports/infrastructure。apps只装配，workers只持有HTTP合同和用途令牌，禁止导入数据库Repository。
+这是设计骨架与可执行参考算法，不是业务平台实现。16 个责任模块按 package-layout.json 分为 backend 中的 13 个模块，以及 platform_infra 中的 policy、dispatch、operations；每个模块使用 domain/application/ports/infrastructure。messaging 仅提供消息传输适配，不新增业务写入模块。apps 负责装配；Worker 只安装轻量合同、运行库与插件，不安装 backend 或 platform_infra。
 
-每个代码仓库分别提供一张[代码结构图](repository-structure.md)，包括平台前后端/Worker、基础设施和设计原型。可缩放的在线版本在概要设计 §10.1。图示是目录与职责的实现约束。
+每个代码仓库分别提供一份[文本代码结构](repository-structure.md)，包括平台前后端/Worker、基础设施和设计原型。在线版本在概要设计 §10.1；包依赖和适配边界在工程规范 §4。此次包组织决定记录在 [ADR-01](package-organization.md)。
 
 冻结命令示例见 freeze_service.py；参考算法见 reference_rules.py；配置 Schema 见 config.schema.json。真实实现须提供 serve/health/migrate/reconcile 入口。正式结果只产生 PASS/BLOCK/INCONCLUSIVE；探索预览或参考锁定不产生正式质量，不能将正式运行后的缺口返回 null。
 

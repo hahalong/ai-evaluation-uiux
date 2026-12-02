@@ -63,7 +63,7 @@ def render(text):
     return ''.join(out),toc
 
 body,toc=render(md)
-nav='<nav class="doc-site-nav" aria-label="设计文档导航">'+''.join(f'<a href="{file}"'+(' aria-current="page"' if file=='engineering.html' else '')+f'>{name}</a>' for file,name in [('documents.html','文档中心'),('overview.html','概要设计'),('index.html','详细设计'),('engineering.html','技术栈与开发规范'),('tasks.html','开发任务'),('review.html','澄清与评审')])+'</nav>'
+nav='<nav class="doc-site-nav" aria-label="设计文档导航">'+''.join(f'<a href="{file}"'+(' aria-current="page"' if file=='engineering.html' else '')+f'>{name}</a>' for file,name in [('documents.html','文档中心'),('development.html','平台开发说明'),('overview.html','概要设计'),('index.html','详细设计'),('tasks.html','开发工作包'),('review.html','评审与追踪'),('engineering.html','开发环境与规范')])+'</nav>'
 css='''*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:#f4f7fa;color:#203547;font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{max-width:1120px;margin:auto;padding:26px 28px 70px}h1{font-size:30px;line-height:1.45}h2{font-size:24px;margin:42px 0 16px;padding-top:16px;border-top:1px solid #d8e3eb}h3{font-size:19px}p,li{max-width:94ch}a{color:#126298}code{background:#e8eff5;border-radius:4px;padding:2px 4px;font-size:.9em;overflow-wrap:anywhere}pre{background:#132b3c;color:#e5f1f9;padding:20px;border-radius:8px;overflow:auto}pre code{background:none;color:inherit;padding:0;overflow-wrap:normal}table{border-collapse:collapse;width:100%;background:white;font-size:14px;line-height:1.7}th,td{border:1px solid #d5e0e8;padding:11px 13px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#e8f0f6;color:#193e58}tr:nth-child(even){background:#f8fafc}.table-wrap{overflow:auto;margin:18px 0}.doc-site-nav{display:flex;flex-wrap:wrap;gap:8px 20px;padding:8px 0 20px;border-bottom:1px solid #d8e3eb;font-size:14px}.doc-site-nav a{text-decoration:none}.doc-site-nav [aria-current]{font-weight:700}.toc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 24px;padding:18px 24px;background:#e8f0f6;border-radius:10px}.toc a{font-size:14px;text-decoration:none}li{margin:8px 0}a:focus-visible{outline:3px solid #1d7db3;outline-offset:3px}@media(max-width:700px){main{padding:16px}h1{font-size:25px}h2{font-size:21px}.toc{grid-template-columns:1fr}table{min-width:650px}}@media print{.doc-site-nav,.toc{display:none}main{max-width:none;padding:0}body{background:white}h2{break-after:avoid}tr{break-inside:avoid}pre{white-space:pre-wrap}}'''
 contents='<nav class="toc" aria-label="章节目录">'+''.join(f'<a href="#{a}">{html.escape(t)}</a>' for a,t in toc)+'</nav>'
 pos=body.index('<h2 ')
@@ -93,7 +93,7 @@ if 'href="#engineering-baseline"' not in text: text=text.replace(old,old+'<a hre
 detail.write_text(text)
 
 overview=OUT/'overview.html'; text=overview.read_text().replace('技术栈基线与开发规范 V1.0','技术栈基线与开发规范 V1.3')
-text=block(text,'engineering-summary','''<h3 id="engineering-overview">10.5 工程基线与目录统一</h3><p>2026-12-02 补充：<a href="engineering.html">技术栈基线与开发规范 V1.3</a>统一规定版本线、锁定方式、16 模块代码边界、CI 与 Compose 发布门槛。技术选型已明确；精确运行版本、引擎资格与企业环境仍需工程验收。</p><p>本章前述 scaffold 是历史设计样例。采用三仓库（见 §10.6），平台仓库目录统一采用 apps/*、packages/backend/src/eval_platform/&lt;module&gt;、packages/contracts、plugins/*、web/src、migrations 和 deploy/local；模块实现子目录统一为 domain/application/ports/infrastructure。旧 components 路径与 adapters 子目录按<a href="engineering.html#eng-4">目录映射</a>迁移，不保留第二套实施结构。</p>''','<h2 id="section-69">')
+text=block(text,'engineering-summary','''<h3 id="engineering-overview">10.5 工程基线与目录统一</h3><p>2026-12-02 补充：<a href="engineering.html">技术栈基线与开发规范 V1.3</a>统一规定版本线、锁定方式、16 模块代码边界、CI 与 Compose 发布门槛。技术选型已明确；精确运行版本、引擎资格与企业环境仍需工程验收。</p><p>本章前述 scaffold 是历史设计样例。采用三仓库（见 §10.6），平台仓库目录统一采用 apps/*、packages/backend（13个业务与控制模块）、packages/platform_infra（policy、dispatch、operations及消息传输适配）、packages/contracts、plugins/*、web/src、migrations 和 deploy/local；模块实现子目录统一为 domain/application/ports/infrastructure。旧 components 路径与 adapters 子目录按<a href="engineering.html#eng-4">目录映射</a>迁移，不保留第二套实施结构。</p>''','<h2 id="section-69">')
 text=text.replace('技术栈候选继续使用 React/TypeScript、Python/FastAPI、SQLAlchemy/Alembic、PostgreSQL 17兼容基线、RabbitMQ、企业S3。版本与digest由研发交付清单锁定，本文不把候选当已部署事实。','技术栈已由配套《技术栈基线与开发规范 V1.3》确定，详见其第 2 节。继续采用 React/TypeScript、Python/FastAPI、SQLAlchemy/Alembic、PostgreSQL 17、RabbitMQ、企业 S3 和 Docker Compose；依赖精确版本与镜像 digest 经过工程资格测试后写入发布清单。选型决定不等于已部署验证。')
 # Update the operative directory table; keep historical scaffold descriptions labelled as historical.
 start=text.index('<h3 id="section-65">');end=text.index('<h3 id="section-66">',start)
@@ -105,17 +105,11 @@ text=re.sub(r'10\.4 (?:历史框架样例位置|框架代码位置)与交付边�
 overview.write_text(text)
 
 task=OUT/'tasks.html';text=task.read_text()
+# General engineering requirements live in the engineering document; only package-specific task additions are repeated here.
+text=re.sub(r'<!-- eng-WP-\d+:start -->.*?<!-- eng-WP-\d+:end -->','',text,flags=re.S)
 task_notes={
-'WP-01':'建立技术栈 ADR 与 ENG-Q01—Q07 责任/阻断清单。',
-'WP-02':'交付 platform 目录、uv workspace/锁文件、质量配置、合同唯一源/生成与模块导入边界；划清 infra/uiux 职责。',
-'WP-03':'补齐 Session/CSRF、audience 隔离、项目越权、参考隔离与撤权验证。',
-'WP-04':'交付 pnpm 锁文件、React/TS/Vite/antd 工程、前端命令入口及组件/E2E 配置。',
-'WP-05':'平台交付本地启动、业务 CI、镜像/SBOM、迁移及配置合同；infra 交付环境 Compose、自建中间件、版本清单与兼容性部署验证。',
-'WP-37':'交付 OpenCompass 独立依赖/镜像、固定版本、输入结果映射和能力资格矩阵。',
-'WP-38':'确认 AgentCompass 实际仓库与 commit；交付环境重置、隔离镜像与资格矩阵。',
-'WP-39':'交付 Ragas 独立依赖/镜像、指标与模型绑定、无效分数及升级重资格测试。',
-'WP-41':'记录生产候选的安全/容量/恢复实测，关键不变量用例全部通过。',
-'WP-44':'联合交付版本清单和恢复演练：运维执行备份/恢复，平台提供租约、动作、Outbox 与业务不变量检查工具。'}
+'WP-02':'交付 backend/platform_infra 独立包、uv workspace/锁文件、包与模块导入边界检查、质量配置及合同生成；验证 Worker 制品不含这两个服务端包。',
+'WP-23':'交付 platform_infra 包内的 messaging 传输适配；integration 保留可靠交接、业务规则、状态核查与数据事务，传输适配不得读写业务表。'}
 for key,note in task_notes.items():
     pattern=r'(<tr[^>]*id="'+key+r'"[^>]*>)(.*?)(</tr>)'
     m=re.search(pattern,text,re.S);assert m,key
@@ -132,7 +126,7 @@ qhtml=qhtml.replace('14. 待明确项与阻断范围','补充：工程环境待�
 text=block(text,'engineering-questions','<section id="engineering-questions">'+qhtml+'<p><a href="engineering.html">查看完整技术栈与开发规范</a></p></section>','</main>');review.write_text(text)
 
 portal=OUT/'documents.html';text=portal.read_text()
-card='<a class="card" href="engineering.html"><span>V1.3 · 2026-12-02 补充</span><h2>技术栈与开发规范</h2><p>开发环境清单与搭建、版本基线、前后端规范、CI 门槛与工作包验收。</p><b>打开文档 →</b></a>'
+card='<a class="card" href="engineering.html"><span>V1.3 · 2026-12-02</span><h2>技术栈与开发规范</h2><p>开发环境清单与搭建、版本基线、前后端规范、CI 门槛与工作包验收。</p><b>打开文档 →</b></a>'
 text=block(text,'engineering-card',card,'</section>');portal.write_text(text)
 for file in OUT.glob('*.html'):
     if file.name=='engineering.html': continue

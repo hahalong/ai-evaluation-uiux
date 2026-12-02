@@ -1832,7 +1832,7 @@
       "outputs": "op043Response；200: 未知费用为空并显式待核实；对象/裁判/embedding/模拟器分项；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP043",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "op044",
@@ -1873,7 +1873,7 @@
       "outputs": "Receipt；202: 运维权限与受控范围；通过责任模块命令，不直接UPDATE分数；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "Web前端 → API接口路由/鉴权 → 运维监控",
       "application_port": "AP044",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/operations/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/operations/application（业务入口）"
     },
     {
       "id": "op045",
@@ -1961,7 +1961,7 @@
       "outputs": "op046Response；201: 仅项目授权管理员；不得授权超出自身允许范围；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
       "application_port": "AP046",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/policy/application（业务入口）"
     },
     {
       "id": "op047",
@@ -2002,7 +2002,7 @@
       "outputs": "op047Response；201: 当前读写即时拒绝；事件只加速清理缓存和运行处置；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
       "application_port": "AP047",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/policy/application（业务入口）"
     },
     {
       "id": "op048",
@@ -2043,7 +2043,7 @@
       "outputs": "op048Response；200: 只含摘要与trace；不含token/参考正文；导出单独权限；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "Web前端 → API接口路由/鉴权 → 运维监控",
       "application_port": "AP048",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/operations/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/operations/application（业务入口）"
     },
     {
       "id": "op049",
@@ -2091,7 +2091,7 @@
       "outputs": "op049Response；200: 工作/资源原子领取；无匹配204；bundle按工作kind是执行/评分/导入/报告投影；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；204: 无匹配工作；按服务端退避策略轮询",
       "call_chain": "数据处理、执行器、自动评分、结果与报告 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP049",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "op050",
@@ -2139,7 +2139,7 @@
       "outputs": "op050Response；200: 只续当前持有者，序号递增；过期/被替代LEASE_FENCED；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "数据处理、执行器、自动评分、结果与报告 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP050",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "op051",
@@ -2605,7 +2605,7 @@
       "outputs": "op061Response；200: 校验invocation→work_attempt→冻结绑定；显式engine_task_key乱序匹配；结果交所属模块；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "执行器、自动评分 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP061",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "op062",
@@ -2647,7 +2647,7 @@
       "outputs": "op062Response；200: 调度校验租约后调用编排Port保存控制检查点；任务调度不另写重复检查点；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "执行器 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP062",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "op063",
@@ -2695,7 +2695,7 @@
       "outputs": "op063Response；200: 来源键唯一；同号异内容409；未知费用不补零；冲正追加；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "数据处理、执行器、自动评分、结果与报告 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP063",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "op064",
@@ -2737,7 +2737,7 @@
       "outputs": "op064Response；200: 当前授权清理身份且复位证据充分才AVAILABLE；未知则QUARANTINED；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "执行器 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP064",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "op065",
@@ -2779,7 +2779,7 @@
       "outputs": "op065Response；201: 仅预算管理员；不得降低至已占用额度以下；价格版本与有效期固定；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP065",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "op066",
@@ -2821,7 +2821,7 @@
       "outputs": "op066Response；201: 只登记资源；通过隔离/控制网关fencing/复位验收后方可AVAILABLE；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP066",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "op067",
@@ -3257,7 +3257,7 @@
       "outputs": "op076Response；200: 仅可见资源元数据、租约状态及隔离原因；无宿主凭据；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP076",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "op077",
@@ -3771,7 +3771,7 @@
       "outputs": "op088Response；200: 成功；401: 身份无效；403: 用途或范围拒绝；409: 版本或幂等冲突；422: 条件未满足",
       "call_chain": "数据处理、执行器、自动评分、结果与报告 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP088",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "op089",
@@ -3851,7 +3851,7 @@
       "outputs": "op090Response；200: 成功；401: 身份无效；403: 用途或范围拒绝；409: 版本或幂等冲突；422: 条件未满足",
       "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
       "application_port": "AP090",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/policy/application（业务入口）"
     },
     {
       "id": "op091",
@@ -3892,7 +3892,7 @@
       "outputs": "op091Response；200: 成功；401: 身份无效；403: 用途或范围拒绝；409: 版本或幂等冲突；422: 条件未满足",
       "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
       "application_port": "AP091",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/policy/application（业务入口）"
     },
     {
       "id": "op092",
@@ -3933,7 +3933,7 @@
       "outputs": "op092Response；200: 成功；401: 身份无效；403: 用途或范围拒绝；409: 版本或幂等冲突；422: 条件未满足",
       "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
       "application_port": "AP092",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/policy/application（业务入口）"
     },
     {
       "id": "op093",
@@ -3974,7 +3974,7 @@
       "outputs": "op093Response；200: 成功；401: 身份无效；403: 用途或范围拒绝；409: 版本或幂等冲突；422: 条件未满足",
       "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
       "application_port": "AP093",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/policy/application（业务入口）"
     },
     {
       "id": "op094",
@@ -4016,7 +4016,7 @@
       "outputs": "op094Response；200: 成功；401: 身份无效；403: 用途或范围拒绝；409: 版本或幂等冲突；422: 条件未满足",
       "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
       "application_port": "AP094",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/policy/application（业务入口）"
     },
     {
       "id": "op095",
@@ -4517,7 +4517,7 @@
       "outputs": "op106Response；200: 成功；401: 身份无效；403: 用途或范围拒绝；409: 版本或幂等冲突；422: 条件未满足",
       "call_chain": "执行器 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP106",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/worker_gateway（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "op107",
@@ -4601,7 +4601,7 @@
       "outputs": "op108Response；200: 成功；401: 身份无效；403: 用途或范围拒绝；409: 版本或幂等冲突；422: 条件未满足",
       "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP108",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "CT01.1",
@@ -4665,7 +4665,7 @@
       "inputs": "当前主体/项目/用途/资源",
       "outputs": "允许或拒绝及附加限制",
       "call_chain": "API接口 → 权限管理",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT02.1",
@@ -4747,7 +4747,7 @@
       "inputs": "导入规格、能力、作用域",
       "outputs": "work_id",
       "call_chain": "数据处理 → 任务调度",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT06.1",
@@ -4933,7 +4933,7 @@
       "inputs": "主体、项目、动作、资源版本、用途",
       "outputs": "允许/拒绝、权限版本及原因；当前权威判断",
       "call_chain": "方案管理 → 权限管理",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT11.1",
@@ -5011,7 +5011,7 @@
       "inputs": "节点/能力池/项目优先级",
       "outputs": "work_id",
       "call_chain": "流程编排 → 任务调度",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT16.1",
@@ -5287,7 +5287,7 @@
       "inputs": "flow_id、SCORE owner、ScoringBundle引用、去重键",
       "outputs": "work_id、技术状态；不返回评分结果",
       "call_chain": "自动评分 → 任务调度",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT23.1",
@@ -5510,7 +5510,7 @@
       "inputs": "快照+模板+导出权限",
       "outputs": "文件引用",
       "call_chain": "结果与报告 → 任务调度",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT28.1",
@@ -5546,7 +5546,7 @@
       "inputs": "环境/owner/清理证据/预算范围",
       "outputs": "资源凭据或阻断",
       "call_chain": "流程编排 → 任务调度",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT28.2",
@@ -5582,7 +5582,7 @@
       "inputs": "环境/owner/清理证据/预算范围",
       "outputs": "资源凭据或阻断",
       "call_chain": "流程编排 → 任务调度",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT28.3",
@@ -5618,7 +5618,7 @@
       "inputs": "环境/owner/清理证据/预算范围",
       "outputs": "资源凭据或阻断",
       "call_chain": "流程编排 → 任务调度",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT29.1",
@@ -5654,7 +5654,7 @@
       "inputs": "调用来源键、模型用途、原始数量、可空价格/attempt",
       "outputs": "追加用量回执；同源键不重复计量",
       "call_chain": "AI助手 → 任务调度",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT30.1",
@@ -5982,7 +5982,7 @@
       "inputs": "主体/操作/资源/结果/trace",
       "outputs": "audit_id",
       "call_chain": "API接口、权限管理、资产管理、数据处理、方案管理、流程编排、任务调度、证据管理、自动评分、人工评测、结果与报告、消息与集成、AI助手、运维监控、参考数据管理 → 运维监控",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT34.1",
@@ -6018,7 +6018,7 @@
       "inputs": "获准资源/Worker范围和原因、expected_version",
       "outputs": "停止新领取回执；在途流程仍核查和清理",
       "call_chain": "运维监控 → 任务调度",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT34.2",
@@ -6054,7 +6054,7 @@
       "inputs": "精确资源及代次、核查依据",
       "outputs": "隔离状态和审计回执；不伪造清理成功",
       "call_chain": "运维监控 → 任务调度",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT34.3",
@@ -6732,7 +6732,7 @@
       "inputs": "已发布适用规则、精确单位、事前排除批准记录",
       "outputs": "原必要/批准排除/有效必要集合与hash；资产版本由Registry公开Port提供",
       "call_chain": "方案管理 → 权限管理",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "CT46.1",
@@ -9183,7 +9183,7 @@
       "external_provider": "",
       "target_source": "s146",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP044",
@@ -9223,7 +9223,7 @@
       "external_provider": "",
       "target_source": "s147",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP045",
@@ -9309,7 +9309,7 @@
       "external_provider": "",
       "target_source": "s149",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP047",
@@ -9349,7 +9349,7 @@
       "external_provider": "",
       "target_source": "s150",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP048",
@@ -9389,7 +9389,7 @@
       "external_provider": "",
       "target_source": "s151",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP049",
@@ -9435,7 +9435,7 @@
       "external_provider": "",
       "target_source": "s152",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP050",
@@ -9481,7 +9481,7 @@
       "external_provider": "",
       "target_source": "s153",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP051",
@@ -9904,7 +9904,7 @@
       "external_provider": "",
       "target_source": "s164",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP062",
@@ -9947,7 +9947,7 @@
       "external_provider": "",
       "target_source": "s165",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP063",
@@ -9993,7 +9993,7 @@
       "external_provider": "",
       "target_source": "s166",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP064",
@@ -10036,7 +10036,7 @@
       "external_provider": "",
       "target_source": "s167",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP065",
@@ -10077,7 +10077,7 @@
       "external_provider": "",
       "target_source": "s168",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP066",
@@ -10118,7 +10118,7 @@
       "external_provider": "",
       "target_source": "s169",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP067",
@@ -10543,7 +10543,7 @@
       "external_provider": "",
       "target_source": "s179",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP077",
@@ -11044,7 +11044,7 @@
       "external_provider": "",
       "target_source": "s191",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP089",
@@ -11124,7 +11124,7 @@
       "external_provider": "",
       "target_source": "s193",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP091",
@@ -11164,7 +11164,7 @@
       "external_provider": "",
       "target_source": "s194",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP092",
@@ -11204,7 +11204,7 @@
       "external_provider": "",
       "target_source": "s195",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP093",
@@ -11244,7 +11244,7 @@
       "external_provider": "",
       "target_source": "s196",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP094",
@@ -11285,7 +11285,7 @@
       "external_provider": "",
       "target_source": "s197",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP095",
@@ -11776,7 +11776,7 @@
       "external_provider": "",
       "target_source": "s209",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "AP107",
@@ -11858,7 +11858,7 @@
       "external_provider": "",
       "target_source": "s211",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "PL01",
@@ -13003,7 +13003,7 @@
       "related": [],
       "component": "AuditService",
       "external_provider": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "RF01",
@@ -14195,7 +14195,7 @@
       "component": "Repository/UoW · 权限管理",
       "product_provider_scope": "PostgreSQL（权限管理所属schema）",
       "external_provider": "PostgreSQL（权限管理所属schema）",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/infrastructure（Repository/UoW实现）；migrations（业务Schema）；ai-evaluation-infra/services/postgres（数据库部署）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/infrastructure（Repository/UoW实现）；migrations（业务Schema）；ai-evaluation-infra/services/postgres（数据库部署）"
     },
     {
       "id": "DB03",
@@ -14350,7 +14350,7 @@
       "component": "Repository/UoW · 任务调度",
       "product_provider_scope": "PostgreSQL（任务调度所属schema）",
       "external_provider": "PostgreSQL（任务调度所属schema）",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/infrastructure（Repository/UoW实现）；migrations（业务Schema）；ai-evaluation-infra/services/postgres（数据库部署）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/infrastructure（Repository/UoW实现）；migrations（业务Schema）；ai-evaluation-infra/services/postgres（数据库部署）"
     },
     {
       "id": "DB09",
@@ -14567,7 +14567,7 @@
       "component": "Repository/UoW · 运维监控",
       "product_provider_scope": "PostgreSQL（运维监控所属schema）",
       "external_provider": "PostgreSQL（运维监控所属schema）",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/infrastructure（Repository/UoW实现）；migrations（业务Schema）；ai-evaluation-infra/services/postgres（数据库部署）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/infrastructure（Repository/UoW实现）；migrations（业务Schema）；ai-evaluation-infra/services/postgres（数据库部署）"
     },
     {
       "id": "DB16",
@@ -14795,7 +14795,7 @@
       "outputs": "op111Response；200: 仅当前合格指派操作员；按数据库时间更新当前manual_execution租约；同sequence同hash重放、异hash冲突、旧sequence/epoch/generation或过期拒绝；失败隔离并核查，禁止伪造work_attempt。；401: 身份无效；403: 用途或范围拒绝；409: VERSION_CONFLICT / IDEMPOTENCY_CONFLICT / LEASE_FENCED / OWNER_SCOPE_MISMATCH；422: INVALID_INPUT / DEPENDENCY_NOT_READY；410: STAGE_EXPIRED；503: DEPENDENCY_UNAVAILABLE; no assumed external success",
       "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP111",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "AP111",
@@ -14835,7 +14835,7 @@
       "external_provider": "",
       "target_source": "http-op111",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op112",
@@ -14874,7 +14874,7 @@
       "outputs": "op112Response；200: 有任务权限的真实用户提交本人有效工时；服务端写recorded_by并核同项目可选flow，将Idempotency-Key保存为source_entry_key永久去重；不计等待；更正用新键追加supersedes，原条目不改。无费率只记录分钟，不填金额0。；401: 身份无效；403: 用途或范围拒绝；409: VERSION_CONFLICT / IDEMPOTENCY_CONFLICT / LEASE_FENCED / OWNER_SCOPE_MISMATCH；422: INVALID_INPUT / DEPENDENCY_NOT_READY；410: STAGE_EXPIRED；503: DEPENDENCY_UNAVAILABLE; no assumed external success",
       "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP112",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "AP112",
@@ -14914,7 +14914,7 @@
       "external_provider": "",
       "target_source": "http-op112",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op113",
@@ -14953,7 +14953,7 @@
       "outputs": "op113Response；200: 仅当前任务业务负责人/权限包明确工时核实人；锁条目与更正链，CAS expected_revision，追加ACCEPTED/RETURNED及原因。仅当前已接受且未被已接受更正替代的条目计数；待确认或退回更正不清除旧已确认事实。；401: 身份无效；403: 用途或范围拒绝；409: VERSION_CONFLICT / IDEMPOTENCY_CONFLICT / LEASE_FENCED / OWNER_SCOPE_MISMATCH；422: INVALID_INPUT / DEPENDENCY_NOT_READY；410: STAGE_EXPIRED；503: DEPENDENCY_UNAVAILABLE; no assumed external success",
       "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP113",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "AP113",
@@ -14993,7 +14993,7 @@
       "external_provider": "",
       "target_source": "http-op113",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op114",
@@ -15032,7 +15032,7 @@
       "outputs": "op114Response；200: 按当前授权范围分页的工时、核实和更正历史；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP114",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "AP114",
@@ -15072,7 +15072,7 @@
       "external_provider": "",
       "target_source": "http-op114",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op115",
@@ -16059,7 +16059,7 @@
       "outputs": "op127Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。仅获准权限管理范围；普通任务参与人只读取与自己相关的生效投影，不获包管理权。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
       "application_port": "AP127",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/policy/application（业务入口）"
     },
     {
       "id": "AP127",
@@ -16099,7 +16099,7 @@
       "external_provider": "",
       "target_source": "http-op127",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op128",
@@ -16138,7 +16138,7 @@
       "outputs": "op128Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。迁移预览只含当前权限范围；冲突和已冻结任务规则按服务端判定。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
       "application_port": "AP128",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/policy/application（业务入口）"
     },
     {
       "id": "AP128",
@@ -16178,7 +16178,7 @@
       "external_provider": "",
       "target_source": "http-op128",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op129",
@@ -16217,7 +16217,7 @@
       "outputs": "op129Response；200: 按当前主体、项目、资源范围读取；精确ID不存在或不可见统一404，不泄露存在性。主体查询参数不能扩大本人或授权管理员范围；不返回密钥和可冒用授权凭据。所有返回投影供页面刷新恢复；allowed_actions仅作当前提示，命令执行时再次鉴权和检查版本。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询",
       "call_chain": "Web前端 → API接口路由/鉴权 → 权限管理",
       "application_port": "AP129",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/policy/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/policy/application（业务入口）"
     },
     {
       "id": "AP129",
@@ -16257,7 +16257,7 @@
       "external_provider": "",
       "target_source": "http-op129",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op130",
@@ -17086,7 +17086,7 @@
       "outputs": "op140Response；201: 仅成本/价格批准人，验证计费项单位币种有效期及审批依据；按rule_key和expected_latest_version追加不可变价目，重叠范围或旧版本冲突409。价格变更不覆写已有用量和历史计价。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
       "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP140",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "AP140",
@@ -17126,7 +17126,7 @@
       "external_provider": "",
       "target_source": "http-op140",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op141",
@@ -17165,7 +17165,7 @@
       "outputs": "Receipt；202: 仅获准成本核实人，固定用量集合摘要与价格版本；本地UsagePricingService处理持久job，不新增Worker kind/队列。每项按project/job/usage稳定键唯一追加usage_valuation，计价/适用预算差额/job进度同事务，ledger intent_key固定job+usage；崩溃重放回原计价。未知量保持未计价，不改原usage，完成/失败可通过operation回读。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
       "call_chain": "Web前端 → API接口路由/鉴权 → 任务调度",
       "application_port": "AP141",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/dispatch/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/dispatch/application（业务入口）"
     },
     {
       "id": "AP141",
@@ -17205,7 +17205,7 @@
       "external_provider": "",
       "target_source": "http-op141",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op142",
@@ -17244,7 +17244,7 @@
       "outputs": "op142Response；200: 按当前项目/资源运维范围过滤，非运维用户仅见显式允许的相关告警摘要；分页及id深链不能扩大权限，不含敏感目标凭据或材料原文。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
       "call_chain": "Web前端 → API接口路由/鉴权 → 运维监控",
       "application_port": "AP142",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/operations/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/operations/application（业务入口）"
     },
     {
       "id": "AP142",
@@ -17284,7 +17284,7 @@
       "external_provider": "",
       "target_source": "http-op142",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op143",
@@ -17323,7 +17323,7 @@
       "outputs": "op143Response；200: 获准值守人员以本人身份认领；锁alert校验expected_version，追加ACK事实并更新责任人/状态/审计。并发仅一个成功，其他409重读，不以认领自动关闭。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
       "call_chain": "Web前端 → API接口路由/鉴权 → 运维监控",
       "application_port": "AP143",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/operations/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/operations/application（业务入口）"
     },
     {
       "id": "AP143",
@@ -17363,7 +17363,7 @@
       "external_provider": "",
       "target_source": "http-op143",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op144",
@@ -17402,7 +17402,7 @@
       "outputs": "op144Response；200: 当前处理人或获准运维负责人提供处置原因和核验证据，CAS追加RESOLVE事实后投影关闭。未核实的故障不能只点关闭；关闭告警不改运行、质量、清理或验收事实，复发产生新关联告警。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
       "call_chain": "Web前端 → API接口路由/鉴权 → 运维监控",
       "application_port": "AP144",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/operations/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/operations/application（业务入口）"
     },
     {
       "id": "AP144",
@@ -17442,7 +17442,7 @@
       "external_provider": "",
       "target_source": "http-op144",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op145",
@@ -17481,7 +17481,7 @@
       "outputs": "op145Response；200: 仅运维配置负责人，expected_version=0用于不存在规则的受控创建，其余CAS更新；校验资源范围/指标单位/阈值窗口/具名接收人，变更追加审计，不追改既有告警与质量结果。；401: 未认证；403: 用途/资源权限拒绝；404: 不存在或不可见；409: 幂等/版本/状态/租约冲突；422: 字段或业务条件不满足；429: 配额/频率限制，按Retry-After退避；503: 依赖不可用；副作用未知时先查询；400: 格式错误",
       "call_chain": "Web前端 → API接口路由/鉴权 → 运维监控",
       "application_port": "AP145",
-      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/backend/src/eval_platform/operations/application（业务入口）"
+      "code_boundary": "ai-evaluation-platform: contracts/http（合同）；apps/api（路由装配）；packages/platform_infra/src/eval_platform_infra/operations/application（业务入口）"
     },
     {
       "id": "AP145",
@@ -17521,7 +17521,7 @@
       "external_provider": "",
       "target_source": "http-op145",
       "product_provider_scope": "",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
       "id": "op146",
@@ -18560,7 +18560,7 @@
         "EV03.plan.frozen"
       ],
       "component": "运维监控.event_handler",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
     },
     {
       "id": "SUB-EV04-work-completed-1",
@@ -18856,7 +18856,7 @@
         "EV06.run.started"
       ],
       "component": "任务调度.event_handler",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
     },
     {
       "id": "SUB-EV06-run-started-2",
@@ -18930,7 +18930,7 @@
         "EV06.run.started"
       ],
       "component": "运维监控.event_handler",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
     },
     {
       "id": "SUB-EV06-run-ended-1",
@@ -18967,7 +18967,7 @@
         "EV06.run.ended"
       ],
       "component": "任务调度.event_handler",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
     },
     {
       "id": "SUB-EV06-run-ended-2",
@@ -19041,7 +19041,7 @@
         "EV06.run.ended"
       ],
       "component": "运维监控.event_handler",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
     },
     {
       "id": "SUB-EV07-evidence-recorded-1",
@@ -19482,7 +19482,7 @@
         "EV12.pack.revoked"
       ],
       "component": "权限管理.event_handler",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/policy/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/policy/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
     },
     {
       "id": "SUB-EV12-pack-revoked-3",
@@ -19519,7 +19519,7 @@
         "EV12.pack.revoked"
       ],
       "component": "任务调度.event_handler",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/dispatch/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/dispatch/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
     },
     {
       "id": "SUB-EV12-pack-revoked-4",
@@ -19815,7 +19815,7 @@
         "EV15.audit.append.requested"
       ],
       "component": "运维监控.event_handler",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
     },
     {
       "id": "SUB-EV16-egress-blocked-1",
@@ -19852,7 +19852,7 @@
         "EV16.egress.blocked"
       ],
       "component": "运维监控.event_handler",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
     },
     {
       "id": "SUB-EV17-alert-raised-1",
@@ -19889,7 +19889,7 @@
         "EV17.alert.raised"
       ],
       "component": "运维监控.event_handler",
-      "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
+      "code_boundary": "ai-evaluation-platform: packages/platform_infra/src/eval_platform_infra/operations/application/handlers（业务处理）；integration 路由；消费者Inbox与业务事务一致"
     }
   ],
   "ct_index": {

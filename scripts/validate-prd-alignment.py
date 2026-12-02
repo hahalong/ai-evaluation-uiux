@@ -71,9 +71,14 @@ if '--release' in sys.argv:
         assert decision['release_ready'] and decision['completed_review_rounds']==3
         editorial=read(D/'editorial-revision.json') if (D/'editorial-revision.json').exists() else {'files':{}}
         editorial_files={'docs/development-baseline/rules.md','docs/development-baseline/development.md','docs/development-baseline/review.md'}
+        package_revision=read(D/'code-organization-revision.json') if (D/'code-organization-revision.json').exists() else {'files':{}}
         for path,expected_sha in decision['reviewed_sources'].items():
             actual=hashlib.sha256((R/path).read_bytes()).hexdigest()
             if actual!=expected_sha:
+                if path in package_revision['files']:
+                    from package_layout import verify_revision
+                    verify_revision(R,path,expected_sha)
+                    continue
                 assert path in editorial_files and path in editorial['files'],'reviewed source changed: '+path
                 change=editorial['files'][path]
                 assert change['approved_source_sha256']==expected_sha and change['edited_source_sha256']==actual,'unrecorded editorial source: '+path

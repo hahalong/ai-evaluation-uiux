@@ -47,7 +47,9 @@ for c in components.values():
     for x in c['implementations']:
         assert x['module'] in c['modules'] and x['runtime'],(c['id'],x)
         path=x['path']
-        if path.startswith('packages/backend/'):
+        if path == 'packages/platform_infra/src/eval_platform_infra/messaging':
+            assert c['id']=='A22' and x['module']=='消息与集成' and not x['direct_database_write']
+        elif path.startswith(('packages/backend/','packages/platform_infra/')):
             assert path.startswith(module_by[x['module']]['path']+'/'),(c['id'],path)
         else:
             assert path.startswith(('plugins/','packages/mapping','packages/worker_runtime','apps/','infra:')),(c['id'],path)

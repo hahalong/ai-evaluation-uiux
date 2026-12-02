@@ -51,8 +51,11 @@ assert engineering.find(id='eng-16').get_text().startswith('3. 开发环境')
 assert engineering.find(id='eng-3').get_text().startswith('16. 评测框架')
 commands = ROOT / 'docs/engineering-baseline/templates/quality-commands.sh'
 old_commands = subprocess.check_output(['git', 'show', f'{before["base_commit"]}:{commands.relative_to(ROOT)}'], cwd=ROOT)
-assert commands.read_bytes() == old_commands, 'chapter move changed quality commands'
-checks.append('Environment setup is chapter 3; old environment/framework links and quality commands are preserved.')
+if (ROOT / 'docs/development-baseline/code-organization-revision.json').exists():
+    # Package reorganization explicitly broadens the same checks to all platform packages.
+    old_commands = old_commands.replace(b'packages/backend/src', b'packages')
+assert commands.read_bytes() == old_commands, 'unexpected quality command change'
+checks.append('Environment setup is chapter 3; old links remain valid; the same quality checks cover all platform packages.')
 
 overview = pages['overview.html']
 for identifier in ['fig-full-stack', 'fig-request-routing']:

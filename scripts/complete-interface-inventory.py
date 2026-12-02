@@ -5,13 +5,13 @@ import json, re, html, hashlib
 from pathlib import Path
 from collections import Counter
 R=Path(__file__).resolve().parents[1];D=R/'docs/interface-directory'
-MODULE_PATHS=dict(zip(json.loads((D/'base.json').read_text())['modules'],['access_api','policy','registry','ingestion','plan_compiler','workflow','dispatch','execution','evidence','assessment','review','aggregation','integration','assistance','operations','reference']))
+MODULE_PATHS={m['module']:m['path'] for m in json.loads((R/'docs/development-baseline/code-framework/modules.json').read_text())}
 
 def code_boundary(row):
  """Map contracts to actual design roles, never equate providers with backend packages."""
  id=row['id'];kind=row['kind'];base='packages/backend/src/eval_platform/'
- mods=[base+MODULE_PATHS[m] for m in row['providers']]
- callers=[base+MODULE_PATHS[m] for m in row['callers']]
+ mods=[MODULE_PATHS[m] for m in row['providers']]
+ callers=[MODULE_PATHS[m] for m in row['callers']]
  if kind=='HTTP':
   entry='apps/reference_api' if '参考数据管理' in row['providers'] else ('apps/worker_gateway' if '/internal/' in row['operation'] else 'apps/api')
   return 'ai-evaluation-platform: contracts/http（合同）；'+entry+'（路由装配）；'+'；'.join(m+'/application（业务入口）' for m in mods)
@@ -262,6 +262,10 @@ def publish(data):
  spec=importlib.util.spec_from_file_location('convergence',R/'scripts/converge-interface-decisions.py')
  convergence=importlib.util.module_from_spec(spec);spec.loader.exec_module(convergence)
  data=convergence.apply(data,code_boundary)
+ publish_existing(data)
+
+def publish_existing(data):
+ """Render the current authoritative inventory without replaying historical contract additions."""
  (D/'inventory.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
  (D/'coverage.json').write_text(json.dumps(data['coverage'],ensure_ascii=False,indent=2)+'\n')
  p=R/'dist/design/index.html';s=p.read_text()

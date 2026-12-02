@@ -11,13 +11,13 @@
     },
     {
       "path": "docs/development-baseline/architecture-mapping.json",
-      "sha256": "1b0f7bfa3a0e1842429f999fc7efecdb3a6ba7d156afb6dc0591e9f5df8120c4",
-      "bytes": 72198
+      "sha256": "b82f45bc6d352b3a0f26d11806478aab8f1783f0ccb64ac7e0bf3f2b56efd51c",
+      "bytes": 72646
     },
     {
       "path": "docs/development-baseline/code-framework/README.md",
-      "sha256": "a55ddd8b1abbbaca67bdd0c5b24ad9b0521cc877f4205ad18543179c87e5bfdb",
-      "bytes": 3466
+      "sha256": "96a2a7189124f2563801fa9752053c0acd9cc52af86720f425d98fe9982653b8",
+      "bytes": 3728
     },
     {
       "path": "docs/development-baseline/code-framework/config.schema.json",
@@ -36,8 +36,23 @@
     },
     {
       "path": "docs/development-baseline/code-framework/modules.json",
-      "sha256": "176a0d37353a4ba2dd8d985071c4b51344cfa4c37b0491496c301991305a87c0",
-      "bytes": 13791
+      "sha256": "06d36db8f741a2141292f6bc3aa7e21430a75380bbe82820668e9ab0fd12b22b",
+      "bytes": 13830
+    },
+    {
+      "path": "docs/development-baseline/code-framework/package-layout-validation.json",
+      "sha256": "844917d89b3e4300476d0ca1036da308a92c3caddb852831d23c82875006e325",
+      "bytes": 456
+    },
+    {
+      "path": "docs/development-baseline/code-framework/package-layout.json",
+      "sha256": "b0063bd8c7e655ae1493eb92cf844310409d373e7bb81b2f9e63f547bb6e88c1",
+      "bytes": 4257
+    },
+    {
+      "path": "docs/development-baseline/code-framework/package-organization.md",
+      "sha256": "fc3ec42f7213e165ceb1dd47b0d6b609143212225109f98909e560351c9c7acc",
+      "bytes": 2218
     },
     {
       "path": "docs/development-baseline/code-framework/ports.py",
@@ -51,8 +66,8 @@
     },
     {
       "path": "docs/development-baseline/code-framework/repository-structure.md",
-      "sha256": "3874fc083f11175182f031cbf0e0dfa557de9bccd578194d0c45c6bf9b42cc11",
-      "bytes": 14573
+      "sha256": "918645466c8f357f4b561805ae0cd3a1faed2f27be47a9d26090274167ecf9db",
+      "bytes": 15889
     },
     {
       "path": "docs/development-baseline/code-framework/test_device_measurement_contract.py",
@@ -95,6 +110,11 @@
       "bytes": 31
     },
     {
+      "path": "docs/development-baseline/code-organization-revision.json",
+      "sha256": "d0eb20737dcfcd56c4fffc0430df3aa3f59d95581558b4513b15ad9fe3b7ef8c",
+      "bytes": 2891
+    },
+    {
       "path": "docs/development-baseline/contracts/api-catalog.json",
       "sha256": "991030dd689777458f2dc95297fcb204e10a1d0067d0e80007d9c44faf7dfff8",
       "bytes": 75227
@@ -126,8 +146,8 @@
     },
     {
       "path": "docs/development-baseline/contracts/interface-directory.json",
-      "sha256": "81cc5593fcba75523697aa7e5bc52c0f16854676029c5bdf3b612864db325e25",
-      "bytes": 912558
+      "sha256": "cad26ba32e6989432c63c628a76a8dc69ecaf744ba1a836aaf54962e85195d2c",
+      "bytes": 913832
     },
     {
       "path": "docs/development-baseline/contracts/object-strategies.json",
@@ -326,8 +346,8 @@
     },
     {
       "path": "docs/development-baseline/tasks/plan.md",
-      "sha256": "eda29c801875a3bf47ce299dde82b19c65a2adb23d2ded6c1110284290d984d7",
-      "bytes": 74296
+      "sha256": "bcce810647754cd18104c79c083e9ac50364a23a415bb3fe20249b63264ea4ca",
+      "bytes": 74571
     },
     {
       "path": "docs/development-baseline/tasks/render.py",
@@ -341,8 +361,8 @@
     },
     {
       "path": "docs/development-baseline/tasks/tasks.json",
-      "sha256": "8b572eb9ab64e9a8279292cc1112536a2969fcd5149ec414f1602f0b43291550",
-      "bytes": 144269
+      "sha256": "5b59b3eab1f46cdae2f59959042c95561fa620d18e442f319f1c4474e78e87a3",
+      "bytes": 144586
     },
     {
       "path": "docs/development-baseline/tasks/todo.md",
@@ -361,8 +381,8 @@
     },
     {
       "path": "docs/development-baseline/tasks/开发任务拆分.csv",
-      "sha256": "d44ee2d56ee200be470b7c2fd69bea1b13bf807c1ea65a83d751440786419fa1",
-      "bytes": 97388
+      "sha256": "7d831a988d372ec17a0ce85134b605b5385a68e751acb26859b350e86463ef5b",
+      "bytes": 97681
     },
     {
       "path": "docs/development-baseline/traceability.json",
@@ -376,13 +396,13 @@
     },
     {
       "path": "docs/development-baseline/worker-architecture.json",
-      "sha256": "714dd77b49d05307301e5f261049c2ef5f2695c4e479f11f08e6254512248d9d",
-      "bytes": 59555
+      "sha256": "6c8ccdd32a202735366d56c54bebb41bc22e2505e264642dd8499da5c3143c1f",
+      "bytes": 59688
     },
     {
       "path": "docs/development-baseline/worker-architecture.md",
-      "sha256": "35ae82974d98abfed7e093c2d6366e2371c038ddb4063030b587fa016198626f",
-      "bytes": 27364
+      "sha256": "24039499df1a9b729f6754ad126918deeba0b4f3ecf60f69d5370898b0f4e1fb",
+      "bytes": 27486
     },
     {
       "path": "docs/interface-directory/README.md",
@@ -406,8 +426,8 @@
     },
     {
       "path": "docs/interface-directory/inventory.json",
-      "sha256": "81cc5593fcba75523697aa7e5bc52c0f16854676029c5bdf3b612864db325e25",
-      "bytes": 912558
+      "sha256": "cad26ba32e6989432c63c628a76a8dc69ecaf744ba1a836aaf54962e85195d2c",
+      "bytes": 913832
     },
     {
       "path": "docs/interface-directory/plugin-contracts.schema.json",
@@ -428,28 +448,28 @@
     },
     {
       "path": "dist/design/engineering.html",
-      "sha256": "d23745f8cf00018be9bd8db19b8c8dd3eda9e18ea2c803be8f87ac0590a75f6b",
-      "bytes": 77872
+      "sha256": "bb5499b327ae24c27fb47cd00d617fe2cf09aceb5295f84f1a3d40418ea66674",
+      "bytes": 81218
     },
     {
       "path": "dist/design/index.html",
-      "sha256": "7859f20d33b15799ffb66221f37040562c3d0a4319be5ac5c8943add6a30e5d9",
-      "bytes": 3570271
+      "sha256": "5b286d2f69de691f520847d179e585f7c46702b1dad5d8fa701d54cfbfe8123b",
+      "bytes": 3572578
     },
     {
       "path": "dist/design/overview.html",
-      "sha256": "ed45201691e19b26100960587d6c244e4828640cad4fb0561233bc3a93e27b67",
-      "bytes": 567605
+      "sha256": "dd4fc6f4b4be8f719a02b1b4231c7da035026f892b6c8ad35f07c0ffa5cd2140",
+      "bytes": 571897
     },
     {
       "path": "dist/design/review.html",
-      "sha256": "5b2a45a7386be1820e20e71da3837cc40bd48ea70e607028b4555e13d72a3868",
-      "bytes": 468805
+      "sha256": "c8b45398e889edef29afbd1dfa7d486292f355fffc11733c9aebec179215e7d5",
+      "bytes": 469364
     },
     {
       "path": "dist/design/tasks.html",
-      "sha256": "79af1033967b67cb33184c39b29d261c4b5a036192e36c22bc75899e6c7c0442",
-      "bytes": 132585
+      "sha256": "ae68d841a9ac29bca61d9856f80545180cbc6c08b28468b1614e2e8a9433e4bd",
+      "bytes": 133220
     }
   ]
 }

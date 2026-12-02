@@ -67,7 +67,7 @@ B1 交付原始用量/人工工时 WP-45、基础 RAG WP-46 和基础权限包 W
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：apps/api；apps/control；packages/backend/src/eval_platform/shared；tests/integration/test_uow.py
+交付仓库：ai-evaluation-platform。路径：apps/api；apps/control；pyproject.toml；uv.lock；packages/backend/pyproject.toml；packages/platform_infra/pyproject.toml；packages/contracts；tests/integration/test_uow.py；tests/contracts/test_package_boundaries.py
 
 工程规范补充：交付 platform 目录、uv workspace/锁文件、质量配置、合同唯一源/生成与模块导入边界；划清 infra/uiux 职责。 验收要求
 
@@ -136,7 +136,7 @@ OIDC、当前授权、person_key、RLS，以及 B1 基础权限包/可执行流�
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/backend/src/eval_platform/policy；tests/security
+交付仓库：ai-evaluation-platform。路径：packages/platform_infra/src/eval_platform_infra/policy；tests/security
 
 工程规范补充：补齐 Session/CSRF、audience 隔离、项目越权、参考隔离与撤权验证。 验收要求
 
@@ -258,7 +258,7 @@ OIDC、当前授权、person_key、RLS，以及 B1 基础权限包/可执行流�
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/backend/src/eval_platform/dispatch；tests/integration/test_leases.py
+交付仓库：ai-evaluation-platform。路径：packages/platform_infra/src/eval_platform_infra/dispatch；tests/integration/test_leases.py
 
 
 ## WP-13 文件上传、证据四类上下文与安全读取
@@ -699,7 +699,7 @@ typed event、重试死信、补投、可恢复进度
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/backend/src/eval_platform/integration；packages/backend/src/eval_platform/operations；web/src/lib/events
+交付仓库：ai-evaluation-platform。路径：packages/backend/src/eval_platform/integration；packages/platform_infra/src/eval_platform_infra/messaging；packages/platform_infra/src/eval_platform_infra/operations；web/src/lib/events
 
 组件责任：消息与集成：Outbox/Inbox、回调与触发回执；API接口：SSE 授权投影；运维监控：追加审计与审计检索
 
@@ -734,7 +734,7 @@ B1 实际调用/Token/设备与人工工时事实、未定价状态、用户提�
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/backend/src/eval_platform/dispatch/budget.py；web/src/features/budget；tests/integration/test_budget.py；packages/backend/src/eval_platform/dispatch/labor.py；web/src/features/labor
+交付仓库：ai-evaluation-platform。路径：packages/platform_infra/src/eval_platform_infra/dispatch/budget.py；web/src/features/budget；tests/integration/test_budget.py；packages/platform_infra/src/eval_platform_infra/dispatch/labor.py；web/src/features/labor
 
 
 ## WP-46 B1 RAG基础评分与证据
@@ -819,7 +819,7 @@ B1实际问题、上下文、检索、事实与引用基础评分
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/backend/src/eval_platform/policy/packs.py；web/src/features/permissions
+交付仓库：ai-evaluation-platform。路径：packages/platform_infra/src/eval_platform_infra/policy/packs.py；web/src/features/permissions
 
 
 ## WP-26 预算计价、预留与核查
@@ -847,7 +847,7 @@ B1实际问题、上下文、检索、事实与引用基础评分
 
 验证：逐条执行本包验收场景，记录条件、动作、实际持久化事实及出口结果；涉及授权、重放或并发的场景同时保留拒绝与恢复证据。
 
-交付仓库：ai-evaluation-platform。路径：packages/backend/src/eval_platform/dispatch/budget.py；web/src/features/budget；tests/integration/test_budget.py
+交付仓库：ai-evaluation-platform。路径：packages/platform_infra/src/eval_platform_infra/dispatch/budget.py；web/src/features/budget；tests/integration/test_budget.py
 
 
 ## WP-27 容器与SDK适配及隔离

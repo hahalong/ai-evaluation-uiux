@@ -5,7 +5,7 @@
   "checks": [
     "Seven pages have one title, a reading entry, and all prior anchors.",
     "The interface index follows the narrative; all HTTP, Schema, table/DDL and event/plugin entries remain searchable.",
-    "Environment setup is chapter 3; old environment/framework links and quality commands are preserved.",
+    "Environment setup is chapter 3; old links remain valid; the same quality checks cover all platform packages.",
     "Architecture diagrams retain zoom controls; repository structures use plain-text code blocks without diagram controls; task titles and history presentation are current.",
     "Repeated reader rendering produces identical pages."
   ],
@@ -14,19 +14,19 @@
       "legacy_anchors_retained": 2355,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 3570271
+      "bytes": 3572578
     },
     "review.html": {
       "legacy_anchors_retained": 631,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 468805
+      "bytes": 469364
     },
     "tasks.html": {
       "legacy_anchors_retained": 57,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 132585
+      "bytes": 133220
     },
     "documents.html": {
       "legacy_anchors_retained": 1,
@@ -38,13 +38,13 @@
       "legacy_anchors_retained": 230,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 567605
+      "bytes": 571897
     },
     "engineering.html": {
       "legacy_anchors_retained": 36,
       "page_titles": 1,
       "reading_entries": 1,
-      "bytes": 77872
+      "bytes": 81218
     },
     "development.html": {
       "legacy_anchors_retained": 0,

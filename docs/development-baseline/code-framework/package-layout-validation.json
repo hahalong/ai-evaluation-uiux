@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-02",
+  "status": "passed",
+  "responsibility_modules": 16,
+  "backend_modules": 13,
+  "platform_infra_modules": 3,
+  "stateless_messaging_adapter": true,
+  "indexed_paths": 59,
+  "worker_service_package_dependencies": [],
+  "original_review_hashes_reconstructed": 3,
+  "table_owners_preserved": 119,
+  "stale_paths": 0,
+  "scope": "Design package organization and generated views; production implementation remains in work packages"
+}

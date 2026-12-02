@@ -21,7 +21,10 @@ def repositories(root, front, worker, modules, architecture):
         'requirements/', branch('strategies/', ['model/', 'agent/', 'application/'])])
     shared = list(dict.fromkeys(Path(x['path']).name + '/' for x in front['shared_components']
                               if x['path'].startswith('web/src/shared/')))
-    domains = [Path(x['path']).name + '/' for x in modules]
+    domains = [Path(x['path']).name + '/' for x in modules
+               if x['path'].startswith('packages/backend/')]
+    platform_modules = [Path(x['path']).name + '/' for x in modules
+                        if x['path'].startswith('packages/platform_infra/')]
     runtimes = [Path(x['path']).name for x in worker['runtime_components']]
 
     platform = {
@@ -42,9 +45,14 @@ def repositories(root, front, worker, modules, architecture):
                 node('workers/', '按计算角色装配工作进程', [
                     'importing/', 'execution/', 'browser/', 'scoring/', 'reporting/']),
             ]),
-            node('packages/', '领域代码与共用运行包', children=[
-                node('backend/', '16 个后端技术模块', [
-                    branch('src/', [branch('eval_platform/', domains)])],
+            node('packages/', '业务、平台基础设施与共用包', children=[
+                node('backend/', f'{len(domains)} 个业务与控制模块', [
+                    'pyproject.toml', branch('src/', [branch('eval_platform/', domains)])],
+                    common=['domain/', 'application/', 'ports/', 'infrastructure/']),
+                node('platform_infra/', '服务端基础设施包', [
+                    'pyproject.toml', branch('src/', [branch('eval_platform_infra/', [
+                        *platform_modules, branch('messaging/', [
+                            'rabbitmq.py', 'webhook_http.py'])])])],
                     common=['domain/', 'application/', 'ports/', 'infrastructure/']),
                 node('worker_runtime/', 'Worker 共用领取与恢复逻辑', runtimes),
                 node('contracts/', '生成的 Python DTO 与合同校验'),
@@ -117,8 +125,14 @@ def repositories(root, front, worker, modules, architecture):
     # The shared runtime implements A24's Worker hosting mechanisms; plugins
     # retain their execution/scoring responsibilities in the other layers.
     platform['layer_marks']['packages/worker_runtime'] = '【基础设施层 A24】'
+    platform['layer_marks']['packages/platform_infra'] = '【基础设施层 A21–A23】'
+    platform['annotations']['packages/platform_infra/src/eval_platform_infra/messaging'] = '消息传输适配；不读写 Outbox/Inbox'
+    platform['annotations']['packages/platform_infra/src/eval_platform_infra/messaging/rabbitmq.py'] = '连接、发布确认与投递；幂等由调用模块处理'
+    platform['annotations']['packages/platform_infra/src/eval_platform_infra/messaging/webhook_http.py'] = 'HTTP 发送与响应；结果未知由 integration 核查'
     platform['annotations']['packages/backend/src/eval_platform/integration'] += '；回归策略属核心层'
-    platform['note'] = ('【基础设施层】按总体架构 §2.2 的 L5 标注。Worker 标记指进程承载与通用运行机制，'
+    platform['note'] = ('16 个后端责任模块分为 backend 下的 13 个业务与控制模块，以及 platform_infra 下的 '
+                        'policy、dispatch、operations。messaging 是消息与集成模块使用的传输适配代码，不新增数据写入模块。'
+                        '【基础设施层】按总体架构 §2.2 的 L5 标注。Worker 标记指进程承载与通用运行机制，'
                         '具体执行和评分算法仍归所属业务层；各模块的 infrastructure/ 另标为【模块内适配层】。')
     infra = {
         'name': 'ai-evaluation-infra', 'kind': '目标基础设施代码结构', 'files': [],
@@ -232,12 +246,14 @@ def repository_lines(repo):
         if item['common']:
             # Show the shared four-layer pattern once under a real domain module.
             domain = current
-            while len(domain['children']) == 1:
-                domain = next(iter(domain['children'].values()))
-            example = next(iter(domain['children'].values()))
+            directories = [x for x in domain['children'].values() if x['name'].endswith('/')]
+            while len(directories) == 1:
+                domain = directories[0]
+                directories = [x for x in domain['children'].values() if x['name'].endswith('/')]
+            example = directories[0]
             entries(example, item['common'])
             example['example'] = True
-            current['role'] = f'16 个后端模块；统一的四层子目录在下方 {example["name"]} 展开'
+            current['role'] = item['role'] + f'；模块四层目录在下方 {example["name"]} 展开'
 
     for group in repo['groups']:
         add(root, group)

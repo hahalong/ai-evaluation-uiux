@@ -107,8 +107,13 @@
     "files": [
       "apps/api",
       "apps/control",
-      "packages/backend/src/eval_platform/shared",
-      "tests/integration/test_uow.py"
+      "pyproject.toml",
+      "uv.lock",
+      "packages/backend/pyproject.toml",
+      "packages/platform_infra/pyproject.toml",
+      "packages/contracts",
+      "tests/integration/test_uow.py",
+      "tests/contracts/test_package_boundaries.py"
     ],
     "basis": "CT01；PRD§12.4—12.5",
     "clarifications": "",
@@ -292,7 +297,7 @@
       "op090—094 的基础实现由本包交付；B2 的多包匹配/管理扩展沿同一合同和写入模块，不重复建立另一套权限来源。"
     ],
     "files": [
-      "packages/backend/src/eval_platform/policy",
+      "packages/platform_infra/src/eval_platform_infra/policy",
       "tests/security"
     ],
     "basis": "P13；AC-10、AC-16；M-06",
@@ -775,7 +780,7 @@
       "op111 续租由任务调度实现；人工采集场景调用同一当前租约校验，不产生第二套人工资源所有权。"
     ],
     "files": [
-      "packages/backend/src/eval_platform/dispatch",
+      "packages/platform_infra/src/eval_platform_infra/dispatch",
       "tests/integration/test_leases.py"
     ],
     "basis": "CT38—41；AC-12",
@@ -2436,7 +2441,8 @@
     ],
     "files": [
       "packages/backend/src/eval_platform/integration",
-      "packages/backend/src/eval_platform/operations",
+      "packages/platform_infra/src/eval_platform_infra/messaging",
+      "packages/platform_infra/src/eval_platform_infra/operations",
       "web/src/lib/events"
     ],
     "basis": "PRD§12.5；AC-12",
@@ -2544,10 +2550,10 @@
       "补价追加计价修订、不改原用量；历史金额可追溯价格版本，供应商结算/预算预留扩展由B2 WP-26交付。"
     ],
     "files": [
-      "packages/backend/src/eval_platform/dispatch/budget.py",
+      "packages/platform_infra/src/eval_platform_infra/dispatch/budget.py",
       "web/src/features/budget",
       "tests/integration/test_budget.py",
-      "packages/backend/src/eval_platform/dispatch/labor.py",
+      "packages/platform_infra/src/eval_platform_infra/dispatch/labor.py",
       "web/src/features/labor"
     ],
     "basis": "P14；PRD§1.2；AC-12；B1 原始用量与平台收益基线",
@@ -2768,7 +2774,7 @@
       "B1 已绑定的基础包能继续使用；新增匹配规则不会静默更改已冻结或在途任务，准备期迁移使受影响确认失效。"
     ],
     "files": [
-      "packages/backend/src/eval_platform/policy/packs.py",
+      "packages/platform_infra/src/eval_platform_infra/policy/packs.py",
       "web/src/features/permissions"
     ],
     "basis": "P13；AC-16",
@@ -2858,7 +2864,7 @@
       "不重复实现或重复估算 B1 原始用量与人工工时；未知价格、在途费用和可用额度分开显示。"
     ],
     "files": [
-      "packages/backend/src/eval_platform/dispatch/budget.py",
+      "packages/platform_infra/src/eval_platform_infra/dispatch/budget.py",
       "web/src/features/budget",
       "tests/integration/test_budget.py"
     ],

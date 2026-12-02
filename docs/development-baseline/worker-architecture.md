@@ -123,7 +123,8 @@ dispatch根据当前项目、版本、资格、预算、能力、资源租约和
 web/{src/app,src/features,src/shared,src/generated,package.json,pnpm-lock.yaml,Dockerfile}
 apps/{api,control,worker_gateway,reference_api}
 apps/workers/{importing,execution,browser,scoring,reporting}
-packages/backend/src/eval_platform/{16模块}/{domain,application,ports,infrastructure}
+packages/backend/src/eval_platform/{13个业务与控制模块}/{domain,application,ports,infrastructure}
+packages/platform_infra/{pyproject.toml,src/eval_platform_infra/{policy,dispatch,operations,messaging}}
 packages/{contracts,mapping,worker_runtime}
 plugins/{executors,adapters,simulators,tools,scorers,engines/{opencompass,agentcompass,ragas}}
 contracts/{http,events,schemas,plugins,interfaces}

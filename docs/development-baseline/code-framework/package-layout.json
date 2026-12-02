@@ -1,0 +1,122 @@
+{
+  "schema": "code-package-layout/1.0",
+  "date": "2026-12-02",
+  "status": "accepted",
+  "module_path_moves": {
+    "packages/backend/src/eval_platform/policy": "packages/platform_infra/src/eval_platform_infra/policy",
+    "packages/backend/src/eval_platform/dispatch": "packages/platform_infra/src/eval_platform_infra/dispatch",
+    "packages/backend/src/eval_platform/operations": "packages/platform_infra/src/eval_platform_infra/operations"
+  },
+  "support_implementation": {
+    "module": "消息与集成",
+    "components": "RabbitMqTransport / WebhookHttpTransport（无业务状态的传输适配）",
+    "path": "packages/platform_infra/src/eval_platform_infra/messaging",
+    "runtime": "api/control；由 integration 注入调用，Worker 不加载",
+    "direct_database_write": false
+  },
+  "packages": [
+    {
+      "id": "backend",
+      "path": "packages/backend",
+      "import_root": "eval_platform",
+      "role": "13 个业务与控制模块",
+      "dependencies": [
+        "platform_infra",
+        "contracts",
+        "mapping"
+      ],
+      "work_packages": [
+        "WP-02"
+      ]
+    },
+    {
+      "id": "platform_infra",
+      "path": "packages/platform_infra",
+      "import_root": "eval_platform_infra",
+      "role": "policy、dispatch、operations 三个责任模块及无业务状态的消息传输适配",
+      "dependencies": [
+        "contracts",
+        "mapping"
+      ],
+      "work_packages": [
+        "WP-02",
+        "WP-03",
+        "WP-05",
+        "WP-10",
+        "WP-23",
+        "WP-40"
+      ]
+    },
+    {
+      "id": "worker_runtime",
+      "path": "packages/worker_runtime",
+      "role": "Worker 领取、续租、取消、产物回传与恢复；独立构建和安装",
+      "dependencies": [
+        "contracts",
+        "mapping"
+      ],
+      "work_packages": [
+        "WP-10",
+        "WP-11",
+        "WP-16"
+      ]
+    },
+    {
+      "id": "contracts",
+      "path": "packages/contracts",
+      "role": "由根 contracts/ 生成的轻量接口类型；不含 ORM、数据库连接或业务实现",
+      "dependencies": [],
+      "work_packages": [
+        "WP-02"
+      ]
+    },
+    {
+      "id": "mapping",
+      "path": "packages/mapping",
+      "role": "纯解析与字段映射，不持有网络或数据库连接",
+      "dependencies": [
+        "contracts"
+      ],
+      "work_packages": [
+        "WP-07"
+      ]
+    }
+  ],
+  "layer_review": [
+    {
+      "layer": "L1 入口与控制",
+      "locations": "apps/ + backend 中的 access_api、workflow 等",
+      "decision": "统一由 apps 装配入口；流程规则留在负责模块，不新增入口业务包。"
+    },
+    {
+      "layer": "L2 核心评测",
+      "locations": "packages/backend + plugins/scorers",
+      "decision": "业务与控制模块在 backend 中统一管理；各模块保存独立规则、接口和数据责任。模型、Agent、应用复用这些模块。"
+    },
+    {
+      "layer": "L3 执行适配",
+      "locations": "plugins/ + packages/worker_runtime",
+      "decision": "插件实现统一归 plugins；Worker 通用机制归 worker_runtime。插件继续各自锁定依赖并按用途隔离镜像。"
+    },
+    {
+      "layer": "L4 数据与记录",
+      "locations": "各责任模块 infrastructure/ + migrations/",
+      "decision": "迁移统一管理；Repository 留在所属模块。跨模块通过公开接口协作，不建立能任意写所有表的公共数据包。"
+    },
+    {
+      "layer": "L5 平台基础设施",
+      "locations": "packages/platform_infra + worker_runtime + apps/workers；环境在 ai-evaluation-infra",
+      "decision": "服务端基础能力集中成 platform_infra；Worker 运行库与进程入口保留独立依赖和身份。"
+    },
+    {
+      "layer": "跨层合同与纯映射",
+      "locations": "contracts/ → packages/contracts、web/src/generated；packages/mapping",
+      "decision": "合同唯一源与生成物分开，统一管理可跨包复用的类型及纯映射逻辑。"
+    },
+    {
+      "layer": "前端共享能力",
+      "locations": "web/src/shared + web/src/app",
+      "decision": "公共组件、查询与交互机制归 shared；路由和装配归 app；业务流程留在 features。"
+    }
+  ]
+}

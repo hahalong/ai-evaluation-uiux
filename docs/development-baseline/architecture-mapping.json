@@ -1340,7 +1340,7 @@
         },
         {
           "module": "任务调度",
-          "path": "packages/backend/src/eval_platform/dispatch/infrastructure",
+          "path": "packages/platform_infra/src/eval_platform_infra/dispatch/infrastructure",
           "components": "work_attempt、actual attempt及完成记录Repository",
           "runtime": "api / control / worker-gateway",
           "direct_database_write": true
@@ -1538,14 +1538,14 @@
       "implementations": [
         {
           "module": "任务调度",
-          "path": "packages/backend/src/eval_platform/dispatch/application",
+          "path": "packages/platform_infra/src/eval_platform_infra/dispatch/application",
           "components": "CapabilityMatcher、LeaseService、WorkClaimService、BudgetService、UsageService",
           "runtime": "api / control / worker-gateway",
           "direct_database_write": true
         },
         {
           "module": "任务调度",
-          "path": "packages/backend/src/eval_platform/dispatch/domain",
+          "path": "packages/platform_infra/src/eval_platform_infra/dispatch/domain",
           "components": "FairProjectSelector、BudgetLedger",
           "runtime": "api / control / worker-gateway",
           "direct_database_write": false
@@ -1609,6 +1609,13 @@
           "components": "OutboxPublisher、InboxHandler、WebhookVerifier、DeliveryService",
           "runtime": "api / control",
           "direct_database_write": true
+        },
+        {
+          "module": "消息与集成",
+          "components": "RabbitMqTransport / WebhookHttpTransport（无业务状态的传输适配）",
+          "path": "packages/platform_infra/src/eval_platform_infra/messaging",
+          "runtime": "api/control；由 integration 注入调用，Worker 不加载",
+          "direct_database_write": false
         }
       ],
       "contracts": [
@@ -1649,21 +1656,21 @@
       "implementations": [
         {
           "module": "权限管理",
-          "path": "packages/backend/src/eval_platform/policy/application",
+          "path": "packages/platform_infra/src/eval_platform_infra/policy/application",
           "components": "IdentityResolver、PolicyService、PurposeGrantVerifier、PersonIndependenceChecker",
           "runtime": "api / control（所属policy命令写入）",
           "direct_database_write": true
         },
         {
           "module": "权限管理",
-          "path": "packages/backend/src/eval_platform/policy/application",
+          "path": "packages/platform_infra/src/eval_platform_infra/policy/application",
           "components": "只读策略实例：参考用途鉴权；策略/目录读取，不能管理权限或写policy表",
           "runtime": "reference-api（eval_reference角色，仅reference域可写）",
           "direct_database_write": false
         },
         {
           "module": "运维监控",
-          "path": "packages/backend/src/eval_platform/operations/application",
+          "path": "packages/platform_infra/src/eval_platform_infra/operations/application",
           "components": "AuditService、RecoveryOperationService、AlertRouter",
           "runtime": "api / control",
           "direct_database_write": true

@@ -5,7 +5,7 @@
 
 ## ai-evaluation-platform
 
-【基础设施层】按总体架构 §2.2 的 L5 标注。Worker 标记指进程承载与通用运行机制，具体执行和评分算法仍归所属业务层；各模块的 infrastructure/ 另标为【模块内适配层】。
+16 个后端责任模块分为 backend 下的 13 个业务与控制模块，以及 platform_infra 下的 policy、dispatch、operations。messaging 是消息与集成模块使用的传输适配代码，不新增数据写入模块。【基础设施层】按总体架构 §2.2 的 L5 标注。Worker 标记指进程承载与通用运行机制，具体执行和评分算法仍归所属业务层；各模块的 infrastructure/ 另标为【模块内适配层】。
 
 ```text
 ai-evaluation-platform/                   # 目标生产代码结构
@@ -65,30 +65,42 @@ ai-evaluation-platform/                   # 目标生产代码结构
 │       ├── browser/
 │       ├── scoring/
 │       └── reporting/
-├── packages/                             # 领域代码与共用运行包
-│   ├── backend/                          # 16 个后端模块；统一的四层子目录在下方 access_api/ 展开
-│   │   └── src/
-│   │       └── eval_platform/
-│   │           ├── access_api/           # API接口（四层子目录在此展开）
-│   │           │   ├── domain/           # 领域模型与规则
-│   │           │   ├── application/      # 用例与流程
-│   │           │   ├── ports/            # 依赖接口
-│   │           │   └── infrastructure/   # 【模块内适配层】存储、消息与 HTTP 实现
-│   │           ├── policy/               # 【基础设施层 A23】权限管理
-│   │           ├── registry/             # 资产管理
-│   │           ├── ingestion/            # 数据处理
-│   │           ├── plan_compiler/        # 方案管理
-│   │           ├── workflow/             # 流程编排
-│   │           ├── dispatch/             # 【基础设施层 A21】任务调度
-│   │           ├── execution/            # 执行器
-│   │           ├── evidence/             # 证据管理
-│   │           ├── assessment/           # 自动评分
-│   │           ├── review/               # 人工评测
-│   │           ├── aggregation/          # 结果与报告
-│   │           ├── integration/          # 【含基础设施层 A22】消息与集成；回归策略属核心层
-│   │           ├── assistance/           # AI助手
-│   │           ├── operations/           # 【基础设施层 A23】运维监控
-│   │           └── reference/            # 参考数据管理
+├── packages/                             # 业务、平台基础设施与共用包
+│   ├── backend/                          # 13 个业务与控制模块；模块四层目录在下方 access_api/ 展开
+│   │   ├── src/
+│   │   │   └── eval_platform/
+│   │   │       ├── access_api/           # API接口（四层子目录在此展开）
+│   │   │       │   ├── domain/           # 领域模型与规则
+│   │   │       │   ├── application/      # 用例与流程
+│   │   │       │   ├── ports/            # 依赖接口
+│   │   │       │   └── infrastructure/   # 【模块内适配层】存储、消息与 HTTP 实现
+│   │   │       ├── registry/             # 资产管理
+│   │   │       ├── ingestion/            # 数据处理
+│   │   │       ├── plan_compiler/        # 方案管理
+│   │   │       ├── workflow/             # 流程编排
+│   │   │       ├── execution/            # 执行器
+│   │   │       ├── evidence/             # 证据管理
+│   │   │       ├── assessment/           # 自动评分
+│   │   │       ├── review/               # 人工评测
+│   │   │       ├── aggregation/          # 结果与报告
+│   │   │       ├── integration/          # 【含基础设施层 A22】消息与集成；回归策略属核心层
+│   │   │       ├── assistance/           # AI助手
+│   │   │       └── reference/            # 参考数据管理
+│   │   └── pyproject.toml
+│   ├── platform_infra/                   # 【基础设施层 A21–A23】服务端基础设施包；模块四层目录在下方 policy/ 展开
+│   │   ├── src/
+│   │   │   └── eval_platform_infra/
+│   │   │       ├── policy/               # 【基础设施层 A23】权限管理（四层子目录在此展开）
+│   │   │       │   ├── domain/           # 领域模型与规则
+│   │   │       │   ├── application/      # 用例与流程
+│   │   │       │   ├── ports/            # 依赖接口
+│   │   │       │   └── infrastructure/   # 【模块内适配层】存储、消息与 HTTP 实现
+│   │   │       ├── dispatch/             # 【基础设施层 A21】任务调度
+│   │   │       ├── operations/           # 【基础设施层 A23】运维监控
+│   │   │       └── messaging/            # 【基础设施层 A22】消息传输适配；不读写 Outbox/Inbox
+│   │   │           ├── rabbitmq.py       # 连接、发布确认与投递；幂等由调用模块处理
+│   │   │           └── webhook_http.py   # HTTP 发送与响应；结果未知由 integration 核查
+│   │   └── pyproject.toml
 │   ├── worker_runtime/                   # 【基础设施层 A24】Worker 共用领取与恢复逻辑
 │   │   ├── work_loop.py                  # 领取、退避、并发与进程生命周期
 │   │   ├── gateway_client.py             # HTTP 合同、授权与请求重试

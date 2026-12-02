@@ -222,7 +222,7 @@ def overview():
         name=m['module'];cs=[c for c in components if name in c['modules']]
         own=owned[name]
         rows.append([module_link(name)+'<br><code>'+E(m['path'])+'</code>','、'.join(component_link(c) for c in cs),E(m['classes']),E(mapping['module_runtimes'][name]),('<details><summary>'+str(len(own))+'张表（唯一写入）</summary>'+table_links([t['name'] for t in own])+'</details>' if own else '无业务主库表。运行实现位于plugins及worker_runtime，经网关提交记录。')])
-    text='<p>下面16项是代码和数据责任边界。模块包统一位于平台仓库的<code>packages/backend/src/eval_platform/</code>，内部使用domain、application、ports、infrastructure。Worker实现位于<code>plugins/</code>、<code>packages/worker_runtime/</code>及<code>apps/workers/</code>；不从后端包导入数据库仓储。所有路径均为开发目标。</p>'
+    text='<p>下面16项是代码和数据责任边界：13个业务与控制模块位于<code>packages/backend/src/eval_platform/</code>；policy、dispatch、operations位于<code>packages/platform_infra/src/eval_platform_infra/</code>。各责任模块内部使用domain、application、ports、infrastructure。messaging只提供无业务状态的传输实现，由integration调用。Worker实现位于<code>plugins/</code>、<code>packages/worker_runtime/</code>及<code>apps/workers/</code>；Worker镜像不安装backend或platform_infra。包归属与依赖见<a href="#package-management">代码包统一管理</a>。</p>'
     text+=figure('fig-module_code_layers','图 6｜三类评测能力的实现链与记录责任',implementation_svg())
     text+=table(['技术模块 / 代码包','承接的架构组件','内部组件','控制端运行位置','拥有的物理表'],rows,[{'id':'module-code-'+m['path'].split('/')[-1], 'data-architecture-module':m['module']} for m in modules])
     text+='<p>表名与详细设计附录D的'+str(len(db))+'张物理表同源。导入行校验写入ingestion.import_row，接入与资产验证写入registry.validation；业务运行写入workflow，实际attempt和技术work_attempt写入dispatch。模型和Agent共用这些记录，不另外建立同义表。跨模块事务和访问规则集中见第7章。</p>'

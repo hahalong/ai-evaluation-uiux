@@ -6,8 +6,8 @@
       "title": "概要设计",
       "version": "V2.5",
       "source_file": "dist/design/overview.html",
-      "source_sha256": "ed45201691e19b26100960587d6c244e4828640cad4fb0561233bc3a93e27b67",
-      "generated_sha256": "ed45201691e19b26100960587d6c244e4828640cad4fb0561233bc3a93e27b67"
+      "source_sha256": "dd4fc6f4b4be8f719a02b1b4231c7da035026f892b6c8ad35f07c0ffa5cd2140",
+      "generated_sha256": "dd4fc6f4b4be8f719a02b1b4231c7da035026f892b6c8ad35f07c0ffa5cd2140"
     },
     {
       "page": "index.html",
@@ -15,15 +15,15 @@
       "version": "V1.3",
       "source_file": "docs/development-baseline/rules.md",
       "source_sha256": "50e381d75befb945e6216025b026a909e778e23f8414eaf26c29c6b79276f646",
-      "generated_sha256": "7859f20d33b15799ffb66221f37040562c3d0a4319be5ac5c8943add6a30e5d9"
+      "generated_sha256": "5b286d2f69de691f520847d179e585f7c46702b1dad5d8fa701d54cfbfe8123b"
     },
     {
       "page": "tasks.html",
       "title": "开发任务拆分",
       "version": "V1.3",
       "source_file": "docs/development-baseline/tasks/tasks.json",
-      "source_sha256": "8b572eb9ab64e9a8279292cc1112536a2969fcd5149ec414f1602f0b43291550",
-      "generated_sha256": "79af1033967b67cb33184c39b29d261c4b5a036192e36c22bc75899e6c7c0442"
+      "source_sha256": "5b59b3eab1f46cdae2f59959042c95561fa620d18e442f319f1c4474e78e87a3",
+      "generated_sha256": "ae68d841a9ac29bca61d9856f80545180cbc6c08b28468b1614e2e8a9433e4bd"
     },
     {
       "page": "review.html",
@@ -31,7 +31,7 @@
       "version": "V1.3",
       "source_file": "docs/development-baseline/review.md",
       "source_sha256": "318259d7947fd899ebf7c95ba847bb327bf81f923c3df43994380d16f94c1fe8",
-      "generated_sha256": "5b2a45a7386be1820e20e71da3837cc40bd48ea70e607028b4555e13d72a3868"
+      "generated_sha256": "c8b45398e889edef29afbd1dfa7d486292f355fffc11733c9aebec179215e7d5"
     },
     {
       "page": "development.html",
@@ -46,14 +46,14 @@
       "title": "技术栈与开发规范",
       "version": "V1.3",
       "source_file": "docs/engineering-baseline/技术栈基线与开发规范.md",
-      "source_sha256": "d8ca6f063a21d41df6befd66efcb00baec16a7c347411f264bd2c3fbc8a65610",
+      "source_sha256": "9fc265c1c3e443f9ba286c4f6c28ac8b1b24a7fdd432f85dcdd415013d5b6f77",
       "supplemental_sources": [
         {
           "path": "docs/engineering-baseline/开发环境清单与搭建.md",
           "sha256": "22846556141a1ea8401d1d2a85d3b666d472c370056359c3b8c916b6cd11f19c"
         }
       ],
-      "generated_sha256": "d23745f8cf00018be9bd8db19b8c8dd3eda9e18ea2c803be8f87ac0590a75f6b"
+      "generated_sha256": "bb5499b327ae24c27fb47cd00d617fe2cf09aceb5295f84f1a3d40418ea66674"
     }
   ],
   "checks": [
@@ -73,35 +73,35 @@
     },
     {
       "page": "engineering.html",
-      "bytes": 77872,
+      "bytes": 81218,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "index.html",
-      "bytes": 3570271,
+      "bytes": 3572578,
       "svg": 13,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "overview.html",
-      "bytes": 567605,
+      "bytes": 571897,
       "svg": 31,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "review.html",
-      "bytes": 468805,
+      "bytes": 469364,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "tasks.html",
-      "bytes": 132585,
+      "bytes": 133220,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
@@ -162,16 +162,8 @@
     "sections": 17,
     "external_questions": 7,
     "work_packages": [
-      "WP-01",
       "WP-02",
-      "WP-03",
-      "WP-04",
-      "WP-05",
-      "WP-37",
-      "WP-38",
-      "WP-39",
-      "WP-41",
-      "WP-44"
+      "WP-23"
     ],
     "runtime_validation": "not executed; see environment-validation.json",
     "environment_inventory": {
@@ -184,7 +176,7 @@
     "artifacts": [
       {
         "path": "docs/engineering-baseline/技术栈基线与开发规范.md",
-        "sha256": "d8ca6f063a21d41df6befd66efcb00baec16a7c347411f264bd2c3fbc8a65610"
+        "sha256": "9fc265c1c3e443f9ba286c4f6c28ac8b1b24a7fdd432f85dcdd415013d5b6f77"
       },
       {
         "path": "docs/engineering-baseline/开发环境清单与搭建.md",
@@ -244,7 +236,7 @@
     "date": "2026-12-01",
     "page": "overview.html",
     "source_file": "docs/architecture-terms/terms.json",
-    "source_sha256": "7e31893e4b1066938ceef601b4c632a92dbfd03ef8a2d3226a5a2a4a32cbd06c",
+    "source_sha256": "dc3b165ffe12629f304e5fef9e0b46bc1ccc9b5bb2f1ec2dd0880e28beb9f101",
     "groups": 7,
     "terms": 24,
     "references": 7,
@@ -291,7 +283,7 @@
       },
       {
         "path": "docs/document-refinement/review.md",
-        "sha256": "aa024a478e245d3114684d6117235e6776cebc321c354ee8cc20ae5efe870481"
+        "sha256": "7e5b4789eb53fc0bb98f645e7f8f37c7323118e51f24195089c9ccaf1d966067"
       },
       {
         "path": "docs/document-refinement/reading-overrides.md",
@@ -299,23 +291,23 @@
       },
       {
         "path": "docs/document-refinement/validation.json",
-        "sha256": "f3d6cadbbfd5d536dbb32ff0920c788541447d5ad67083636dda615299e22c9f"
+        "sha256": "c142e1e0c6e424f4318807512f4074eee2167cf42f89de8d5a23f546466c0898"
       },
       {
         "path": "docs/document-refinement/browser-verification.json",
-        "sha256": "c331ea91a1e2f560af6426051dc7fcf5bd90ea6782728c0136fe11de0b05e40d"
+        "sha256": "dbf1baf2cfd091f04dc2d922a0b0bc19fe6910fc621440b96cc71f4128c8a52c"
       },
       {
         "path": "scripts/repository_diagrams.py",
-        "sha256": "f544bf488b4ea10061be17655d3954cf22490ed8f87c12047b5e6122df539c37"
+        "sha256": "de92ba9c966e9c7096678447ef50ae7a75941ce397b2f4a427052460c468e707"
       },
       {
         "path": "scripts/render-system-architecture.py",
-        "sha256": "640c183065f3acd46460f10dc82ba9c7b0ff5ade2add89de7ab95a3a12c1b641"
+        "sha256": "be87678e7e02a030d70de74ec041b67b9c674210ddf43fb9c2fbfe46b9bb0f35"
       },
       {
         "path": "docs/development-baseline/code-framework/repository-structure.md",
-        "sha256": "3874fc083f11175182f031cbf0e0dfa557de9bccd578194d0c45c6bf9b42cc11"
+        "sha256": "918645466c8f357f4b561805ae0cd3a1faed2f27be47a9d26090274167ecf9db"
       },
       {
         "path": "scripts/refine-document-reading.py",
@@ -327,7 +319,37 @@
       },
       {
         "path": "scripts/validate-document-reading.py",
-        "sha256": "915c979ea87962dfb4fa4eaf38a291c70bea6826a93067723c4ec9a5fa21bd0f"
+        "sha256": "325779cb12822fdc3a1c23a3400bed6d17fd9150d798f35ce413c9d0bcbb4608"
+      }
+    ]
+  },
+  "code_organization": {
+    "date": "2026-12-02",
+    "scope": "User-authorized package organization; original business contracts retained",
+    "artifacts": [
+      {
+        "path": "docs/development-baseline/code-organization-revision.json",
+        "sha256": "d0eb20737dcfcd56c4fffc0430df3aa3f59d95581558b4513b15ad9fe3b7ef8c"
+      },
+      {
+        "path": "docs/development-baseline/code-framework/package-layout.json",
+        "sha256": "b0063bd8c7e655ae1493eb92cf844310409d373e7bb81b2f9e63f547bb6e88c1"
+      },
+      {
+        "path": "docs/development-baseline/code-framework/package-organization.md",
+        "sha256": "fc3ec42f7213e165ceb1dd47b0d6b609143212225109f98909e560351c9c7acc"
+      },
+      {
+        "path": "docs/development-baseline/code-framework/package-layout-validation.json",
+        "sha256": "844917d89b3e4300476d0ca1036da308a92c3caddb852831d23c82875006e325"
+      },
+      {
+        "path": "scripts/package_layout.py",
+        "sha256": "06fe9a747f1b6cbcbab61b99d1b427c35950adcea37659e905fbefed81ecda68"
+      },
+      {
+        "path": "scripts/validate-package-layout.py",
+        "sha256": "ccd72c05480dd265356531c12cf18b72b5c1b6c6f22a254f41b4382a1753f94c"
       }
     ]
   }

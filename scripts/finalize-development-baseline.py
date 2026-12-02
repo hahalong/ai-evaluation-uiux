@@ -49,6 +49,14 @@ if all((R/p).exists() for p in refinement_files):
     pub['document_refinement']={'date':'2026-12-02','scope':'Reading structure and narrative; original technical review decision retained',
                                'new_technical_review_rounds':0,
                                'artifacts':[{'path':p,'sha256':sha(R/p)} for p in refinement_files]}
+package_sources=['docs/development-baseline/code-organization-revision.json',
+                 'docs/development-baseline/code-framework/package-layout.json',
+                 'docs/development-baseline/code-framework/package-organization.md',
+                 'docs/development-baseline/code-framework/package-layout-validation.json',
+                 'scripts/package_layout.py','scripts/validate-package-layout.py']
+if all((R/p).exists() for p in package_sources):
+    pub['code_organization']={'date':'2026-12-02','scope':'User-authorized package organization; original business contracts retained',
+                              'artifacts':[{'path':p,'sha256':sha(R/p)} for p in package_sources]}
 write(R/'docs/design-publication.json',pub)
 files=[]
 for root in [D,R/'docs/interface-directory']:

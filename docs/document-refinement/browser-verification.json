@@ -136,5 +136,21 @@
       "All three copied code-block text contents exactly match repository_text; directory structure and comments are unchanged",
       "No directory diagrams, row wrappers, line numbers or zoom controls were added"
     ]
+  },
+  "package_organization": {
+    "date": "2026-12-02",
+    "presentation": "Plain text directory trees with existing inline layer colors",
+    "rows": {
+      "platform": 139,
+      "infra": 22,
+      "uiux": 76
+    },
+    "checks": [
+      "Browser shows platform_infra containing policy, dispatch, operations and messaging, with worker_runtime as a sibling",
+      "Screenshot confirms the grouped directory tree and blue/orange/purple marks remain visible",
+      "Other-layer organization table shows L1–L5, shared contracts/mapping and frontend shared/app",
+      "Engineering dependency table displays backend → platform_infra and excludes both service packages from Worker dependencies"
+    ],
+    "evidence": "docs/development-baseline/code-framework/package-layout-validation.json"
   }
 }
