@@ -173,6 +173,9 @@ dialog[open]{width:94vw;max-width:1500px;height:92vh;max-height:95vh;padding:14p
 .diagram-viewport svg{display:block;min-width:0!important;max-width:none!important;max-height:none!important;flex-shrink:0}
 .repo-code-tree{padding:20px;background:#f6f7f8;color:#30343e;font:15px/1.8 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
 .repo-code-tree code{padding:0;background:none;color:inherit;font:inherit}
+.repo-layer-infrastructure{color:#155eaa;font-weight:600}
+.repo-layer-shared{color:#9a4700;font-weight:600}
+.repo-layer-adapter{color:#7132a8;font-weight:600}
 button:focus-visible,.diagram-viewport:focus-visible{outline:3px solid #227ba5;outline-offset:2px}
 </style>'''
     soup.head.append(nodes(css)[0])

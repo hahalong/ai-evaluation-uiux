@@ -433,13 +433,13 @@
     },
     {
       "path": "dist/design/index.html",
-      "sha256": "fb92c3c096a14e9cdbb1ba92e0270d85a544aa75b805b3dd2f631bbc2763e3d4",
-      "bytes": 3570112
+      "sha256": "7859f20d33b15799ffb66221f37040562c3d0a4319be5ac5c8943add6a30e5d9",
+      "bytes": 3570271
     },
     {
       "path": "dist/design/overview.html",
-      "sha256": "04501fb47be5a2921f2309280500e5ff4485fc46e75ac008cf36fa5ad1f4737c",
-      "bytes": 566865
+      "sha256": "8dc685c9ca46ce7737a54b9c8a040542092f42c58fd5ec187aee61fb06c2785f",
+      "bytes": 567577
     },
     {
       "path": "dist/design/review.html",

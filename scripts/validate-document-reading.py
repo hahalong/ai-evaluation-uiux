@@ -61,7 +61,10 @@ for identifier in ['fig-full-stack', 'fig-request-routing']:
 for identifier in ['fig-repo-platform', 'fig-repo-infra', 'fig-repo-uiux']:
     section = overview.find(id=identifier)
     code = section.select_one('pre > code')
-    assert code and not code.find() and '├── ' in code.get_text(), identifier
+    assert code and '├── ' in code.get_text(), identifier
+    allowed_colors = {'repo-layer-infrastructure', 'repo-layer-shared', 'repo-layer-adapter'}
+    assert all(n.name == 'span' and set(n.get('class', [])) <= allowed_colors
+               for n in code.find_all()), identifier
     assert not section.select('figure, svg, button, .figure-scroll'), identifier
 assert pages['tasks.html'].h1.get_text().endswith('V1.3')
 assert not pages['review.html'].select('#historical-review[open]')

@@ -109,6 +109,32 @@
       "All blocks fit the observed 951px reading width and expand naturally with the page; no internal vertical scroller",
       "Browser screenshot confirms plain code-block presentation and aligned textual comments",
       "No browser console errors observed; section 10.1 remains open"
+    ],
+    "presentation_status": "Text block remains current; inline color spans added by repository_layer_colors below."
+  },
+  "repository_layer_colors": {
+    "date": "2026-12-02",
+    "presentation": "Same plain-text directory trees with inline text color and a short legend",
+    "colors": {
+      "infrastructure": "#155eaa",
+      "cross_layer": "#9a4700",
+      "module_adapter": "#7132a8"
+    },
+    "colored_lines": {
+      "repo-layer-infrastructure": 5,
+      "repo-layer-adapter": 1,
+      "repo-layer-shared": 1
+    },
+    "contrast_on_code_background": {
+      "#155eaa": 6.09,
+      "#9a4700": 5.98,
+      "#7132a8": 7.19
+    },
+    "checks": [
+      "Browser computed colors match the three declared colors",
+      "Screenshot confirms blue infrastructure entries, orange integration and purple module adapter text",
+      "All three copied code-block text contents exactly match repository_text; directory structure and comments are unchanged",
+      "No directory diagrams, row wrappers, line numbers or zoom controls were added"
     ]
   }
 }

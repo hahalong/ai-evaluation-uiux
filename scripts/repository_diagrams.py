@@ -276,7 +276,21 @@ def repository_text(repo):
 
 def render_repository(repo):
     note = '<p>' + escape(repo['note']) + '</p>' if repo.get('note') else ''
-    return note + '<pre class="repo-code-tree"><code>' + escape(repository_text(repo)) + '</code></pre>'
+    colors = [('【基础设施层 ', 'repo-layer-infrastructure', '蓝色：基础设施层'),
+              ('【含基础设施层 ', 'repo-layer-shared', '橙色：跨层模块'),
+              ('【模块内适配层】', 'repo-layer-adapter', '紫色：模块内适配层')]
+    lines = []
+    for line in repository_text(repo).splitlines():
+        content = escape(line)
+        for marker, css_class, _ in colors:
+            if '# ' + marker in line:
+                content = f'<span class="{css_class}">{content}</span>'
+                break
+        lines.append(content)
+    legend = ('<p class="repo-layer-legend">' + ' · '.join(
+        f'<span class="{css_class}">{label}</span>' for _, css_class, label in colors) + '</p>'
+        if repo.get('layer_marks') else '')
+    return note + legend + '<pre class="repo-code-tree"><code>' + '\n'.join(lines) + '</code></pre>'
 
 
 def markdown_repository(repo, index):

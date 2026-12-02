@@ -52,7 +52,10 @@ for fig in ['fig-full-stack','fig-request-routing']:
 for identifier in ['fig-repo-platform','fig-repo-infra','fig-repo-uiux']:
     n=pages['overview.html'].find(id=identifier)
     code=n.select_one('pre > code')
-    assert code and not code.find() and '├── ' in code.get_text()
+    assert code and '├── ' in code.get_text()
+    assert all(tag.name=='span' and set(tag.get('class',[]))<=
+               {'repo-layer-infrastructure','repo-layer-shared','repo-layer-adapter'}
+               for tag in code.find_all())
     assert not n.select('figure, svg, button')
 assert 'op043' in tasks['WP-45']['api_ids'] and 'op043' not in tasks['WP-26']['api_ids']
 findings=fr['findings']+g['findings']
