@@ -237,7 +237,7 @@ def repository_lines(repo):
             example = next(iter(domain['children'].values()))
             entries(example, item['common'])
             example['example'] = True
-            current['role'] = '16 个后端模块，均采用示例中的四层结构'
+            current['role'] = f'16 个后端模块；统一的四层子目录在下方 {example["name"]} 展开'
 
     for group in repo['groups']:
         add(root, group)
@@ -253,7 +253,7 @@ def repository_lines(repo):
         if mark:
             role = mark + role
         if current.get('example'):
-            role += '（共用分层示例）'
+            role += '（四层子目录在此展开）'
             for child in current['children'].values():
                 child['role'] = layers.get(child['name'], '')
         lines.append({'tree': prefix + connector + current['name'], 'role': role,

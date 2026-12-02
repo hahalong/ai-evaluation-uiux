@@ -66,10 +66,10 @@ ai-evaluation-platform/                   # 目标生产代码结构
 │       ├── scoring/
 │       └── reporting/
 ├── packages/                             # 领域代码与共用运行包
-│   ├── backend/                          # 16 个后端模块，均采用示例中的四层结构
+│   ├── backend/                          # 16 个后端模块；统一的四层子目录在下方 access_api/ 展开
 │   │   └── src/
 │   │       └── eval_platform/
-│   │           ├── access_api/           # API接口（共用分层示例）
+│   │           ├── access_api/           # API接口（四层子目录在此展开）
 │   │           │   ├── domain/           # 领域模型与规则
 │   │           │   ├── application/      # 用例与流程
 │   │           │   ├── ports/            # 依赖接口

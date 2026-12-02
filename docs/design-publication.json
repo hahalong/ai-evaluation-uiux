@@ -6,8 +6,8 @@
       "title": "概要设计",
       "version": "V2.5",
       "source_file": "dist/design/overview.html",
-      "source_sha256": "8dc685c9ca46ce7737a54b9c8a040542092f42c58fd5ec187aee61fb06c2785f",
-      "generated_sha256": "8dc685c9ca46ce7737a54b9c8a040542092f42c58fd5ec187aee61fb06c2785f"
+      "source_sha256": "ed45201691e19b26100960587d6c244e4828640cad4fb0561233bc3a93e27b67",
+      "generated_sha256": "ed45201691e19b26100960587d6c244e4828640cad4fb0561233bc3a93e27b67"
     },
     {
       "page": "index.html",
@@ -87,7 +87,7 @@
     },
     {
       "page": "overview.html",
-      "bytes": 567577,
+      "bytes": 567605,
       "svg": 31,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
@@ -299,7 +299,7 @@
       },
       {
         "path": "docs/document-refinement/validation.json",
-        "sha256": "8612433ebd0faee07df35403f9450d6ef58685f394ee7eed07cbdc2627150dff"
+        "sha256": "f3d6cadbbfd5d536dbb32ff0920c788541447d5ad67083636dda615299e22c9f"
       },
       {
         "path": "docs/document-refinement/browser-verification.json",
@@ -307,7 +307,7 @@
       },
       {
         "path": "scripts/repository_diagrams.py",
-        "sha256": "88996504814aa5827cf606944aff79e1ce248f2d03f4fdd7d46be78bdbdbbf26"
+        "sha256": "f544bf488b4ea10061be17655d3954cf22490ed8f87c12047b5e6122df539c37"
       },
       {
         "path": "scripts/render-system-architecture.py",
@@ -315,7 +315,7 @@
       },
       {
         "path": "docs/development-baseline/code-framework/repository-structure.md",
-        "sha256": "f974137c1ec390a2d31e498b5491c063cd146676e95e0a2c8aac5f7da9787a75"
+        "sha256": "3874fc083f11175182f031cbf0e0dfa557de9bccd578194d0c45c6bf9b42cc11"
       },
       {
         "path": "scripts/refine-document-reading.py",

@@ -51,8 +51,8 @@
     },
     {
       "path": "docs/development-baseline/code-framework/repository-structure.md",
-      "sha256": "f974137c1ec390a2d31e498b5491c063cd146676e95e0a2c8aac5f7da9787a75",
-      "bytes": 14545
+      "sha256": "3874fc083f11175182f031cbf0e0dfa557de9bccd578194d0c45c6bf9b42cc11",
+      "bytes": 14573
     },
     {
       "path": "docs/development-baseline/code-framework/test_device_measurement_contract.py",
@@ -438,8 +438,8 @@
     },
     {
       "path": "dist/design/overview.html",
-      "sha256": "8dc685c9ca46ce7737a54b9c8a040542092f42c58fd5ec187aee61fb06c2785f",
-      "bytes": 567577
+      "sha256": "ed45201691e19b26100960587d6c244e4828640cad4fb0561233bc3a93e27b67",
+      "bytes": 567605
     },
     {
       "path": "dist/design/review.html",
