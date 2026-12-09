@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P01 模块基线 · P01-BL-1.0（待批准）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#19354c;font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:1050px;margin:auto;padding:24px 22px 60px}
+h1{font-size:30px;margin:18px 0 4px}
+h2{font-size:21px;margin:32px 0 8px}
+p{margin:8px 0}
+header p{color:#597183;margin:0}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;background:#fff3dc;color:#8a5a00;font-size:13px;font-weight:600}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:14px;margin:10px 0 4px;display:block;overflow-x:auto}
+th,td{border:1px solid #d7e3eb;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef4f9}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all}
+.muted{color:#5b7284;font-size:13.5px}
+.box{background:#fff;border:1px solid #d7e3eb;border-radius:12px;padding:16px 20px;margin:14px 0}
+.warn{background:#fff6e8;border-color:#f0d9b5}
+a{color:#126298}
+.doc-site-nav{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0 16px;margin:0 0 10px;border-bottom:1px solid #d7e3eb;font-size:14px}
+.doc-site-nav a{text-decoration:none}
+.doc-site-nav a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid #277ba8;outline-offset:4px}
+@media(max-width:650px){h1{font-size:25px}main{padding:18px 14px 48px}}
+</style>
+</head>
+<body>
+<main>
+<nav class="doc-site-nav" aria-label="设计文档导航">
+<a href="../design/documents.html">文档中心</a>
+<a href="../design/review.html">评审与追踪</a>
+<a href="../p01-aiev2-r14/">P01 R14 送审快照</a>
+<a aria-current="page" href="./">P01 基线 BL-1.0</a>
+</nav>
+<header>
+<span class="badge">P01-BL-1.0 · 待龙海燕批准</span>
+<h1>P01 模块基线（评测资产）</h1>
+<p>按龙海燕 2026-12-09 对 R14 评审结论的“接受”，将当前送审版本固定为首个模块基线候选。基线只固定版本与校验值，不改需求内容；批准前不称已确认全局基线。</p>
+</header>
+
+<h2>1. 基线构成与校验值</h2>
+<table>
+<thead><tr><th>基线项</th><th>版本</th><th>文件</th><th>SHA-256</th></tr></thead>
+<tbody>
+<tr><td>模块详细 PRD／UI/UX</td><td>P01 R14 C-01～C-04＋L6（2026-12-07）</td><td>dist/p01-aiev2-r14/index.html</td><td><code>30338124890fa7eee4693dff05ab1e9cc58a416341a526cec3aeb39cd22e6a36</code></td></tr>
+<tr><td>Markdown 同源稿</td><td>同版</td><td>Issue 附件 P01-R14-L6增量修订版.md</td><td><code>2485b439cbe3afb1863fe7c5c28aa0b583d6923cb14504ca2487b796a19a7436</code></td></tr>
+<tr><td>专业评审汇总</td><td>C-01～C-04 通过；L6 增量复核通过</td><td>docs/p01-aiev2-r14/pm-review.md</td><td>见仓库文件</td></tr>
+<tr><td>主 PRD 同步记录</td><td>V1.3.1·P01 待批准；飞书未回写</td><td>docs/p01-aiev2-r14/baseline-sync.md</td><td>见仓库文件</td></tr>
+<tr><td>追溯矩阵</td><td>18 行裁定</td><td>docs/p01-aiev2-r14/traceability.md</td><td>见仓库文件</td></tr>
+<tr><td>同步验证</td><td>测试与走查</td><td>docs/p01-aiev2-r14/sync-validation.md</td><td>见仓库文件</td></tr>
+</tbody>
+</table>
+
+<h2>2. 基线范围</h2>
+<p>资产分类与引用关系、用例集版本化容器与成员、用例新建与批量导入、治理标签打在数据集版本和用例集版本、门禁按任务自身集合、结论挂对象版本、P01 资产侧 AI 的 B1 局部范围、L6 OfficeAgent 文件生成；42 条模块验收与 18 行四段追溯。</p>
+
+<h2>3. 不在基线内</h2>
+<div class="box warn">
+<p>42 条产品用例全部未执行；真实 OfficeAgent、模型裁判、P12 接口、服务端权限与审计未验证；真实账号、设备、完整读屏未验证。</p>
+<p>主 PRD 飞书正文本次无权限读取与回写，主 PRD 基线尚未同步完成；开发门禁不变，不启动业务开发、不合并主分支、不做生产发布。</p>
+</div>
+
+<h2>4. 批准与更新</h2>
+<p>2026-12-09 龙海燕回复“接受”，接受 R14 评审结论并授权双基线同步。合并 review 包经其明确批准后，本基线才标记为已确认全局基线；批准范围仅需求与 UI/UX 基线。</p>
+<p>后续更新以本基线为起点生成 P01-BL-1.x 增量：语义不变的勘误由 Product Manager 复核；实质改变范围、规则、状态机、权限或验收口径的，须原评审角色增量复评并重跑四段追溯；仍走独立分支与 PR，不直推 main。</p>
+
+<h2>5. 版本历史</h2>
+<table>
+<thead><tr><th>版本</th><th>日期</th><th>变更</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>P01-BL-1.0</td><td>2026-12-09（拟）</td><td>按 R14 送审版本生成首个模块基线候选，无内容修改</td><td>待龙海燕批准</td></tr>
+</tbody>
+</table>
+
+<p class="muted">完整记录见仓库 docs/p01-aiev2-r14/baseline.md；本页为只读发布视图。</p>
+</main>
+</body>
+</html>

@@ -11,6 +11,8 @@ AIEV-40 的 **P02 共用模块 PRD／UIUX R3** 已由 Product Manager 专业评�
 - 本次变更与检查：[R11 / R2.1 整合说明](docs/uiux-r11-r21-review.md)
 - P02 R3 送审入口：[共用模块 PRD／UIUX（待龙海燕终审）](https://hahalong.github.io/ai-evaluation-uiux/p02-aiev40-r3/)；[双基线同步与追溯记录](docs/p02-aiev40-r3/baseline-sync.md)
 - P02 模块基线 BL-1.0（已确认全局基线）：[基线范围、校验值与后续更新规则](https://hahalong.github.io/ai-evaluation-uiux/p02-aiev40-r3-baseline/)；[记录文件](docs/p02-aiev40-r3/baseline.md)
+- P01 R14 送审入口：[评测资产模块 PRD／UIUX（评审通过，待龙海燕批准）](https://hahalong.github.io/ai-evaluation-uiux/p01-aiev2-r14/)；[双基线同步与追溯](docs/p01-aiev2-r14/baseline-sync.md)
+- P01 模块基线 BL-1.0（待龙海燕批准）：[基线范围、校验值与后续更新规则](https://hahalong.github.io/ai-evaluation-uiux/p01-aiev2-r14-baseline/)；[记录文件](docs/p01-aiev2-r14/baseline.md)
 - 可维护源码：`dist/`，无需 npm 安装或编译。
 - 历史流程与 Demo：[完整评测流程_PRD补全](https://baic.feishu.cn/wiki/NGhXwwxLBiBJ4BkDZAHcYfwdndt)
 
