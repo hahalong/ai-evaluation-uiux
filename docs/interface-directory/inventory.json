@@ -4828,6 +4828,46 @@
       "code_boundary": "ai-evaluation-platform: packages/backend/src/eval_platform/ingestion/ports（协议），application 或 infrastructure（实现，按Port职责）"
     },
     {
+      "id": "CT08.x",
+      "kind": "内部接口",
+      "name": "Dispatch.enqueue",
+      "operation": "Dispatch.enqueue(kind=PILOT, spec_ref, uow)",
+      "providers": [
+        "任务调度"
+      ],
+      "callers": [
+        "方案管理"
+      ],
+      "mode": "同进程Port · 同步",
+      "scenario": "方案管理受理事务为独立试评创建持久工作项；按(pilot_id,phase,segment_ref)幂等，不挂正式流程节点。",
+      "refs": [
+        "CT08",
+        "CT04.1"
+      ],
+      "note": "唯一逻辑工作键；试评角色限定。不产生manifest/run/trial/snapshot，证据只写PILOT上下文；输入输出沿用原CT组约束。",
+      "external": [],
+      "status": "设计补充／V1.3已裁定",
+      "target": "s400",
+      "product_providers": [
+        "P02"
+      ],
+      "product_callers": [
+        "P02"
+      ],
+      "product_note": "按主PRD产品职责及本接口业务场景映射；同产品模块的页面/运行子组件也可作为调用方。",
+      "source": "详细设计附录E",
+      "stage": "B1；专项按工作包批次",
+      "related": [
+        "op080",
+        "op088"
+      ],
+      "component": "Dispatch.enqueue",
+      "inputs": "试评工作规格、阶段/子段、材料摘要、能力、预算作用域",
+      "outputs": "work_id",
+      "call_chain": "方案管理 → 任务调度",
+      "code_boundary": "跨仓库（无前缀路径位于 ai-evaluation-platform）：platform-infra:platform_infra/src/eval_platform_infra/dispatch/ports（协议）；execution/application/dispatch.py（同进程实现）"
+    },
+    {
       "id": "CT09.1",
       "kind": "内部接口",
       "name": "QualificationService.inspect(ctx, scorer_refs, scope_hash)",
@@ -19936,7 +19976,8 @@
       "op019",
       "op072",
       "op080",
-      "op081"
+      "op081",
+      "CT08.x"
     ],
     "CT09": [
       "op032",
@@ -20158,10 +20199,10 @@
     "event_count": 19,
     "modules": 16,
     "original_count": 180,
-    "total": 499,
+    "total": 500,
     "kinds": {
       "HTTP": 154,
-      "内部接口": 228,
+      "内部接口": 229,
       "外部适配": 12,
       "消息事件": 19,
       "Worker协议": 1,

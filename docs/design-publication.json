@@ -15,7 +15,7 @@
       "version": "V1.3",
       "source_file": "docs/development-baseline/rules.md",
       "source_sha256": "50e381d75befb945e6216025b026a909e778e23f8414eaf26c29c6b79276f646",
-      "generated_sha256": "174efb371dc59b3fcac69f00508c49c03284d748c63383d549ca0545e46408ad"
+      "generated_sha256": "ddbcc0d96fc3d4f1d37bc902303024ca77c5e0c858d3bd04cf3d5e9929dc164c"
     },
     {
       "page": "tasks.html",
@@ -80,7 +80,7 @@
     },
     {
       "page": "index.html",
-      "bytes": 3578303,
+      "bytes": 3580154,
       "svg": 13,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
@@ -110,10 +110,10 @@
   "publication_policy": "在线阅读；不提供附件、CSV、图源或打包下载入口。公开网页及Git历史不提供防保存保证。",
   "interface_directory": {
     "HTTP": 154,
-    "internal": 228,
+    "internal": 229,
     "external_adapters": 12,
     "events": 19,
-    "total_rows": 499,
+    "total_rows": 500,
     "original_CT_groups": 46,
     "modules": 16,
     "technical_questions": 0,
@@ -129,10 +129,10 @@
       "event_count": 19,
       "modules": 16,
       "original_count": 180,
-      "total": 499,
+      "total": 500,
       "kinds": {
         "HTTP": 154,
-        "内部接口": 228,
+        "内部接口": 229,
         "外部适配": 12,
         "消息事件": 19,
         "Worker协议": 1,

@@ -4,6 +4,7 @@ CT02.1,Registry.resolve_exact,资产管理,方案管理、自动评分、结果�
 CT04.1,Dispatch.enqueue,任务调度,数据处理,同进程Port · 同步,导入规格、能力、作用域,work_id,详细设计附录E
 CT06.1,Registry.attach_import_candidate,资产管理,数据处理,同进程Port · 同步,完整校验结果,候选版本,详细设计附录E
 CT07.1,Mapping.apply,数据处理,方案管理、执行器、自动评分,本地纯函数 · 同步,明确来源角色的结构,标准结构或路径错误,详细设计附录E
+CT08.x,Dispatch.enqueue,任务调度,方案管理,同进程Port · 同步,试评规格、阶段/子段、能力、预算作用域,work_id,详细设计附录E
 CT09.1,"QualificationService.inspect(ctx, scorer_refs, scope_hash)",自动评分,方案管理,同进程公开Port,精确评分器/模型/指标版本、用途与范围摘要,资格版本、状态、适用范围和缺口；只读,详细设计附录E
 CT09.2,"ReviewReadiness.inspect(ctx, protocol_ref, assignments, scope_hash)",人工评测,方案管理,同进程公开Port,精确协议、人员指派、范围、材料摘要,独立性、资格、材料完整性及缺口；只读,详细设计附录E
 CT09.3,"Policy.check(ctx, action, resource_ref, purpose)",权限管理,方案管理,同进程公开Port,主体、项目、动作、资源版本、用途,允许/拒绝、权限版本及原因；当前权威判断,详细设计附录E

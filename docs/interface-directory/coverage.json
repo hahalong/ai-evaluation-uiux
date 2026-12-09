@@ -4,10 +4,10 @@
   "event_count": 19,
   "modules": 16,
   "original_count": 180,
-  "total": 499,
+  "total": 500,
   "kinds": {
     "HTTP": 154,
-    "内部接口": 228,
+    "内部接口": 229,
     "外部适配": 12,
     "消息事件": 19,
     "Worker协议": 1,
