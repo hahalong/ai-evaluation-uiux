@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P02 模块基线 · P02-BL-1.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#19354c;font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:1050px;margin:auto;padding:24px 22px 60px}
+h1{font-size:30px;margin:18px 0 4px}
+h2{font-size:21px;margin:32px 0 8px}
+h3{font-size:17px;margin:22px 0 6px}
+p{margin:8px 0}
+header p{color:#597183;margin:0}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;background:#e6f0f7;color:#126298;font-size:13px;font-weight:600}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:14px;margin:10px 0 4px;display:block;overflow-x:auto}
+th,td{border:1px solid #d7e3eb;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef4f9}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all}
+.muted{color:#5b7284;font-size:13.5px}
+.box{background:#fff;border:1px solid #d7e3eb;border-radius:12px;padding:16px 20px;margin:14px 0}
+.warn{background:#fff6e8;border-color:#f0d9b5}
+a{color:#126298}
+.doc-site-nav{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0 16px;margin:0 0 10px;border-bottom:1px solid #d7e3eb;font-size:14px}
+.doc-site-nav a{text-decoration:none}
+.doc-site-nav a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid #277ba8;outline-offset:4px}
+@media(max-width:650px){h1{font-size:25px}main{padding:18px 14px 48px}}
+</style>
+</head>
+<body>
+<main>
+<nav class="doc-site-nav" aria-label="设计文档导航">
+<a href="../design/documents.html">文档中心</a>
+<a href="../design/review.html">评审与追踪</a>
+<a href="../p02-aiev40-r3/">P02 R3 送审快照</a>
+<a aria-current="page" href="./">P02 基线 BL-1.0</a>
+</nav>
+<header>
+<span class="badge">P02-BL-1.0 · 2026-12-09 已确认全局基线</span>
+<h1>P02 模块基线（AIEV-4／AIEV-5 共用）</h1>
+<p>按龙海燕指示，以当前 R3 送审版本生成首个基线。基线只固定版本与校验值，不改需求内容；后续更新在基线上生成 BL-1.x 增量。2026-12-09 经其明确批准，P02-BL-1.0 已确认为全局基线。</p>
+</header>
+
+<h2>1. 基线构成</h2>
+<table>
+<thead><tr><th>基线项</th><th>版本</th><th>文件</th><th>SHA-256</th></tr></thead>
+<tbody>
+<tr><td>模块共用 PRD／UI/UX</td><td>P02 R3 送审快照</td><td><a href="../p02-aiev40-r3/">dist/p02-aiev40-r3/index.html</a></td><td><code>a21b4175379745310d18db159632a0de751f9ae57aedb8a07d5d7fe18d16a752</code></td></tr>
+<tr><td>专业评审结论</td><td>阻断 0／重要 0／建议 0</td><td>docs/p02-aiev40-r3/pm-r3-review.md</td><td><code>8c67f9130bbdd90dd06ee1ba220e4f4cd9da98a6a7c448a7cbd3bc8d6687e78e</code></td></tr>
+<tr><td>作者逐条回应</td><td>R3</td><td>docs/p02-aiev40-r3/author-review.md</td><td><code>3012f7e8840112b6356c836922b3c300e1680a962b2d21bf44de912114243358</code></td></tr>
+<tr><td>作者验证记录</td><td>186 通过／0 失败</td><td>docs/p02-aiev40-r3/author-validation.md</td><td><code>976fb29b98cf292e811a0c7e01cd0ed428fff36a9ca2cf5fab6109ac2b894354</code></td></tr>
+<tr><td>双基线同步记录</td><td>主 PRD V1.3 无变更核对</td><td>docs/p02-aiev40-r3/baseline-sync.md</td><td><code>cad34c029a383eabbe6803f30d77b1c13b79867c8d4e1422b2eaab425e2514ea</code></td></tr>
+<tr><td>仓库同步验证</td><td>183／0；走查 30／0</td><td>docs/p02-aiev40-r3/sync-validation.md</td><td><code>6ca0ec0a4dead7a296dbef1a3c11b4b11c28aea5b22cbc040f70a30d554f2f60</code></td></tr>
+<tr><td>浏览器走查结果</td><td>1440／320</td><td>docs/p02-aiev40-r3/walkthrough/results.json</td><td><code>df09bf1ae74f0c246d17b51523a14e16b528cd63a8ff20ce8d59d8af80239544</code></td></tr>
+</tbody>
+</table>
+<p class="muted">上游输入登记：主 PRD V1.3（可检索文本 <code>1708d05f…</code>）、P02 详细 PRD R3（<code>356db57d…</code>）、飞书详细规格副本（<code>88b5b155…</code>）、PM R2 复核意见（<code>d1244c5f…</code>）。完整清单与校验值见 <a href="../design/review.html#aiev40-baseline-freeze">评审与追踪</a> 及仓库文件 <code>docs/p02-aiev40-r3/baseline.md</code>。</p>
+
+<h2>2. 基线范围</h2>
+<ul>
+<li>AIEV-4／AIEV-5 及九个子任务共用需求与 UI/UX：十页信息架构、关键交互、默认／加载／空／错误／无权限／部分失败／重试／取消／恢复／并发冲突状态。</li>
+<li>追溯：18 行主 PRD 覆盖、114 条逐用例关系、232 条原子验收子用例。</li>
+<li>主 PRD V1.3 正文零变更；整体 UI/UX 沿用 P01 R11／P02 R2.1 整合原型，仅固定送审入口与记录。</li>
+</ul>
+
+<h2>3. 不在基线内</h2>
+<div class="box warn">
+<p>232 条产品用例全部未执行；技术合同、真实对象／设备、真实账号与授权、完整读屏、真实 CI 与平台验收均未验证。</p>
+<p>AIEV-4／AIEV-5 继续待规划；本基线不构成开发授权、生产发布或最终验收，除既有 B1 例外外不扩大任何开发范围。</p>
+</div>
+
+<h2>4. 批准记录</h2>
+<div class="box">
+<p>2026-12-09，龙海燕在 AIEV-40 回复“先接受当前双基线内容生成模块基线，后续变更再进行模块迭代”并明确“批准”。据此合并送审 PR，P02-BL-1.0 状态改为已确认全局基线。</p>
+<p>批准范围为需求与整体 UI/UX 基线本身；不授权 AIEV-4／AIEV-5 开发启动、端到端验收结论或生产发布，232 条产品用例仍未执行。</p>
+</div>
+
+<h2>5. 后续更新规则</h2>
+<ol>
+<li>新更新以本基线为起点，生成 <code>P02-BL-1.x</code> 增量：列变更条目、受影响条款／页面／验收用例、差异与理由。</li>
+<li>勘误、错链、措辞和编号补齐可直接生成增量并附验证记录，由 Product Manager 复核。</li>
+<li>实质改变范围、规则、状态机、权限或验收口径，须由原评审角色增量复评，并重跑详细 PRD → 主 PRD → 整体 UI/UX → 验收追溯。</li>
+<li>每次更新重算校验值、追加版本历史；不覆盖 1.0 快照文件，新版本以独立目录追加。</li>
+<li>更新仍走独立分支与 Pull Request，不直推 main；每次合入前由龙海燕确认，未合并不称已发布。</li>
+</ol>
+
+<h2>6. 版本历史</h2>
+<table>
+<thead><tr><th>版本</th><th>日期</th><th>变更</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>P02-BL-1.0</td><td>2026-12-09</td><td>按当前 R3 送审版本冻结首个模块基线，无内容修改；龙海燕批准并合并送审 PR</td><td>已确认全局基线（2026-12-09）</td></tr>
+</tbody>
+</table>
+
+<h2>7. 回滚</h2>
+<p>移除本页及新增入口即回到 2026-12-07 的 R3 送审状态；送审快照未改动，校验值与冻结前一致（<code>a21b4175…</code>）。</p>
+</main>
+</body>
+</html>

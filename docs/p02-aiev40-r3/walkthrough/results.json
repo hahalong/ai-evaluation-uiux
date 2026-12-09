@@ -1,0 +1,157 @@
+{
+  "passed": 30,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "1440px document-centre R3 card",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px document centre has no body overflow",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px document-centre link opens R3",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px R3 coverage rows",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px R3 relation rows",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px R3 acceptance rows",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px R3 page has no body overflow",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px RAG independent case filter",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px RAG independent case count",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px overall-prototype R3 entry",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px overall-prototype link opens R3",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px review-page R3 entry",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px review-page link opens R3",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px no unexpected HTTP errors",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "1440px browser console has no errors",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px document-centre R3 card",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px document centre has no body overflow",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px document-centre link opens R3",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px R3 coverage rows",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px R3 relation rows",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px R3 acceptance rows",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px R3 page has no body overflow",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px RAG independent case filter",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px RAG independent case count",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px overall-prototype R3 entry",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px overall-prototype link opens R3",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px review-page R3 entry",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px review-page link opens R3",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px no unexpected HTTP errors",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "320px browser console has no errors",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "server_stopped": true
+}

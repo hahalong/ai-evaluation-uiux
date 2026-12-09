@@ -2,11 +2,15 @@
 
 当前界面为 **P01 R11 / P02 R2.1 整合版 · 2026.11.22**。基于原 UI/UX 页面、统一任务台账和资产中心更新，用于方案评审、操作演练与交互走查。
 
+AIEV-40 的 **P02 共用模块 PRD／UIUX R3** 已由 Product Manager 专业评审通过，现作为待龙海燕终审的独立送审快照接入；现有 R2.1 整合原型保留，不将专业评审通过写成全局基线已批准或开发已授权。2026-12-09 以当前 R3 版本冻结首个模块基线 **P02-BL-1.0**，经龙海燕批准后确认为全局基线；后续更新在基线上生成 BL-1.x 增量并保留差异。
+
 - 在线原型：[GitHub Pages](https://hahalong.github.io/ai-evaluation-uiux/)
 - 设计文档中心：[概要设计、详细设计、开发任务、需求澄清与评审记录](https://hahalong.github.io/ai-evaluation-uiux/design/documents.html)
 - 详细设计：[AI评测平台详细设计说明书 V1.2（ER修订版）](https://hahalong.github.io/ai-evaluation-uiux/design/)
 - 接口依赖清单：[逐接口清单与16模块索引](https://hahalong.github.io/ai-evaluation-uiux/design/#interface-directory)
 - 本次变更与检查：[R11 / R2.1 整合说明](docs/uiux-r11-r21-review.md)
+- P02 R3 送审入口：[共用模块 PRD／UIUX（待龙海燕终审）](https://hahalong.github.io/ai-evaluation-uiux/p02-aiev40-r3/)；[双基线同步与追溯记录](docs/p02-aiev40-r3/baseline-sync.md)
+- P02 模块基线 BL-1.0（已确认全局基线）：[基线范围、校验值与后续更新规则](https://hahalong.github.io/ai-evaluation-uiux/p02-aiev40-r3-baseline/)；[记录文件](docs/p02-aiev40-r3/baseline.md)
 - 可维护源码：`dist/`，无需 npm 安装或编译。
 - 历史流程与 Demo：[完整评测流程_PRD补全](https://baic.feishu.cn/wiki/NGhXwwxLBiBJ4BkDZAHcYfwdndt)
 
