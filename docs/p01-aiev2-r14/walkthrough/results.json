@@ -1,0 +1,71 @@
+{
+  "status": "pass",
+  "checks": [
+    {
+      "name": "documents page links P01 snapshot",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "documents page links P01 baseline",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "documents page keeps P02 cards",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "review page carries AIEV-2 P01 section",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "review page states product cases not executed",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "overall prototype renders navigation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "overall prototype exposes 用例集 container",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "overall prototype links P01 snapshot",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "P01 snapshot renders case-set library",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "P01 snapshot renders batch import entry",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "baseline page marks candidate state",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "baseline page lists limitation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "screenshots captured at 1440 and 320",
+      "passed": true,
+      "detail": "documents-1440.png, documents-320.png, review-1440.png, review-320.png, overall-1440.png, overall-320.png, p01-r14-1440.png, p01-r14-320.png, p01-baseline-1440.png, p01-baseline-320.png"
+    }
+  ],
+  "base": "http://127.0.0.1:8767"
+}
