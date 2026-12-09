@@ -131,6 +131,22 @@ def apply(data, code_boundary):
       ['IF-D07','封装合同与引擎资格','平台生命周期/评分协议固定；具体引擎版本、build_digest和能力测试是绑定启用的进入条件。','执行器、自动评分','附录E插件协议；WP-37—39'],
       ['IF-D08','参考跨进程关联','暂存op056→主数据提交→op109关联；人评参考经op110；本地事务和稳定键恢复。企业端点在环境配置时绑定。','参考数据管理、资产管理、人工评测','op056/109/110；附录E'],
     ]
+    # CT08.x：方案管理受理事务经调度公开边界创建独立试评工作项（Dispatch 裁定 V2，2026-12-09）。
+    # 复跑生成链时必须保留，不能只存在于 dist 手改结果。
+    if not any(r['id']=='CT08.x' for r in rows):
+        ct08x=copy.deepcopy(by['CT04.1'])
+        ct08x.update(id='CT08.x',name='Dispatch.enqueue',operation='Dispatch.enqueue(kind=PILOT, spec_ref, uow)',
+            providers=['任务调度'],callers=['方案管理'],component='Dispatch.enqueue',
+            scenario='方案管理受理事务为独立试评创建持久工作项；按(pilot_id,phase,segment_ref)幂等，不挂正式流程节点。',
+            refs=['CT08','CT04.1'],
+            note='唯一逻辑工作键；试评角色限定。不产生manifest/run/trial/snapshot，证据只写PILOT上下文；输入输出沿用原CT组约束。',
+            external=[],status='设计补充／V1.3已裁定',stage='B1；专项按工作包批次',target='s400',
+            product_providers=['P02'],product_callers=['P02'],related=['op080','op088'],
+            inputs='试评工作规格、阶段/子段、材料摘要、能力、预算作用域',outputs='work_id',
+            call_chain='方案管理 → 任务调度',
+            code_boundary='跨仓库（无前缀路径位于 ai-evaluation-platform）：platform-infra:platform_infra/src/eval_platform_infra/dispatch/ports（协议）；execution/application/dispatch.py（同进程实现）')
+        rows.insert(next((i for i,r in enumerate(rows) if r['id']=='CT09.1'),len(rows)),ct08x);by['CT08.x']=ct08x
+        data['ct_index']['CT08'].append('CT08.x')
     data['questions']=[]
     data['product_mapping_basis'].update(date='2026-12-01',status='V1.3开发设计；IF-Q01—08已由设计裁定，环境值按对应就绪门槛登记。')
     data['coverage'].update(http_count=len(api),event_count=sum(r['kind']=='消息事件' for r in rows),event_groups=len(events),total=len(rows),kinds=dict(Counter(r['kind'] for r in rows)))
