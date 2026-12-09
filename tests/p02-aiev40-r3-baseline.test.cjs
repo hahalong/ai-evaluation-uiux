@@ -33,8 +33,10 @@ test('P02 baseline record states version, instruction, scope boundaries and upda
   assert.ok(record.includes('232 条产品用例全部未执行'));
   assert.ok(record.includes('AIEV-4／AIEV-5 继续待规划'));
   assert.ok(record.includes('不覆盖本文件中的 1.0 快照'));
-  assert.ok(record.includes('不直推或合并 main'));
+  assert.ok(record.includes('不直推 main'));
   assert.ok(record.includes('版本历史'));
+  assert.ok(record.includes('已确认全局基线'));
+  assert.ok(record.includes('批准记录'));
 });
 
 test('baseline page is reachable from the document centre, review record and overall prototype', () => {
