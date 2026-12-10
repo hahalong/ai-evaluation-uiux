@@ -20,12 +20,19 @@ test('original contracts, HTTP operations and CT traceability are preserved',()=
 });
 test('all module endpoints and event consumers are accounted for',()=>{
  for(const m of inventory.modules){assert(rows.some(r=>r.providers.includes(m)),m+' provides');assert(rows.some(r=>r.callers.includes(m)),m+' calls')}
+ const allowedKinds=new Set(['MODULE_PORT','PUBLIC_HTTP','INTERNAL_HTTP','EVENT','EXTERNAL_ADAPTER','INTERNAL_CONTRACT']);
  for(const r of rows){
   for(const m of [...r.providers,...r.callers])assert(inventory.modules.includes(m),r.id+': '+m);
   for(const p of [...r.product_providers,...r.product_callers])assert(inventory.products[p]);
   assert(r.inputs&&r.outputs&&r.scenario&&r.source,r.id+' contract missing');
+  assert(allowedKinds.has(r.interface_kind),r.id+' missing explicit interface_kind');
+  if(r.kind==='HTTP')assert.equal(r.interface_kind,r.operation.split(' ')[1].startsWith('/api/')?'PUBLIC_HTTP':'INTERNAL_HTTP',r.id+' HTTP exposure mismatch');
+  if(r.kind==='内部接口')assert.equal(r.interface_kind,'MODULE_PORT');
+  if(r.kind==='消息事件'||r.kind==='消息处理接口')assert.equal(r.interface_kind,'EVENT');
   for(const related of r.related)assert(by[related],r.id+': '+related);
  }
+ assert.equal(rows.filter(r=>r.interface_kind==='PUBLIC_HTTP').length,133);
+ assert.equal(rows.filter(r=>r.interface_kind==='INTERNAL_HTTP').length,21);
  const events=rows.filter(r=>r.kind==='消息事件');assert.equal(events.length,19);
  for(const ev of events)for(const consumer of ev.callers){const handlers=rows.filter(r=>r.kind==='消息处理接口'&&r.related.includes(ev.id)&&r.providers.includes(consumer));assert.equal(handlers.length,1,ev.id+': '+consumer)}
  assert.equal((page.match(/class="iface-module-update"/g)||[]).length,16);
