@@ -52,4 +52,4 @@ python3 -m http.server 8000 --directory dist
 
 浏览器草稿保存在当前网页来源的 localStorage 中。原 Sites、本地预览和 GitHub Pages 的草稿不会自动迁移。
 
-- [技术栈基线与开发规范 V1.0](https://hahalong.github.io/ai-evaluation-uiux/design/engineering.html)：版本约束、代码边界、前后端规范、CI、Compose 发布与工作包验收。
+- [技术栈基线与开发规范 V1.4](https://hahalong.github.io/ai-evaluation-uiux/design/engineering.html)：版本约束、代码边界、前后端规范、CI、Compose 发布与工作包验收。
