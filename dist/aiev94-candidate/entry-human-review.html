@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>独立人工评测｜AI 评测平台候选版</title>
+<link rel="stylesheet" href="candidate.css"></head><body>
+<div class="banner"><b>候选版，待龙海燕审核</b><span>设计候选，代码未落地 · 基线 V1.3（2026-11-21）· 不替换现有原型</span></div>
+<div class="topbar"><span>AI 评测平台 / 候选版</span><span>18 个入口 · 82 页子视图</span><span>不连接后端 · 不执行真实命令</span></div>
+<div class="shell"><nav class="sidebar" aria-label="18 个入口">
+<div class="brand">AI 评测平台 · 候选版</div>
+<div class="group">工作台</div>
+<a href="entry-work-overview.html">工作概览</a>
+<a href="entry-collab.html">人机协作</a>
+<a href="entry-plaza.html">Agent/模型广场</a>
+<div class="group">资产与能力</div>
+<a href="entry-assets.html">资产中心</a>
+<a href="entry-suites.html">评测套件</a>
+<a href="entry-capabilities.html">执行与评分能力</a>
+<a href="entry-metrics.html">独立指标目录</a>
+<div class="group">评测执行</div>
+<a href="entry-tasks.html">评测任务</a>
+<a href="entry-runs.html">运行与证据</a>
+<a href="entry-compare.html">实验与版本对比</a>
+<div class="group">质量运营</div>
+<a href="entry-scoring.html">评分与复核</a>
+<a href="entry-calibration.html">裁判校准</a>
+<a href="entry-human-review.html" class="active">独立人工评测</a>
+<a href="entry-continuous.html">持续评测与回归</a>
+<a href="entry-trends.html">质量趋势</a>
+<div class="group">平台管理</div>
+<a href="entry-permissions.html">权限管理</a>
+<a href="entry-budget.html">预算与成本</a>
+<a href="entry-resources.html">资源与接入</a>
+<div class="group">帮助与示例</div><a href="index.html">示例中心（沿用现有）</a>
+<div class="group">规范</div><a href="state-spec.html">页面状态规范</a>
+<a href="../../index.html">← 返回现有原型</a>
+</nav><main class="main"><h1>独立人工评测</h1><p class="lead">批次列表、盲评、仲裁、抽检、审核锁定与报告。</p><div class="meta"><span class="b cand">候选版，待龙海燕审核</span><span class="b src">来源：ZIP R2.0（未评审）</span><span class="b">6 个页签</span></div><div class="tabs" role="tablist"><button data-target="proto-p07-01" aria-selected="true">批次列表与创建</button><button data-target="proto-p07-02" aria-selected="false">分派与资格</button><button data-target="proto-p07-03" aria-selected="false">盲评工作台</button><button data-target="proto-p07-04" aria-selected="false">仲裁工作台</button><button data-target="proto-p07-05" aria-selected="false">抽检与进度</button><button data-target="proto-p07-06" aria-selected="false">质量锁定与历史</button></div>
+<section class="view" id="proto-p07-01">
+  <div class="view-head">
+    <h2>01 · 批次列表与创建</h2>
+    <div class="badges"><span class="b mod">P07 人工评测</span>
+      <span class="b src">来源：ZIP R2.0（未评审）P07-UI-01</span>
+      <span class="b cand">设计候选，代码未落地</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>本页必备信息</h3><p>目的、材料集、rubric、协议、评审进度、阻塞和锁定版本。</p></div>
+    <div class="card"><h3>主操作</h3><p class="action"><b>创建批次</b></p><p class="why">与页面职责一致，保留。</p></div>
+  </div>
+  <h3>页面状态矩阵（六态）</h3>
+  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+    <tr><td>正常</td><td>显示权威值、版本和可执行命令：目的、材料集、rubric、协议、评审进度、阻塞和锁定版本。</td><td>展示未授权字段</td></tr>
+    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
+    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
+    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
+    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
+    <tr><td>异常／依赖故障</td><td>独立批次无 score_id 也能创建；缺项显示影响。</td><td>以永久加载掩盖、自动重发</td></tr>
+  </tbody></table>
+  <div class="grid2">
+    <div class="card"><h3>本页专属异常规则</h3><p>独立批次无 score_id 也能创建；缺项显示影响。</p></div>
+    <div class="card"><h3>完成反馈</h3><p>batch_id 与材料摘要。</p></div>
+  </div>
+  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>op025</code> POST /api/v1/review-batches<br><code>op077</code> GET /api/v1/review-batches/{id}<br><code>op115</code> GET /api/v1/review-batches</p>
+    <p class="note">ZIP 第 08 章的命令名（如 POST /human-eval-batches；授权列表查询）仅作语义参考，**不作为契约输入**。</p></div>
+</section>
+<section class="view" id="proto-p07-02">
+  <div class="view-head">
+    <h2>02 · 分派与资格</h2>
+    <div class="badges"><span class="b mod">P07 人工评测</span>
+      <span class="b src">来源：ZIP R2.0（未评审）P07-UI-02</span>
+      <span class="b cand">设计候选，代码未落地</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>本页必备信息</h3><p>候选资格、冲突、工作量、初评／仲裁角色和替补。</p></div>
+    <div class="card"><h3>主操作</h3><p class="action"><b>分派评审</b></p><p class="why">改正说明：ZIP 原主操作为「提交仲裁结论」，本页职责是分派与资格；仲裁在 P07-04。</p><p class="orig">ZIP 原主操作：<s>提交仲裁结论</s></p></div>
+  </div>
+  <h3>页面状态矩阵（六态）</h3>
+  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+    <tr><td>正常</td><td>显示权威值、版本和可执行命令：候选资格、冲突、工作量、初评／仲裁角色和替补。</td><td>展示未授权字段</td></tr>
+    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
+    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
+    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
+    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
+    <tr><td>异常／依赖故障</td><td>缺合格人明确阻塞；不展示私密冲突详情给无权者。</td><td>以永久加载掩盖、自动重发</td></tr>
+  </tbody></table>
+  <div class="grid2">
+    <div class="card"><h3>本页专属异常规则</h3><p>缺合格人明确阻塞；不展示私密冲突详情给无权者。</p></div>
+    <div class="card"><h3>完成反馈</h3><p>分派与审计记录。</p></div>
+  </div>
+  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>op102</code> POST /api/v1/pilots/{id}/review-assignments</p>
+    <p class="note">ZIP 第 08 章的命令名（如 POST assignments；资格查询）仅作语义参考，**不作为契约输入**。</p></div>
+</section>
+<section class="view" id="proto-p07-03">
+  <div class="view-head">
+    <h2>03 · 盲评工作台</h2>
+    <div class="badges"><span class="b mod">P07 人工评测</span>
+      <span class="b src">来源：ZIP R2.0（未评审）P07-UI-03</span>
+      <span class="b cand">设计候选，代码未落地</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>本页必备信息</h3><p>原文、输出、rubric、证据定位、本人草稿和提交。</p></div>
+    <div class="card"><h3>主操作</h3><p class="action"><b>提交独立意见</b></p><p class="why">与页面职责一致，保留。</p></div>
+  </div>
+  <h3>页面状态矩阵（六态）</h3>
+  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+    <tr><td>正常</td><td>显示权威值、版本和可执行命令：原文、输出、rubric、证据定位、本人草稿和提交。</td><td>展示未授权字段</td></tr>
+    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
+    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
+    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
+    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
+    <tr><td>异常／依赖故障</td><td>响应和页面均无 AI／他人判定；材料失效显示重新核验。</td><td>以永久加载掩盖、自动重发</td></tr>
+  </tbody></table>
+  <div class="grid2">
+    <div class="card"><h3>本页专属异常规则</h3><p>响应和页面均无 AI／他人判定；材料失效显示重新核验。</p></div>
+    <div class="card"><h3>完成反馈</h3><p>个人 SUBMITTED 回执。</p></div>
+  </div>
+  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>op026</code> POST /api/v1/review-batches/{id}/assignments<br><code>op027</code> GET /api/v1/review-tasks/{id}<br><code>op103</code> GET /api/v1/pilot-review-tasks/{id}</p>
+    <p class="note">ZIP 第 08 章的命令名（如 claim；judgments；GET /human-evaluations/{id}）仅作语义参考，**不作为契约输入**。</p></div>
+</section>
+<section class="view" id="proto-p07-04">
+  <div class="view-head">
+    <h2>04 · 仲裁工作台</h2>
+    <div class="badges"><span class="b mod">P07 人工评测</span>
+      <span class="b src">来源：ZIP R2.0（未评审）P07-UI-04</span>
+      <span class="b cand">设计候选，代码未落地</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>本页必备信息</h3><p>双方已提交意见、原分歧、材料和新增依据。</p></div>
+    <div class="card"><h3>主操作</h3><p class="action"><b>提交仲裁结论</b></p><p class="why">与页面职责一致，保留。</p></div>
+  </div>
+  <h3>页面状态矩阵（六态）</h3>
+  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+    <tr><td>正常</td><td>显示权威值、版本和可执行命令：双方已提交意见、原分歧、材料和新增依据。</td><td>展示未授权字段</td></tr>
+    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
+    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
+    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
+    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
+    <tr><td>异常／依赖故障</td><td>独立性不满足禁止进入；无未提交草稿。</td><td>以永久加载掩盖、自动重发</td></tr>
+  </tbody></table>
+  <div class="grid2">
+    <div class="card"><h3>本页专属异常规则</h3><p>独立性不满足禁止进入；无未提交草稿。</p></div>
+    <div class="card"><h3>完成反馈</h3><p>最终决定与原意见并置。</p></div>
+  </div>
+  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>op029</code> POST /api/v1/review-batches/{id}/arbitrations</p>
+    <p class="note">ZIP 第 08 章的命令名（如 POST arbitrations）仅作语义参考，**不作为契约输入**。</p></div>
+</section>
+<section class="view" id="proto-p07-05">
+  <div class="view-head">
+    <h2>05 · 抽检与进度</h2>
+    <div class="badges"><span class="b mod">P07 人工评测</span>
+      <span class="b src">来源：ZIP R2.0（未评审）P07-UI-05</span>
+      <span class="b cand">设计候选，代码未落地</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>本页必备信息</h3><p>策略版本、种子、样本框、切片覆盖和必要缺口。</p></div>
+    <div class="card"><h3>主操作</h3><p class="action"><b>提交抽检结论</b></p><p class="why">与页面职责一致，保留。</p></div>
+  </div>
+  <h3>页面状态矩阵（六态）</h3>
+  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+    <tr><td>正常</td><td>显示权威值、版本和可执行命令：策略版本、种子、样本框、切片覆盖和必要缺口。</td><td>展示未授权字段</td></tr>
+    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
+    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
+    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
+    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
+    <tr><td>异常／依赖故障</td><td>必要不足固定提示“复核未完成”。</td><td>以永久加载掩盖、自动重发</td></tr>
+  </tbody></table>
+  <div class="grid2">
+    <div class="card"><h3>本页专属异常规则</h3><p>必要不足固定提示“复核未完成”。</p></div>
+    <div class="card"><h3>完成反馈</h3><p>可复算抽检记录。</p></div>
+  </div>
+  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>op083</code> POST /api/v1/review-batches/{id}/audits</p>
+    <p class="note">ZIP 第 08 章的命令名（如 抽检任务查询／B2 策略命令）仅作语义参考，**不作为契约输入**。</p></div>
+</section>
+<section class="view" id="proto-p07-06">
+  <div class="view-head">
+    <h2>06 · 质量锁定与历史</h2>
+    <div class="badges"><span class="b mod">P07 人工评测</span>
+      <span class="b src">来源：ZIP R2.0（未评审）P07-UI-06</span>
+      <span class="b cand">设计候选，代码未落地</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>本页必备信息</h3><p>完整性检查、冲突、分歧、适用范围、各轮意见和 lock。</p></div>
+    <div class="card"><h3>主操作</h3><p class="action"><b>审核锁定</b></p><p class="why">改正说明：本页承载质量锁定（P07 写锁定结果），不能只有查询。</p><p class="orig">ZIP 原主操作：<s>查看并刷新权威状态</s></p></div>
+  </div>
+  <h3>页面状态矩阵（六态）</h3>
+  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+    <tr><td>正常</td><td>显示权威值、版本和可执行命令：完整性检查、冲突、分歧、适用范围、各轮意见和 lock。</td><td>展示未授权字段</td></tr>
+    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
+    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
+    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
+    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
+    <tr><td>异常／依赖故障</td><td>不通过列出全部原因；历史版本不混显。</td><td>以永久加载掩盖、自动重发</td></tr>
+  </tbody></table>
+  <div class="grid2">
+    <div class="card"><h3>本页专属异常规则</h3><p>不通过列出全部原因；历史版本不混显。</p></div>
+    <div class="card"><h3>完成反馈</h3><p>正式结果版本。</p></div>
+  </div>
+  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>op030</code> POST /api/v1/review-batches/{id}/lock<br><code>op083</code> POST /api/v1/review-batches/{id}/audits</p>
+    <p class="note">ZIP 第 08 章的命令名（如 lock 命令；review.completed 查询）仅作语义参考，**不作为契约输入**。</p></div>
+</section><script src="candidate.js"></script></main></div>
+</body></html>
