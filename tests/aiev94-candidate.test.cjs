@@ -25,6 +25,22 @@ test('P01 R14 整合页齐全且单独标注来源',()=>{
   assert.equal(assets.pages.length,7);
 });
 
+test('每页都有可落码的界面模型（布局、字段/列、示例行、主次操作）',()=>{
+  const kinds=new Set(['list','form','import','detail','dashboard','report','compare']);
+  for(const p of PAGES){
+    assert.ok(p.ui,`${p.id} 缺界面模型`);
+    assert.ok(kinds.has(p.ui.type),`${p.id} 布局类型异常：${p.ui.type}`);
+    assert.ok((p.ui.primary||p.action.label).length>1,`${p.id} 缺主操作文案`);
+    const hasTable=(p.ui.columns||[]).length>0&&(p.ui.rows||[]).length>0;
+    const hasForm=(p.ui.fields||[]).length>0;
+    assert.ok(hasTable||hasForm,`${p.id} 既无表格也无表单`);
+    if(hasTable) assert.ok(p.ui.rows.every(r=>r.length===p.ui.columns.length),`${p.id} 示例行列数与表头不一致`);
+    assert.ok((p.ui.panels||[]).length>0,`${p.id} 缺侧栏详情`);
+  }
+  const types=new Set(PAGES.map(p=>p.ui.type));
+  for(const t of ['list','form','import','dashboard','report']) assert.ok(types.has(t),`缺少布局样例：${t}`);
+});
+
 test('每页都带必备信息、改正后主操作、六态、专属异常与公开接口',()=>{
   assert.equal(SPEC.states.length,6);
   assert.equal(SPEC.states.map(x=>x[0].split('（')[0]).join('|'),'正常|加载|空态|校验冲突|权限拒绝|依赖异常');

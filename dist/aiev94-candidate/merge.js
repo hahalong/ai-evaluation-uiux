@@ -63,8 +63,38 @@
 .aiev94-note{border:1px dashed var(--line);border-radius:8px;padding:9px 12px;margin:0 0 16px;
   font-size:11.5px;color:var(--muted);background:#fbfcfe}
 .aiev94-banner + .shell .main{padding-top:20px}
+.aiev94-pagehead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:flex-start;margin:0 0 14px}
+.aiev94-eyebrow{font-size:10.5px;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase}
+.aiev94-desc{color:var(--muted);font-size:12px;margin:4px 0 0;max-width:62ch}
+.aiev94-actions{display:flex;flex-wrap:wrap;gap:7px}
+.aiev94-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.aiev94-kpi{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fff}
+.aiev94-kpi span{font-size:11px;color:var(--muted)}.aiev94-kpi b{display:block;font-size:20px;line-height:1.5}
+.aiev94-kpi small{font-size:11px;color:var(--muted)}
+.aiev94-layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:14px;align-items:start}
+.aiev94-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:0 0 12px;padding:10px 12px;
+  border:1px solid var(--line);border-radius:9px;background:#fff}
+.aiev94-filters .btn{margin-bottom:1px}
+.aiev94-field{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);min-width:150px}
+.aiev94-field small{color:var(--muted);font-size:10.5px;line-height:1.5}
+.aiev94-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:13px;border:1px solid var(--line);
+  border-radius:9px;background:#fff;margin:0 0 12px}
+.aiev94-table{overflow:auto;border:1px solid var(--line);border-radius:9px;background:#fff}
+.aiev94-table table{width:100%;border-collapse:collapse;font-size:12px}
+.aiev94-table th{position:sticky;top:0;background:#f4f7fb;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+.aiev94-table td{padding:8px 10px;border-bottom:1px solid #eef2f7;vertical-align:top}
+.aiev94-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11.5px;color:var(--muted);padding:8px 2px}
+.aiev94-aside{display:grid;gap:10px}
+.aiev94-box{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fff}
+.aiev94-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:6px 0 0;font-size:11.5px}
+.aiev94-kv dt{color:var(--muted)}.aiev94-kv dd{margin:0}
+.badge.ok{background:#e9f7f0;color:#0b6b45}.badge.warn{background:#fff5e0;color:#8a5200}.badge.bad{background:#fdeced;color:#a12a31}
+.aiev94-specbox{margin:18px 0 0;border:1px solid var(--line);border-radius:9px;background:#fbfcfe}
+.aiev94-specbox>summary{cursor:pointer;padding:9px 13px;font-size:12px;color:#41526b}
+.aiev94-specbox[open]>summary{border-bottom:1px solid var(--line)}
+.aiev94-specbox>.aiev94-view{padding:12px 14px}
 @media(max-width:820px){
-  .aiev94-view .grid{grid-template-columns:1fr}
+  .aiev94-view .grid,.aiev94-layout,.aiev94-kpis,.aiev94-form{grid-template-columns:1fr}
   .aiev94-banner{padding:6px 12px;gap:6px}
   .aiev94-banner .sep,.aiev94-banner .note{display:none}
   .aiev94-banner button{margin-left:0;padding:2px 8px}
@@ -99,7 +129,7 @@
       `</tbody></table>`;
   }
 
-  function view(p, st) {
+  function specView(p, st) {
     const a = p.action;
     const ops = p.ops.length
       ? `<ul style="margin:0;padding-left:16px">${p.ops.map(o => `<li><code>${esc(o.op)}</code> ${esc(o.name)}</li>`).join('')}</ul>`
@@ -144,6 +174,70 @@
         <p>空态的「无权限」指范围不可见，「权限拒绝（403）」指动作被拒——两者文案不同，不能互相替代。</p>
         <p>校验冲突时保留本人草稿与对方变更，旧预检和旧确认随内容变化失效。</p></div>
     </section>`;
+  }
+
+
+  const badgeFor = t => {
+    const s = String(t);
+    if (/通过|已完成|已发布|正常|生效中|已校准|已交付|已归档|已锁定/.test(s)) return `<span class="badge ok">${esc(s)}</span>`;
+    if (/失败|告警|越权|拒绝|阻断/.test(s)) return `<span class="badge bad">${esc(s)}</span>`;
+    if (/未知|待|复核|预警|隔离|草稿|有条件|跳过/.test(s)) return `<span class="badge warn">${esc(s)}</span>`;
+    return `<span class="badge">${esc(s)}</span>`;
+  };
+  const table = (cols, rows, badgeCols = []) => `<div class="aiev94-table" tabindex="0" aria-label="可横向滚动的数据表">
+    <table><thead><tr>${cols.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td>${badgeCols.includes(i) ? badgeFor(c) : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+
+  function uiView(p) {
+    const u = p.ui;
+    if (!u) return '';
+    const primary = u.primary || (p.action && p.action.label) || '保存';
+    const head = `<div class="aiev94-pagehead">
+      <div><div class="aiev94-eyebrow">${esc(p.mod)} ${esc(p.modName)} · ${esc(p.ref)}</div>
+        <h2 tabindex="-1" id="aiev94-view-title">${esc(p.title)}</h2>
+        <p class="aiev94-desc">${esc(p.info)}</p></div>
+      <div class="aiev94-actions">
+        <button type="button" class="btn primary" data-aiev94="act" data-page="${esc(p.id)}">${esc(primary)}</button>
+        ${(u.secondary || []).map(x => `<button type="button" class="btn" data-aiev94="noop">${esc(x)}</button>`).join('')}
+      </div></div>
+      <div id="aiev94-feedback" class="aiev94-feedback" role="status" hidden></div>`;
+
+    const filters = (u.filters || []).length ? `<div class="aiev94-filters" role="group" aria-label="筛选">
+      ${u.filters.map((f, i) => `<label class="aiev94-field"><span>${esc(f)}</span>
+        <select class="input" ${i === 0 ? '' : ''}><option>全部</option><option>宠物主动服务 v1.3.1</option><option>OfficeAgent v2.0</option></select></label>`).join('')}
+      <button type="button" class="btn" data-aiev94="noop">查询</button>
+      <button type="button" class="btn ghost" data-aiev94="noop">重置</button></div>` : '';
+
+    const kpis = (u.kpis || []).length ? `<div class="aiev94-kpis">${u.kpis.map(([n, v, s2]) =>
+      `<div class="aiev94-kpi"><span>${esc(n)}</span><b>${esc(v)}</b><small>${esc(s2)}</small></div>`).join('')}</div>` : '';
+
+    const fields = (u.fields || []).length ? `<div class="aiev94-form">${u.fields.map(([label, val, kind, help]) =>
+      `<label class="aiev94-field"><span>${esc(label)}</span>
+        ${kind === 'readonly' ? `<input class="input" value="${esc(val)}" readonly>` :
+          kind === 'select' ? `<select class="input"><option>${esc(val)}</option><option>—</option></select>` :
+            `<input class="input" value="${esc(val)}">`}
+        <small>${esc(help || '')}</small></label>`).join('')}</div>` : '';
+
+    const body = (u.columns || []).length
+      ? table(u.columns, u.rows || [], [u.columns.length - 1, 3])
+      : '';
+    const panels = (u.panels || []).length ? `<div class="aiev94-panels">${u.panels.map(([t, rows]) =>
+      `<div class="aiev94-box"><h3>${esc(t)}</h3><dl class="aiev94-kv">${rows.map(([k, v]) =>
+        `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`).join('')}</div>` : '';
+
+    return `<section class="aiev94-screen" aria-label="${esc(p.title)}">
+      ${head}${kpis}
+      <div class="aiev94-layout"><div class="aiev94-main">${filters}${fields}${body}
+        ${body ? `<div class="aiev94-pager"><span>显示 1–${(u.rows || []).length} 条，共 ${(u.rows || []).length} 条示例</span>
+          <span class="aiev94-pager-btns"><button class="btn" data-aiev94="noop" disabled>上一页</button><button class="btn" data-aiev94="noop">下一页</button></span></div>` : ''}
+      </div><aside class="aiev94-aside">${panels}</aside></div>
+    </section>`;
+  }
+
+  function view(p, st) {
+    return `${uiView(p)}
+      <details class="aiev94-specbox"><summary>交互规格：必备信息、六态、专属异常、接口（评审用）</summary>
+        ${specView(p, st)}</details>`;
   }
 
   /* ---------- 候选子视图挂载 ---------- */
@@ -231,6 +325,7 @@
       const body = $('#aiev94-body');
       body.innerHTML = view(item.page, i);
     }
+    if (kind === 'noop') { t.blur(); return; }
     if (kind === 'act') {
       const item = pageIndex.get(t.dataset.page);
       const box = $('#aiev94-feedback');
