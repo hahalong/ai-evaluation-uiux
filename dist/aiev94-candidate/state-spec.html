@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>页面状态规范｜AI 评测平台候选版</title>
+<link rel="stylesheet" href="candidate.css"></head><body>
+<div class="banner"><b>候选版，待龙海燕审核</b><span>设计候选，代码未落地 · 基线 V1.3（2026-11-21）· 不替换现有原型</span></div>
+<div class="topbar"><span>AI 评测平台 / 候选版</span><span>18 个入口 · 82 页子视图</span><span>不连接后端 · 不执行真实命令</span></div>
+<div class="shell"><nav class="sidebar" aria-label="18 个入口">
+<div class="brand">AI 评测平台 · 候选版</div>
+<div class="group">工作台</div>
+<a href="entry-work-overview.html">工作概览</a>
+<a href="entry-collab.html">人机协作</a>
+<a href="entry-plaza.html">Agent/模型广场</a>
+<div class="group">资产与能力</div>
+<a href="entry-assets.html">资产中心</a>
+<a href="entry-suites.html">评测套件</a>
+<a href="entry-capabilities.html">执行与评分能力</a>
+<a href="entry-metrics.html">独立指标目录</a>
+<div class="group">评测执行</div>
+<a href="entry-tasks.html">评测任务</a>
+<a href="entry-runs.html">运行与证据</a>
+<a href="entry-compare.html">实验与版本对比</a>
+<div class="group">质量运营</div>
+<a href="entry-scoring.html">评分与复核</a>
+<a href="entry-calibration.html">裁判校准</a>
+<a href="entry-human-review.html">独立人工评测</a>
+<a href="entry-continuous.html">持续评测与回归</a>
+<a href="entry-trends.html">质量趋势</a>
+<div class="group">平台管理</div>
+<a href="entry-permissions.html">权限管理</a>
+<a href="entry-budget.html">预算与成本</a>
+<a href="entry-resources.html">资源与接入</a>
+<div class="group">帮助与示例</div><a href="index.html">示例中心（沿用现有）</a>
+<div class="group">规范</div><a href="state-spec.html">页面状态规范</a>
+<a href="../../index.html">← 返回现有原型</a>
+</nav><main class="main">
+<h1>页面状态规范</h1>
+<p class="lead">全平台统一的六态表达。每页的文案与动作见各入口子视图；本页只定义判定与禁止行为。</p>
+<div class="meta"><span class="b cand">候选版，待龙海燕审核</span><span class="b src">来源：ZIP 逐页状态矩阵（未评审）</span></div>
+<table><thead><tr><th>状态</th><th>判定</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+<tr><td>正常</td><td>数据就绪、服务端鉴权通过</td><td>权威值、精确版本、可执行命令与下一步</td><td>展示未授权字段</td></tr>
+<tr><td>加载</td><td>首次读取或刷新</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容、把永久加载当正常</td></tr>
+<tr><td>空态·无数据</td><td>范围内确实没有记录</td><td>说明当前范围，给出创建或进入处理入口</td><td>与另外两种空态合并为「暂无数据」</td></tr>
+<tr><td>空态·筛选无结果</td><td>有条件但无命中</td><td>提示调整筛选，保留已选条件</td><td>清空筛选或误报无数据</td></tr>
+<tr><td>空态·无权限</td><td>403 或不可见范围</td><td>可披露原因＋申请入口</td><td>泄露受限名称、计数或统计</td></tr>
+<tr><td>异常·依赖故障</td><td>5xx、超时、未知副作用</td><td>显示 <code>operation_id</code>、最近更新时间、重新查询入口；未知先核查</td><td>自动重发、把未知当成功或当 0</td></tr>
+</tbody></table>
+<div class="card"><h3>跨状态的通用要求</h3>
+<p>颜色同时搭配文字与图标；状态消息使用 <code>aria-live</code>；服务端鉴权先于渲染，隐藏菜单不构成鉴权；所有写命令结果可被稳定标识查询。</p></div>
+<script src="candidate.js"></script></main></div>
+</body></html>
