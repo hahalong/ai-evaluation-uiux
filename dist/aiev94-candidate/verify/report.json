@@ -1,0 +1,746 @@
+{
+ "summary": {
+  "entries": 18,
+  "entriesPass": 18,
+  "pages": 82,
+  "pagesPass": 82,
+  "keyboard": true,
+  "specPanel": 6,
+  "errors": 0,
+  "fatal": null
+ },
+ "keyboard": {
+  "before": "",
+  "after": "proto-p13-01",
+  "afterTitle": "账号与目录同步",
+  "pass": true
+ },
+ "specPanel": 6,
+ "banner": "候选版，待龙海燕审核｜设计候选，代码未落地· 基线 主 PRD V1.3 正文（飞书 rev 521，2026-12-11）｜整体 UI/UX 基准 c914344｜来源 ZIP R2.0（未评审）＋第二轮收敛结论＋最终复核 R1｜本页为合并稿，未连接后端 六态规范",
+ "localStorageKeys": [
+  "aiev94-candidate:baic-independent-plaza-20261103",
+  "aiev94-candidate:baic-eval-independent-20261103"
+ ],
+ "entries": [
+  {
+   "slug": "work-overview",
+   "name": "工作概览",
+   "route": "overview",
+   "pages": 1,
+   "tabs": 2,
+   "pass": true
+  },
+  {
+   "slug": "collab",
+   "name": "人机协作",
+   "route": "collab",
+   "pages": 5,
+   "tabs": 6,
+   "pass": true
+  },
+  {
+   "slug": "plaza",
+   "name": "Agent/模型广场",
+   "route": "plaza",
+   "pages": 0,
+   "tabs": 0,
+   "pass": true
+  },
+  {
+   "slug": "assets",
+   "name": "资产中心",
+   "route": "assets",
+   "pages": 1,
+   "tabs": 2,
+   "pass": true
+  },
+  {
+   "slug": "suites",
+   "name": "评测套件",
+   "route": "suite",
+   "pages": 0,
+   "tabs": 0,
+   "pass": true
+  },
+  {
+   "slug": "capabilities",
+   "name": "执行与评分能力",
+   "route": "capabilities",
+   "pages": 1,
+   "tabs": 2,
+   "pass": true
+  },
+  {
+   "slug": "metrics",
+   "name": "独立指标目录",
+   "route": "metrics",
+   "pages": 0,
+   "tabs": 0,
+   "pass": true
+  },
+  {
+   "slug": "tasks",
+   "name": "评测任务",
+   "route": "tasks",
+   "pages": 23,
+   "tabs": 24,
+   "pass": true
+  },
+  {
+   "slug": "runs",
+   "name": "运行与证据",
+   "route": "runs",
+   "pages": 3,
+   "tabs": 4,
+   "pass": true
+  },
+  {
+   "slug": "compare",
+   "name": "实验与版本对比",
+   "route": "experiments",
+   "pages": 6,
+   "tabs": 7,
+   "pass": true
+  },
+  {
+   "slug": "scoring",
+   "name": "评分与复核",
+   "route": "review",
+   "pages": 11,
+   "tabs": 12,
+   "pass": true
+  },
+  {
+   "slug": "calibration",
+   "name": "裁判校准",
+   "route": "calibration",
+   "pages": 1,
+   "tabs": 2,
+   "pass": true
+  },
+  {
+   "slug": "human-review",
+   "name": "独立人工评测",
+   "route": "human",
+   "pages": 6,
+   "tabs": 7,
+   "pass": true
+  },
+  {
+   "slug": "continuous",
+   "name": "持续评测与回归",
+   "route": "regression",
+   "pages": 4,
+   "tabs": 5,
+   "pass": true
+  },
+  {
+   "slug": "trends",
+   "name": "质量趋势",
+   "route": "trends",
+   "pages": 2,
+   "tabs": 3,
+   "pass": true
+  },
+  {
+   "slug": "permissions",
+   "name": "权限管理",
+   "route": "permissions",
+   "pages": 6,
+   "tabs": 7,
+   "pass": true
+  },
+  {
+   "slug": "budget",
+   "name": "预算与成本",
+   "route": "cost",
+   "pages": 6,
+   "tabs": 7,
+   "pass": true
+  },
+  {
+   "slug": "resources",
+   "name": "资源与接入",
+   "route": "resources",
+   "pages": 6,
+   "tabs": 7,
+   "pass": true
+  }
+ ],
+ "pages": [
+  {
+   "route": "overview",
+   "id": "proto-p12-01",
+   "title": "人机协作总览",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "collab",
+   "id": "proto-p12-02",
+   "title": "资产推荐面板",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "collab",
+   "id": "proto-p12-03",
+   "title": "候选编辑器",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "collab",
+   "id": "proto-p12-04",
+   "title": "协同事项与交接",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "collab",
+   "id": "proto-p12-05",
+   "title": "讨论与流程引导",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "collab",
+   "id": "proto-p12-06",
+   "title": "隐私与共享",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "assets",
+   "id": "proto-p04-01",
+   "title": "场景编辑器",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "capabilities",
+   "id": "proto-p06-02",
+   "title": "检查包详情",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p03-01",
+   "title": "模型任务总览",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p03-02",
+   "title": "来源与版本关系",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p03-03",
+   "title": "效果配置与逐例结果",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p03-05",
+   "title": "设备会话与测量",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p03-06",
+   "title": "结论与限制",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p04-02",
+   "title": "车载分层结果",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p04-03",
+   "title": "多轮会话回放",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p04-04",
+   "title": "多 Agent 调用图",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p04-05",
+   "title": "Office 产物检查",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p04-06",
+   "title": "AI Factory 两层看板",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p05-01",
+   "title": "应用类型与可观测范围",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p05-02",
+   "title": "知识与权限准备",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p05-03",
+   "title": "RAG 逐题分析",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p05-04",
+   "title": "摘要对照",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p05-05",
+   "title": "抽取对照",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p05-06",
+   "title": "归因与快照",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p08-01",
+   "title": "复核与报告总览",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p08-02",
+   "title": "覆盖率明细",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p08-03",
+   "title": "快照历史",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p08-04",
+   "title": "报告生成／导出",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p08-05",
+   "title": "证据下钻",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p08-06",
+   "title": "业务验收与交付",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "tasks",
+   "id": "proto-p08-07",
+   "title": "CI／API 视图",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "runs",
+   "id": "proto-p04-07",
+   "title": "清理与隔离",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "runs",
+   "id": "proto-p15-02",
+   "title": "动作与 operation 详情",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "runs",
+   "id": "proto-p15-06",
+   "title": "异常对账台",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "experiments",
+   "id": "proto-p09-01",
+   "title": "实验列表／创建",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "experiments",
+   "id": "proto-p09-02",
+   "title": "条件差异树",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "experiments",
+   "id": "proto-p09-03",
+   "title": "可比性报告",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "experiments",
+   "id": "proto-p09-04",
+   "title": "配对与切片",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "experiments",
+   "id": "proto-p09-05",
+   "title": "基线申请与历史",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "experiments",
+   "id": "proto-p03-04",
+   "title": "量化对照",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "review",
+   "id": "proto-p06-01",
+   "title": "评分计划与冲突",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "review",
+   "id": "proto-p06-04",
+   "title": "评分作业列表",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "review",
+   "id": "proto-p06-05",
+   "title": "逐例评分结果",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "review",
+   "id": "proto-p06-06",
+   "title": "漂移与影响范围",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "review",
+   "id": "proto-p06-07",
+   "title": "复核分流",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "review",
+   "id": "proto-p10-01",
+   "title": "诊断列表",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "review",
+   "id": "proto-p10-02",
+   "title": "问题详情与证据链",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "review",
+   "id": "proto-p10-03",
+   "title": "AI 归并建议",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "review",
+   "id": "proto-p10-04",
+   "title": "外部关联与人工交接",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "review",
+   "id": "proto-p10-05",
+   "title": "修复验证",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "review",
+   "id": "proto-p10-06",
+   "title": "回归候选",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "calibration",
+   "id": "proto-p06-03",
+   "title": "裁判校准工作台",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "human",
+   "id": "proto-p07-01",
+   "title": "批次列表与创建",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "human",
+   "id": "proto-p07-02",
+   "title": "分派与资格",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "human",
+   "id": "proto-p07-03",
+   "title": "盲评工作台",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "human",
+   "id": "proto-p07-04",
+   "title": "仲裁工作台",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "human",
+   "id": "proto-p07-05",
+   "title": "抽检与进度",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "human",
+   "id": "proto-p07-06",
+   "title": "质量锁定与历史",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "regression",
+   "id": "proto-p11-01",
+   "title": "反馈导入与复核",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "regression",
+   "id": "proto-p11-02",
+   "title": "订阅列表／编辑",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "regression",
+   "id": "proto-p11-03",
+   "title": "触发处置记录",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "regression",
+   "id": "proto-p11-04",
+   "title": "回归运行列表",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "trends",
+   "id": "proto-p11-05",
+   "title": "质量趋势",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "trends",
+   "id": "proto-p11-06",
+   "title": "趋势数据集详情",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "permissions",
+   "id": "proto-p13-01",
+   "title": "账号与目录同步",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "permissions",
+   "id": "proto-p13-02",
+   "title": "权限包编辑与发布",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "permissions",
+   "id": "proto-p13-03",
+   "title": "适用规则与匹配测试",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "permissions",
+   "id": "proto-p13-04",
+   "title": "任务绑定与迁移",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "permissions",
+   "id": "proto-p13-05",
+   "title": "授权诊断",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "permissions",
+   "id": "proto-p13-06",
+   "title": "共享与撤权",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "cost",
+   "id": "proto-p14-01",
+   "title": "预算总览",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "cost",
+   "id": "proto-p14-02",
+   "title": "价格规则",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "cost",
+   "id": "proto-p14-03",
+   "title": "用量明细",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "cost",
+   "id": "proto-p14-04",
+   "title": "预检与预留",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "cost",
+   "id": "proto-p14-05",
+   "title": "到顶与阻塞",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "cost",
+   "id": "proto-p14-06",
+   "title": "结算与对账",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "resources",
+   "id": "proto-p15-01",
+   "title": "资源与接入总览",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "resources",
+   "id": "proto-p15-03",
+   "title": "出口策略与阻断",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "resources",
+   "id": "proto-p15-04",
+   "title": "沙箱与租约",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "resources",
+   "id": "proto-p15-05",
+   "title": "监控与告警",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "resources",
+   "id": "proto-p15-07",
+   "title": "备份恢复演练",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "resources",
+   "id": "proto-p15-08",
+   "title": "审计检索",
+   "states": 6,
+   "pass": true
+  }
+ ]
+}
