@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>资产中心｜AI 评测平台候选版</title>
 <link rel="stylesheet" href="candidate.css"></head><body>
-<div class="banner"><b>候选版，待龙海燕审核</b><span>设计候选，代码未落地 · 基线 V1.3（2026-11-21）· 不替换现有原型</span></div>
+<div class="banner"><b>候选版，待龙海燕审核</b><span>设计候选，代码未落地 · 基线 V1.3（2026-11-21）· 独立规格层预览，未整合进现有原型</span></div>
 <div class="topbar"><span>AI 评测平台 / 候选版</span><span>18 个入口 · 82 页子视图</span><span>不连接后端 · 不执行真实命令</span></div>
 <div class="shell"><nav class="sidebar" aria-label="18 个入口">
 <div class="brand">AI 评测平台 · 候选版</div>
@@ -30,7 +30,9 @@
 <a href="entry-permissions.html">权限管理</a>
 <a href="entry-budget.html">预算与成本</a>
 <a href="entry-resources.html">资源与接入</a>
-<div class="group">帮助与示例</div><a href="index.html">示例中心（沿用现有）</a>
+<div class="group">帮助与示例</div>
+<a href="../../index.html" title="现有原型的示例中心">示例中心（现有原型）</a>
+<a href="index.html" title="候选版首页">候选首页</a>
 <div class="group">规范</div><a href="state-spec.html">页面状态规范</a>
 <a href="../../index.html">← 返回现有原型</a>
 </nav><main class="main"><h1>资产中心</h1><p class="lead">按数据与参考、场景与用例、评分与判定查找资产；新建、导入、维护、验证和发布。</p><div class="meta"><span class="b cand">候选版，待龙海燕审核</span><span class="b src">来源：ZIP R2.0（未评审）</span><span class="b">1 个页签</span></div><p class="note">P01 资产编辑器沿用现有 R11 原型，不在候选版内重建。</p><div class="tabs" role="tablist"><button data-target="proto-p04-01" aria-selected="true">场景编辑器</button></div>
@@ -46,19 +48,19 @@
     <div class="card"><h3>主操作</h3><p class="action"><b>保存草稿</b></p><p class="why">与页面职责一致，保留。</p></div>
   </div>
   <h3>页面状态矩阵（六态）</h3>
-  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
-    <tr><td>正常</td><td>显示权威值、版本和可执行命令：目标／初态／授权／动作／终态分区；自动化与判定分离；替代路径和副作用可配置。</td><td>展示未授权字段</td></tr>
-    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
-    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
-    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
-    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
-    <tr><td>异常／依赖故障</td><td>自然语言未绑定时明确“不可自动执行”；缺项含责任人。</td><td>以永久加载掩盖、自动重发</td></tr>
+  <table><thead><tr><th>状态</th><th>判定</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+  <tr><td>正常</td><td>数据就绪、服务端鉴权通过</td><td>显示权威值、精确版本与可执行命令</td><td>展示未授权字段</td></tr>
+<tr><td>加载</td><td>首次读取或刷新</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容、以永久加载掩盖依赖故障</td></tr>
+<tr><td>空态</td><td>无数据／筛选无结果／无权限（三种文案分别给出）</td><td>无数据：说明当前范围并给创建入口；筛选无结果：提示调整筛选且保留已选条件；无权限：可披露原因＋申请入口</td><td>合并成一种「暂无数据」；清空筛选；泄露受限名称或计数</td></tr>
+<tr><td>校验冲突（400／409／422）</td><td>并发修改、版本过期、同键不同内容或业务条件缺失</td><td>就地提示并自动展开聚焦；保留本人草稿，并列显示他人变更；重新校验后旧确认失效</td><td>覆盖他人变更；丢弃本人草稿；把旧预检当有效</td></tr>
+<tr><td>权限拒绝（403）</td><td>当前主体无权执行该动作</td><td>说明可披露原因与申请入口；隐藏菜单不代替服务端检查</td><td>泄露受限对象、计数或统计</td></tr>
+<tr><td>依赖异常（5xx／超时／未知副作用）</td><td>下游失败、超时或结果未知</td><td>显示 operation_id、最近更新时间与重新查询入口；未知先核查实际状态</td><td>自动重发；把未知当成功或当 0</td></tr>
   </tbody></table>
   <div class="grid2">
     <div class="card"><h3>本页专属异常规则</h3><p>自然语言未绑定时明确“不可自动执行”；缺项含责任人。</p></div>
     <div class="card"><h3>完成反馈</h3><p>场景版本和可执行性结果。</p></div>
   </div>
-  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>—</code> 见接口清单 P04 分组</p>
-    <p class="note">ZIP 第 08 章的命令名（如 P01 版本命令＋P04 validate）仅作语义参考，**不作为契约输入**。</p></div>
+  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p>本页无直接匹配的公开接口，见接口清单 P04 分组。</p>
+    <p class="note">带 internal 前缀的 Worker 内部接口属后台链路，不由页面直接调用。 ZIP 第 08 章的命令名（如 P01 版本命令＋P04 validate）仅作语义参考，不作为契约输入。</p></div>
 </section><script src="candidate.js"></script></main></div>
 </body></html>

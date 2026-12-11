@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>实验与版本对比｜AI 评测平台候选版</title>
 <link rel="stylesheet" href="candidate.css"></head><body>
-<div class="banner"><b>候选版，待龙海燕审核</b><span>设计候选，代码未落地 · 基线 V1.3（2026-11-21）· 不替换现有原型</span></div>
+<div class="banner"><b>候选版，待龙海燕审核</b><span>设计候选，代码未落地 · 基线 V1.3（2026-11-21）· 独立规格层预览，未整合进现有原型</span></div>
 <div class="topbar"><span>AI 评测平台 / 候选版</span><span>18 个入口 · 82 页子视图</span><span>不连接后端 · 不执行真实命令</span></div>
 <div class="shell"><nav class="sidebar" aria-label="18 个入口">
 <div class="brand">AI 评测平台 · 候选版</div>
@@ -30,7 +30,9 @@
 <a href="entry-permissions.html">权限管理</a>
 <a href="entry-budget.html">预算与成本</a>
 <a href="entry-resources.html">资源与接入</a>
-<div class="group">帮助与示例</div><a href="index.html">示例中心（沿用现有）</a>
+<div class="group">帮助与示例</div>
+<a href="../../index.html" title="现有原型的示例中心">示例中心（现有原型）</a>
+<a href="index.html" title="候选版首页">候选首页</a>
 <div class="group">规范</div><a href="state-spec.html">页面状态规范</a>
 <a href="../../index.html">← 返回现有原型</a>
 </nav><main class="main"><h1>实验与版本对比</h1><p class="lead">选择结果快照、声明比较变量、检查可比性、查看差异和退化样本、申请基线。</p><div class="meta"><span class="b cand">候选版，待龙海燕审核</span><span class="b src">来源：ZIP R2.0（未评审）</span><span class="b">6 个页签</span></div><div class="tabs" role="tablist"><button data-target="proto-p09-01" aria-selected="true">实验列表／创建</button><button data-target="proto-p09-02" aria-selected="false">条件差异树</button><button data-target="proto-p09-03" aria-selected="false">可比性报告</button><button data-target="proto-p09-04" aria-selected="false">配对与切片</button><button data-target="proto-p09-05" aria-selected="false">基线申请与历史</button><button data-target="proto-p03-04" aria-selected="false">量化对照</button></div>
@@ -46,20 +48,20 @@
     <div class="card"><h3>主操作</h3><p class="action"><b>创建草稿</b></p><p class="why">与页面职责一致，保留。</p></div>
   </div>
   <h3>页面状态矩阵（六态）</h3>
-  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
-    <tr><td>正常</td><td>显示权威值、版本和可执行命令：对象、变量、快照选择、状态和负责人。</td><td>展示未授权字段</td></tr>
-    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
-    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
-    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
-    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
-    <tr><td>异常／依赖故障</td><td>无权限快照不出现在选择器；草稿缺项明确。</td><td>以永久加载掩盖、自动重发</td></tr>
+  <table><thead><tr><th>状态</th><th>判定</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+  <tr><td>正常</td><td>数据就绪、服务端鉴权通过</td><td>显示权威值、精确版本与可执行命令</td><td>展示未授权字段</td></tr>
+<tr><td>加载</td><td>首次读取或刷新</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容、以永久加载掩盖依赖故障</td></tr>
+<tr><td>空态</td><td>无数据／筛选无结果／无权限（三种文案分别给出）</td><td>无数据：说明当前范围并给创建入口；筛选无结果：提示调整筛选且保留已选条件；无权限：可披露原因＋申请入口</td><td>合并成一种「暂无数据」；清空筛选；泄露受限名称或计数</td></tr>
+<tr><td>校验冲突（400／409／422）</td><td>并发修改、版本过期、同键不同内容或业务条件缺失</td><td>就地提示并自动展开聚焦；保留本人草稿，并列显示他人变更；重新校验后旧确认失效</td><td>覆盖他人变更；丢弃本人草稿；把旧预检当有效</td></tr>
+<tr><td>权限拒绝（403）</td><td>当前主体无权执行该动作</td><td>说明可披露原因与申请入口；隐藏菜单不代替服务端检查</td><td>泄露受限对象、计数或统计</td></tr>
+<tr><td>依赖异常（5xx／超时／未知副作用）</td><td>下游失败、超时或结果未知</td><td>显示 operation_id、最近更新时间与重新查询入口；未知先核查实际状态</td><td>自动重发；把未知当成功或当 0</td></tr>
   </tbody></table>
   <div class="grid2">
     <div class="card"><h3>本页专属异常规则</h3><p>无权限快照不出现在选择器；草稿缺项明确。</p></div>
     <div class="card"><h3>完成反馈</h3><p>experiment_id。</p></div>
   </div>
   <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>op036</code> POST /api/v1/comparisons</p>
-    <p class="note">ZIP 第 08 章的命令名（如 POST /experiments；授权列表）仅作语义参考，**不作为契约输入**。</p></div>
+    <p class="note">页面只调用下列公开接口；带 internal 前缀的 Worker 内部接口属后台链路，不由页面直接调用。 ZIP 第 08 章的命令名（如 POST /experiments；授权列表）仅作语义参考，不作为契约输入。</p></div>
 </section>
 <section class="view" id="proto-p09-02">
   <div class="view-head">
@@ -73,20 +75,20 @@
     <div class="card"><h3>主操作</h3><p class="action"><b>查看并刷新权威状态</b></p><p class="why">与页面职责一致，保留。</p></div>
   </div>
   <h3>页面状态矩阵（六态）</h3>
-  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
-    <tr><td>正常</td><td>显示权威值、版本和可执行命令：声明变量与其他条件分色分组，显示精确版本和摘要。</td><td>展示未授权字段</td></tr>
-    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
-    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
-    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
-    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
-    <tr><td>异常／依赖故障</td><td>未知条件显示材料不足，不默认相同。</td><td>以永久加载掩盖、自动重发</td></tr>
+  <table><thead><tr><th>状态</th><th>判定</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+  <tr><td>正常</td><td>数据就绪、服务端鉴权通过</td><td>显示权威值、精确版本与可执行命令</td><td>展示未授权字段</td></tr>
+<tr><td>加载</td><td>首次读取或刷新</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容、以永久加载掩盖依赖故障</td></tr>
+<tr><td>空态</td><td>无数据／筛选无结果／无权限（三种文案分别给出）</td><td>无数据：说明当前范围并给创建入口；筛选无结果：提示调整筛选且保留已选条件；无权限：可披露原因＋申请入口</td><td>合并成一种「暂无数据」；清空筛选；泄露受限名称或计数</td></tr>
+<tr><td>校验冲突（400／409／422）</td><td>并发修改、版本过期、同键不同内容或业务条件缺失</td><td>就地提示并自动展开聚焦；保留本人草稿，并列显示他人变更；重新校验后旧确认失效</td><td>覆盖他人变更；丢弃本人草稿；把旧预检当有效</td></tr>
+<tr><td>权限拒绝（403）</td><td>当前主体无权执行该动作</td><td>说明可披露原因与申请入口；隐藏菜单不代替服务端检查</td><td>泄露受限对象、计数或统计</td></tr>
+<tr><td>依赖异常（5xx／超时／未知副作用）</td><td>下游失败、超时或结果未知</td><td>显示 operation_id、最近更新时间与重新查询入口；未知先核查实际状态</td><td>自动重发；把未知当成功或当 0</td></tr>
   </tbody></table>
   <div class="grid2">
     <div class="card"><h3>本页专属异常规则</h3><p>未知条件显示材料不足，不默认相同。</p></div>
     <div class="card"><h3>完成反馈</h3><p>可核验固定条件。</p></div>
   </div>
-  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>—</code> 见接口清单 P09 分组</p>
-    <p class="note">ZIP 第 08 章的命令名（如 comparison_input／manifest 查询）仅作语义参考，**不作为契约输入**。</p></div>
+  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p>本页无直接匹配的公开接口，见接口清单 P09 分组。</p>
+    <p class="note">带 internal 前缀的 Worker 内部接口属后台链路，不由页面直接调用。 ZIP 第 08 章的命令名（如 comparison_input／manifest 查询）仅作语义参考，不作为契约输入。</p></div>
 </section>
 <section class="view" id="proto-p09-03">
   <div class="view-head">
@@ -100,20 +102,20 @@
     <div class="card"><h3>主操作</h3><p class="action"><b>查看并刷新权威状态</b></p><p class="why">与页面职责一致，保留。</p></div>
   </div>
   <h3>页面状态矩阵（六态）</h3>
-  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
-    <tr><td>正常</td><td>显示权威值、版本和可执行命令：逐维级别、原因、归因限制和规则版本。</td><td>展示未授权字段</td></tr>
-    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
-    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
-    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
-    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
-    <tr><td>异常／依赖故障</td><td>不可比禁用正式结论但保留原始结果入口。</td><td>以永久加载掩盖、自动重发</td></tr>
+  <table><thead><tr><th>状态</th><th>判定</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+  <tr><td>正常</td><td>数据就绪、服务端鉴权通过</td><td>显示权威值、精确版本与可执行命令</td><td>展示未授权字段</td></tr>
+<tr><td>加载</td><td>首次读取或刷新</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容、以永久加载掩盖依赖故障</td></tr>
+<tr><td>空态</td><td>无数据／筛选无结果／无权限（三种文案分别给出）</td><td>无数据：说明当前范围并给创建入口；筛选无结果：提示调整筛选且保留已选条件；无权限：可披露原因＋申请入口</td><td>合并成一种「暂无数据」；清空筛选；泄露受限名称或计数</td></tr>
+<tr><td>校验冲突（400／409／422）</td><td>并发修改、版本过期、同键不同内容或业务条件缺失</td><td>就地提示并自动展开聚焦；保留本人草稿，并列显示他人变更；重新校验后旧确认失效</td><td>覆盖他人变更；丢弃本人草稿；把旧预检当有效</td></tr>
+<tr><td>权限拒绝（403）</td><td>当前主体无权执行该动作</td><td>说明可披露原因与申请入口；隐藏菜单不代替服务端检查</td><td>泄露受限对象、计数或统计</td></tr>
+<tr><td>依赖异常（5xx／超时／未知副作用）</td><td>下游失败、超时或结果未知</td><td>显示 operation_id、最近更新时间与重新查询入口；未知先核查实际状态</td><td>自动重发；把未知当成功或当 0</td></tr>
   </tbody></table>
   <div class="grid2">
     <div class="card"><h3>本页专属异常规则</h3><p>不可比禁用正式结论但保留原始结果入口。</p></div>
     <div class="card"><h3>完成反馈</h3><p>处理建议与责任人。</p></div>
   </div>
-  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>—</code> 见接口清单 P09 分组</p>
-    <p class="note">ZIP 第 08 章的命令名（如 comparability_result 查询）仅作语义参考，**不作为契约输入**。</p></div>
+  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p>本页无直接匹配的公开接口，见接口清单 P09 分组。</p>
+    <p class="note">带 internal 前缀的 Worker 内部接口属后台链路，不由页面直接调用。 ZIP 第 08 章的命令名（如 comparability_result 查询）仅作语义参考，不作为契约输入。</p></div>
 </section>
 <section class="view" id="proto-p09-04">
   <div class="view-head">
@@ -127,20 +129,20 @@
     <div class="card"><h3>主操作</h3><p class="action"><b>查看并刷新权威状态</b></p><p class="why">与页面职责一致，保留。</p></div>
   </div>
   <h3>页面状态矩阵（六态）</h3>
-  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
-    <tr><td>正常</td><td>显示权威值、版本和可执行命令：配对矩阵、未配对／重复键、总体／切片差、退化清单。</td><td>展示未授权字段</td></tr>
-    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
-    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
-    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
-    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
-    <tr><td>异常／依赖故障</td><td>UNKNOWN 和分母零不显示 0／满分；强制 FAIL 固定展示。</td><td>以永久加载掩盖、自动重发</td></tr>
+  <table><thead><tr><th>状态</th><th>判定</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+  <tr><td>正常</td><td>数据就绪、服务端鉴权通过</td><td>显示权威值、精确版本与可执行命令</td><td>展示未授权字段</td></tr>
+<tr><td>加载</td><td>首次读取或刷新</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容、以永久加载掩盖依赖故障</td></tr>
+<tr><td>空态</td><td>无数据／筛选无结果／无权限（三种文案分别给出）</td><td>无数据：说明当前范围并给创建入口；筛选无结果：提示调整筛选且保留已选条件；无权限：可披露原因＋申请入口</td><td>合并成一种「暂无数据」；清空筛选；泄露受限名称或计数</td></tr>
+<tr><td>校验冲突（400／409／422）</td><td>并发修改、版本过期、同键不同内容或业务条件缺失</td><td>就地提示并自动展开聚焦；保留本人草稿，并列显示他人变更；重新校验后旧确认失效</td><td>覆盖他人变更；丢弃本人草稿；把旧预检当有效</td></tr>
+<tr><td>权限拒绝（403）</td><td>当前主体无权执行该动作</td><td>说明可披露原因与申请入口；隐藏菜单不代替服务端检查</td><td>泄露受限对象、计数或统计</td></tr>
+<tr><td>依赖异常（5xx／超时／未知副作用）</td><td>下游失败、超时或结果未知</td><td>显示 operation_id、最近更新时间与重新查询入口；未知先核查实际状态</td><td>自动重发；把未知当成功或当 0</td></tr>
   </tbody></table>
   <div class="grid2">
     <div class="card"><h3>本页专属异常规则</h3><p>UNKNOWN 和分母零不显示 0／满分；强制 FAIL 固定展示。</p></div>
     <div class="card"><h3>完成反馈</h3><p>逐例下钻至快照。</p></div>
   </div>
-  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>—</code> 见接口清单 P09 分组</p>
-    <p class="note">ZIP 第 08 章的命令名（如 pair_result／comparison_report 查询）仅作语义参考，**不作为契约输入**。</p></div>
+  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p>本页无直接匹配的公开接口，见接口清单 P09 分组。</p>
+    <p class="note">带 internal 前缀的 Worker 内部接口属后台链路，不由页面直接调用。 ZIP 第 08 章的命令名（如 pair_result／comparison_report 查询）仅作语义参考，不作为契约输入。</p></div>
 </section>
 <section class="view" id="proto-p09-05">
   <div class="view-head">
@@ -154,20 +156,20 @@
     <div class="card"><h3>主操作</h3><p class="action"><b>提交基线申请</b></p><p class="why">与页面职责一致，保留。</p></div>
   </div>
   <h3>页面状态矩阵（六态）</h3>
-  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
-    <tr><td>正常</td><td>显示权威值、版本和可执行命令：绝对门槛、对比证据、scope、审批和新旧基线。</td><td>展示未授权字段</td></tr>
-    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
-    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
-    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
-    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
-    <tr><td>异常／依赖故障</td><td>相对改善不能跳过绝对检查；STALE 提示新快照。</td><td>以永久加载掩盖、自动重发</td></tr>
+  <table><thead><tr><th>状态</th><th>判定</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+  <tr><td>正常</td><td>数据就绪、服务端鉴权通过</td><td>显示权威值、精确版本与可执行命令</td><td>展示未授权字段</td></tr>
+<tr><td>加载</td><td>首次读取或刷新</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容、以永久加载掩盖依赖故障</td></tr>
+<tr><td>空态</td><td>无数据／筛选无结果／无权限（三种文案分别给出）</td><td>无数据：说明当前范围并给创建入口；筛选无结果：提示调整筛选且保留已选条件；无权限：可披露原因＋申请入口</td><td>合并成一种「暂无数据」；清空筛选；泄露受限名称或计数</td></tr>
+<tr><td>校验冲突（400／409／422）</td><td>并发修改、版本过期、同键不同内容或业务条件缺失</td><td>就地提示并自动展开聚焦；保留本人草稿，并列显示他人变更；重新校验后旧确认失效</td><td>覆盖他人变更；丢弃本人草稿；把旧预检当有效</td></tr>
+<tr><td>权限拒绝（403）</td><td>当前主体无权执行该动作</td><td>说明可披露原因与申请入口；隐藏菜单不代替服务端检查</td><td>泄露受限对象、计数或统计</td></tr>
+<tr><td>依赖异常（5xx／超时／未知副作用）</td><td>下游失败、超时或结果未知</td><td>显示 operation_id、最近更新时间与重新查询入口；未知先核查实际状态</td><td>自动重发；把未知当成功或当 0</td></tr>
   </tbody></table>
   <div class="grid2">
     <div class="card"><h3>本页专属异常规则</h3><p>相对改善不能跳过绝对检查；STALE 提示新快照。</p></div>
     <div class="card"><h3>完成反馈</h3><p>精确基线版本。</p></div>
   </div>
   <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>op095</code> POST /api/v1/baselines/promote</p>
-    <p class="note">ZIP 第 08 章的命令名（如 POST /baselines/promote；baseline 查询）仅作语义参考，**不作为契约输入**。</p></div>
+    <p class="note">页面只调用下列公开接口；带 internal 前缀的 Worker 内部接口属后台链路，不由页面直接调用。 ZIP 第 08 章的命令名（如 POST /baselines/promote；baseline 查询）仅作语义参考，不作为契约输入。</p></div>
 </section>
 <section class="view" id="proto-p03-04">
   <div class="view-head">
@@ -181,19 +183,19 @@
     <div class="card"><h3>主操作</h3><p class="action"><b>查看并刷新权威状态</b></p><p class="why">与页面职责一致，保留。</p></div>
   </div>
   <h3>页面状态矩阵（六态）</h3>
-  <table><thead><tr><th>状态</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
-    <tr><td>正常</td><td>显示权威值、版本和可执行命令：质量与资源双栏，精度和校准版本固定显示。</td><td>展示未授权字段</td></tr>
-    <tr><td>加载</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容</td></tr>
-    <tr><td>空态（无数据）</td><td>「当前范围内暂无记录」＋进入处理入口</td><td>与下列两种空态合并</td></tr>
-    <tr><td>空态（筛选无结果）</td><td>提示调整筛选，保留已选条件</td><td>清空筛选</td></tr>
-    <tr><td>空态（无权限）</td><td>说明可披露原因与申请入口</td><td>泄露受限名称或计数</td></tr>
-    <tr><td>异常／依赖故障</td><td>部分可比和归因限制固定展示，不可关闭。</td><td>以永久加载掩盖、自动重发</td></tr>
+  <table><thead><tr><th>状态</th><th>判定</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>
+  <tr><td>正常</td><td>数据就绪、服务端鉴权通过</td><td>显示权威值、精确版本与可执行命令</td><td>展示未授权字段</td></tr>
+<tr><td>加载</td><td>首次读取或刷新</td><td>保留页面骨架与当前筛选上下文</td><td>清空已填内容、以永久加载掩盖依赖故障</td></tr>
+<tr><td>空态</td><td>无数据／筛选无结果／无权限（三种文案分别给出）</td><td>无数据：说明当前范围并给创建入口；筛选无结果：提示调整筛选且保留已选条件；无权限：可披露原因＋申请入口</td><td>合并成一种「暂无数据」；清空筛选；泄露受限名称或计数</td></tr>
+<tr><td>校验冲突（400／409／422）</td><td>并发修改、版本过期、同键不同内容或业务条件缺失</td><td>就地提示并自动展开聚焦；保留本人草稿，并列显示他人变更；重新校验后旧确认失效</td><td>覆盖他人变更；丢弃本人草稿；把旧预检当有效</td></tr>
+<tr><td>权限拒绝（403）</td><td>当前主体无权执行该动作</td><td>说明可披露原因与申请入口；隐藏菜单不代替服务端检查</td><td>泄露受限对象、计数或统计</td></tr>
+<tr><td>依赖异常（5xx／超时／未知副作用）</td><td>下游失败、超时或结果未知</td><td>显示 operation_id、最近更新时间与重新查询入口；未知先核查实际状态</td><td>自动重发；把未知当成功或当 0</td></tr>
   </tbody></table>
   <div class="grid2">
     <div class="card"><h3>本页专属异常规则</h3><p>部分可比和归因限制固定展示，不可关闭。</p></div>
     <div class="card"><h3>完成反馈</h3><p>同时看到收益和代价。</p></div>
   </div>
-  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p><code>—</code> 见接口清单 P03 分组</p>
-    <p class="note">ZIP 第 08 章的命令名（如 两个 snapshot 与 measurement 查询）仅作语义参考，**不作为契约输入**。</p></div>
+  <div class="card"><h3>接口／查询（按 <code>inventory.json</code> 命名）</h3><p>本页无直接匹配的公开接口，见接口清单 P03 分组。</p>
+    <p class="note">带 internal 前缀的 Worker 内部接口属后台链路，不由页面直接调用。 ZIP 第 08 章的命令名（如 两个 snapshot 与 measurement 查询）仅作语义参考，不作为契约输入。</p></div>
 </section><script src="candidate.js"></script></main></div>
 </body></html>

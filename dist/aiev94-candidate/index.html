@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>全量 UI/UX 候选版｜AI 评测平台候选版</title>
 <link rel="stylesheet" href="candidate.css"></head><body>
-<div class="banner"><b>候选版，待龙海燕审核</b><span>设计候选，代码未落地 · 基线 V1.3（2026-11-21）· 不替换现有原型</span></div>
+<div class="banner"><b>候选版，待龙海燕审核</b><span>设计候选，代码未落地 · 基线 V1.3（2026-11-21）· 独立规格层预览，未整合进现有原型</span></div>
 <div class="topbar"><span>AI 评测平台 / 候选版</span><span>18 个入口 · 82 页子视图</span><span>不连接后端 · 不执行真实命令</span></div>
 <div class="shell"><nav class="sidebar" aria-label="18 个入口">
 <div class="brand">AI 评测平台 · 候选版</div>
@@ -30,7 +30,9 @@
 <a href="entry-permissions.html">权限管理</a>
 <a href="entry-budget.html">预算与成本</a>
 <a href="entry-resources.html">资源与接入</a>
-<div class="group">帮助与示例</div><a href="index.html">示例中心（沿用现有）</a>
+<div class="group">帮助与示例</div>
+<a href="../../index.html" title="现有原型的示例中心">示例中心（现有原型）</a>
+<a href="index.html" title="候选版首页">候选首页</a>
 <div class="group">规范</div><a href="state-spec.html">页面状态规范</a>
 <a href="../../index.html">← 返回现有原型</a>
 </nav><main class="main">
@@ -39,11 +41,12 @@
 <div class="meta"><span class="b cand">候选版，待龙海燕审核</span><span class="b cand">设计候选，代码未落地</span>
 <span class="b">基线 V1.3（2026-11-21）</span><span class="b src">素材：ZIP R2.0（未评审，SHA-256 fbdeea38…3c893）</span>
 <span class="b">视觉基准：main c914344</span></div>
+<div class="card"><h3>这是规格层预览，不是已整合的原型</h3><p>本候选是<b>独立的规格层预览</b>（自带 <code>candidate.css</code> 与侧栏外壳），批准后才会并入现有交互原型（<code>ui-v2</code> 等）并另行走查；当前未整合、未替换现有页面。</p></div>
 <div class="card"><h3>本候选版做了什么</h3>
 <p>1. 保留 18 个入口与主导航；ZIP 新增的四个一级入口改为入口内页签（C-02）。</p>
 <p>2. P02 以已批准的 BL-1.0 为准，ZIP 的 7 页不进入候选版（C-01）。</p>
 <p>3. 89 页主操作逐页复核：改正 12 页冲突与 18 页通用占位，5 页按第二轮结论改写。</p>
-<p>4. 每页补齐「必备信息／主操作／六态矩阵／专属异常／接口命名」，接口以 <code>inventory.json</code> 154 条为准。</p>
+<p>4. 每页补齐「必备信息／主操作／六态矩阵／专属异常／接口命名」，接口只列公开 <code>/api/v1</code>，Worker 内部接口标注为后台链路。</p>
 <p>5. 删除 ZIP 对未入库工作区版本与本地 UI 服务的引用，视觉与交互基准为 GitHub main <code>c914344</code>。</p></div>
 <p class="note">键盘：<span class="kbd">Tab</span> 切换页签与控件，<span class="kbd">Enter</span> 打开；320／768／820／1024／1440 五档宽度均可完成核心操作。</p>
 <h2 style="font-size:16px">18 个入口</h2>
