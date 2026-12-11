@@ -2,8 +2,8 @@
  "summary": {
   "entries": 18,
   "entriesPass": 18,
-  "pages": 82,
-  "pagesPass": 82,
+  "pages": 88,
+  "pagesPass": 88,
   "keyboard": true,
   "specPanel": 6,
   "errors": 0,
@@ -50,8 +50,8 @@
    "slug": "assets",
    "name": "资产中心",
    "route": "assets",
-   "pages": 1,
-   "tabs": 2,
+   "pages": 7,
+   "tabs": 8,
    "pass": true
   },
   {
@@ -214,6 +214,48 @@
    "route": "assets",
    "id": "proto-p04-01",
    "title": "场景编辑器",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "assets",
+   "id": "proto-r14-01",
+   "title": "用例集与成员",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "assets",
+   "id": "proto-r14-02",
+   "title": "批量导入（三路来源）",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "assets",
+   "id": "proto-r14-03",
+   "title": "用例与自动化关联",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "assets",
+   "id": "proto-r14-04",
+   "title": "资产引用与版本",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "assets",
+   "id": "proto-r14-05",
+   "title": "双人确认与发布",
+   "states": 6,
+   "pass": true
+  },
+  {
+   "route": "assets",
+   "id": "proto-r14-06",
+   "title": "资产侧 AI 建议卡（A1–A6）",
    "states": 6,
    "pass": true
   },

@@ -5,15 +5,24 @@ const ctx={window:{}};vm.runInNewContext(read('spec-data.js'),ctx);
 const SPEC=ctx.window.AIEV94_SPEC;
 const PAGES=SPEC.entries.flatMap(e=>e.pages.map(p=>({...p,entry:e.slug,route:e.route})));
 
-test('candidate spec is a single source: 18 entries, 82 uniquely owned pages',()=>{
+test('candidate spec is a single source: 18 entries, 88 uniquely owned pages',()=>{
   assert.equal(SPEC.entries.length,18);
-  assert.equal(SPEC.total,82);
-  assert.equal(PAGES.length,82);
-  assert.equal(SPEC.entries.reduce((n,e)=>n+e.pages.length,0),82);
+  assert.equal(SPEC.total,88);
+  assert.equal(PAGES.length,88);
+  assert.equal(SPEC.entries.reduce((n,e)=>n+e.pages.length,0),88);
   const ids=PAGES.map(p=>p.id);
-  assert.equal(new Set(ids).size,82,'页面在入口间重复归属');
+  assert.equal(new Set(ids).size,88,'页面在入口间重复归属');
   assert.equal(new Set(SPEC.entries.map(e=>e.route)).size,18,'入口路由重复');
   for(const e of SPEC.entries) assert.ok(e.route&&e.name&&e.domain,e.slug);
+});
+
+test('P01 R14 整合页齐全且单独标注来源',()=>{
+  const r14=PAGES.filter(p=>p.id.startsWith('proto-r14-'));
+  assert.equal(r14.length,6);
+  assert.deepEqual([...new Set(r14.map(p=>p.mod))],['P01']);
+  for(const p of r14){assert.equal(p.source,'P01 R14');assert.ok(p.action.corrected);assert.ok(p.info.length>20);}
+  const assets=SPEC.entries.find(e=>e.slug==='assets');
+  assert.equal(assets.pages.length,7);
 });
 
 test('每页都带必备信息、改正后主操作、六态、专属异常与公开接口',()=>{
