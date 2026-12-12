@@ -1,12 +1,12 @@
 /* AIEV-94 候选版合并脚本：沿用 prd-v15.js / plaza-review.js 的覆盖式扩展写法。
- * 只做三件事：全局横幅、在现有页面里挂候选子视图页签、渲染 82 页规格。
+ * 只做三件事：全局横幅、在现有页面里挂候选子视图页签、按界面模型渲染 89 页（B1 核心高保真＋其余结构线框）。
  * 不新增一级导航，不修改 dist/ 下任何现有文件，不调用真实接口。 */
 (() => {
   'use strict';
   const SPEC = window.AIEV94_SPEC;
   if (!SPEC || !Array.isArray(SPEC.entries)) return;
 
-  const KEY = 'merge:v1';
+  const KEY = 'merge:v2';
   const $ = (s, r = document) => r.querySelector(s);
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   // 原型用 let/const 声明 S、pages，不挂在 window 上，这里按全局词法绑定读取
@@ -22,7 +22,7 @@
 
   /* ---------- 样式：复用现有 CSS 变量与类，不引外部样式表 ---------- */
   const CSS = `
-.aiev94-banner{position:sticky;top:0;z-index:80;display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+.aiev94-banner{position:relative;z-index:25;display:flex;flex-wrap:wrap;align-items:center;gap:8px;
   padding:8px 18px;background:#122438;color:#eaf0f7;font-size:12px;line-height:1.6}
 .aiev94-banner b{color:#fff;font-weight:600}
 .aiev94-banner .sep{opacity:.5}
@@ -62,7 +62,29 @@
 .aiev94-feedback[data-kind="warn"]{border-left-color:var(--orange);background:#fff8ec;color:#6b4708}
 .aiev94-note{border:1px dashed var(--line);border-radius:8px;padding:9px 12px;margin:0 0 16px;
   font-size:11.5px;color:var(--muted);background:#fbfcfe}
-.aiev94-banner + .shell .main{padding-top:20px}
+.aiev94-view tr.on{background:#f7faff}
+.aiev94-block{margin:0 0 12px}
+.aiev94-block>h3,.aiev94-box h3{font-size:12.5px;margin:0 0 6px;color:#41526b}
+.aiev94-box h4{font-size:12px;margin:0 0 4px;color:#41526b}
+.aiev94-form legend{grid-column:1/-1;font-size:12.5px;font-weight:600;color:#41526b;padding:0 4px}
+.aiev94-form textarea{resize:vertical;font:inherit}
+.aiev94-split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.aiev94-switch{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.aiev94-switch .lbl{font-size:11.5px;color:var(--muted);margin-right:4px}
+.aiev94-switch small{flex-basis:100%;color:var(--muted);font-size:11px}
+.aiev94-steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;counter-reset:s}
+.aiev94-steps li{counter-increment:s;display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:#fff;font-size:12px;min-width:150px}
+.aiev94-steps li b::before{content:counter(s) ". ";color:var(--muted)}
+.aiev94-alert{padding:9px 12px;border-radius:8px;font-size:12px;line-height:1.7;border:1px solid #cfe3ff;background:#f3f8ff;color:#1d3c6a}
+.aiev94-alert[data-kind="warn"]{border-color:#f5d9a8;background:#fff8ec;color:#6b4708}
+.aiev94-alert[data-kind="bad"]{border-color:#f3c2c5;background:#fdf1f2;color:#8a1f27}
+.aiev94-alert[data-kind="ok"]{border-color:#bfe5d3;background:#f1fbf6;color:#0b5236}
+.aiev94-drop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px;border:1.5px dashed #a9bcd6;border-radius:10px;background:#f8fbff;font-size:12.5px;text-align:center}
+.aiev94-drop small{color:var(--muted);font-size:11px}
+.aiev94-tree{list-style:none;margin:0;padding:0;font-size:12px;line-height:2}
+.aiev94-wire{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:12px 0 0}
+.aiev94-wire-box{min-height:86px;border:1.5px dashed #c3cfdf;border-radius:9px;background:repeating-linear-gradient(135deg,#fafcff 0 8px,#f3f6fb 8px 16px);display:flex;align-items:flex-start;padding:9px 11px;font-size:12px;color:#51627a}
+.aiev94-screen[data-type="workbench"] .aiev94-layout{grid-template-columns:minmax(0,1fr) 240px}
 .aiev94-pagehead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:flex-start;margin:0 0 14px}
 .aiev94-eyebrow{font-size:10.5px;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase}
 .aiev94-desc{color:var(--muted);font-size:12px;margin:4px 0 0;max-width:62ch}
@@ -94,7 +116,7 @@
 .aiev94-specbox[open]>summary{border-bottom:1px solid var(--line)}
 .aiev94-specbox>.aiev94-view{padding:12px 14px}
 @media(max-width:820px){
-  .aiev94-view .grid,.aiev94-layout,.aiev94-kpis,.aiev94-form{grid-template-columns:1fr}
+  .aiev94-view .grid,.aiev94-layout,.aiev94-kpis,.aiev94-form,.aiev94-split,.aiev94-screen[data-type="workbench"] .aiev94-layout{grid-template-columns:1fr}
   .aiev94-banner{padding:6px 12px;gap:6px}
   .aiev94-banner .sep,.aiev94-banner .note{display:none}
   .aiev94-banner button{margin-left:0;padding:2px 8px}
@@ -119,14 +141,27 @@
     el.innerHTML = `<b>${esc(SPEC.banner)}</b><span class="sep">·</span>
       <span class="note">基线 ${esc(SPEC.baseline)}｜来源 ${esc(SPEC.source)}｜本页为合并稿，未连接后端</span>
       <button type="button" data-aiev94="spec">六态规范</button>`;
-    document.body.prepend(el);
+    (document.querySelector('.shell') || document.body).prepend(el);
   }
 
   /* ---------- 子视图渲染 ---------- */
+  const isR14 = p => p.source === 'P01 R14';
+  const sourceLabel = p => isR14(p) ? `来源：${p.ref}` : `来源：ZIP R2.0（未评审）${p.ref}`;
+  const tierLabel = p => p.tier === 'b1' ? 'B1 核心｜高保真界面稿' : '结构线框｜待模块评审后细化';
+
   function stateTable(active) {
     return `<table><thead><tr><th>状态</th><th>判定</th><th>页面表现</th><th>禁止行为</th></tr></thead><tbody>` +
-      SPEC.states.map((s, i) => `<tr${i === active ? ' style="background:#f7faff"' : ''}><td>${esc(s[0])}</td><td>${esc(s[1])}</td><td>${esc(s[2])}</td><td>${esc(s[3])}</td></tr>`).join('') +
+      SPEC.states.map((s, i) => `<tr${i === active ? ' class="on"' : ''}><td>${esc(s[0])}</td><td>${esc(s[1])}</td><td>${esc(s[2])}</td><td>${esc(s[3])}</td></tr>`).join('') +
       `</tbody></table>`;
+  }
+
+  function stateBox(st) {
+    return `<div class="box" data-aiev94-states><h3>页面状态（六态，可切换）</h3>
+        <div class="seg" role="group" aria-label="切换页面状态">
+          ${SPEC.states.map((s, i) => `<button type="button" data-aiev94="state" data-i="${i}"
+            aria-pressed="${i === st ? 'true' : 'false'}">${esc(s[0])}</button>`).join('')}
+        </div>
+        ${stateTable(st)}</div>`;
   }
 
   function specView(p, st) {
@@ -134,10 +169,11 @@
     const ops = p.ops.length
       ? `<ul style="margin:0;padding-left:16px">${p.ops.map(o => `<li><code>${esc(o.op)}</code> ${esc(o.name)}</li>`).join('')}</ul>`
       : `<p class="small">本页暂无直接匹配的公开接口。</p>`;
-    return `<section class="aiev94-view" id="aiev94-view" aria-label="${esc(p.title)} 候选子视图">
-      <h2 tabindex="-1" id="aiev94-view-title">${esc(p.title)}</h2>
+    return `<section class="aiev94-view" id="aiev94-view" aria-label="${esc(p.title)} 交互规格">
+      <h2 tabindex="-1" id="aiev94-spec-title">${esc(p.title)}</h2>
       <div class="meta"><span class="badge">${esc(p.mod)} ${esc(p.modName)}</span>
-        <span class="badge">来源：ZIP R2.0（未评审）${esc(p.ref)}</span>
+        <span class="badge">${esc(sourceLabel(p))}</span>
+        <span class="badge ${p.tier === 'b1' ? 'ok' : 'warn'}">${esc(tierLabel(p))}</span>
         <span class="badge">设计候选，代码未落地</span>
         <span class="badge">${esc(p.id)}</span></div>
       <div class="grid">
@@ -145,27 +181,22 @@
         <div class="box"><h3>主操作（演示，不写数据）</h3>
           <p><button type="button" class="btn primary" data-aiev94="act" data-page="${esc(p.id)}">${esc(a.label)}</button></p>
           <p class="small">${a.corrected ? '改正说明：' + esc(a.why) : '与页面职责一致，保留。'}</p>
-          ${a.corrected ? `<p class="small">ZIP 原主操作：<s>${esc(a.orig)}</s></p>` : ''}
-          <div id="aiev94-feedback" class="aiev94-feedback" role="status" hidden></div></div>
+          ${a.corrected ? `<p class="small">${isR14(p) ? 'R14 原交互' : 'ZIP 原主操作'}：${/^无/.test(a.orig) ? esc(a.orig) : `<s>${esc(a.orig)}</s>`}</p>` : ''}
+          <div class="aiev94-feedback" data-aiev94-feedback role="status" hidden></div></div>
       </div>
-      <div class="box"><h3>页面状态（六态，可切换）</h3>
-        <div class="seg" role="group" aria-label="切换页面状态">
-          ${SPEC.states.map((s, i) => `<button type="button" data-aiev94="state" data-i="${i}"
-            aria-pressed="${i === st ? 'true' : 'false'}">${esc(s[0])}</button>`).join('')}
-        </div>
-        ${stateTable(st)}</div>
+      ${stateBox(st)}
       <div class="grid">
         <div class="box dim"><h3>本页专属异常规则</h3><p>${esc(p.exceptions)}</p></div>
         <div class="box dim"><h3>完成反馈</h3><p>${esc(p.feedback)}</p>
           <p class="small">结果表明「已保存／已提交」只代表写命令已被接受；未知结果须先核查，不自动重发。</p></div>
       </div>
       <div class="box"><h3>接口（只列公开 /api/v1）</h3>${ops}
-        <p class="small">${esc(p.ifaceNote)} ZIP 第 08 章的命令名（如 ${esc(p.cmd || '—')}）仅作语义参考，不作为契约输入。</p></div>
+        <p class="small">${esc(p.ifaceNote)}${!isR14(p) && p.cmd ? ` ZIP 第 08 章的命令名（如 ${esc(p.cmd)}）仅作语义参考，不作为契约输入。` : ''}</p></div>
     </section>`;
   }
 
   function specOverview() {
-    return `<section class="aiev94-view" id="aiev94-view" aria-label="六态规范">
+    return `<section class="aiev94-view" aria-label="六态规范">
       <h2 tabindex="-1">页面状态规范（六态）</h2>
       <p class="small">与主 PRD 候选增补 A5 同一口径。每页文案见各子视图；本页只定义判定与禁止行为。</p>
       <div class="box">${stateTable(-1)}</div>
@@ -176,67 +207,89 @@
     </section>`;
   }
 
-
   const badgeFor = t => {
     const s = String(t);
-    if (/通过|已完成|已发布|正常|生效中|已校准|已交付|已归档|已锁定/.test(s)) return `<span class="badge ok">${esc(s)}</span>`;
-    if (/失败|告警|越权|拒绝|阻断/.test(s)) return `<span class="badge bad">${esc(s)}</span>`;
-    if (/未知|待|复核|预警|隔离|草稿|有条件|跳过/.test(s)) return `<span class="badge warn">${esc(s)}</span>`;
+    if (/^(通过|PASS|已完成|已发布|已锁定|已冻结|已交付|已签收|已获资格|已关联|已映射|有效|可访问|唯一|成功|相关|满足|合格)/.test(s)) return `<span class="badge ok">✓ ${esc(s)}</span>`;
+    if (/^(失败|FAIL|拒绝|阻断|阻塞|冲突|无效|无法访问|不可分派|不相关|不满足|有冲突)/.test(s)) return `<span class="badge bad">✕ ${esc(s)}</span>`;
+    if (/^(UNKNOWN|INCONCLUSIVE|待|复核未完成|不唯一|进行中|评审中|草稿|部分|人工执行|已采纳)/.test(s)) return `<span class="badge warn">● ${esc(s)}</span>`;
     return `<span class="badge">${esc(s)}</span>`;
   };
-  const table = (cols, rows, badgeCols = []) => `<div class="aiev94-table" tabindex="0" aria-label="可横向滚动的数据表">
+
+  const table = (cols, rows, badges = []) => `<div class="aiev94-table" tabindex="0" aria-label="可横向滚动的数据表">
     <table><thead><tr>${cols.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td>${badgeCols.includes(i) ? badgeFor(c) : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    <tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td>${badges.includes(i) ? badgeFor(c) : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+
+  const field = ([label, val, kind, help, opts]) => `<label class="aiev94-field"><span>${esc(label)}</span>
+    ${kind === 'readonly' ? `<input class="input" value="${esc(val)}" readonly>` :
+      kind === 'select' ? `<select class="input">${(opts || [val]).map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>` :
+        kind === 'text' && String(val).length > 26 ? `<textarea class="input" rows="2">${esc(val)}</textarea>` :
+          `<input class="input" value="${esc(val)}">`}
+    ${help ? `<small>${esc(help)}</small>` : ''}</label>`;
+
+  const h3 = t => t ? `<h3>${esc(t)}</h3>` : '';
+  const BLOCK = {
+    table: b => `<div class="aiev94-block">${h3(b.title)}${table(b.cols, b.rows, b.badges)}</div>`,
+    form: b => `<fieldset class="aiev94-form"><legend>${esc(b.title)}</legend>${b.fields.map(field).join('')}</fieldset>`,
+    kv: b => `<div class="aiev94-box aiev94-block">${h3(b.title)}<dl class="aiev94-kv">${b.rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`,
+    split: b => `<div class="aiev94-block">${h3(b.title)}<div class="aiev94-split">${b.panes.map(([t, rows]) =>
+      `<div class="aiev94-box"><h4>${esc(t)}</h4><dl class="aiev94-kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`).join('')}</div></div>`,
+    seg: b => `<div class="aiev94-block aiev94-switch" role="group" aria-label="${esc(b.label)}"><span class="lbl">${esc(b.label)}</span>
+      ${b.options.map((o, i) => `<button type="button" class="btn${i === b.active ? ' primary' : ''}" data-aiev94="seg" aria-pressed="${i === b.active}">${esc(o)}</button>`).join('')}
+      ${b.note ? `<small>${esc(b.note)}</small>` : ''}</div>`,
+    steps: b => `<ol class="aiev94-steps aiev94-block">${b.items.map(([n, s]) => `<li><b>${esc(n)}</b>${badgeFor(s)}</li>`).join('')}</ol>`,
+    alert: b => `<div class="aiev94-alert aiev94-block" data-kind="${esc(b.kind)}" role="note">${esc(b.text)}</div>`,
+    drop: b => `<div class="aiev94-drop aiev94-block"><b>${esc(b.text)}</b><small>${esc(b.hint || '')}</small>
+      <button type="button" class="btn" data-aiev94="demo" data-msg="演示：已选择文件，未上传任何数据。">选择文件</button></div>`,
+    tree: b => `<div class="aiev94-box aiev94-block">${h3(b.title)}<ul class="aiev94-tree">${b.items.map(([d, txt, k]) =>
+      `<li style="padding-left:${d * 18}px">${d ? '└ ' : ''}${k ? badgeFor(k === 'ok' ? '通过' : k === 'bad' ? '失败' : '待') : ''} ${esc(txt)}</li>`).join('')}</ul></div>`,
+  };
+
+  function filterBar(u) {
+    if (!(u.filters || []).length) return '';
+    return `<div class="aiev94-filters" role="group" aria-label="筛选">
+      ${u.filters.map(([label, opts]) => `<label class="aiev94-field"><span>${esc(label)}</span>
+        <select class="input" data-aiev94-filter>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select></label>`).join('')}
+      <button type="button" class="btn" data-aiev94="query">查询</button>
+      <button type="button" class="btn ghost" data-aiev94="reset">重置</button></div>`;
+  }
+
+  function wireView(p) {
+    const u = p.ui;
+    return `<div class="aiev94-alert" data-kind="warn" role="note"><b>结构线框｜待模块评审后细化。</b>
+        本页来自未评审的 ZIP 素材，按裁定只表达信息结构与页面职责，不提供示例数据，不作为可直接落码的高保真稿；模块 Owner 评审通过后再细化。</div>
+      <div class="aiev94-wire" aria-label="页面结构">
+        ${u.regions.map(r => `<div class="aiev94-wire-box"><span>${esc(r)}</span></div>`).join('')}
+      </div>`;
+  }
 
   function uiView(p) {
     const u = p.ui;
     if (!u) return '';
-    const primary = u.primary || (p.action && p.action.label) || '保存';
     const head = `<div class="aiev94-pagehead">
       <div><div class="aiev94-eyebrow">${esc(p.mod)} ${esc(p.modName)} · ${esc(p.ref)}</div>
         <h2 tabindex="-1" id="aiev94-view-title">${esc(p.title)}</h2>
-        <p class="aiev94-desc">${esc(p.info)}</p></div>
+        <p class="aiev94-desc">${esc(p.info)}</p>
+        <span class="badge ${p.tier === 'b1' ? 'ok' : 'warn'}">${esc(tierLabel(p))}</span></div>
       <div class="aiev94-actions">
-        <button type="button" class="btn primary" data-aiev94="act" data-page="${esc(p.id)}">${esc(primary)}</button>
-        ${(u.secondary || []).map(x => `<button type="button" class="btn" data-aiev94="noop">${esc(x)}</button>`).join('')}
+        <button type="button" class="btn primary" data-aiev94="act" data-page="${esc(p.id)}">${esc(u.primary || p.action.label)}</button>
+        ${(u.secondary || []).map(x => `<button type="button" class="btn" data-aiev94="demo" data-msg="演示：已模拟「${esc(x)}」，未调用接口、未写入数据。">${esc(x)}</button>`).join('')}
       </div></div>
-      <div id="aiev94-feedback" class="aiev94-feedback" role="status" hidden></div>`;
-
-    const filters = (u.filters || []).length ? `<div class="aiev94-filters" role="group" aria-label="筛选">
-      ${u.filters.map((f, i) => `<label class="aiev94-field"><span>${esc(f)}</span>
-        <select class="input" ${i === 0 ? '' : ''}><option>全部</option><option>宠物主动服务 v1.3.1</option><option>OfficeAgent v2.0</option></select></label>`).join('')}
-      <button type="button" class="btn" data-aiev94="noop">查询</button>
-      <button type="button" class="btn ghost" data-aiev94="noop">重置</button></div>` : '';
-
+      <div class="aiev94-feedback" data-aiev94-feedback role="status" hidden></div>`;
     const kpis = (u.kpis || []).length ? `<div class="aiev94-kpis">${u.kpis.map(([n, v, s2]) =>
       `<div class="aiev94-kpi"><span>${esc(n)}</span><b>${esc(v)}</b><small>${esc(s2)}</small></div>`).join('')}</div>` : '';
-
-    const fields = (u.fields || []).length ? `<div class="aiev94-form">${u.fields.map(([label, val, kind, help]) =>
-      `<label class="aiev94-field"><span>${esc(label)}</span>
-        ${kind === 'readonly' ? `<input class="input" value="${esc(val)}" readonly>` :
-          kind === 'select' ? `<select class="input"><option>${esc(val)}</option><option>—</option></select>` :
-            `<input class="input" value="${esc(val)}">`}
-        <small>${esc(help || '')}</small></label>`).join('')}</div>` : '';
-
-    const body = (u.columns || []).length
-      ? table(u.columns, u.rows || [], [u.columns.length - 1, 3])
-      : '';
-    const panels = (u.panels || []).length ? `<div class="aiev94-panels">${u.panels.map(([t, rows]) =>
-      `<div class="aiev94-box"><h3>${esc(t)}</h3><dl class="aiev94-kv">${rows.map(([k, v]) =>
-        `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`).join('')}</div>` : '';
-
-    return `<section class="aiev94-screen" aria-label="${esc(p.title)}">
+    const main = u.type === 'wire' ? wireView(p) : (u.blocks || []).map(b => BLOCK[b.k](b)).join('');
+    const panels = (u.panels || []).map(([t, rows]) =>
+      `<div class="aiev94-box"><h3>${esc(t)}</h3><dl class="aiev94-kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`).join('');
+    return `<section class="aiev94-screen" data-type="${esc(u.type)}" aria-label="${esc(p.title)}">
       ${head}${kpis}
-      <div class="aiev94-layout"><div class="aiev94-main">${filters}${fields}${body}
-        ${body ? `<div class="aiev94-pager"><span>显示 1–${(u.rows || []).length} 条，共 ${(u.rows || []).length} 条示例</span>
-          <span class="aiev94-pager-btns"><button class="btn" data-aiev94="noop" disabled>上一页</button><button class="btn" data-aiev94="noop">下一页</button></span></div>` : ''}
-      </div><aside class="aiev94-aside">${panels}</aside></div>
+      <div class="aiev94-layout"><div class="aiev94-main">${filterBar(u)}${main}</div>
+      <aside class="aiev94-aside">${panels}</aside></div>
     </section>`;
   }
 
-  function view(p, st) {
+  function view(p, st, open) {
     return `${uiView(p)}
-      <details class="aiev94-specbox"><summary>交互规格：必备信息、六态、专属异常、接口（评审用）</summary>
+      <details class="aiev94-specbox"${open ? ' open' : ''}><summary>交互规格：必备信息、六态、专属异常、接口（评审用）</summary>
         ${specView(p, st)}</details>`;
   }
 
@@ -310,6 +363,14 @@
   }
 
   /* ---------- 交互 ---------- */
+  function say(from, html) {
+    const box = from.closest('.aiev94-view, .aiev94-screen')?.querySelector('[data-aiev94-feedback]');
+    if (!box) return;
+    box.hidden = false;
+    box.dataset.kind = 'ok';
+    box.innerHTML = html;
+  }
+
   document.addEventListener('click', ev => {
     const t = ev.target.closest('[data-aiev94]');
     if (!t) return;
@@ -322,18 +383,34 @@
       const i = Number(t.dataset.i);
       memo['state:' + id] = i;
       persist();
-      const body = $('#aiev94-body');
-      body.innerHTML = view(item.page, i);
+      const box = t.closest('[data-aiev94-states]');
+      if (!box) return;
+      box.outerHTML = stateBox(i);
+      $(`#aiev94-body [data-aiev94-states] [data-aiev94="state"][data-i="${i}"]`)?.focus({preventScroll: true});
     }
-    if (kind === 'noop') { t.blur(); return; }
     if (kind === 'act') {
       const item = pageIndex.get(t.dataset.page);
-      const box = $('#aiev94-feedback');
-      if (!item || !box) return;
+      if (!item) return;
       const op = item.page.ops[0]?.op || '本页无直接匹配接口';
-      box.hidden = false;
-      box.dataset.kind = 'ok';
-      box.innerHTML = `演示：已模拟「${esc(item.page.action.label)}」。未调用真实接口、未写入任何数据；对应写命令为 <code>${esc(op)}</code>，真实实现需服务端鉴权与审计。`;
+      say(t, `演示：已模拟「${esc(t.textContent.trim())}」。未调用真实接口、未写入任何数据；对应写命令为 <code>${esc(op)}</code>，真实实现需服务端鉴权与审计。`);
+    }
+    if (kind === 'demo') say(t, esc(t.dataset.msg || '演示操作，未写入数据。'));
+    if (kind === 'seg') {
+      t.parentElement.querySelectorAll('[data-aiev94="seg"]').forEach(b => { const on = b === t; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('primary', on); });
+      say(t, `演示：已切换到「${esc(t.textContent.trim())}」，下方内容为该路径的示例。`);
+    }
+    if (kind === 'query' || kind === 'reset') {
+      const scr = t.closest('.aiev94-screen');
+      const sels = [...scr.querySelectorAll('[data-aiev94-filter]')];
+      if (kind === 'reset') sels.forEach(s => { s.selectedIndex = 0; });
+      const want = sels.map(s => s.value).filter(v => !/^全部/.test(v));
+      let shown = 0, total = 0;
+      scr.querySelectorAll('.aiev94-main tbody').forEach(tb => {
+        const rows = [...tb.rows];
+        const used = want.filter(v => rows.some(r => r.textContent.includes(v)));
+        rows.forEach(r => { const ok = used.every(v => r.textContent.includes(v)); r.hidden = !ok; total++; if (ok) shown++; });
+      });
+      say(t, kind === 'reset' ? '已重置筛选条件。' : `已按本地示例数据筛选：显示 ${shown} / ${total} 行（未调用接口）。`);
     }
     if (kind === 'spec') {
       const bar = $('#aiev94-bar');

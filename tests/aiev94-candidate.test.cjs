@@ -5,40 +5,73 @@ const ctx={window:{}};vm.runInNewContext(read('spec-data.js'),ctx);
 const SPEC=ctx.window.AIEV94_SPEC;
 const PAGES=SPEC.entries.flatMap(e=>e.pages.map(p=>({...p,entry:e.slug,route:e.route})));
 
-test('candidate spec is a single source: 18 entries, 88 uniquely owned pages',()=>{
+test('candidate spec is a single source: 18 entries, 89 uniquely owned pages',()=>{
   assert.equal(SPEC.entries.length,18);
-  assert.equal(SPEC.total,88);
-  assert.equal(PAGES.length,88);
-  assert.equal(SPEC.entries.reduce((n,e)=>n+e.pages.length,0),88);
+  assert.equal(SPEC.total,89);
+  assert.equal(PAGES.length,89);
+  assert.equal(SPEC.entries.reduce((n,e)=>n+e.pages.length,0),89);
   const ids=PAGES.map(p=>p.id);
-  assert.equal(new Set(ids).size,88,'页面在入口间重复归属');
+  assert.equal(new Set(ids).size,89,'页面在入口间重复归属');
   assert.equal(new Set(SPEC.entries.map(e=>e.route)).size,18,'入口路由重复');
   for(const e of SPEC.entries) assert.ok(e.route&&e.name&&e.domain,e.slug);
 });
 
-test('P01 R14 整合页齐全且单独标注来源',()=>{
+test('P01 R14·L6 整合页齐全且单独标注来源（含 L6 文件生成样本）',()=>{
   const r14=PAGES.filter(p=>p.id.startsWith('proto-r14-'));
-  assert.equal(r14.length,6);
+  assert.equal(r14.length,7);
+  assert.ok(r14.some(p=>/OfficeAgent 文件生成样本/.test(p.title)),'缺 L6 样本页');
   assert.deepEqual([...new Set(r14.map(p=>p.mod))],['P01']);
   for(const p of r14){assert.equal(p.source,'P01 R14');assert.ok(p.action.corrected);assert.ok(p.info.length>20);}
   const assets=SPEC.entries.find(e=>e.slug==='assets');
-  assert.equal(assets.pages.length,7);
+  assert.equal(assets.pages.length,8);
+  const office=PAGES.find(p=>p.id==='proto-p04-05');
+  assert.match(office.title,/PDF＋文件生成/);
+  assert.ok(JSON.stringify(office.ui).includes('参考证据'),'Office 产物检查缺双侧证据');
 });
 
-test('每页都有可落码的界面模型（布局、字段/列、示例行、主次操作）',()=>{
-  const kinds=new Set(['list','form','import','detail','dashboard','report','compare']);
-  for(const p of PAGES){
-    assert.ok(p.ui,`${p.id} 缺界面模型`);
-    assert.ok(kinds.has(p.ui.type),`${p.id} 布局类型异常：${p.ui.type}`);
-    assert.ok((p.ui.primary||p.action.label).length>1,`${p.id} 缺主操作文案`);
-    const hasTable=(p.ui.columns||[]).length>0&&(p.ui.rows||[]).length>0;
-    const hasForm=(p.ui.fields||[]).length>0;
-    assert.ok(hasTable||hasForm,`${p.id} 既无表格也无表单`);
-    if(hasTable) assert.ok(p.ui.rows.every(r=>r.length===p.ui.columns.length),`${p.id} 示例行列数与表头不一致`);
-    assert.ok((p.ui.panels||[]).length>0,`${p.id} 缺侧栏详情`);
+const B1=['proto-r14-01','proto-r14-02','proto-r14-03','proto-r14-04','proto-r14-05','proto-r14-06','proto-r14-07',
+  'proto-p04-01','proto-p04-02','proto-p04-05','proto-p05-02','proto-p05-03','proto-p05-06',
+  'proto-p06-01','proto-p06-03','proto-p06-05','proto-p06-07',
+  'proto-p07-01','proto-p07-02','proto-p07-03','proto-p07-04','proto-p07-05','proto-p07-06',
+  'proto-p08-01','proto-p08-02','proto-p08-03','proto-p08-04','proto-p08-05','proto-p08-06','proto-p15-03','proto-p15-08'];
+
+test('页面深度按裁定选 B：B1 核心 31 页高保真，其余 58 页为结构线框',()=>{
+  assert.equal(SPEC.depth.b1,31);assert.equal(SPEC.depth.wire,58);
+  assert.equal(JSON.stringify(PAGES.filter(p=>p.tier==='b1').map(p=>p.id).sort()),JSON.stringify([...B1].sort()));
+  for(const p of PAGES.filter(p=>p.tier==='wire')){
+    assert.equal(p.ui.type,'wire',p.id);
+    assert.ok(p.ui.regions.length>=2,`${p.id} 线框区域过少`);
+    assert.ok(!p.ui.blocks&&!p.ui.rows&&!p.ui.columns,`${p.id} 线框页不得带示例数据`);
   }
-  const types=new Set(PAGES.map(p=>p.ui.type));
-  for(const t of ['list','form','import','dashboard','report']) assert.ok(types.has(t),`缺少布局样例：${t}`);
+});
+
+test('B1 页逐页专属：布局多样、表格/表单不复用、筛选项与标签匹配、徽标列显式声明',()=>{
+  const kinds=new Set(['list','form','import','detail','dashboard','report','compare','editor','workbench']);
+  const hi=PAGES.filter(p=>p.tier==='b1');
+  const sig=new Map();
+  for(const p of hi){
+    assert.ok(kinds.has(p.ui.type),`${p.id} 布局类型异常：${p.ui.type}`);
+    assert.ok(p.ui.blocks.length>=1,`${p.id} 无主体内容`);
+    for(const b of p.ui.blocks){
+      if(b.k==='table'){
+        assert.ok(b.rows.length&&b.rows.every(r=>r.length===b.cols.length),`${p.id} 表格行列不一致`);
+        assert.ok((b.badges||[]).every(i=>i<b.cols.length),`${p.id} 徽标列越界`);
+        const k=JSON.stringify(b.cols);assert.ok(!sig.has(k),`${p.id} 与 ${sig.get(k)} 复用同一表头`);sig.set(k,p.id);
+      }
+      if(b.k==='form') for(const f of b.fields){assert.ok(!['名称','适用对象','生效范围','确认人'].includes(f[0])||p.id==='proto-r14-05',`${p.id} 仍用占位表单字段 ${f[0]}`);}
+    }
+    for(const [label,opts] of p.ui.filters||[]){assert.ok(Array.isArray(opts)&&opts.length>=2,`${p.id} 筛选「${label}」缺选项`);
+      assert.ok(!opts.includes('宠物主动服务 v1.3.1')||/对象|用例集/.test(label),`${p.id} 筛选「${label}」选项与标签不符`);}
+    const roles=p.ui.panels.find(x=>x[0]==='责任与上下游')[1][0][1];
+    assert.ok(roles.length>2,`${p.id} 缺责任角色`);
+  }
+  assert.ok(new Set(hi.map(p=>p.ui.type)).size>=8,'B1 布局类型不足');
+  for(const [id,re] of [['proto-p13-01',/平台管理员/],['proto-p14-01',/预算审批人/],['proto-p15-08',/审计/]]){
+    const p=PAGES.find(x=>x.id===id);assert.match(p.ui.panels.find(x=>x[0]==='责任与上下游')[1][0][1],re,`${id} 责任角色错误`);
+  }
+  const r1405=PAGES.find(p=>p.id==='proto-r14-05');
+  assert.ok(!r1405.ui.filters,'双人确认页不应挂筛选条');
+  assert.match(JSON.stringify(r1405.ui),/被测系统技术负责人/);assert.match(JSON.stringify(r1405.ui),/不同自然人/);assert.match(JSON.stringify(r1405.ui),/摘要/);
 });
 
 test('每页都带必备信息、改正后主操作、六态、专属异常与公开接口',()=>{
@@ -79,13 +112,18 @@ test('合并稿由原型复制而来，引用资源齐全、横幅与存储隔�
     assert.ok(!fs.existsSync(path.join(DIR,stale)),`旧独立预览 ${stale} 未清理`);
 });
 
-test('82 个子视图在现有页面内以页签挂载，18 个入口路由都存在于原型',()=>{
+test('89 个子视图在现有页面内以页签挂载，18 个入口路由都存在于原型',()=>{
   const merge=read('merge.js'), index=fs.readFileSync(path.join(__dirname,'..','dist','index.html'),'utf8');
   assert.match(merge,/data-aiev94="tab"/);
   assert.match(merge,/entry\.pages\.map/);
   assert.match(merge,/role="tablist"/);
   assert.match(merge,/ArrowRight/,'缺少键盘方向键切换');
-  assert.match(merge,/merge:v1/,'缺少独立存储键');
+  assert.match(merge,/merge:v2/,'缺少独立存储键');
+  assert.doesNotMatch(merge,/宠物主动服务 v1\.3\.1/,'筛选项不得在渲染器中写死');
+  assert.equal((merge.match(/id="aiev94-view-title"/g)||[]).length,1,'标题 ID 只能出现一次');
+  assert.doesNotMatch(merge,/id="aiev94-feedback"/,'反馈区不得用重复 ID');
+  assert.match(merge,/outerHTML = stateBox\(i\)/,'切换六态须只重绘状态区，保持规格区展开');
+  assert.doesNotMatch(merge,/data-aiev94="noop"/,'按钮须给出演示反馈');
   const nav=new Set([...index.matchAll(/\['([a-z-]+)','[^']+','[a-z]+'\]/g)].map(m=>m[1]));
   const pagesSrc=/const pages=\{([\s\S]*?)\};/.exec(index)[1];
   const pageKeys=new Set([...pagesSrc.matchAll(/([a-z][a-z-]*)\s*:/g)].map(m=>m[1]));
