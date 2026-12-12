@@ -6,7 +6,7 @@
   const SPEC = window.AIEV94_SPEC;
   if (!SPEC || !Array.isArray(SPEC.entries)) return;
 
-  const KEY = 'merge:r7';
+  const KEY = 'merge:r8';
   const quality=navGroups.find(g=>g.items.some(([id])=>id==='review'));
   quality.items.splice(quality.items.findIndex(([id])=>id==='review')+1,0,['diagnosis','问题诊断','branch']);
   pages.diagnosis=()=>'<section class="aiev94-box"><h2>问题诊断</h2><p>查看诊断列表，关联证据与外部缺陷，跟踪修复验证和回归候选。</p><button class="btn primary" data-aiev94="goto" data-route="diagnosis" data-page="proto-p10-01">打开诊断列表</button></section>';
@@ -344,11 +344,12 @@
       ${SPEC.assetFlow.map(([name, page], i) => `${i ? '<span aria-hidden="true">›</span>' : ''}<button type="button" data-aiev94="goto" data-route="assets" data-page="${esc(page)}"${page === p.id ? ' aria-current="step"' : ''}>${esc(name)}</button>`).join('')}</nav>`;
   }
 
+  const viewTitle=p=>`<h2 id="aiev94-view-title" tabindex="-1">${esc(p.title)}</h2>`;
   function uiView(p) {
     if (isR14(p)) {
       const url='aiev94-candidate/cases.html#'+p.id.slice(-2);
-      return `<section class="aiev94-screen" data-type="workbench"><h2 id="aiev94-view-title" tabindex="-1">${esc(p.title)}</h2>
-        <p>工作区数据与外层任务示例独立 · 先选目标集。确认请进集核对版本，关联请在保存后继续。切换页签前请保存进度。
+      return `<section class="aiev94-screen" data-type="workbench">${viewTitle(p)}
+        <p>工作区数据与外层任务示例独立 · 先选目标集。确认请进集核对版本，已有成员可在集内多选关联自动化。切换页签前请保存进度。
         <a href="${url}" target="_blank" rel="noopener">独立窗口操作 ↗</a></p>
         <iframe title="${esc(p.title)}" src="${url}" style="width:100%;height:82vh;border:1px solid #dae3ee;border-radius:12px"></iframe></section>`;
     }
@@ -365,7 +366,7 @@
         : `<button type="button" class="btn primary" data-aiev94="act" data-page="${esc(p.id)}"${u.blocked ? ` aria-disabled="true" data-blocked="${esc(u.blocked)}" data-block-reason="${esc(u.blocked)}"` : ''}>${esc(u.primary || p.action.label)}</button>`;
     const head = `${loopNav(p)}${assetFlow(p)}<div class="aiev94-pagehead">
       <div><div class="aiev94-eyebrow"><span>${esc(p.mod)} ${esc(p.modName)} · ${esc(p.ref)}</span><span class="badge ${p.tier === 'b1' ? 'ok' : 'warn'}">${esc(tierLabel(p))}</span></div>
-        <h2 tabindex="-1" id="aiev94-view-title">${esc(p.title)}</h2>
+        ${viewTitle(p)}
         <p class="aiev94-desc">${esc(p.brief || p.info)}</p></div>
       <div class="aiev94-actions">
         ${duty ? `<button type="button" class="duty" data-aiev94="duty" aria-expanded="false">职责与接口 ⓘ</button>` : ''}

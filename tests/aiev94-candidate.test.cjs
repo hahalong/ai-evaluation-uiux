@@ -5,14 +5,14 @@ const ctx={window:{}};vm.runInNewContext(read('spec-data.js'),ctx);
 const SPEC=ctx.window.AIEV94_SPEC;
 const PAGES=SPEC.entries.flatMap(e=>e.pages.map(p=>({...p,entry:e.slug,route:e.route})));
 
-test('candidate spec is a single source: 18 entries, 89 uniquely owned pages',()=>{
-  assert.equal(SPEC.entries.length,18);
+test('candidate spec is a single source: 19 entries, 89 uniquely owned pages',()=>{
+  assert.equal(SPEC.entries.length,19);
   assert.equal(SPEC.total,89);
   assert.equal(PAGES.length,89);
   assert.equal(SPEC.entries.reduce((n,e)=>n+e.pages.length,0),89);
   const ids=PAGES.map(p=>p.id);
   assert.equal(new Set(ids).size,89,'页面在入口间重复归属');
-  assert.equal(new Set(SPEC.entries.map(e=>e.route)).size,18,'入口路由重复');
+  assert.equal(new Set(SPEC.entries.map(e=>e.route)).size,19,'入口路由重复');
   for(const e of SPEC.entries) assert.ok(e.route&&e.name&&e.domain,e.slug);
 });
 
@@ -136,13 +136,13 @@ test('合并稿由原型复制而来，引用资源齐全、横幅与存储隔�
     assert.ok(!fs.existsSync(path.join(DIR,stale)),`旧独立预览 ${stale} 未清理`);
 });
 
-test('89 个子视图在现有页面内以页签挂载，18 个入口路由都存在于原型',()=>{
-  const merge=read('merge.js'), index=fs.readFileSync(path.join(__dirname,'..','dist','index.html'),'utf8');
+test('89 个子视图在现有页面内以页签挂载，19 个入口路由都存在于原型',()=>{
+  const merge=read('merge.js'), index=fs.readFileSync(path.join(__dirname,'..','dist','aiev94-candidate','full.html'),'utf8');
   assert.match(merge,/data-aiev94="tab"/);
   assert.match(merge,/g\.pages\.map\(tab\)/);
   assert.match(merge,/role="tablist"/);
   assert.match(merge,/ArrowRight/,'缺少键盘方向键切换');
-  assert.match(merge,/merge:v3/,'缺少独立存储键');
+  assert.match(merge,/merge:r8/,'缺少独立存储键');
   assert.doesNotMatch(merge,/宠物主动服务 v1\.3\.1/,'筛选项不得在渲染器中写死');
   assert.equal((merge.match(/id="aiev94-view-title"/g)||[]).length,1,'标题 ID 只能出现一次');
   assert.doesNotMatch(merge,/id="aiev94-feedback"/,'反馈区不得用重复 ID');
@@ -151,7 +151,7 @@ test('89 个子视图在现有页面内以页签挂载，18 个入口路由都�
   const nav=new Set([...index.matchAll(/\['([a-z-]+)','[^']+','[a-z]+'\]/g)].map(m=>m[1]));
   const pagesSrc=/const pages=\{([\s\S]*?)\};/.exec(index)[1];
   const pageKeys=new Set([...pagesSrc.matchAll(/([a-z][a-z-]*)\s*:/g)].map(m=>m[1]));
-  const ext=['prd-v15.js','plaza-review.js'].map(f=>fs.readFileSync(path.join(__dirname,'..','dist',f),'utf8')).join('\n');
+  const ext=merge+['prd-v15.js','plaza-review.js'].map(f=>fs.readFileSync(path.join(__dirname,'..','dist',f),'utf8')).join('\n');
   for(const e of SPEC.entries){
     assert.ok(nav.has(e.route)||pageKeys.has(e.route)||ext.includes(`'${e.route}'`)||ext.includes(`"${e.route}"`),`入口 ${e.slug} 的路由 ${e.route} 不在原型中`);
     if(!e.pages.length) assert.ok(e.note.length>6,`${e.slug} 无页面却未说明沿用理由`);
@@ -171,4 +171,25 @@ test('dist/ 下现有文件零改动：只有 dist/aiev94-candidate/ 是新增',
   assert.deepEqual(outside,[],'改动越出 dist/aiev94-candidate/');
   const added=[...after.keys()].filter(p=>!before.has(p));
   assert.ok(added.length>=3&&added.every(p=>p.startsWith('dist/aiev94-candidate/')),'新增文件只允许在 dist/aiev94-candidate/');
+});
+
+test('R8 关联只接受唯一匹配，输入映射不接受预期或参考',()=>{
+  const html=read('cases.html');
+  const source=html.slice(html.indexOf('const CaseImport='),html.indexOf('module.exports=CaseImport;')+'module.exports=CaseImport;'.length);
+  const sandbox={module:{},structuredClone};
+  vm.runInNewContext(source,sandbox);
+  const {match,bind,validateBindings}=sandbox.module.exports;
+  const rows=['TEST-010','PDF-001','PDF-002','PDF-003'].map(source_case_id=>({
+    source_case_id,source_namespace:'Office-PDF',input:'测试输入',title:source_case_id
+  }));
+  const entries=[1,2,3,3].map((id,i)=>({case_refs:['Office-PDF:PDF-00'+id],
+    selector:'item-'+i,program_version:'pdf@1',parameters:[{key:'question',required:true}]}));
+  assert.deepEqual(rows.map(row=>match(row,entries,'pdf@1').status),['unmatched','unique','unique','conflict']);
+  const member=bind(rows[1],entries[0]);
+  assert.equal(member.binding.trial_status,'NOT_RUN');
+  assert.match(validateBindings(member,entries[0]).join(),/question/);
+  for(const source of ['expected.text','reference.text','inputs.text']){
+    member.binding.parameter_mapping=[{target:'question',source}];
+    assert.equal(validateBindings(member,entries[0]).length,source==='inputs.text'?0:1);
+  }
 });
