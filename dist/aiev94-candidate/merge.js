@@ -1,12 +1,15 @@
 /* AIEV-94 候选版合并脚本：沿用 prd-v15.js / plaza-review.js 的覆盖式扩展写法。
  * 只做三件事：全局横幅、在现有页面里挂候选子视图页签（按流程分组，可只看 B1）、按界面模型渲染 89 页（B1 核心高保真＋其余结构线框）。
- * 不新增一级导航，不修改 dist/ 下任何现有文件，不调用真实接口。 */
+ * 按 D-04 增设同级问题诊断，不修改 dist/ 下任何现有文件，不调用真实接口。 */
 (() => {
   'use strict';
   const SPEC = window.AIEV94_SPEC;
   if (!SPEC || !Array.isArray(SPEC.entries)) return;
 
-  const KEY = 'merge:v3';
+  const KEY = 'merge:r7';
+  const quality=navGroups.find(g=>g.items.some(([id])=>id==='review'));
+  quality.items.splice(quality.items.findIndex(([id])=>id==='review')+1,0,['diagnosis','问题诊断','branch']);
+  pages.diagnosis=()=>'<section class="aiev94-box"><h2>问题诊断</h2><p>查看诊断列表，关联证据与外部缺陷，跟踪修复验证和回归候选。</p><button class="btn primary" data-aiev94="goto" data-route="diagnosis" data-page="proto-p10-01">打开诊断列表</button></section>';
   const $ = (s, r = document) => r.querySelector(s);
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   // 原型用 let/const 声明 S、pages，不挂在 window 上，这里按全局词法绑定读取
@@ -345,7 +348,7 @@
     if (isR14(p)) {
       const url='aiev94-candidate/cases.html#'+p.id.slice(-2);
       return `<section class="aiev94-screen" data-type="workbench"><h2 id="aiev94-view-title" tabindex="-1">${esc(p.title)}</h2>
-        <p>本机候选数据 · 先选目标集。确认请进集核对版本，关联请在保存后继续。切换页签前请保存进度。
+        <p>工作区数据与外层任务示例独立 · 先选目标集。确认请进集核对版本，关联请在保存后继续。切换页签前请保存进度。
         <a href="${url}" target="_blank" rel="noopener">独立窗口操作 ↗</a></p>
         <iframe title="${esc(p.title)}" src="${url}" style="width:100%;height:82vh;border:1px solid #dae3ee;border-radius:12px"></iframe></section>`;
     }
@@ -436,7 +439,7 @@
     const bar = document.createElement('div');
     bar.className = 'aiev94-bar';
     bar.id = 'aiev94-bar';
-    const chosen = memo[route] || '';
+    const chosen = entry.pages.some(p=>p.id===memo[route])?memo[route]:'';
     const big = isBig(entry);
     let groups;
     if (route === 'tasks') {
@@ -449,7 +452,7 @@
     } else if (route === 'review') {
       groups = [
         {name: '自动评分 P06', pages: entry.pages.filter(p => p.tier === 'b1')},
-        {name: '后续诊断线框', pages: entry.pages.filter(p => p.tier === 'wire'), wire: true},
+        {name: '后续评分线框', pages: entry.pages.filter(p => p.tier === 'wire'), wire: true},
       ];
     } else {
       groups = [{pages: entry.pages}];
@@ -465,6 +468,14 @@
         ${groups.filter(g => g.pages.length).map(g => label(g) + g.pages.map(tab).join('')).join('')}
       </div>
       <div class="body" id="aiev94-body" ${chosen ? '' : 'hidden'}></div>`;
+    if(route==='review'||route==='tasks'){
+      const links=document.createElement('div');
+      links.className='aiev94-actions';
+      links.innerHTML='<button type="button" class="btn" data-aiev94="goto" data-route="diagnosis" data-page="proto-p10-02">查看／关联问题</button>';
+      if(route==='tasks')links.innerHTML+='<a class="btn" href="aiev94-candidate/cases.html#04" target="_blank" rel="noopener">用例集冻结与失败回收（工作区独立数据）</a>';
+      bar.querySelector('.head').append(links);
+    }
+    if(route==='diagnosis')bar.querySelector('[data-id=""]').textContent='诊断总览';
     main.prepend(bar);
     const chosenWire = chosen==='proto-p04-02'||pageIndex.get(chosen)?.page.tier === 'wire';
     if (big) setOnlyB1(bar, (memo['b1only:' + route] ?? true) && !chosenWire);
@@ -502,14 +513,7 @@
     if (!restore) window.scrollTo({top: 0, behavior: 'smooth'});
   }
 
-  window.addEventListener('click',e=>{
-    const b=e.target.closest('[data-dir],[data-action="asset-create"]');
-    if(!b || (b.dataset.key||appState()?.assetType)!=='case')return;
-    if(['new-asset','import','case-code'].includes(b.dataset.dir)||b.dataset.action==='asset-create'){
-      e.preventDefault();e.stopImmediatePropagation();
-      gotoPage('assets',b.dataset.dir==='import'?'proto-r14-02':'proto-r14-01');
-    }
-  },true);
+  window.routeCandidateCase=dir=>gotoPage('assets',dir==='new-asset'||!dir?'proto-r14-01':'proto-r14-02');
   function gotoPage(route, page) {
     memo[route] = page;
     persist();
@@ -730,7 +734,7 @@
 
   /* ---------- 深链 r=入口 p=子视图，便于走查与截图 ---------- */
   const qs = new URLSearchParams(location.search);
-  const deepRoute = qs.get('r');
+  const deepRoute = pageIndex.get(qs.get('p'))?.entry.route || qs.get('r');
   const deepPage = qs.get('p');
 
   /* ---------- 覆盖式挂载：沿用 plaza-review.js 的包装写法 ---------- */
@@ -743,6 +747,7 @@
   try { render = window.render; } catch { /* 严格模式下退回 window.render */ }
 
   banner();
+  render();
   if (deepRoute && appPages() && appPages()[deepRoute]) {
     if (deepPage) memo[deepRoute] = deepPage;
     go(deepRoute);
