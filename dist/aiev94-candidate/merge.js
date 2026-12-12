@@ -181,7 +181,7 @@
   /* ---------- 子视图渲染 ---------- */
   const isR14 = p => p.source === 'P01 R14';
   const sourceLabel = p => isR14(p) ? `来源：${p.ref}` : `来源：ZIP R2.0（未评审）${p.ref}`;
-  const tierLabel = p => p.tier === 'b1' ? 'B1 核心｜高保真界面稿' : '结构线框｜待模块评审后细化';
+  const tierLabel = p => p.id==='proto-p04-02'?'B2 代表场景 · B3 感知及规模':p.id==='proto-p04-06'?'B2 两层评测': p.tier === 'b1' ? 'B1 核心｜高保真界面稿' : '结构线框｜待模块评审后细化';
   const dutyOf = p => (p.ui.panels || []).find(x => x[0] === '责任与上下游');
   const kv = rows => `<dl class="aiev94-kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
 
@@ -342,6 +342,14 @@
   }
 
   function uiView(p) {
+    if (isR14(p)) {
+      const url='aiev94-candidate/cases.html#'+p.id.slice(-2);
+      return `<section class="aiev94-screen" data-type="workbench"><h2 id="aiev94-view-title" tabindex="-1">${esc(p.title)}</h2>
+        <p>本机候选数据 · 先选目标集。确认请进集核对版本，关联请在保存后继续。切换页签前请保存进度。
+        <a href="${url}" target="_blank" rel="noopener">独立窗口操作 ↗</a></p>
+        <iframe title="${esc(p.title)}" src="${url}" style="width:100%;height:82vh;border:1px solid #dae3ee;border-radius:12px"></iframe></section>`;
+    }
+
     const u = p.ui;
     if (!u) return '';
     const wire = u.type === 'wire';
@@ -378,7 +386,7 @@
   }
 
   function view(p, st, open) {
-    return `${uiView(p)}
+    return `${p.mod==='P08'?'<p>必要复核未完成时保持 INCONCLUSIVE。业务退回或附条件接受均不构成质量放行。</p>':''}${uiView(p)}
       <details class="aiev94-specbox"${open ? ' open' : ''}><summary>交互规格：必备信息、六态、专属异常、接口、职责（评审用）</summary>
         ${specView(p, st)}</details>`;
   }
@@ -403,6 +411,15 @@
     main.querySelectorAll('[data-aiev94-hidden]').forEach(n => { n.style.display = n.dataset.aiev94Hidden || ''; delete n.dataset.aiev94Hidden; });
 
     const route = appState()?.route || '';
+    if(route==='tasks'){
+      main.querySelector('#r6cost')?.remove();
+      const card=document.createElement('details');
+      card.id='r6cost';card.className='aiev94-box';
+      card.innerHTML='<summary>本次费用 · B1 用量明细 / B2 预算演示</summary><p>B1 必记，不拦截。示例按调用次数 / Token / 算力秒列出</p><p>被测 3 / 900 / 18　裁判 1 / 240 / 6　重试 1 / 180 / 待核实　价格待核实</p><label>B2 运行阶段 <select><option>开始前</option><option>额度获批并开始</option><option>额度耗尽</option><option>取消或结束</option><option>结清</option></select></label> <output></output>';
+      const stage=card.querySelector('select');
+      stage.onchange=()=>card.querySelector('output').textContent=['预计最多 120 元，可用 100 元，差 20 元。保留草稿，调整方案或申请追加。','开始时预留 120 元，接近上限提醒。','暂停新派发，已发继续核清，追加获批后恢复。','结算中，等待在途记录。','实用 95 元，释放 25 元。'][stage.selectedIndex];
+      stage.onchange();main.prepend(card);
+    }
     const entry = byRoute.get(route);
     if (!entry) return;
 
@@ -425,9 +442,9 @@
     if (route === 'tasks') {
       groups = [
         {name: '现行六步', pages: []},
-        {name: '场景与结果 P04/P05', pages: entry.pages.filter(p => p.tier === 'b1' && p.mod !== 'P08')},
+        {name: '场景与结果 P04/P05', pages: entry.pages.filter(p => p.tier === 'b1' && p.mod !== 'P08' && p.id !== 'proto-p04-02')},
         {name: '报告与验收 P08', pages: entry.pages.filter(p => p.tier === 'b1' && p.mod === 'P08')},
-        {name: '后续线框', pages: entry.pages.filter(p => p.tier === 'wire'), wire: true},
+        {name: 'B2+ 扩展', pages: entry.pages.filter(p => p.tier === 'wire' || p.id==='proto-p04-02'), wire: true},
       ];
     } else if (route === 'review') {
       groups = [
@@ -438,10 +455,10 @@
       groups = [{pages: entry.pages}];
     }
     const label = g => g.name ? `<span class="grp" role="presentation" data-all-wire="${g.wire ? 1 : 0}">${esc(g.name)}${g.wire ? `（${g.pages.length}）` : ''}</span>` : '';
-    const tab = p => `<button type="button" role="tab" data-aiev94="tab" data-id="${esc(p.id)}"${p.tier === 'wire' ? ' class="wire" title="结构线框｜待模块评审后细化"' : ''}
+    const tab = p => `<button type="button" role="tab" data-aiev94="tab" data-id="${esc(p.id)}"${p.tier === 'wire' || p.id==='proto-p04-02' ? ' class="wire" title="结构线框｜待模块评审后细化"' : ''}
           aria-selected="${chosen === p.id ? 'true' : 'false'}">${esc(p.title)}</button>`;
     bar.innerHTML = `<div class="head"><b>候选子视图</b>
-        <span>入口「${esc(entry.name)}」· ${entry.pages.length} 页（B1 ${entry.pages.filter(p => p.tier === 'b1').length}／线框 ${entry.pages.filter(p => p.tier === 'wire').length}）· 唯一归属见主 PRD 候选增补 A4</span>
+        <span>入口「${esc(entry.name)}」· ${entry.pages.length} 页（高保真 ${entry.pages.filter(p => p.tier === 'b1').length}／线框 ${entry.pages.filter(p => p.tier === 'wire').length}）· 唯一归属见主 PRD 候选增补 A4</span>
         ${big ? `<button type="button" class="b1only" data-aiev94="b1only" aria-pressed="false">仅看 B1 核心</button>` : ''}</div>
       <div class="tabs" role="tablist" aria-label="${esc(entry.name)} 的候选子视图">
         ${route === 'tasks' ? label(groups[0]) : ''}<button type="button" role="tab" data-aiev94="tab" data-id="" aria-selected="${chosen ? 'false' : 'true'}">原型交互（现状）</button>
@@ -449,7 +466,7 @@
       </div>
       <div class="body" id="aiev94-body" ${chosen ? '' : 'hidden'}></div>`;
     main.prepend(bar);
-    const chosenWire = pageIndex.get(chosen)?.page.tier === 'wire';
+    const chosenWire = chosen==='proto-p04-02'||pageIndex.get(chosen)?.page.tier === 'wire';
     if (big) setOnlyB1(bar, (memo['b1only:' + route] ?? true) && !chosenWire);
     if (chosen && pageIndex.has(chosen)) select(chosen, {focus: false, restore: true});
   }
@@ -473,9 +490,9 @@
     }
     const item = pageIndex.get(id);
     if (!item) return;
-    if (item.page.tier === 'wire' && bar.querySelector('[data-aiev94="b1only"][aria-pressed="true"]')) setOnlyB1(bar, false);
+    if ((id==='proto-p04-02'||item.page.tier === 'wire') && bar.querySelector('[data-aiev94="b1only"][aria-pressed="true"]')) setOnlyB1(bar, false);
     main.childNodes.forEach(n => {
-      if (!(n instanceof HTMLElement) || n.id === 'aiev94-bar') return;
+      if (!(n instanceof HTMLElement) || ['aiev94-bar','r6cost'].includes(n.id)) return;
       if (!n.dataset.aiev94Hidden) { n.dataset.aiev94Hidden = n.style.display || ''; n.style.display = 'none'; }
     });
     body.hidden = false;
@@ -485,6 +502,14 @@
     if (!restore) window.scrollTo({top: 0, behavior: 'smooth'});
   }
 
+  window.addEventListener('click',e=>{
+    const b=e.target.closest('[data-dir],[data-action="asset-create"]');
+    if(!b || (b.dataset.key||appState()?.assetType)!=='case')return;
+    if(['new-asset','import','case-code'].includes(b.dataset.dir)||b.dataset.action==='asset-create'){
+      e.preventDefault();e.stopImmediatePropagation();
+      gotoPage('assets',b.dataset.dir==='import'?'proto-r14-02':'proto-r14-01');
+    }
+  },true);
   function gotoPage(route, page) {
     memo[route] = page;
     persist();
