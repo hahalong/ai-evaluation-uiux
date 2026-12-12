@@ -74,6 +74,30 @@ test('B1 页逐页专属：布局多样、表格/表单不复用、筛选项与�
   assert.match(JSON.stringify(r1405.ui),/被测系统技术负责人/);assert.match(JSON.stringify(r1405.ui),/不同自然人/);assert.match(JSON.stringify(r1405.ui),/摘要/);
 });
 
+test('R5 体验优化：一行任务说明、分支切换、L4 前端过滤与越权演示、跨页跳转、高频控件',()=>{
+  const by=id=>PAGES.find(p=>p.id===id);
+  for(const p of PAGES.filter(p=>p.tier==='b1')) assert.ok(p.brief&&p.brief.length<=35&&!/、.*、.*、/.test(p.brief),`${p.id} 副标题不是一行任务说明`);
+  const seg=id=>by(id).ui.blocks.find(b=>b.k==='seg');
+  assert.equal(seg('proto-r14-02').branches.length,3,'三路导入须有三套分支内容');
+  assert.equal(seg('proto-p04-05').branches.length,2,'Office 两条路径须有两套分支内容');
+  assert.match(JSON.stringify(seg('proto-p04-05').branches[1]),/原文/,'PDF 问答分支缺原文对照');
+  const r05=JSON.stringify(by('proto-r14-05').ui.blocks.filter(b=>b.k==='form'));
+  assert.doesNotMatch(r05,/被测系统技术负责人）/,'确认人下拉不得包含被测系统技术负责人（L4 前端过滤）');
+  assert.ok(by('proto-r14-05').ui.blocks.some(b=>b.k==='guard'),'缺 L4 越权演示');
+  assert.ok(!by('proto-r14-05').ui.blocks.some(b=>b.k==='alert'&&b.kind==='bad'),'正常态不应常驻红色报错');
+  const gos=PAGES.flatMap(p=>JSON.stringify(p.ui).match(/"go":\["[a-z]+","proto-[a-z0-9-]+"\]/g)||[]);
+  assert.ok(gos.length>=12,`跨页跳转过少：${gos.length}`);
+  for(const g of gos){const [,r,id]=/"go":\["([a-z]+)","([^"]+)"\]/.exec(g);const e=SPEC.entries.find(x=>x.route===r);assert.ok(e&&e.pages.some(x=>x.id===id),`跳转目标不存在：${g}`);}
+  assert.ok(by('proto-p07-03').ui.blocks.some(b=>b.k==='queue'),'盲评缺题目队列');
+  assert.ok(by('proto-p06-01').ui.blocked&&by('proto-p06-01').ui.blocks.some(b=>b.k==='choose'),'评分计划缺原地解冲突');
+  assert.ok(by('proto-r14-03').ui.blocks.some(b=>b.link)&&by('proto-r14-03').ui.blocks.some(b=>b.k==='choose'),'自动化关联缺行联动或行内选择');
+  assert.ok(by('proto-r14-07').ui.blocks.some(b=>b.k==='files'),'L6 样本缺多文件角色控件');
+  assert.equal(SPEC.loop.length,6);assert.equal(SPEC.assetFlow.length,7);
+  const merge=read('merge.js');
+  for(const k of ['b1only','loopfold','"about"','data-aiev94-duty','aiev94-empty','拟定主操作'])assert.ok(merge.includes(k),`merge.js 缺 ${k}`);
+  assert.doesNotMatch(merge,/<span class="badge">候选版，待龙海燕审核/,'候选栏不应重复候选徽标');
+});
+
 test('每页都带必备信息、改正后主操作、六态、专属异常与公开接口',()=>{
   assert.equal(SPEC.states.length,6);
   assert.equal(SPEC.states.map(x=>x[0].split('（')[0]).join('|'),'正常|加载|空态|校验冲突|权限拒绝|依赖异常');
@@ -115,10 +139,10 @@ test('合并稿由原型复制而来，引用资源齐全、横幅与存储隔�
 test('89 个子视图在现有页面内以页签挂载，18 个入口路由都存在于原型',()=>{
   const merge=read('merge.js'), index=fs.readFileSync(path.join(__dirname,'..','dist','index.html'),'utf8');
   assert.match(merge,/data-aiev94="tab"/);
-  assert.match(merge,/entry\.pages\.map/);
+  assert.match(merge,/g\.pages\.map\(tab\)/);
   assert.match(merge,/role="tablist"/);
   assert.match(merge,/ArrowRight/,'缺少键盘方向键切换');
-  assert.match(merge,/merge:v2/,'缺少独立存储键');
+  assert.match(merge,/merge:v3/,'缺少独立存储键');
   assert.doesNotMatch(merge,/宠物主动服务 v1\.3\.1/,'筛选项不得在渲染器中写死');
   assert.equal((merge.match(/id="aiev94-view-title"/g)||[]).length,1,'标题 ID 只能出现一次');
   assert.doesNotMatch(merge,/id="aiev94-feedback"/,'反馈区不得用重复 ID');

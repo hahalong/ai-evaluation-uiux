@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
-import {PAGES, NEW_PAGES, ROLES, FLOW} from './aiev94-r4-pages.mjs';
+import {PAGES, NEW_PAGES, ROLES, FLOW, BRIEF, ASSET_FLOW, B1_LOOP} from './aiev94-r4-pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = path.join(ROOT, 'dist', 'aiev94-candidate', 'spec-data.js');
@@ -35,21 +35,26 @@ for (const e of SPEC.entries) {
     const hi = PAGES[p.id];
     if (hi) {
       p.tier = 'b1';
+      p.brief = BRIEF[p.id];
       p.ui = {...JSON.parse(JSON.stringify(hi)), panels: [...hi.panels, duty]};
     } else {
       const prev = p.ui || {};
       p.tier = 'wire';
+      p.brief = '结构线框：只表达页面区域与职责，待模块评审后细化。';
       p.ui = {type: 'wire', layout: prev.type === 'wire' ? prev.layout : (prev.type || 'list'), primary: prev.primary || p.action.label, regions: regionsOf(p.info), panels: [duty]};
     }
   }
 }
 
 const all = SPEC.entries.flatMap(e => e.pages);
-SPEC.version = '2026-12-12';
+SPEC.version = '2026-12-12-r5';
+SPEC.assetFlow = ASSET_FLOW;
+SPEC.loop = B1_LOOP;
 SPEC.total = all.length;
-SPEC.source = 'ZIP R2.0（未评审）＋P01 R14·L6（AIEV-2 评审版）＋两轮收敛、最终复核 R1～R3、增量复核 d963d69 返修（R4）';
+SPEC.source = 'ZIP R2.0（未评审）＋P01 R14·L6（AIEV-2 评审版）＋两轮收敛、最终复核 R1～R3、增量复核 d963d69 返修（R4）＋R4 体验走查优化（R5）';
 SPEC.depth = {b1: all.filter(p => p.tier === 'b1').length, wire: all.filter(p => p.tier === 'wire').length, ruling: '龙海燕 2026-12-12 裁定选 B：B1 核心闭环页高保真，其余页为结构线框，待模块评审后细化'};
 
+if (Object.keys(PAGES).some(id => !BRIEF[id])) throw new Error('B1 页缺一行任务说明');
 const missing = Object.keys(PAGES).filter(id => !all.some(p => p.id === id));
 if (missing.length) throw new Error('B1 页面不存在：' + missing.join(','));
 
