@@ -142,7 +142,7 @@ test('89 个子视图在现有页面内以页签挂载，19 个入口路由都�
   assert.match(merge,/g\.pages\.map\(tab\)/);
   assert.match(merge,/role="tablist"/);
   assert.match(merge,/ArrowRight/,'缺少键盘方向键切换');
-  assert.match(merge,/merge:r11/,'缺少独立存储键');
+  assert.match(merge,/merge:r12/,'缺少独立存储键');
   assert.doesNotMatch(merge,/宠物主动服务 v1\.3\.1/,'筛选项不得在渲染器中写死');
   assert.equal((merge.match(/id="aiev94-view-title"/g)||[]).length,1,'标题 ID 只能出现一次');
   assert.doesNotMatch(merge,/id="aiev94-feedback"/,'反馈区不得用重复 ID');
@@ -247,3 +247,48 @@ for(const [field,change] of [
   Object.assign(task,original);gate.reconcile(task);assert.equal(gate.passed(task),false);
   trial();assert.equal(gate.missing(task).length,2);both();gate.requireBoth(task,'engineer');
 });
+
+function batchR12(){
+  const source=read('assets.js');
+  const controls={
+    '#r14-representative':{value:'对象 B'},'#r14-skip-ack':{checked:false},
+    '#r14-tech':{value:'evaluator'},'#r14-biz':{value:'business'}
+  };
+  const ctx={document:{querySelector:key=>controls[key]}};
+  vm.runInNewContext(source.slice(source.indexOf('const demoPeople ='),source.indexOf('function candidateView()'))+
+    '\nthis.state=r14;this.step=candidateAction;',ctx);
+  ctx.step('draft');ctx.step('confirm');
+  return {...ctx,controls};
+}
+for(const scenario of ['permission','budget','mismatch','qualification']){
+  test('R12 不合格代表无法生成证据 '+scenario,()=>{
+    const {step,state}=batchR12();
+    state.scenario=scenario;
+    step('trial');step('preflight');step('freeze');
+    assert.equal(state.choice,null);
+    assert.equal(state.frozen.length,0);
+    assert.ok(state.events.every(e=>!e.detail.includes('TRIAL-')));
+  });
+}
+for(const action of ['preflight','technical','freeze','reuse']){
+  test('R12 代表失格撤销引用与旧确认 '+action,()=>{
+    const {step,state,controls}=batchR12();
+    for(const cmd of ['trial','preflight','save','technical','business'])step(cmd);
+    const ref=state.choice.ref;
+    state.scenario='mismatch';
+    if(action==='reuse'){state.previous=state.source;state.recipe=null;state.failed=true;}
+    step(action);
+    assert.equal(state.choice,null);
+    assert.equal(state.preflight,null);
+    assert.equal(Object.keys(state.signatures).length,0);
+    assert.equal(state.frozen.length,0);
+    assert.ok(state.events.at(-1).detail.includes(ref));
+    controls['#r14-representative'].value='对象 A';
+    step('trial');assert.notEqual(state.choice.ref,ref);
+    step('preflight');if(!state.recipe)step('save');
+    step('technical');step('freeze');assert.equal(state.frozen.length,0);
+    step('business');step('freeze');
+    assert.equal(state.frozen.length,1);
+    assert.equal(state.frozen[0].evidence,state.choice.ref);
+  });
+}

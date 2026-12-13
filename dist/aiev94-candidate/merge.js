@@ -6,7 +6,7 @@
   const SPEC = window.AIEV94_SPEC;
   if (!SPEC || !Array.isArray(SPEC.entries)) return;
 
-  const KEY = 'merge:r11';
+  const KEY = 'merge:r12';
   const quality=navGroups.find(g=>g.items.some(([id])=>id==='review'));
   quality.items.splice(quality.items.findIndex(([id])=>id==='review')+1,0,['diagnosis','问题诊断','branch']);
   pages.diagnosis=()=>'<section class="aiev94-box"><h2>问题诊断</h2><p>查看诊断列表，关联证据与外部缺陷，跟踪修复验证和回归候选。</p><button class="btn primary" data-aiev94="goto" data-route="diagnosis" data-page="proto-p10-01">打开诊断列表</button></section>';
@@ -400,7 +400,7 @@
     if (old) old.remove();
     main.querySelectorAll('[data-aiev94-hidden]').forEach(n => { n.style.display = n.dataset.aiev94Hidden || ''; delete n.dataset.aiev94Hidden; });
 
-    document.querySelectorAll('.prototype').forEach(el=>el.textContent='R11 候选版');
+    document.querySelectorAll('.prototype').forEach(el=>el.textContent='R12 候选版');
     const route = appState()?.route || '';
     if(route==='tasks'){
       main.querySelector('#r6cost')?.remove();

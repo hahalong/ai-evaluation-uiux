@@ -4517,7 +4517,7 @@ if(shell.route!==owner){
  shell.route=owner;
  if(owner==='assets'){shell.assetType=page==='editor'?'dataset':page==='case-workbench'||page==='office-generation'?'case':assetKind;shell.assetGroup=assetGroups.findIndex(g=>g.types.some(([k])=>k===shell.assetType))}
  drawNav();save();
- document.querySelectorAll('.prototype').forEach(n=>n.textContent='R11 候选版');
+ document.querySelectorAll('.prototype').forEach(n=>n.textContent='R12 候选版');
  const main=document.getElementById('main');main.replaceChildren(root);
  if(owner==='assets'){
   const template=document.createElement('template');template.innerHTML=pages.assets();
@@ -5387,6 +5387,11 @@ function newR14(revision=1,recipe=null){
  return {revision,recipe,scenario:'ready',draft:false,confirmed:false,choice:null,preflight:null,signatures:{},assetApprovals:{},frozen:[],result:[],events:[],message:''};
 }
 let r14=newR14();
+function batchBlock(s,name){
+ if(name==='对象 A')return '';
+ if(name!=='对象 B')return '不属于本组';
+ return {ready:'',permission:'权限撤销',budget:'试评与运行预算不足',mismatch:'页面与配方不匹配',qualification:'适配器未获资格'}[s.scenario]??'资格未核实';
+}
 function candidateAction(cmd){
  const s=r14;
  const record=(action,detail)=>s.events.push({action,detail,actor:'演示人工操作者',at:new Date().toISOString(),revision:s.revision});
@@ -5405,12 +5410,32 @@ function candidateAction(cmd){
   if(check(s.draft,'先生成草案。')&&!s.confirmed){s.confirmed=true;record('人工确认方案','确认当前方案修订');}return;
  }
  if(!check(s.confirmed,'方案尚未由人确认。'))return;
+ if(s.frozen.length&&cmd!=='run')return;
+ if(cmd==='revoke'&&s.choice?.representative==='对象 B'){
+  s.scenario='permission';
+  cmd='preflight';
+ }
+ if(s.choice?.kind==='TRIALED'){
+  const rep=s.choice.representative;
+  const reason=batchBlock(s,rep)||s.preflight?.find(t=>t.name===rep)?.reason;
+  if(reason){
+   record('组证据失效',rep+' / '+s.choice.ref+' / '+reason+'，已撤销本组引用及双方确认');
+   s.choice=null;s.signatures={};s.preflight=null;s.failed=false;
+   s.message=rep+' '+reason+'。原组证据失效，双方确认已清除。请改选合格代表重新试评或明示跳过，再预检并重新确认。';
+   return;
+  }
+ }
  if(cmd==='trial'||cmd==='skip'){
   if(!check(!s.frozen.length&&!s.choice,'当前修订已有试评选择或已冻结，请建立新修订。'))return;
   const representative=document.querySelector('#r14-representative')?.value;
   if(cmd==='trial'&&!check(Boolean(representative),'请选择代表对象并人工核对。'))return;
   if(cmd==='skip'&&!check(document.querySelector('#r14-skip-ack')?.checked,'请勾选知悉跳过影响。'))return;
-  s.choice=cmd==='trial'?{kind:'TRIALED',representative,ref:'TRIAL-G1-R'+s.revision}:{kind:'SKIPPED',ref:null};
+  if(cmd==='trial'&&batchBlock(s,representative)){
+   s.message=representative+' '+batchBlock(s,representative)+'，不能代表本组，未生成试评证据。请改选合格对象或明示跳过。';
+   record('拒绝代表试评',s.message);return;
+  }
+  s.attempt=(s.attempt||0)+1;
+  s.choice=cmd==='trial'?{kind:'TRIALED',representative,ref:'TRIAL-G1-R'+s.revision+'-T'+s.attempt}:{kind:'SKIPPED',ref:null};
   record(cmd==='trial'?'组试评已记录':'用户已跳过',cmd==='trial'?representative+' / '+s.choice.ref:'无试评证据；其余门禁有效');
   return;
  }
@@ -5428,8 +5453,8 @@ function candidateAction(cmd){
  if(cmd==='preflight'){
   if(!check(!s.frozen.length&&s.choice,'请选择试评或跳过；已冻结须建立新修订。'))return;
   s.signatures={};
-  const reasons={permission:'权限撤销',budget:'预算不足',mismatch:'页面与配方不匹配',qualification:'适配器未获资格'};
-  s.preflight=['对象 A','对象 B'].map((name,i)=>({name,hash:'R'+s.revision+'-'+i+'-'+(s.recipe||'draft'),reason:i===1?reasons[s.scenario]:'',id:'PREFLIGHT-R'+s.revision+'-'+i+(s.recipe?'-RECHECK':'')}));
+  const evidence=s.choice.ref||'SKIPPED';
+  s.preflight=['对象 A','对象 B'].map((name,i)=>({name,hash:'R'+s.revision+'-'+i+'-'+(s.recipe||'draft'),reason:batchBlock(s,name),evidence:batchBlock(s,name)?null:evidence,id:'PREFLIGHT-R'+s.revision+'-'+i+(s.recipe?'-RECHECK':'')}));
   record('任务预检',s.preflight.map(t=>t.id+' '+t.name+' '+(t.reason||'权限、预算、资格与兼容性通过')).join(' / '));
   return;
  }
@@ -5455,14 +5480,14 @@ function candidateAction(cmd){
  if(!check(s.preflight&&s.recipe&&s.choice,'请先完成预检和合格配方发布。'))return;
  if(cmd==='technical'||cmd==='business'){
   if(!check(!s.frozen.length,'已有冻结，请建立新修订。'))return;
-  s.signatures[cmd]=s.preflight.filter(t=>!t.reason).map(t=>t.hash);
+  s.signatures[cmd]=s.preflight.filter(t=>!t.reason).map(t=>t.hash+'/'+t.evidence);
   record('人工确认 '+cmd,s.signatures[cmd].join('、'));
   return;
  }
  if(cmd==='freeze'){
   if(!check(s.signatures.technical&&s.signatures.business,'必须由两类人工角色确认。'))return;
-  s.frozen=s.preflight.filter(t=>!t.reason&&s.signatures.technical.includes(t.hash)&&s.signatures.business.includes(t.hash));
-  record('逐任务冻结',s.frozen.map(t=>t.hash).join('、'));return;
+  s.frozen=s.preflight.filter(t=>!t.reason&&t.evidence===(s.choice.ref||'SKIPPED')&&s.signatures.technical.includes(t.hash+'/'+t.evidence)&&s.signatures.business.includes(t.hash+'/'+t.evidence));
+  record('逐任务冻结',s.frozen.map(t=>t.hash+'/'+t.evidence).join('、'));return;
  }
  if(cmd==='run'){
   if(!check(s.frozen.length&&!s.result.length,'无新冻结任务可运行。'))return;
@@ -5476,20 +5501,22 @@ function candidateView(){
  const role=(key,id)=>`<select id="${id}">${opts([['','请选择'],...Object.entries(demoPeople).filter(([,p])=>p.role===key&&!p.subject).map(([k,p])=>[k,p.name])],'')}</select>`;
  return `<div class="candidate-flow"><h3>批量评测（候选）｜R14</h3>
  <p>合成演示，不创建正式批次。自主执行 Agent 属 S2 候选，当前无自主执行入口。</p>
- <label>场景 <select id="r14-mode" ${s.confirmed?'disabled':''}>${opts([['ready','门禁正常'],['permission','对象 B 权限撤销'],['budget','对象 B 预算不足'],['mismatch','对象 B 页面错配'],['qualification','对象 B 适配器未获资格']],s.scenario)}</select></label>
+ <label>场景 <select id="r14-mode" ${s.confirmed?'disabled':''}>${opts([['ready','门禁正常'],['permission','对象 B 权限撤销'],['budget','对象 B 试评与运行预算不足'],['mismatch','对象 B 页面错配'],['qualification','对象 B 适配器未获资格']],s.scenario)}</select></label>
  <p>修订 ${s.revision}；方案：${s.confirmed?'已人工确认':s.draft?'Agent 草案 · 待人确认':'未生成'}；当前配方：${s.recipe||'无'}；已冻结：${s.frozen.length}。</p>
  ${s.failed&&s.previous?btnFor('沿用 R'+s.previous.rev+' 发布的 '+s.previous.id+' 并重新预检','reuse'):''}
- ${s.source?`<p>来源 R${s.source.rev} 发布的 ${s.recipe} · adapter@1。当前 R${s.revision} 双方确认范围仅含 ${s.preflight.filter(t=>!t.reason).map(t=>t.name).join('、')}。技术确认${s.signatures.technical?'已完成':'待确认'}，业务确认${s.signatures.business?'已完成':'待确认'}。</p>`:''}
+ ${s.source&&s.preflight?`<p>来源 R${s.source.rev} 发布的 ${s.recipe} · adapter@1。当前 R${s.revision} 双方确认范围仅含 ${s.preflight.filter(t=>!t.reason).map(t=>t.name).join('、')}。技术确认${s.signatures.technical?'已完成':'待确认'}，业务确认${s.signatures.business?'已完成':'待确认'}。</p>`:''}
  <p role="status" id="r14-status">${esc(s.message)}</p>
  ${!s.draft?btnFor('Agent 生成资产方案草案','draft'):!s.confirmed?'<p>来源：获准合成目录；建议：同组使用固定套件，缺项待人工核对。</p>'+btnFor('人工确认方案','confirm'):''}
  ${s.confirmed&&!s.choice?`<label>代表对象<select id="r14-representative"><option value="对象 A">对象 A</option><option value="对象 B">对象 B</option></select></label>
  ${btnFor('人工试评／录制并核对（同组一次）','trial')}
  <label><input type="checkbox" id="r14-skip-ack"> 知悉跳过后无试评证据，其他门禁仍有效</label>
  ${btnFor('跳过试评','skip')}`:''}
- ${s.choice?`<p id="r14-choice">${s.choice.kind==='TRIALED'?esc(s.choice.representative)+' 完成人工试评；组证据 '+s.choice.ref+'；其他对象引用':'用户已跳过试评；无试评证据'}</p>`:''}
+ ${s.choice?`<p id="r14-choice">${s.choice.kind==='TRIALED'?esc(s.choice.representative)+' 完成人工试评；组证据 '+s.choice.ref+(s.preflight?'；适用对象为 '+s.preflight.filter(t=>!t.reason).map(t=>t.name).join('、'):'；待逐任务预检'):'用户已跳过试评；无试评证据'}</p>`:''}
+ ${s.choice?.representative==='对象 B'&&!s.frozen.length?btnFor('模拟 B 撤权并重新预检','revoke'):''}
+ ${s.recipe&&s.choice&&!s.preflight?btnFor('重新逐任务预检','preflight'):''}
  ${s.choice&&!s.frozen.length&&!s.recipe?`<div class="actions">${btnFor('逐任务预检','preflight')}${btnFor('模拟提交被测方确认','reject')}</div>
  <label>技术确认 ${role('technical','r14-tech')}</label><label>业务确认 ${role('business','r14-biz')}</label>${btnFor('保存合格配方','save')}`:''}
- ${(s.preflight||[]).map(t=>`<p>${t.name}：${t.reason?'BLOCKED · '+t.reason+' · 未提交':s.recipe?'READY · 权限、预算、页面兼容、adapter@1 资格复验通过':'预检通过，待绑定配方'} · ${t.id} · ${t.hash}</p>`).join('')}
+ ${(s.preflight||[]).map(t=>`<p>${t.name}：${t.reason?'BLOCKED · '+t.reason+' · 未提交':s.recipe?'READY · 权限、预算、页面兼容、adapter@1 资格复验通过':'预检通过，待绑定配方'} · ${t.id} · ${t.hash}${t.reason?'':t.evidence==='SKIPPED'?' · 已跳过，无试评证据':' · 试评依据 '+t.evidence}</p>`).join('')}
  ${s.preflight&&s.recipe&&!s.frozen.length?`<div class="actions">${btnFor('评测负责人确认','technical')}${btnFor('业务负责人确认','business')}${btnFor('冻结合格任务','freeze')}</div>`:''}
  ${s.frozen.length&&!s.result.length?btnFor('正式运行演示','run'):''}
  ${s.result.map(text=>'<p>'+esc(text)+'</p>').join('')}
@@ -5498,7 +5525,7 @@ function candidateView(){
  </div>`;
 }
 $('p01').addEventListener('change',e=>{
- if(e.target.id==='r14-mode'){r14.scenario=e.target.value;render();}
+ if(e.target.id==='r14-mode'&&!r14.confirmed){r14.scenario=e.target.value;render();}
 });
 
 // R6 — only the simulated workspace is persisted.
