@@ -2922,7 +2922,9 @@
       const validDs = dsSamples.filter((s) => s.validity === "有效" || (t.tier === "explore" && s.validity.includes("有效"))).length;
       const validCs = csSamples.filter((s) => s.validity === "有效" || (t.tier === "explore" && s.validity.includes("有效"))).length;
       const snap = hasSnapshot(t) ? t.snapshots.at(-1) : null;
-      const {missingCount,blockFailCount,reasonCodes} = snap?.reasonCodes ? snap : verdictStats([]);
+      // An older preview session can contain a snapshot without persisted counters.
+      const unrecorded = snap && (snap.blockFailCount == null || snap.missingCount == null);
+      const {missingCount,blockFailCount,reasonCodes = []} = snap || verdictStats([]);
       const canAccept = ownsTask(t,"bizOwner") && hasSnapshot(t);
       const rescore = t.rescores?.find(x => x.snapshotId === t.snapshotId);
       const regressed = t.samples.filter((s) => s.diffType === "regressed");
@@ -2961,7 +2963,7 @@
           <div class="grid-4" style="margin-bottom:12px;">
             <div class="kpi-card"><div class="kpi-label">数据集样本有效覆盖</div><div class="kpi-value">${validDs} / ${dsSamples.length}</div></div>
             <div class="kpi-card"><div class="kpi-label">用例集成员有效覆盖</div><div class="kpi-value">${validCs} / ${csSamples.length}</div></div>
-            <div class="kpi-card"><div class="kpi-label">强制失败 / 未知或缺测</div><div class="kpi-value" style="font-size:18px;color:${missingCount > 0 || blockFailCount > 0 ? "var(--danger)" : "var(--success)"};">${blockFailCount} 失败 / ${missingCount} 缺测</div></div>
+            <div class="kpi-card"><div class="kpi-label">强制失败 / 未知或缺测</div><div class="kpi-value" style="font-size:18px;color:${unrecorded ? "inherit" : (missingCount > 0 || blockFailCount > 0 ? "var(--danger)" : "var(--success)")};">${unrecorded ? "未记录 / 未记录" : `${blockFailCount} 失败 / ${missingCount} 缺测`}</div></div>
             <div class="kpi-card"><div class="kpi-label">导出合规</div><div class="kpi-value" style="font-size:15px;">机密 · 水印启用</div></div>
           </div>
           <div class="table-wrap">
