@@ -142,7 +142,7 @@ test('89 个子视图在现有页面内以页签挂载，19 个入口路由都�
   assert.match(merge,/g\.pages\.map\(tab\)/);
   assert.match(merge,/role="tablist"/);
   assert.match(merge,/ArrowRight/,'缺少键盘方向键切换');
-  assert.match(merge,/merge:r9/,'缺少独立存储键');
+  assert.match(merge,/merge:r10/,'缺少独立存储键');
   assert.doesNotMatch(merge,/宠物主动服务 v1\.3\.1/,'筛选项不得在渲染器中写死');
   assert.equal((merge.match(/id="aiev94-view-title"/g)||[]).length,1,'标题 ID 只能出现一次');
   assert.doesNotMatch(merge,/id="aiev94-feedback"/,'反馈区不得用重复 ID');
@@ -201,4 +201,49 @@ test('R9 资产组件在主路由内运行，旧地址只做同页兼容跳转',
  assert.match(read('cases.html'),/location.replace/);
  assert.match(source,/series\(x\)===r.series/);
  assert.match(source,/members:M.copy\(caseSetMembers\(set\)\)/);
+});
+
+function taskGateFixture(){
+  const src=read('assets.js');
+  const gate=vm.runInNewContext(src.slice(src.indexOf('const taskGate='),src.indexOf('const fingerprint=taskGate.signature'))+'taskGate');
+  const task={id:'demo-1',dataset_id:'d1',connection_id:'c1',goal:'核验原文',asset_bindings:{case_set_version_id:'V1'},case_set_version_ids:['V1']};
+  const trial=(judgment='PASS')=>gate.record(task,{result:{judgment}});
+  const both=()=>{gate.confirm(task,'technical','engineer');gate.confirm(task,'business','business')};
+  return {gate,task,trial,both};
+}
+test('R10 未通过试评及过期试评不可确认或冻结',()=>{
+  const {gate,task,trial}=taskGateFixture();
+  for(const outcome of ['FAIL','BLOCK','UNKNOWN','INCONCLUSIVE']){
+    trial(outcome);assert.equal(gate.passed(task),false);
+    assert.throws(()=>gate.confirm(task,'business','business'));
+    assert.throws(()=>gate.requireBoth(task,'engineer'));
+  }
+});
+for(const withSet of [true,false])test('R10 两位任务确认人分别绑定当前修订，资产确认不能替代任务确认 '+(withSet?'带集':'直评'),()=>{
+  const {gate,task,trial}=taskGateFixture();
+  if(!withSet){task.case_set_version_ids=[];task.asset_bindings.case_set_version_id=''}
+  task.technical_confirmation='demo-evaluator';task.business_confirmation='demo-business';
+  trial();assert.throws(()=>gate.requireBoth(task,'engineer'),/业务负责人、评测负责人/);
+  assert.throws(()=>gate.confirm(task,'technical','business'),/不能代替/);
+  assert.throws(()=>gate.confirm(task,'business','engineer'),/不能代替/);
+  gate.confirm(task,'business','business');assert.throws(()=>gate.requireBoth(task,'engineer'),/评测负责人/);
+  const old=task.checkpoint.approvals.business;
+  trial();gate.confirm(task,'technical','engineer');
+  task.checkpoint.approvals.business=old;assert.throws(()=>gate.requireBoth(task,'engineer'),/业务负责人/);
+  gate.confirm(task,'business','business');assert.throws(()=>gate.requireBoth(task,'business'));
+  gate.requireBoth(JSON.parse(JSON.stringify(task)),'engineer');
+});
+for(const [field,change] of [
+ ['更换用例集版本',t=>{t.case_set_version_ids=['V2'];t.asset_bindings.case_set_version_id='V2'}],
+ ['移除用例集',t=>{t.case_set_version_ids=[];t.asset_bindings.case_set_version_id=''}],
+ ['输入数据集',t=>t.dataset_id='d2'],['评测目标',t=>t.goal='新目标'],
+ ['评测指标',t=>t.asset_bindings.metric_versions=['m2']],['输入内容',t=>t.inline_data={x:1}]
+])test('R10 '+field+'使旧结果和双签失效，改回旧值仍须重试',()=>{
+  const {gate,task,trial,both}=taskGateFixture();
+  const original=structuredClone(task);
+  trial();both();gate.requireBoth(task,'engineer');
+  change(task);assert.throws(()=>gate.requireBoth(task,'engineer'));
+  gate.reconcile(task);assert(task.expiredTrial.changes.includes(field));assert.equal(task.trial,null);
+  Object.assign(task,original);gate.reconcile(task);assert.equal(gate.passed(task),false);
+  trial();assert.equal(gate.missing(task).length,2);both();gate.requireBoth(task,'engineer');
 });

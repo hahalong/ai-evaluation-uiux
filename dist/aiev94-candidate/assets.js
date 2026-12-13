@@ -4300,7 +4300,7 @@ const OfficeGeneration=(()=>{
 const surface=document.createElement('section');surface.id='p01';
 const W=typeof CaseWorkbench!=='undefined'?CaseWorkbench:null;
 const M=GenericAssets,S=AssetSeeds,C=AssetCatalog,CS=CatalogSeeds,$=id=>id==='p01'?surface:document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let state;try{state=JSON.parse(localStorage.getItem('assets-v9')||'null')||S.initial();}catch{state=S.initial();}
+let state;try{state=JSON.parse(localStorage.getItem('assets-v10')||'null')||S.initial();}catch{state=S.initial();}
 CS.install(state);let legacyText=null;
 let catalogDraft=null,catalogStep=0,catalogReturn=null;
 let maintenance=false;let page=typeof CaseUX!=='undefined'?'case-workbench':'assets',d=state.draft,editStep=0,mode='single',values={},sourceText='',preview=null,notice='',activeConnection=null,task=null,taskStep=0,recordIndex=0,assetKind='case',returnTask=null;
@@ -4313,7 +4313,7 @@ const table=(heads,rows)=>`<div class="table-scroll"><table><thead><tr>${heads.m
 const verdict=v=>({PASS:'通过',FAIL:'失败',UNKNOWN:'暂不能判定',INCONCLUSIVE:'暂不能判定',BLOCK:'未通过'}[v]||v);
 const json=v=>`<pre class="technical-only">${esc(JSON.stringify(v,null,2))}</pre>`;
 const kinds=Object.fromEntries(C.definitions.map(x=>[x.key,x.label]));
-function persist(){state.pendingConfirmation=signing;state.draft=d;if(catalogDraft){const index=state.catalog_drafts.findIndex(x=>x.id===catalogDraft.id);if(index<0)state.catalog_drafts.push(M.copy(catalogDraft));else state.catalog_drafts[index]=M.copy(catalogDraft);}try{localStorage.setItem('assets-v9',JSON.stringify(state));}catch{notice='本机存储空间不足，请导出当前记录。';}}
+function persist(){if(page==='task')taskGate.reconcile(task);state.pendingConfirmation=signing;state.draft=d;if(catalogDraft){const index=state.catalog_drafts.findIndex(x=>x.id===catalogDraft.id);if(index<0)state.catalog_drafts.push(M.copy(catalogDraft));else state.catalog_drafts[index]=M.copy(catalogDraft);}try{localStorage.setItem('assets-v10',JSON.stringify(state));}catch{notice='本机存储空间不足，请导出当前记录。';}}
 function sourceRows(){return M.parseSource(sourceText);}
 function newDraft(key='blank'){const p=S.templates.find(p=>p.key===key)||{key:'custom',name:'自定义',unit:'一次任务',fields:[M.F('question','问题'),M.F('answer','参考答案','text','reference')],example:{question:'输入本次任务',answer:'填写预期结果'}};d=M.createDraft(p);d.applied_fields=M.copy(d.definition.fields);values=M.copy(p.example);d.formValues=values;sourceText=JSON.stringify([p.example],null,2);d.sourceText=sourceText;editStep=0;page='editor';mode='single';preview=null;persist();render();}
 function dataControl(f,v,path,role=f.role){
@@ -4325,7 +4325,11 @@ function fieldSet(fs,obj,prefix='',role){const control=f=>dataControl(f,obj?.[f.
 function hasContent(v){if(v===undefined||v===null||v==='')return false;if(typeof v==='object')return Object.values(v).some(hasContent);return true;}
 function readValue(f,v,p){if(f.type==='mapping')return v||[];if(f.type==='json'){const el=document.querySelector(`[data-value-path="${p}"]`);if(!el)return v;try{return el.value.trim()?JSON.parse(el.value):undefined;}catch{throw Error(f.label+'不是有效JSON');}}if(f.type==='object'){const data=readData(f.children,v,p);return !f.required&&!hasContent(data)?undefined:data;}if(f.type==='array')return (Array.isArray(v)?v:[]).map((r,i)=>readValue({...f,type:f.item_type||'object',required:true},r,p+'.'+i));const el=document.querySelector(`[data-value-path="${p}"]`);let val=el?el.value:v;if(val!==''&&val!==undefined){if(f.type==='boolean')val=val===true||val==='true';if(['number','integer'].includes(f.type))val=Number(val);}return val;}
 function readData(fs,obj,prefix=''){const out={};for(const f of fs){const value=readValue(f,obj?.[f.key],prefix?prefix+'.'+f.key:f.key);if(value!==undefined)out[f.key]=value;}return out;}
-function sync(){syncCatalog();if(page==='editor'&&d){syncCommon(d,'asset');d.name=$('asset-name')?.value??d.name;d.owner=$('asset-owner')?.value??d.owner;d.source=$('asset-source')?.value??d.source;d.purpose=$('asset-purpose')?.value??d.purpose;d.definition.unit=$('sample-unit')?.value??d.definition.unit;if(editStep===1&&mode==='single'){const read=readData(d.definition.fields,values);if(JSON.stringify(read)!==JSON.stringify(values))d.single_touched=true;values=read;}if($('import-source'))sourceText=$('import-source').value;d.formValues=M.copy(values);d.sourceText=sourceText;}if(page==='task'&&task&&!task.frozen){const beforeConnection=task.connection_id,beforeData=task.dataset_id;task.name=$('task-name')?.value??task.name;task.goal=$('task-goal')?.value??task.goal;task.dataset_id=$('task-data')?.value??task.dataset_id;task.connection_id=$('task-connection')?.value??task.connection_id;if(beforeConnection!==task.connection_id)task.asset_bindings=C.defaultBindings(state.connections.find(c=>c.version_id===task.connection_id),C.entry(state,task.dataset_id));if(beforeConnection!==task.connection_id)delete task.asset_bindings.case_set_version_id;task.asset_bindings||=C.defaultBindings(state.connections.find(c=>c.version_id===task.connection_id),C.entry(state,task.dataset_id));if($('binding-case_set_version_id'))task.asset_bindings.case_set_version_id=$('binding-case_set_version_id').value;for(const [key]of C.bindingFields)if($('binding-'+key))task.asset_bindings[key]=$('binding-'+key).value;if($('binding-reference_version_id'))task.asset_bindings.reference_version_id=$('binding-reference_version_id').value;if(beforeData!==task.dataset_id)task.asset_bindings.reference_version_id=C.entry(state,task.dataset_id)?.reference_version_id||'';if($('task-flow-review')){const flow=readFlowControls('task-flow',C.simpleFlow(C.entry(state,task.asset_bindings.pipeline_version_id)?.spec,task.flow_overrides||{}));task.flow_overrides={review_enabled:flow.nodes.some(n=>n.type==='review'),failure_policy:flow.failure_policy,node_timeouts:Object.fromEntries(flow.nodes.map(n=>[n.type,n.timeout_ms]))};}}persist();}
+function sync(){syncCatalog();if(page==='editor'&&d){syncCommon(d,'asset');d.name=$('asset-name')?.value??d.name;d.owner=$('asset-owner')?.value??d.owner;d.source=$('asset-source')?.value??d.source;d.purpose=$('asset-purpose')?.value??d.purpose;d.definition.unit=$('sample-unit')?.value??d.definition.unit;if(editStep===1&&mode==='single'){const read=readData(d.definition.fields,values);if(JSON.stringify(read)!==JSON.stringify(values))d.single_touched=true;values=read;}if($('import-source'))sourceText=$('import-source').value;d.formValues=M.copy(values);d.sourceText=sourceText;}if(page==='task'&&task&&!task.frozen){const beforeConnection=task.connection_id,beforeData=task.dataset_id;task.name=$('task-name')?.value??task.name;task.goal=$('task-goal')?.value??task.goal;task.dataset_id=$('task-data')?.value??task.dataset_id;task.connection_id=$('task-connection')?.value??task.connection_id;if(beforeConnection!==task.connection_id)task.asset_bindings=C.defaultBindings(state.connections.find(c=>c.version_id===task.connection_id),C.entry(state,task.dataset_id));if(beforeConnection!==task.connection_id){delete task.asset_bindings.case_set_version_id;task.case_set_version_ids=[];}task.asset_bindings||=C.defaultBindings(state.connections.find(c=>c.version_id===task.connection_id),C.entry(state,task.dataset_id));if($('binding-case_set_version_id')){
+ const chosen=$('binding-case_set_version_id').value;
+ task.asset_bindings.case_set_version_id=chosen;
+ if(chosen!==task.case_set_version_ids?.[0])task.case_set_version_ids=chosen?[chosen]:[];
+}for(const [key]of C.bindingFields)if($('binding-'+key))task.asset_bindings[key]=$('binding-'+key).value;if($('binding-reference_version_id'))task.asset_bindings.reference_version_id=$('binding-reference_version_id').value;if(beforeData!==task.dataset_id)task.asset_bindings.reference_version_id=C.entry(state,task.dataset_id)?.reference_version_id||'';if($('task-flow-review')){const flow=readFlowControls('task-flow',C.simpleFlow(C.entry(state,task.asset_bindings.pipeline_version_id)?.spec,task.flow_overrides||{}));task.flow_overrides={review_enabled:flow.nodes.some(n=>n.type==='review'),failure_policy:flow.failure_policy,node_timeouts:Object.fromEntries(flow.nodes.map(n=>[n.type,n.timeout_ms]))};}}persist();}
 function assetTypeLabel(kind){return kind==='case'?'用例集':kinds[kind];}
 function assetTypeKeys(group){return group.key==='scenarios'?['case',...group.types.filter(k=>k!=='case')]:group.types;}
 function caseWorkspaceView(){return W.view(state)}
@@ -4362,7 +4366,100 @@ function newTask(datasetId){const ds=C.entry(state,datasetId),initialConnection=
 function recordsView(){return `<div class="view-title"><div><h3>运行与证据</h3><p>由执行与评分生成，按任务和冻结版本查看；不作为新建资产的必填材料。</p></div></div>${table(['评测任务','运行／报告','生成内容','操作'],state.tasks.filter(t=>t.runs.length||t.reports.length).map(t=>[esc(t.name),`${t.runs.length}次运行 / ${t.reports.length}份报告`,'实际返回、评分、复核和报告快照',manifest(t)+btn('查看运行与报告','open-records',`data-id="${t.id}"`)]))}<p class="hint">历史结果可以被“基线”引用；失败样本可整理为回归用例，录制轨迹可整理为时序回放资产。</p>`;}
 function taskList(){return `<div class="view-title"><h3>评测任务</h3><div class="actions">${btn('Office 文件生成','l6-open')}${planEntry()}${btn('＋ 新建评测','new-task','','primary')}</div></div>${planListView()}${table(['需求','目标','进度','操作'],state.tasks.map(t=>[planTaskName(t),esc(t.goal),t.runs.length?'已运行':t.frozen?'已冻结':'准备中',manifest(t)+btn('打开','open-task',`data-id="${t.id}"`)]))}`;}
 function refs(t){if(t.frozen)return {ds:t.frozen.dataset,ref:t.frozen.reference,c:t.frozen.connection};return C.resolve(state,t);}
-function fingerprint(t){return JSON.stringify([t.dataset_id,t.connection_id,t.asset_bindings,t.flow_overrides,t.engine,t.goal,t.case_set_version_ids]);}
+// Manual six-step tasks. Asset publication and batch recipes have separate approvals.
+const taskGate=(()=>{
+ const people={
+  business:{id:'demo-biz-002',role:'business',name:'赵经理',label:'业务负责人',scope:'验收条件与适用范围'},
+  technical:{id:'demo-eval-001',role:'engineer',name:'林工',label:'评测负责人',scope:'技术可用性与配置完整性'}
+ };
+ const roles=Object.keys(people);
+ function scope(t){
+  const {case_set_version_id,metric_versions,reference_version_id,...other}=t.asset_bindings||{};
+  const sets=t.case_set_version_ids?.length?t.case_set_version_ids:[case_set_version_id].filter(Boolean);
+  return {'任务名称':t.name,'评测目标':t.goal,'对象版本':t.connection_id,'输入数据集':t.dataset_id,
+   '用例集':sets,'独立参考':reference_version_id,'评测指标':metric_versions,'套件版本':t.suite_version_id,
+   '执行单元':t.suite_unit_id,'执行与评分配置':other,'流程参数':t.flow_overrides,
+   '执行引擎':t.engine,'输入内容':t.inline_data,'参考内容':t.inline_reference,'任务标识':t.id};
+ }
+ const signature=t=>JSON.stringify(scope(t));
+ function invalidate(t,reason){
+  const prior=t.checkpoint;
+  if(!prior)return;
+  t.expiredTrial={revision:prior.revision,changes:reason?[reason]:[],previous:prior.snapshot};
+  t.checkpoint=null;t.trial=null;t.trial_signature=null;
+ }
+ function reconcile(t){
+  if(!t||t.frozen)return;
+  const prior=t.checkpoint;
+  if(prior&&(prior.signature!==signature(t)||!t.trial)){
+   invalidate(t,prior.signature===signature(t)?'试评依据已重置':'');
+  }
+  if(t.expiredTrial){
+   const now=scope(t),old=t.expiredTrial.previous;
+   for(const key of Object.keys(now)){
+    if(JSON.stringify(old[key])===JSON.stringify(now[key]))continue;
+    const label=key!=='用例集'?key:!now[key].length?'移除用例集':!old[key].length?'新增用例集':'更换用例集版本';
+    if(!t.expiredTrial.changes.includes(label))t.expiredTrial.changes.push(label);
+   }
+  }
+ }
+ function record(t,result){
+  if(t.frozen)throw Error('已冻结，请先建立新修订');
+  t.revision=(t.revision||0)+1;
+  t.trial=result;t.trial_signature=signature(t);
+  t.checkpoint={revision:t.revision,signature:t.trial_signature,snapshot:JSON.parse(t.trial_signature),approvals:{}};
+  t.expiredTrial=null;
+ }
+ function passed(t){
+  return !!t.checkpoint&&t.checkpoint.revision===t.revision&&t.trial?.result?.judgment==='PASS'&&
+    t.trial_signature===signature(t)&&t.checkpoint.signature===t.trial_signature;
+ }
+ function signed(c,role){
+  const receipt=c?.approvals[role];
+  return !!receipt&&receipt.actor===people[role].id&&receipt.revision===c.revision&&receipt.signature===c.signature;
+ }
+ function confirm(t,role,actor){
+  if(t.frozen||!passed(t)||!roles.includes(role))throw Error('请先按当前配置重新试评并通过');
+  if(people[role].role!==actor)throw Error('当前身份不能代替另一位负责人确认');
+  const c=t.checkpoint;
+  c.approvals[role]={actor:people[role].id,name:people[role].name,revision:c.revision,signature:c.signature,at:new Date().toISOString()};
+ }
+ const missing=t=>roles.filter(role=>!signed(t.checkpoint,role));
+ function requireBoth(t,actor){
+  if(t.frozen||!passed(t))throw Error('请按当前配置重新试评并通过');
+  const absent=missing(t);
+  if(absent.length)throw Error('尚缺'+absent.map(role=>people[role].label).join('、')+'确认');
+  if(actor!=='engineer')throw Error('请由评测负责人冻结');
+ }
+ return {people,roles,signature,reconcile,record,invalidate,passed,signed,confirm,missing,requireBoth};
+})();
+const fingerprint=taskGate.signature;
+function expiredView(t){
+ const old=t.expiredTrial;
+ if(!old||t.frozen)return '';
+ const previous=old.previous['用例集'].map(id=>CaseUX.sets(state).find(s=>s.id===id))
+  .filter(Boolean).map(s=>s.name+' v'+s.version).join('、');
+ return `<div class="trial-alert" role="alert"><strong>修订 R${old.revision} 的试评结果已失效</strong>
+ <div>变更项：${esc(old.changes.join('、'))}${previous?'。原用例集：'+esc(previous):''}。</div>
+ 双方任务确认已重置。请按当前配置重新试评，通过后重新确认。</div>`;
+}
+function approvalView(t){
+ const c=t.frozen?.task_confirmation||t.checkpoint;
+ if(!c)return '<p>批量任务的确认信息见所属方案。</p>';
+ const missing=taskGate.roles.filter(k=>!taskGate.signed(c,k));
+ const stamp='R'+c.revision+' · '+C.hash(c.signature).slice(0,12);
+ const rows=taskGate.roles.map(k=>{
+  const person=taskGate.people[k],ok=taskGate.signed(c,k);
+  return `<div class="approval-row"><span><b>${person.label} · ${person.name}</b><small>${person.scope}</small></span>
+   ${ok?'<strong>已确认 R'+c.revision+'</strong>':btn(person.label+'确认','approve-'+k,shell.role===person.role?'':'disabled')} </div>`
+ }).join('');
+ return `<section class="task-sign" data-revision="${c.revision}"><h4>本次任务确认 · ${stamp}</h4>
+ <p>${esc(t.goal)} · ${esc(refs(t).ds?.name)} · 试评通过</p>
+ <div class="sign-columns">${rows}</div>
+ <div class="sign-status">${t.frozen?'双方确认已随冻结清单保存':missing.length?'待确认：'+missing.map(k=>taskGate.people[k].label).join('、')+'。请在右上角切换演示角色，分别确认本次任务。':shell.role==='engineer'?'双方已确认同一修订，可以冻结。':'双方已确认，请切换至林工（评测负责人）冻结。'}
+ ${t.frozen?'':btn('确认冻结','freeze',missing.length||shell.role!=='engineer'?'disabled':'','primary')}</div></section>`;
+}
+
 function taskReach(i){
  if(i===0)return true;
  if(!task.name?.trim()||!task.goal?.trim()||!task.connection_id)return false;
@@ -4370,18 +4467,18 @@ function taskReach(i){
  const {ds,ref,c}=refs(task);
  if(!ds||!c||M.precheck(ds,ref,c,state.files).length)return false;
  if(i===2)return true;
- if(!task.frozen&&(!task.trial||task.trial_signature!==fingerprint(task)))return false;
+ if(!task.frozen&&!taskGate.passed(task))return false;
  if(i===3)return true;
  if(!task.frozen)return false;
  return i===4||task.runs.length>0;
 }
-function taskView(){const {ds,ref,c}=refs(task),fixed=task.frozen,steps=['① 需求与对象','② 数据与评价方式','③ 检查与试评','④ 确认冻结','⑤ 运行与评分','⑥ 复核、报告与验收'];let body='';if(taskStep===0)body=`<div class="form-grid">${field('需求名称 *',input('task-name',task.name))}${field('评测目标 *',input('task-goal',task.goal,'例如：PDF 答案正确且能定位原文'))}${field('对象接入版本',select('task-connection',state.connections.map(c=>[c.version_id,c.name+' / v'+c.version]),task.connection_id))}</div>${fixed?'<p>此任务已冻结。要调整对象、目标或资产，请在④建立新修订。</p>':''}${!fixed?btn('下一步：手动选择资产','manual-assets','','primary'):''}${aiTaskPlanCard()}`;
+function taskView(){taskGate.reconcile(task);const {ds,ref,c}=refs(task),fixed=task.frozen,steps=['① 需求与对象','② 数据与评价方式','③ 检查与试评','④ 确认冻结','⑤ 运行与评分','⑥ 复核、报告与验收'];let body='';if(taskStep===0)body=`<div class="form-grid">${field('需求名称 *',input('task-name',task.name))}${field('评测目标 *',input('task-goal',task.goal,'例如：PDF 答案正确且能定位原文'))}${field('对象接入版本',select('task-connection',state.connections.map(c=>[c.version_id,c.name+' / v'+c.version]),task.connection_id))}</div>${fixed?'<p>此任务已冻结。要调整对象、目标或资产，请在④建立新修订。</p>':''}${!fixed?btn('下一步：手动选择资产','manual-assets','','primary'):''}${aiTaskPlanCard()}`;
 if(taskStep===1)body=taskAssetsView(task,ds,ref,c);
-if(taskStep===2){const errors=M.precheck(ds,ref,c,state.files);body=`${aiCheckPanel(errors,ds,ref,c)}<p>同时还需联调对象调用、环境动作和评测记录采集。此页试评使用接入配置中的演示返回。</p><div class="actions">${btn('本地试评第一条','trial','','primary')}${btn('查看执行输入与评分输入','preview-task')}</div><div id="task-preview"></div>${task.trial?`<div class="ux-info">试评结果：${runVerdict(task.trial.result)}。请核对实际返回与评价结果。</div>`:''}${aiTrialExplain()}`;}
-if(taskStep===3)body=`<h4>固定本次评测使用的版本</h4><p>本次评测方案的对象、数据和评价方式将在本次评测中保持一致，后续修改会建立新修订。</p>${caseManifestView(task)}${aiFreezeSummary()}${(fixed?'':btn('确认冻结','freeze','','primary'))}${btn('建立新修订','unfreeze')}${fixed?`<p class="success">本次评测方案已确认，所选版本已固定。</p>${btn('查看冻结配置','plan-preview')}<span class="technical-only">${btn('查看执行交付','engine-preview')}${btn('下载执行交付','engine-download')}</span><div id="plan-preview"></div><div id="engine-preview"></div>`:''}`;
+if(taskStep===2){const errors=M.precheck(ds,ref,c,state.files);body=`${aiCheckPanel(errors,ds,ref,c)}<p>同时还需联调对象调用、环境动作和评测记录采集。此页试评使用接入配置中的演示返回。</p><div class="actions">${fixed?'':btn(task.expiredTrial?'重新试评':'本地试评第一条','trial','','primary')}${btn('查看执行输入与评分输入','preview-task')}</div><div id="task-preview"></div>${task.trial?`<div class="ux-info">试评结果：${runVerdict(task.trial.result)}。${task.checkpoint?'修订 R'+task.revision+' · ':''}${fixed?'冻结时记录':taskGate.passed(task)?'请进入第四步完成双方任务确认。':'请检查配置，重新试评通过后才能确认。'}</div>`:''}${aiTrialExplain()}`;}
+if(taskStep===3)body=`${approvalView(task)}${fixed?btn('建立新修订','unfreeze'):''}${caseManifestView(task)}${aiFreezeSummary()}${fixed?`<p class="success">本次评测方案已确认，所选版本已固定。</p>${btn('查看冻结配置','plan-preview')}<span class="technical-only">${btn('查看执行交付','engine-preview')}${btn('下载执行交付','engine-download')}</span><div id="plan-preview"></div><div id="engine-preview"></div>`:''}`;
 if(taskStep===4)body=fixed?`<h4>运行与评分</h4><p class="hint">选择样本，查看本次输出和评分。本原型使用示例结果演示。</p>${field('样本',select('run-index',fixed.dataset.records.map((r,i)=>[i,r.source_sample_id||'第 '+(i+1)+' 条样本']),recordIndex))}<details><summary>调整本次演示返回</summary><label class="field">原始返回 JSON<textarea id="actual-json" rows="7">${esc(JSON.stringify(fixed.connection.returned,null,2))}</textarea></label></details>${btn('记录演示运行并评分','run','','primary')}${runTable()}`:'<p>先完成检查与冻结。</p>';
 if(taskStep===5)body=`${runTable()}${field('选择复核运行',select('review-run',[['','请选择'],...task.runs.map(r=>[r.id,(fixed?.dataset.records.find(s=>s.sample_id===r.sample_id)?.source_sample_id||'样本 '+(task.runs.indexOf(r)+1))+' / '+runVerdict(r.result)])],task.runs.at(-1)?.id||''))}${field('复核身份',select('review-principal',[['demo-reviewer-a','评审员甲'],['demo-reviewer-b','评审员乙'],['demo-arbiter','仲裁人']],'demo-reviewer-a'))}${field('复核结论',select('review-choice',[['agree','认可原结论'],['disagree','需重新核查'],['unknown','判定依据不足']],'agree'))}${field('复核依据',input('review-note','','填写具体判定依据位置'))}<div class="actions">${btn('保存复核','review')}${btn('生成报告快照','report','','primary')}${btn('导出任务','export-task')}</div>${reportCards(task.reports)}${aiReportSummary()}${task.reports.length?`<h4>业务验收</h4><p>业务负责人：李敏；针对当前报告</p>${field('业务决定',select('acceptance-decision',[['ACCEPTED','接受'],['RETURNED','退回'],['CONDITIONAL','附条件接受']],'ACCEPTED'))}${field('适用范围',input('acceptance-scope','','例如：本次PDF问答范围'))}${field('条件／处理要求',input('acceptance-condition','','附条件接受时必填'))}${field('验收意见',input('acceptance-note','','填写业务要求是否满足及处理意见'))}${btn('保存业务验收决定','business-accept')}${task.acceptance?`<div class="ux-info">已保存：${({ACCEPTED:'接受',RETURNED:'退回',CONDITIONAL:'附条件接受'})[task.acceptance.decision]} · ${esc(task.acceptance.scope)}<br>${esc(task.acceptance.note)}</div>`:''}`:''}`;
-return `<div class="view-title"><h3>${esc(task.name)}</h3>${btn('返回任务列表','back-tasks')}</div>${planBanner()}<div class="step-tabs">${steps.map((s,i)=>btn(s,'task-step',`data-step="${i}" ${taskReach(i)?'':'disabled'}`,i===taskStep?'selected':'')).join('')}</div>${body}`;}
+return `<div class="view-title"><h3>${esc(task.name)}</h3>${btn('返回任务列表','back-tasks')}</div>${planBanner()}<div class="step-tabs">${steps.map((s,i)=>btn(s,'task-step',`data-step="${i}" ${taskReach(i)?'':'disabled'}`,i===taskStep?'selected':'')).join('')}</div>${expiredView(task)}${body}`;}
 function runTable(){
  return table(['运行／样本','质量结论','逐项检查','沉淀到资产'],task.runs.map((r,i)=>[
  esc(r.id)+'<small>'+esc(task.frozen?.dataset.records.find(s=>s.sample_id===r.sample_id)?.source_sample_id||r.sample_id)+'</small>',
@@ -4403,7 +4500,7 @@ if(shell.route!==owner){
  shell.route=owner;
  if(owner==='assets'){shell.assetType=page==='editor'?'dataset':page==='case-workbench'||page==='office-generation'?'case':assetKind;shell.assetGroup=assetGroups.findIndex(g=>g.types.some(([k])=>k===shell.assetType))}
  drawNav();save();
- document.querySelectorAll('.prototype').forEach(n=>n.textContent='R9 候选版');
+ document.querySelectorAll('.prototype').forEach(n=>n.textContent='R10 候选版');
  const main=document.getElementById('main');main.replaceChildren(root);
  if(owner==='assets'){
   const template=document.createElement('template');template.innerHTML=pages.assets();
@@ -4551,9 +4648,11 @@ const actions={
  'new-task':b=>newTask(b.dataset.id),'open-task':b=>{task=state.tasks.find(x=>x.id===b.dataset.id);taskStep=0;recordIndex=0;page='task';render();},'back-tasks':()=>{sync();page='tasks';render();},'task-step':b=>{sync();const step=+b.dataset.step;if(!taskReach(step))throw Error(step===3?'请先完成试评。更换版本后需重新试评。':'请先完成前置步骤');taskStep=step;render();},
  'new-related':()=>{if(task.frozen)throw Error('请先在④建立新修订');sync();returnTask=task.id;newDraft('blank');},
  'preview-task':()=>{const {ds,ref,c}=refs(task);const e=M.precheck(ds,ref,c,state.files);if(e.length)throw Error(e.join('\n'));$('task-preview').innerHTML=humanValue(M.pipeline(c,ds.records[0],M.referenceFor(ref,ds.records[0].sample_id).expected,c.returned,state.files));},
- trial:()=>{sync();const {ds,ref,c}=refs(task);const e=M.precheck(ds,ref,c,state.files);if(e.length)throw Error(e.join('\n'));task.trial=M.pipeline(c,ds.records[0],M.referenceFor(ref,ds.records[0].sample_id).expected,c.returned,state.files);task.trial_signature=fingerprint(task);persist();render();},
- freeze:()=>{if(task.frozen)throw Error('当前方案已冻结；调整时先建立新修订');sync();if(!task.trial||task.trial_signature!==fingerprint(task))throw Error('当前选择尚未试评或配置已变化，请先回③试评');task.frozen=C.freeze(state,task);(task.plans||=[]).push(M.copy(task.frozen));recordIndex=0;persist();render();},
- unfreeze:()=>{task.frozen=null;task.trial=null;taskStep=0;persist();render();},
+ trial:()=>{sync();const {ds,ref,c}=refs(task);const e=M.precheck(ds,ref,c,state.files);if(e.length)throw Error(e.join('\n'));validateCaseSets(task);taskGate.record(task,M.pipeline(c,ds.records[0],M.referenceFor(ref,ds.records[0].sample_id).expected,c.returned,state.files));persist();render();},
+ 'approve-business':()=>{sync();taskGate.confirm(task,'business',shell.role);persist();render();},
+ 'approve-technical':()=>{sync();taskGate.confirm(task,'technical',shell.role);persist();render();},
+ freeze:()=>{if(task.frozen)throw Error('当前方案已冻结；调整时先建立新修订');sync();taskGate.requireBoth(task,shell.role);task.frozen=C.freeze(state,task);task.frozen.task_confirmation=M.copy(task.checkpoint);(task.plans||=[]).push(M.copy(task.frozen));recordIndex=0;persist();render();},
+ unfreeze:()=>{task.frozen=null;taskGate.invalidate(task,'建立新修订');task.trial=null;taskStep=0;persist();render();},
  'plan-preview':()=>{const p=task.frozen;$('plan-preview').innerHTML=caseManifestView(task)+table(['本次使用','版本'],p.asset_versions.map(a=>[esc(a.name||kinds[C.keyOf(a)]),'v'+a.version]))+`<details class="technical-only"><summary>运行技术记录（只读）</summary>${humanValue(p.engine_binding)}</details>`+json({plan_id:p.id,asset_bindings:p.asset_bindings,asset_versions:p.asset_versions.map(a=>({version_id:a.version_id,content_hash:a.content_hash,kind:a.kind})),execution_plan:p.execution_plan,scoring_plan:p.scoring_plan,report_plan:p.report_plan});},
  'engine-preview':()=>{$('engine-preview').innerHTML=json(M.enginePackage(task.frozen));},'engine-download':()=>download('执行交付.json',M.enginePackage(task.frozen)),
  run:()=>{const p=task.frozen;if(!p)throw Error('先冻结方案');const sample=p.dataset.records[recordIndex];if(!sample)throw Error('请选择有效样本');const expected=M.referenceFor(p.reference,sample.sample_id).expected,raw=JSON.parse($('actual-json').value);const pipe=M.pipeline(p.connection,sample,expected,raw,p.files);task.runs.push({id:M.uid('run'),attempt_id:M.uid('attempt'),plan_id:p.id,sample_id:sample.sample_id,execution_status:'demo_completed',raw,...pipe});persist();notice='已记录运行：'+runVerdict(pipe.result);render();},
@@ -4580,6 +4679,7 @@ $('p01').addEventListener('change',async e=>{const el=e.target;try{if(page==='of
  if(el.dataset.catalogMap){sync();const rules=valueAt(el.dataset.catalogMap);rules[+el.dataset.row][el.dataset.prop]=el.dataset.prop==='required'?el.value==='true':el.value;render();}
  if(el.dataset.configImport){catalogDraft.import_mapping[el.dataset.configImport]=el.value;}
  if(el.dataset.selectMetric&&!task.frozen){task.asset_bindings.metric_versions||=[];const id=el.dataset.selectMetric;if(el.checked&&!task.asset_bindings.metric_versions.includes(id))task.asset_bindings.metric_versions.push(id);if(!el.checked)task.asset_bindings.metric_versions=task.asset_bindings.metric_versions.filter(x=>x!==id);task.trial=null;persist();}
+ if(page==='task'&&!task.frozen&&el.id.startsWith('binding-')&&el.id!=='binding-case_set_version_id'){sync();render();}
  if(el.id==='task-suite'&&el.value){if(task.frozen)throw Error('冻结方案不可修改');C.useSuite(state,task,el.value);const ds=C.entry(state,task.dataset_id);const c=state.connections.find(x=>x.starter===ds?.starter);if(c)task.connection_id=c.version_id;persist();render();}
  if(el.id==='catalog-preview-context'){sync();render();}
  if(el.id==='catalog-config-upload'){catalogDraft.import_source=await el.files[0].text();render();}
@@ -4596,9 +4696,9 @@ $('p01').addEventListener('change',async e=>{const el=e.target;try{if(page==='of
  if(el.id==='import-profile'&&el.value){const p=state.importProfiles.find(x=>x.id===el.value);if(JSON.stringify(p.fields)!==JSON.stringify(d.definition.fields))throw Error('方案的字段定义不同，请复制对应定义后复用');d.mapping=M.copy(p.rules);preview=null;render();}
  if(el.id==='connection-dataset'){activeConnection.preview_dataset=el.value;render();}
  if(el.id==='run-index'){recordIndex=+el.value;render();}
- if(['task-data','task-connection','task-engine'].includes(el.id)){sync();render();}
+ if(el.id==='task-engine'){sync();render();}
  }catch(err){if(page==='case-workbench'){W.state(state).inlineError=err.message;render();}else tell(err.message);}});
-$('p01').addEventListener('input',e=>{if(page==='case-workbench'&&e.target.id==='ux-f-name'){const w=W.state(state);w.listFilter||={};w.listFilter.name=e.target.value;persist();render();return;}if(page==='case-workbench'&&typeof CaseUX!=='undefined'){CaseUX.input(W.state(state),e.target);persist();}if(e.target.id==='import-source'){sourceText=e.target.value;preview=null;}});
+$('p01').addEventListener('input',e=>{if(page==='task'&&!task.frozen&&['task-goal','task-name'].includes(e.target.id)){sync();return;}if(page==='case-workbench'&&e.target.id==='ux-f-name'){const w=W.state(state);w.listFilter||={};w.listFilter.name=e.target.value;persist();render();return;}if(page==='case-workbench'&&typeof CaseUX!=='undefined'){CaseUX.input(W.state(state),e.target);persist();}if(e.target.id==='import-source'){sourceText=e.target.value;preview=null;}});
 // ===== R12：AI 辅助（原型内由本地规则模拟，不联网） =====
 const AI=AIAssist,aiBtn=AI.B;
 const AI_EDIT_STEPS=['① 字段与用途','② 录入或导入','③ 保存与发布'],AI_TASK_STEPS=['① 需求与对象','② 数据与评价方式','③ 检查与试评','④ 确认冻结','⑤ 运行与评分','⑥ 复核、报告与验收'],AI_CATALOG_STEPS=['① 内容与映射','② 依赖与检查','③ 确认与发布'];
@@ -4754,7 +4854,7 @@ function aiFreezeSummary(){if(!aiOn()||!task||task.frozen)return '';const b=task
  const last=task.plans?.at(-1),diff=[];
  if(last){if(last.goal!==task.goal)diff.push('评测目标：“'+last.goal+'” → “'+task.goal+'”');if(last.connection?.version_id!==task.connection_id)diff.push('对象接入：'+(last.connection?.name||'')+' → '+(conn?.name||''));if(last.dataset?.version_id!==task.dataset_id)diff.push('数据集：'+last.dataset?.name+' · v'+last.dataset?.version+' → '+aiVersionName(task.dataset_id));for(const [k,l]of AI_BIND_ROWS)if((last.asset_bindings?.[k]||'')!==(b[k]||''))diff.push(l+'：'+(aiVersionName(last.asset_bindings?.[k])||'未选择')+' → '+(aiVersionName(b[k])||'未选择'));if(JSON.stringify(last.asset_bindings?.metric_versions||[])!==JSON.stringify(b.metric_versions||[]))diff.push('评测指标的选择有变化');}
  const risks=[];if(!task.trial||task.trial_signature!==fingerprint(task))risks.push('当前配置还没有试评，或试评后改过配置。冻结会被规则检查拦住，请先回③试评。');if((ds?.records?.length||0)<5)risks.push('数据集只有 '+(ds?.records?.length||0)+' 条样本，统计结论不稳定。');if(!b.gate_version_id)risks.push('没有选择门禁与统计规则，报告不给出整体通过结论。');if(task.ai_plan?.applied)risks.push('数据集和评价方式由 AI 推荐带入（建议记录 '+task.ai_plan.sid+'），请确认与评测目标一致。');
- return `<div class="ai-panel"><div class="ai-panel-head"><strong>✦ AI 汇总 · 冻结前核对</strong></div>${table(['将固定的内容','版本'],rows.map(r=>[esc(r[0]),esc(r[1])]))}<h5>与上次冻结方案的差异</h5>${!last?'<p class="hint">这是本任务第一次冻结，没有可比较的方案。</p>':diff.length?'<ul>'+diff.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p class="hint">与上次冻结的方案相同。</p>'}<h5>提示</h5>${risks.length?'<ul>'+risks.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p class="hint">没有需要提示的问题。</p>'}<p class="hint">AI 只汇总，不冻结。核对后由你点击“确认冻结”。</p></div>`;}
+ return `<div class="ai-panel"><div class="ai-panel-head"><strong>✦ AI 汇总 · 冻结前核对</strong></div>${table(['将固定的内容','版本'],rows.map(r=>[esc(r[0]),esc(r[1])]))}<h5>与上次冻结方案的差异</h5>${!last?'<p class="hint">这是本任务第一次冻结，没有可比较的方案。</p>':diff.length?'<ul>'+diff.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p class="hint">与上次冻结的方案相同。</p>'}<h5>提示</h5>${risks.length?'<ul>'+risks.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p class="hint">没有需要提示的问题。</p>'}<p class="hint">AI 只汇总，不冻结。双方完成本次修订确认后才可冻结。</p></div>`;}
 function aiReportSummary(){if(!aiOn()||!task?.reports?.length)return '';const r=task.reports.at(-1),s=task.ai_summaries?.[r.id];
  return `<div class="ai-panel"><div class="ai-panel-head"><strong>✦ AI 辅助 · 报告摘要草稿</strong>${s?'<span class="ai-badge pending">AI 生成</span>':''}<span class="spacer"></span>${aiBtn(s?'重新起草':'起草报告摘要','report-draft')}</div>${s?`<div class="ai-summary">${esc(s.text).replace(/\n/g,'<br>')}</div><p class="hint">数值取自最新的结果快照，摘要不写入快照。定稿和结论由评测负责人负责；业务验收由业务负责人决定。</p>`:'<p class="hint">根据最新的结果快照起草一段文字摘要，列出结论、指标值和缺口。只引用快照里的数值。</p>'}</div>`;}
 
@@ -4798,7 +4898,7 @@ Object.assign(actions,{
   const confirm=['必测项和通过条件：由业务负责人确认。AI 不填写阈值。','推荐的数据集是否覆盖本次目标：示例数据只有少量样本。'];if(need)confirm.push('用例的预期结果和禁止结果：属于业务事实，由业务负责人确认。');
   task.ai_plan={goal:task.goal,connection_id:task.connection_id,path_label:need?'推荐：用例集版本 + 数据集 + 指标与评分器':'推荐：数据集 + 指标与评分器，不需要用例',confidence:need?'mid':'high',basis:need?'评测目标提到了操作、交互或状态类要求。按 01.1，需要多步操作或状态检查时使用用例。':'评测目标只涉及回答或识别结果。按 01.1，逐条问答和识别不要求配置用例。',reuse,confirm,dataset_id:c.demo_dataset_id||'',case_set_version_id:caseAsset?.id||'',applied:false};
   task.ai_plan.sid=aiLog({scene:'任务准备路径',target:task.name,path:'① 需求与对象',output:task.ai_plan.path_label,basis:task.ai_plan.basis,confidence:task.ai_plan.confidence,decision:'generated'});aiDone();},
- 'ai-task-apply':()=>{sync();const p=task.ai_plan;if(!p||task.frozen)return;if(p.goal!==task.goal||p.connection_id!==task.connection_id)throw Error('评测目标或对象已变化，请重新生成建议');const c=state.connections.find(x=>x.version_id===task.connection_id),ds=C.entry(state,p.dataset_id);if(!ds)throw Error('推荐的数据集已不可用');task.dataset_id=ds.version_id;task.asset_bindings=C.defaultBindings(c,ds);task.asset_bindings.case_set_version_id=p.case_set_version_id||'';task.trial=null;p.applied=true;AI.decide(state,p.sid,'adopted');aiDone('已带入推荐的数据集和评价方式。请到②核对，再到③检查与试评。');},
+ 'ai-task-apply':()=>{sync();const p=task.ai_plan;if(!p||task.frozen)return;if(p.goal!==task.goal||p.connection_id!==task.connection_id)throw Error('评测目标或对象已变化，请重新生成建议');const c=state.connections.find(x=>x.version_id===task.connection_id),ds=C.entry(state,p.dataset_id);if(!ds)throw Error('推荐的数据集已不可用');task.dataset_id=ds.version_id;task.asset_bindings=C.defaultBindings(c,ds);task.asset_bindings.case_set_version_id=p.case_set_version_id||'';task.case_set_version_ids=p.case_set_version_id?[p.case_set_version_id]:[];task.trial=null;p.applied=true;AI.decide(state,p.sid,'adopted');aiDone('已带入推荐的数据集和评价方式。请到②核对，再到③检查与试评。');},
  'ai-trial-demo':()=>{sync();const {ds,ref,c}=refs(task),e=M.precheck(ds,ref,c,state.files);if(e.length)throw Error('规则检查通过后才能演示');const raw=M.copy(c.returned),leaves=[];(function walk(o){for(const k of Object.keys(o||{})){if(o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k]))walk(o[k]);else leaves.push([o,k]);}})(raw);
   if(leaves[0]){const [o,k]=leaves[0],v=o[k];o[k]=typeof v==='string'?(/\s/.test(v)?v.replace(/\s/g,''):v+'。'):typeof v==='boolean'?!v:typeof v==='number'?v+1:v;}if(leaves[1])delete leaves[1][0][leaves[1][1]];
   task.ai_demo_trial=M.pipeline(c,ds.records[0],M.referenceFor(ref,ds.records[0].sample_id).expected,raw,state.files);aiDone();},
@@ -5111,14 +5211,6 @@ C.useSuite=(st,t,id,unitId)=>{
  if(t.suite_pending)return t;
  validateCaseSets(t);
  return t;
-};
-const originalSync=sync;
-sync=function(){
- originalSync();
- if(page==='task'&&task&&!task.frozen&&$('binding-case_set_version_id')){
-  const chosen=$('binding-case_set_version_id').value;
-  if(chosen!==task.case_set_version_ids?.[0])task.case_set_version_ids=chosen?[chosen]:[];
- }
 };
 // Case set publishing is an explicit user action with two confirmations.
 const originalSetView=CaseUX.view;
@@ -5438,6 +5530,13 @@ series=s=>{
  return s.id
 };
 const shell=globalState(),drawNav=()=>renderNav();
+// Keep the current confirmation step when using the host's demo identity switcher.
+window.addEventListener('change',event=>{
+ if(event.target.id!=='role'||!surface.isConnected||page!=='task'||taskStep!==3)return;
+ event.stopImmediatePropagation();
+ shell.role=event.target.value;
+ save();drawNav();render();
+},true);
 // Keep the governance directory reachable. Suite links go to the unique suite route.
 const governance=assetGroups.find(g=>g.types.some(([k])=>k==='suite'));
 if(governance?.types[0][0]==='suite')governance.types.push(governance.types.shift());
