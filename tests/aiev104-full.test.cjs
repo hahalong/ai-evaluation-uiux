@@ -1,0 +1,86 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const ROOT = path.join(__dirname, "..");
+const V14_DIR = path.join(ROOT, "dist", "aiev94-v1.4");
+const DOCS_DIR = path.join(ROOT, "docs", "aiev104");
+
+function loadRoadmapModule() {
+  const ctx = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(V14_DIR, "roadmap-data.js"), "utf8"), ctx);
+  return ctx.window;
+}
+
+test("AIEV-104: 89/89 全平台页面 0 线框，逐页有唯一编号、需求依据与高保真路由", () => {
+  const win = loadRoadmapModule();
+  assert.equal(win.AI_EVAL_ROADMAP.length, 58);
+  assert.equal(win.AI_EVAL_ALL_89.length, 89);
+  assert.equal(new Set(win.AI_EVAL_ALL_89.map((x) => x.ref)).size, 89);
+
+  for (const p of win.AI_EVAL_ROADMAP) {
+    assert.ok(!p.v2Status.includes("待下游"), `${p.ref} 仍为待下游补全线框`);
+    assert.ok(p.route && p.route.topModule, `${p.ref} 缺少高保真跳转路由`);
+  }
+  for (const p of win.AI_EVAL_ALL_89) {
+    assert.ok(p.reqRef && p.reqRef.length >= 4, `${p.ref} 缺少需求依据`);
+    assert.ok(p.route && p.route.topModule, `${p.ref} 缺少跳转路由`);
+    assert.ok(!p.status.includes("线框"), `${p.ref} 状态仍含线框`);
+  }
+
+  const csv = fs.readFileSync(path.join(DOCS_DIR, "page-mapping-89.csv"), "utf8").trim().split(/\r?\n/);
+  assert.equal(csv.length, 90, "CSV 应含 1 行表头 + 89 行页面");
+});
+
+test("AIEV-104: 全部 53 个扩展高保真页（52 原线框 + P04-02）与 4 个深化治理页均支持六态渲染无异常", () => {
+  const win = loadRoadmapModule();
+  const extMod = win.AI_EVAL_EXT_MODULE;
+  const extPages = [
+    "P03-UI-01","P03-UI-02","P03-UI-03","P03-UI-04","P03-UI-05","P03-UI-06",
+    "P04-UI-02","P04-UI-03","P04-UI-04","P04-UI-06","P04-UI-07",
+    "P05-UI-01","P05-UI-04","P05-UI-05",
+    "P06-UI-02","P06-UI-04","P06-UI-06",
+    "P08-UI-07",
+    "P09-UI-01","P09-UI-02","P09-UI-03","P09-UI-04","P09-UI-05",
+    "P10-UI-01","P10-UI-02","P10-UI-03","P10-UI-04","P10-UI-05","P10-UI-06",
+    "P11-UI-01","P11-UI-02","P11-UI-03","P11-UI-04","P11-UI-05","P11-UI-06",
+    "P12-UI-02","P12-UI-03","P12-UI-04","P12-UI-05","P12-UI-06",
+    "P13-UI-01","P13-UI-02","P13-UI-03","P13-UI-05","P13-UI-06",
+    "P14-UI-01","P14-UI-02","P14-UI-04","P14-UI-05","P14-UI-06",
+    "P15-UI-01","P15-UI-02","P15-UI-04","P15-UI-05","P15-UI-07",
+  ];
+  const mockCtx = {
+    state: {
+      aiEnabled: true,
+      tasks: [{ id: "TASK-2026-001", name: "测试任务", revision: "r1", tier: "formal", runStatus: "已完成", verdict: "通过", suiteId: "ST-OFFICE-PDF", snapshots: [{ id: "SNAP-1", verdictRuleVersion: "V1.4 §5.3", blockFailCount: 0, missingCount: 0, reasonCodes: [] }] }],
+      caseSets: [{ id: "CS-1", status: "草稿", members: [] }],
+      auditLogs: [],
+    },
+    role: { id: "eval_owner", name: "林工", title: "评测负责人" },
+    isTaskRevoked: () => false,
+  };
+  const states = ["normal", "loading", "empty", "conflict", "denied", "dep_error"];
+  for (const ref of extPages) {
+    for (const st of states) {
+      extMod.getState().uiStateByPage[ref] = st;
+      const html = extMod.renderPage(ref, mockCtx);
+      assert.ok(html.includes(ref), `${ref} [${st}] 未包含页面编号`);
+      assert.ok(!html.includes("已挂载。"), `${ref} 命中了默认占位分支`);
+      assert.ok(html.length > 200, `${ref} [${st}] 内容过短`);
+    }
+    extMod.getState().uiStateByPage[ref] = "normal";
+  }
+});
+
+test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06）一致无冲突", () => {
+  const appSrc = fs.readFileSync(path.join(V14_DIR, "app.js"), "utf8");
+  const p02Doc = fs.readFileSync(path.join(DOCS_DIR, "02-P02对象接入与任务管理细化需求与交互规格.md"), "utf8");
+  assert.ok(appSrc.includes("op011 POST /api/v1/record-imports"), "app.js 缺少 op011 统一回传契约");
+  assert.ok(appSrc.includes("ERR_IDEM_CONFLICT") && appSrc.includes("ERR_DIFF_PAYLOAD_409") && appSrc.includes("ERR_SCOPE_403") && appSrc.includes("ERR_DIGEST_422"), "app.js 缺少 op011 全部异常码模拟");
+  assert.ok(appSrc.includes("btn-step2-fill-asset") && appSrc.includes("btn-return-to-task"), "app.js 缺少补齐资产返回原步骤机制");
+  assert.ok(appSrc.includes("openObjectVersionsModal") && appSrc.includes("isObjVersionRetired"), "app.js 缺少对象多版本与停用影响机制");
+  assert.ok(appSrc.includes("data-clone-task"), "app.js 缺少任务克隆功能");
+  assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测"), "P02 规格文档缺少裁定与分期约束");
+});
