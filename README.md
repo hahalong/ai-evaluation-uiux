@@ -6,6 +6,7 @@ AIEV-40 的 **P02 共用模块 PRD／UIUX R3** 已由 Product Manager 专业评�
 
 - 在线原型：[GitHub Pages](https://hahalong.github.io/ai-evaluation-uiux/)
 - 设计文档中心：[概要设计、详细设计、开发任务、需求澄清与评审记录](https://hahalong.github.io/ai-evaluation-uiux/design/documents.html)
+- [主 PRD V1.4 对应的技术设计 V1.4-R1](docs/design-v1.4/README.md) · 记录回传、冻结判定、数据迁移和 WP-21／24 验收。
 - 详细设计：[AI评测平台详细设计说明书 V1.2（ER修订版）](https://hahalong.github.io/ai-evaluation-uiux/design/)
 - 接口依赖清单：[逐接口清单与16模块索引](https://hahalong.github.io/ai-evaluation-uiux/design/#interface-directory)
 - 本次变更与检查：[R11 / R2.1 整合说明](docs/uiux-r11-r21-review.md)
