@@ -142,7 +142,7 @@ test('89 个子视图在现有页面内以页签挂载，19 个入口路由都�
   assert.match(merge,/g\.pages\.map\(tab\)/);
   assert.match(merge,/role="tablist"/);
   assert.match(merge,/ArrowRight/,'缺少键盘方向键切换');
-  assert.match(merge,/merge:r8/,'缺少独立存储键');
+  assert.match(merge,/merge:r9/,'缺少独立存储键');
   assert.doesNotMatch(merge,/宠物主动服务 v1\.3\.1/,'筛选项不得在渲染器中写死');
   assert.equal((merge.match(/id="aiev94-view-title"/g)||[]).length,1,'标题 ID 只能出现一次');
   assert.doesNotMatch(merge,/id="aiev94-feedback"/,'反馈区不得用重复 ID');
@@ -174,7 +174,7 @@ test('dist/ 下现有文件零改动：只有 dist/aiev94-candidate/ 是新增',
 });
 
 test('R8 关联只接受唯一匹配，输入映射不接受预期或参考',()=>{
-  const html=read('cases.html');
+  const html=read('assets.js');
   const source=html.slice(html.indexOf('const CaseImport='),html.indexOf('module.exports=CaseImport;')+'module.exports=CaseImport;'.length);
   const sandbox={module:{},structuredClone};
   vm.runInNewContext(source,sandbox);
@@ -192,4 +192,13 @@ test('R8 关联只接受唯一匹配，输入映射不接受预期或参考',()=
     member.binding.parameter_mapping=[{target:'question',source}];
     assert.equal(validateBindings(member,entries[0]).length,source==='inputs.text'?0:1);
   }
+});
+
+test('R9 资产组件在主路由内运行，旧地址只做同页兼容跳转',()=>{
+ const source=read('assets.js'),merge=read('merge.js');
+ assert.match(read('full.html'),/aiev94-candidate\/assets.js/);
+ assert.doesNotMatch(source+merge,/<iframe|window\.open\(|workspace-brand|workspace-nav|工作区独立数据/);
+ assert.match(read('cases.html'),/location.replace/);
+ assert.match(source,/series\(x\)===r.series/);
+ assert.match(source,/members:M.copy\(caseSetMembers\(set\)\)/);
 });

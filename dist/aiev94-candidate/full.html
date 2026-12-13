@@ -3,7 +3,7 @@
 <base href="../">
 <script>
 /* AIEV-94 候选版：localStorage 隔离。全部键加前缀，避免读写现有原型已保存的草稿。 */
-(function(){var P='aiev94-candidate:';
+(function(){var P='aiev94-candidate:r9:';
 var g=Storage.prototype.getItem,s=Storage.prototype.setItem,r=Storage.prototype.removeItem;
 Storage.prototype.getItem=function(k){return g.call(this,P+String(k));};
 Storage.prototype.setItem=function(k,v){return s.call(this,P+String(k),v);};
@@ -45,7 +45,7 @@ const stateColor=s=>stateColors[s]||'';
 const stateBadge=s=>badge(s,stateColor(s));
 const roleNames={engineer:'林工',expert:'陈专家',reviewerA:'评审 A',reviewerB:'评审 B',quality:'周经理',ops:'王工'};
 const navGroups=[{name:'工作台',items:[['overview','工作概览','grid'],['collab','人机协作','chat'],['requirements','需求与对象','file']]},{name:'资产与能力',items:[['assets','资产中心','box'],['suite','套件配置','branch'],['capabilities','执行与评分能力','shield']]},{name:'评测执行',items:[['new','新建评测','plus'],['tasks','评测任务','file'],['runs','运行与证据','play'],['experiments','实验与版本对比','chart']]},{name:'质量运营',items:[['review','评分与复核','check'],['calibration','裁判校准','sliders'],['human','独立人工评测','users'],['regression','持续评测与回归','refresh']]},{name:'平台管理',items:[['resources','资源与接入','link'],['evolution','工作方式演进','branch'],['design','设计说明与覆盖','grid']]}];
-const assetGroups=[{name:'数据与参考',icon:'file',types:[['dataset','数据集'],['reference','参考与金标']]},{name:'场景与用例',icon:'branch',types:[['scenario','场景模板'],['case','评测用例'],['simulator','用户模拟器'],['fault','故障夹具'],['replay','回放']]},{name:'评分与判定',icon:'shield',types:[['metric','指标'],['scorer','评分器 / 裁判'],['rubric','专家规约'],['check','检查包']]},{name:'执行与环境',icon:'code',types:[['executor','执行器'],['adapter','调用适配器'],['environment','环境模板'],['tool','工具与状态']]},{name:'套件与治理',icon:'box',types:[['suite','评测套件'],['pipeline','流程模板'],['gate','门禁规则'],['baseline','基线']]}];
+const assetGroups=[{name:'数据与参考',icon:'file',types:[['dataset','数据集'],['reference','参考与金标']]},{name:'场景与用例',icon:'branch',types:[['scenario','场景模板'],['case','用例集'],['simulator','用户模拟器'],['fault','故障夹具'],['replay','回放']]},{name:'评分与判定',icon:'shield',types:[['metric','指标'],['scorer','评分器 / 裁判'],['rubric','专家规约'],['check','检查包']]},{name:'执行与环境',icon:'code',types:[['executor','执行器'],['adapter','调用适配器'],['environment','环境模板'],['tool','工具与状态']]},{name:'套件与治理',icon:'box',types:[['suite','评测套件'],['pipeline','流程模板'],['gate','门禁规则'],['baseline','基线']]}];
 const assetTypeHelp={"dataset": "数据集管理固定样本清单；用例库是同一类型下的内容集合，固定引用精确用例版本。治理域与来源、用途分别记录。", "reference": "参考答案用于判断输出是否符合预期；金标是经专家确认的标准答案或标注。两者分别管理用途与可读范围。", "scenario": "场景模板：多个用例共用的前置条件、参数和判断规则。创建单条用例时也可以不使用模板。", "case": "评测用例：明确测什么、输入是什么、如何执行，以及依据哪些规则判断结果。", "simulator": "用户模拟器：按脚本在指定条件下回复、确认、拒绝或等待。可在用例的“执行步骤与交互”中直接新建用户脚本草稿。", "fault": "故障夹具：为测试主动制造超时、延迟、重复回调等异常，并规定恢复与清理方式。", "replay": "回放：按匹配条件重现已录制的请求、响应和事件。未找到匹配记录时不能随意返回其他响应。", "metric": "指标：说明统计什么、如何计算、单位是什么，以及证据缺失时如何处理。", "scorer": "评分器／裁判：根据固定规则或模型判断证据并产生评分；正式使用前需验证其判断是否可靠。", "rubric": "专家规约：专家评分时共同遵守的规则，包括每个分数的含义、证据要求和分歧处理方式。", "check": "检查包：可执行的检查规则集合，例如核对文件内容、金额、工具调用和设备状态。", "executor": "执行器：负责提交和运行评测、查询或取消任务、收集输出并清理资源。", "adapter": "调用适配器：把平台请求转换成被测服务能接收的格式，并把返回结果转换成统一格式。", "environment": "环境模板：记录评测所需的软件、设备、初始状态、隔离和恢复要求。", "tool": "工具与状态：配置可调用的操作、授权范围，以及如何独立查询操作后的实际状态。", "suite": "评测套件：将用例、数据、执行配置和评分规则组合为一套可复用的评测配置，并固定引用版本。", "pipeline": "流程模板：规定准备、执行、采集证据、评分、人工复核和资源清理的先后顺序。", "gate": "门禁规则：决定总体结论是否通过。强制项失败则不通过；必要证据不足则暂无法下结论。", "baseline": "基线：经批准、用于后续版本对比的一份固定评测结果；比较前需核对数据、环境和评分条件。"};
 const assetHelp=k=>assetTypeHelp[k]?notice(esc(assetTypeHelp[k]),'','alert'):'';
 const assetNames={'dataset':'座舱宠物事件数据集','reference':'宠物服务独立金标','scenario':'宠物主动服务场景','case':'拒绝后不执行用例','simulator':'确认 / 拒绝状态机','fault':'工具超时与迟到回调','replay':'座舱事件时序回放','metric':'授权遵循与最终状态完成','scorer':'最终状态一致性规则评分器','rubric':'主动服务话术评审规约','check':'工具调用与最终状态检查包','executor':'Agent 会话执行器','adapter':'座舱 Agent 协议适配器','environment':'座舱 SIL 隔离环境','tool':'HVAC 测试工具与状态观测','suite':'宠物主动服务验证套件','pipeline':'准备 / 运行 / 评分 / 复核','gate':'授权与最终状态三态门禁','baseline':'宠物服务 v1.3.1 基线'};
@@ -382,6 +382,9 @@ window.addEventListener('click',event=>{
  const button=event.target.closest?.('[data-dir],[data-action]');
  if(!button||!window.routeCandidateCase)return;
  const {dir,key,action}=button.dataset;
+ if(dir==='new-task'&&!key&&['overview','tasks'].includes(S.route)){
+  event.preventDefault();event.stopImmediatePropagation();AssetPages.open('new');return
+ }
  if((key==='case'&&['new-asset','import','case-code'].includes(dir))||
     (action==='asset-create'&&S.assetType==='case')||action==='new-case'){
    event.preventDefault();event.stopImmediatePropagation();
@@ -390,5 +393,5 @@ window.addEventListener('click',event=>{
 },true);
 </script><script src="./asset-workspace-ui.js?v=r11.1"></script>
 <script src="task-r21-core.js?v=20261122"></script><script src="task-r21-ui.js?v=20261122"></script><script src="./aiev94-candidate/spec-data.js"></script>
-<script src="./aiev94-candidate/merge.js"></script>
+<link rel="stylesheet" href="aiev94-candidate/assets.css"><script src="aiev94-candidate/assets.js"></script><script src="./aiev94-candidate/merge.js"></script>
 </body></html>

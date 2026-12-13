@@ -6,7 +6,7 @@
   const SPEC = window.AIEV94_SPEC;
   if (!SPEC || !Array.isArray(SPEC.entries)) return;
 
-  const KEY = 'merge:r8';
+  const KEY = 'merge:r9';
   const quality=navGroups.find(g=>g.items.some(([id])=>id==='review'));
   quality.items.splice(quality.items.findIndex(([id])=>id==='review')+1,0,['diagnosis','问题诊断','branch']);
   pages.diagnosis=()=>'<section class="aiev94-box"><h2>问题诊断</h2><p>查看诊断列表，关联证据与外部缺陷，跟踪修复验证和回归候选。</p><button class="btn primary" data-aiev94="goto" data-route="diagnosis" data-page="proto-p10-01">打开诊断列表</button></section>';
@@ -338,22 +338,8 @@
       <button type="button" class="fold" data-aiev94="loopfold">收起</button></nav>`;
   }
 
-  function assetFlow(p) {
-    if (!isR14(p) || !SPEC.assetFlow) return '';
-    return `<nav class="aiev94-flow" aria-label="资产准备流水线"><span class="ctx">当前用例集：OfficeAgent 文件生成集 v3（草稿）</span>
-      ${SPEC.assetFlow.map(([name, page], i) => `${i ? '<span aria-hidden="true">›</span>' : ''}<button type="button" data-aiev94="goto" data-route="assets" data-page="${esc(page)}"${page === p.id ? ' aria-current="step"' : ''}>${esc(name)}</button>`).join('')}</nav>`;
-  }
-
   const viewTitle=p=>`<h2 id="aiev94-view-title" tabindex="-1">${esc(p.title)}</h2>`;
   function uiView(p) {
-    if (isR14(p)) {
-      const url='aiev94-candidate/cases.html#'+p.id.slice(-2);
-      return `<section class="aiev94-screen" data-type="workbench">${viewTitle(p)}
-        <p>工作区数据与外层任务示例独立 · 先选目标集。确认请进集核对版本，已有成员可在集内多选关联自动化。切换页签前请保存进度。
-        <a href="${url}" target="_blank" rel="noopener">独立窗口操作 ↗</a></p>
-        <iframe title="${esc(p.title)}" src="${url}" style="width:100%;height:82vh;border:1px solid #dae3ee;border-radius:12px"></iframe></section>`;
-    }
-
     const u = p.ui;
     if (!u) return '';
     const wire = u.type === 'wire';
@@ -364,7 +350,7 @@
       : u.go
         ? `<button type="button" class="btn primary" data-aiev94="goto" data-route="${esc(u.go[0])}" data-page="${esc(u.go[1])}">${esc(u.primary)}</button>`
         : `<button type="button" class="btn primary" data-aiev94="act" data-page="${esc(p.id)}"${u.blocked ? ` aria-disabled="true" data-blocked="${esc(u.blocked)}" data-block-reason="${esc(u.blocked)}"` : ''}>${esc(u.primary || p.action.label)}</button>`;
-    const head = `${loopNav(p)}${assetFlow(p)}<div class="aiev94-pagehead">
+    const head = `${loopNav(p)}<div class="aiev94-pagehead">
       <div><div class="aiev94-eyebrow"><span>${esc(p.mod)} ${esc(p.modName)} · ${esc(p.ref)}</span><span class="badge ${p.tier === 'b1' ? 'ok' : 'warn'}">${esc(tierLabel(p))}</span></div>
         ${viewTitle(p)}
         <p class="aiev94-desc">${esc(p.brief || p.info)}</p></div>
@@ -414,6 +400,7 @@
     if (old) old.remove();
     main.querySelectorAll('[data-aiev94-hidden]').forEach(n => { n.style.display = n.dataset.aiev94Hidden || ''; delete n.dataset.aiev94Hidden; });
 
+    document.querySelectorAll('.prototype').forEach(el=>el.textContent='R9 候选版');
     const route = appState()?.route || '';
     if(route==='tasks'){
       main.querySelector('#r6cost')?.remove();
@@ -424,6 +411,7 @@
       stage.onchange=()=>card.querySelector('output').textContent=['预计最多 120 元，可用 100 元，差 20 元。保留草稿，调整方案或申请追加。','开始时预留 120 元，接近上限提醒。','暂停新派发，已发继续核清，追加获批后恢复。','结算中，等待在途记录。','实用 95 元，释放 25 元。'][stage.selectedIndex];
       stage.onchange();main.prepend(card);
     }
+    if (AssetPages.mount(route,main)) return;
     const entry = byRoute.get(route);
     if (!entry) return;
 
@@ -456,16 +444,16 @@
         {name: '后续评分线框', pages: entry.pages.filter(p => p.tier === 'wire'), wire: true},
       ];
     } else {
-      groups = [{pages: entry.pages}];
+      groups = [{pages: entry.pages.filter(p=>!isR14(p))}];
     }
     const label = g => g.name ? `<span class="grp" role="presentation" data-all-wire="${g.wire ? 1 : 0}">${esc(g.name)}${g.wire ? `（${g.pages.length}）` : ''}</span>` : '';
     const tab = p => `<button type="button" role="tab" data-aiev94="tab" data-id="${esc(p.id)}"${p.tier === 'wire' || p.id==='proto-p04-02' ? ' class="wire" title="结构线框｜待模块评审后细化"' : ''}
           aria-selected="${chosen === p.id ? 'true' : 'false'}">${esc(p.title)}</button>`;
-    bar.innerHTML = `<div class="head"><b>候选子视图</b>
+    bar.innerHTML = `<div class="head"><b>相关功能</b>
         <span>入口「${esc(entry.name)}」· ${entry.pages.length} 页（高保真 ${entry.pages.filter(p => p.tier === 'b1').length}／线框 ${entry.pages.filter(p => p.tier === 'wire').length}）· 唯一归属见主 PRD 候选增补 A4</span>
         ${big ? `<button type="button" class="b1only" data-aiev94="b1only" aria-pressed="false">仅看 B1 核心</button>` : ''}</div>
       <div class="tabs" role="tablist" aria-label="${esc(entry.name)} 的候选子视图">
-        ${route === 'tasks' ? label(groups[0]) : ''}<button type="button" role="tab" data-aiev94="tab" data-id="" aria-selected="${chosen ? 'false' : 'true'}">原型交互（现状）</button>
+        ${route === 'tasks' ? label(groups[0]) : ''}<button type="button" role="tab" data-aiev94="tab" data-id="" aria-selected="${chosen ? 'false' : 'true'}">概览</button>
         ${groups.filter(g => g.pages.length).map(g => label(g) + g.pages.map(tab).join('')).join('')}
       </div>
       <div class="body" id="aiev94-body" ${chosen ? '' : 'hidden'}></div>`;
@@ -473,17 +461,21 @@
       const links=document.createElement('div');
       links.className='aiev94-actions';
       links.innerHTML='<button type="button" class="btn" data-aiev94="goto" data-route="diagnosis" data-page="proto-p10-02">查看／关联问题</button>';
-      if(route==='tasks')links.innerHTML+='<a class="btn" href="aiev94-candidate/cases.html#04" target="_blank" rel="noopener">用例集冻结与失败回收（工作区独立数据）</a>';
+
       bar.querySelector('.head').append(links);
     }
     if(route==='diagnosis')bar.querySelector('[data-id=""]').textContent='诊断总览';
-    main.prepend(bar);
+    const extra=main.querySelector('.more-tools');
+    if(route==='assets')bar.querySelector('.head').remove();
+    if(extra)extra.querySelector('summary').after(bar);
+    else main.prepend(bar);
     const chosenWire = chosen==='proto-p04-02'||pageIndex.get(chosen)?.page.tier === 'wire';
     if (big) setOnlyB1(bar, (memo['b1only:' + route] ?? true) && !chosenWire);
     if (chosen && pageIndex.has(chosen)) select(chosen, {focus: false, restore: true});
   }
 
   function select(id, {focus = true, restore = false} = {}) {
+    if(id?.startsWith('proto-r14-'))return AssetPages.open(id.slice(-2));
     const entry = byRoute.get(appState()?.route || '');
     if (!entry) return;
     const main = $('#main');
@@ -500,10 +492,11 @@
       if (focus) bar.querySelector('[data-aiev94="tab"][data-id=""]')?.focus({preventScroll: true});
       return;
     }
+    if(bar.closest('.more-tools'))bar.closest('.more-tools').open=true;
     const item = pageIndex.get(id);
     if (!item) return;
     if ((id==='proto-p04-02'||item.page.tier === 'wire') && bar.querySelector('[data-aiev94="b1only"][aria-pressed="true"]')) setOnlyB1(bar, false);
-    main.childNodes.forEach(n => {
+    (bar.closest('.more-tools')||main).childNodes.forEach(n => {
       if (!(n instanceof HTMLElement) || ['aiev94-bar','r6cost'].includes(n.id)) return;
       if (!n.dataset.aiev94Hidden) { n.dataset.aiev94Hidden = n.style.display || ''; n.style.display = 'none'; }
     });
@@ -514,8 +507,10 @@
     if (!restore) window.scrollTo({top: 0, behavior: 'smooth'});
   }
 
-  window.routeCandidateCase=dir=>gotoPage('assets',dir==='new-asset'||!dir?'proto-r14-01':'proto-r14-02');
+  window.routeCandidateCase=dir=>AssetPages.open(['import','case-code'].includes(dir)?'02':'01');
   function gotoPage(route, page) {
+    if(page?.startsWith('proto-r14-'))return AssetPages.open(page.slice(-2));
+    if(page==='proto-p04-01'){S.assetType='scenario';memo.assets=page;go('assets');return}
     memo[route] = page;
     persist();
     if ((appState()?.route || '') === route) select(page);
@@ -749,7 +744,9 @@
 
   banner();
   render();
-  if (deepRoute && appPages() && appPages()[deepRoute]) {
+  if(deepPage?.startsWith('proto-r14-')) AssetPages.open(deepPage.slice(-2));
+  else if (deepRoute && appPages() && appPages()[deepRoute]) {
+    if(deepPage==='proto-p04-01')S.assetType='scenario';
     if (deepPage) memo[deepRoute] = deepPage;
     go(deepRoute);
   } else {
