@@ -158,19 +158,19 @@ test('89 个子视图在现有页面内以页签挂载，19 个入口路由都�
   }
 });
 
-test('dist/ 下现有文件零改动：只有 dist/aiev94-candidate/ 是新增',t=>{
+test('dist/ 保留所有原有文件，只新增 R12 候选和独立 V1.4 原型四件套',t=>{
   let out;
   try{ out=cp.execFileSync('git',['ls-tree','-r','--format=%(objectname) %(path)','origin/main','--','dist'],{cwd:path.join(__dirname,'..'),encoding:'utf8'}); }
   catch{ return t.skip('无 git 或无 origin/main，跳过树比对'); }
   const before=new Map(out.trim().split('\n').map(l=>{const i=l.indexOf(' ');return [l.slice(i+1),l.slice(0,i)];}));
   const after=new Map(cp.execFileSync('git',['ls-tree','-r','--format=%(objectname) %(path)','HEAD','--','dist'],{cwd:path.join(__dirname,'..'),encoding:'utf8'}).trim().split('\n').map(l=>{const i=l.indexOf(' ');return [l.slice(i+1),l.slice(0,i)];}));
-  const changed=[];
-  for(const [p,h] of before) if(after.get(p)!==h) changed.push(p);
-  for(const p of after.keys()) if(!before.has(p)) changed.push(p);
-  const outside=changed.filter(p=>!p.startsWith('dist/aiev94-candidate/'));
-  assert.deepEqual(outside,[],'改动越出 dist/aiev94-candidate/');
+  for(const [p,h] of before) assert.equal(after.get(p),h,'原有文件被修改或移除 ' + p);
+  const v14=['app.css','app.js','index.html','roadmap-data.js'].map(f=>'dist/aiev94-v1.4/'+f);
+  for(const file of v14) assert.ok(after.has(file),'缺少离线原型文件 ' + file);
   const added=[...after.keys()].filter(p=>!before.has(p));
-  assert.ok(added.length>=3&&added.every(p=>p.startsWith('dist/aiev94-candidate/')),'新增文件只允许在 dist/aiev94-candidate/');
+  const r12=added.filter(p=>p.startsWith('dist/aiev94-candidate/'));
+  assert.ok(r12.length>=3,'缺少 R12 候选文件');
+  assert.deepEqual(added.filter(p=>!r12.includes(p)&&!v14.includes(p)),[],'候选范围外新增文件');
 });
 
 test('R8 关联只接受唯一匹配，输入映射不接受预期或参考',()=>{

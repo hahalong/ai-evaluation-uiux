@@ -500,3 +500,13 @@ details.advanced-box summary { cursor: pointer; font-weight: 600; font-size: 13p
   .main-content { padding: 10px 10px 24px; }
   .btn { max-width: 100%; }
 }
+
+.snapshot-history, .review-detail { overflow-wrap: anywhere; line-height: 1.65; }
+.snapshot-history summary { cursor: pointer; font-weight: 600; }
+.snapshot-history article { border-top: 1px solid var(--border); padding: 12px 0; }
+.snapshot-history p, .review-detail p { margin: 6px 0; }
+.review-detail h4 { margin: 14px 0 4px; }
+.review-detail ul { padding-left: 18px; margin-top: 0; }
+.review-detail .form-field { margin-bottom: 12px; }
+#review-warning { color: var(--danger); margin-top: 8px; }
+.option-card[aria-disabled="true"] { cursor: not-allowed; background: var(--surface-subtle); }
