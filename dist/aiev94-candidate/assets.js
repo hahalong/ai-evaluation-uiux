@@ -3236,7 +3236,7 @@ const AssetCatalog=(()=>{
  const allowed=(a,keys)=>keys.includes(keyOf(a));
  function hash(text){const data=new TextEncoder().encode(text),words=[],k=[],h=[];let n=2;while(k.length<64){let prime=true;for(let p=2;p*p<=n;p++)if(n%p===0){prime=false;break;}if(prime){if(h.length<8)h.push((Math.sqrt(n)%1*4294967296)|0);k.push((Math.cbrt(n)%1*4294967296)|0);}n++;}for(let i=0;i<data.length;i++)words[i>>2]=(words[i>>2]||0)|(data[i]<<(24-i%4*8));const bits=data.length*8;words[bits>>5]=(words[bits>>5]||0)|(0x80<<(24-bits%32));words[(((bits+64)>>9)<<4)+15]=bits;const ro=(x,n)=>(x>>>n)|(x<<(32-n));for(let i=0;i<words.length;i+=16){const w=[],a=h.slice();for(let j=0;j<64;j++){w[j]=j<16?words[i+j]|0:((ro(w[j-15],7)^ro(w[j-15],18)^(w[j-15]>>>3))+w[j-16]+(ro(w[j-2],17)^ro(w[j-2],19)^(w[j-2]>>>10))+w[j-7])|0;const t1=(a[7]+(ro(a[4],6)^ro(a[4],11)^ro(a[4],25))+((a[4]&a[5])^(~a[4]&a[6]))+k[j]+w[j])|0,t2=((ro(a[0],2)^ro(a[0],13)^ro(a[0],22))+((a[0]&a[1])^(a[0]&a[2])^(a[1]&a[2])))|0;a.unshift((t1+t2)|0);a[4]=(a[4]+t1)|0;a.pop();}for(let j=0;j<8;j++)h[j]=(h[j]+a[j])|0;}return h.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');}
  const stable=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
- const fingerprint=d=>hash(stable({key:d.catalog_key,name:d.name,owner:d.owner,source:d.source,purpose:d.purpose,description:d.description||'',tags:d.tags||[],visibility:d.visibility||'project',spec:d.spec}));
+ const fingerprint=d=>hash(stable({key:d.catalog_key,suiteTarget:d.catalog_key==='suite'?d.preview_connection_id:'',name:d.name,owner:d.owner,source:d.source,purpose:d.purpose,description:d.description||'',tags:d.tags||[],visibility:d.visibility||'project',spec:d.spec}));
  function defaults(fields){const out={};for(const f of fields)out[f.key]=f.example!==null&&f.example!==undefined?copy(f.example):f.type==='boolean'?false:f.type==='array'?[]:f.type==='object'?defaults(f.children||[]):'';return out;}
  function create(key){const def=definition(key);if(!def)throw Error('请选择资产类型');return {id:M.uid('asset'),catalog_key:key,kind:def.kind,subtype:def.subtype,name:def.label+' · 新建',owner:'demo-evaluator',source:'',purpose:'evaluation',description:'',tags:[],visibility:'project',spec:defaults(def.fields),status:'draft'};}
  function specOf(a){if(a.spec)return copy(a.spec);if(a.kind==='reference')return {dataset_version_id:a.dataset_version_id,reference_kind:'answer',expert_provenance:'随数据集录入的参考',disclosure:'PUBLIC',use_partition:'development',records:copy(a.records||[])};return {};}
@@ -3252,6 +3252,22 @@ const AssetCatalog=(()=>{
  if(d.catalog_key==='scorer'){issues.push(...M.scoringMappingErrors(s.input_mapping));if(s.method==='model_judge'&&(!s.judge_config?.model_version||!s.judge_config?.prompt_version||!s.rubric_version_id))issues.push('模型裁判需固定模型、提示和评分规约版本');if(s.method==='deterministic'&&!s.checks?.length)issues.push('确定性评分至少配置一条检查');if(s.method==='deterministic')for(const r of s.checks||[]){if(!(s.metric_versions||[]).includes(r.metric_version_id))issues.push('规则输出的指标未在对应指标中声明');if(!s.input_mapping?.some(m=>m.target==='actual.'+r.actual_path))issues.push('实际值缺少评分输入映射：'+r.actual_path);if(r.comparison!=='value'&&!s.input_mapping?.some(m=>m.target==='expected.'+r.expected_path))issues.push('参考值缺少评分输入映射：'+r.expected_path);}const ids=(s.checks||[]).map(x=>x.metric_version_id);if(new Set(ids).size!==ids.length)issues.push('同一评分器对同一指标只能声明一个权威输出');}
  if(d.catalog_key==='executor'||d.catalog_key==='adapter')for(const key of ['input_schema','output_schema','request_schema'])if(s[key])try{M.validateFields(s[key]);}catch(e){issues.push('接口定义：'+e.message);}
  if(d.catalog_key==='case'){const requiredByElement={interaction:['interaction_stop'],state:['initial_state','state_observation'],constraints:['forbidden_effects','cleanup']};const names={interaction_stop:'交互停止条件',initial_state:'初始状态',state_observation:'状态观测方式',forbidden_effects:'禁止结果',cleanup:'结束后的恢复'};for(const element of s.case_elements||[])for(const key of requiredByElement[element]||[])if(!(typeof s[key]==='string'?s[key].trim():s[key]?.some(v=>String(v).trim())))issues.push('本例启用的内容需要补齐：'+names[key]);if(s.execution_mode==='manual'&&!s.manual_steps?.some(x=>x.action_text?.trim())&&!Object.keys(s.inline_inputs||{}).length&&!s.sample_refs?.length)issues.push('手工用例需补输入、样本或业务操作步骤');if(!s.reference_version_id&&!s.metric_versions?.length&&!s.inline_expected?.steps?.some(x=>x.text?.trim())&&!Object.keys(s.inline_expected||{}).some(k=>k!=='steps'))issues.push('用例需补预期结果或评价依据');if(s.automation?.selector){if(!st.implementations?.some(x=>x.kind==='executor'&&x.ref===s.automation.program_version))issues.push('自动化程序固定版本未登记');for(const m of s.automation.parameter_mapping||[])if(!m.source?.startsWith('inputs.'))issues.push('自动化参数只能读取评测输入');}if(s.execution_mode==='platform'&&!s.automation?.selector&&!s.steps?.length)issues.push('平台执行需关联自动化入口或已登记操作');}if(d.catalog_key==='case')for(const r of s.sample_refs||[]){if(!entry(st,r.dataset_version_id)?.records.some(x=>x.sample_id===r.sample_id))issues.push('用例引用的样本不在所选数据版本中');}
+ if(d.catalog_key==='suite'&&s.case_set_version_ids?.length){
+  const target=st.connections.find(c=>c.version_id===d.preview_connection_id);
+  const family=c=>c.starter?.startsWith('pet')?'pet':c.starter==='rag'?'rag':['pdf','report','office'].includes(c.starter)?'office':c.starter;
+  const label={office:'Office',pet:'车载',rag:'知行'};
+  const expected=target&&family(target);
+  if(!expected)issues.push('请选择套件适用对象');
+  for(const id of s.dataset_versions||[]){
+   const ds=entry(st,id);
+   if(ds?.starter&&family(ds)!==expected)issues.push(ds.name+' 与套件适用对象不一致');
+  }
+  for(const id of s.case_set_version_ids){
+   const set=st.case_sets?.find(x=>x.id===id);
+   if(!set||set.status!=='published'||!(set.published_members||set.member_ids)?.length)issues.push(id+' 不可用，请选择非空的已发布集');
+   else if(set.object_key!==expected)issues.push(set.name+' v'+set.version+'（'+id+'，'+(label[set.object_key]||set.object_key)+'）与套件适用对象 '+(label[expected]||expected)+' 冲突，请移除该集或更换对象。草稿保留。');
+  }
+ }
  if(d.catalog_key==='suite'&&!s.dataset_versions?.length&&!s.case_versions?.length)issues.push('套件至少选择一个数据集或用例');
  if(d.catalog_key==='tool'&&s.side_effect!=='READ'&&(!s.state_observer_ref||!s.consent_policy_ref))issues.push('写入或设备操作需指定独立状态观测与用户确认规则');
  if(d.catalog_key==='pipeline'){issues.push(...flowErrors(s));const nodes=(s.nodes||[]).map(n=>n.node_id);if(new Set(nodes).size!==nodes.length)issues.push('流程节点编号重复');const graph={};for(const e of s.edges||[]){if(!nodes.includes(e.from)||!nodes.includes(e.to))issues.push('流程先后关系指向不存在的节点');(graph[e.from]||=[]).push(e.to);}function cycle(n,path=[]){return path.includes(n)||(graph[n]||[]).some(x=>cycle(x,[...path,n]));}if(nodes.some(n=>cycle(n)))issues.push('流程节点存在循环');}
@@ -4464,6 +4480,7 @@ function taskReach(i){
  if(i===0)return true;
  if(!task.name?.trim()||!task.goal?.trim()||!task.connection_id)return false;
  if(i===1)return true;
+ if(task.suiteError)return false;
  const {ds,ref,c}=refs(task);
  if(!ds||!c||M.precheck(ds,ref,c,state.files).length)return false;
  if(i===2)return true;
@@ -4500,7 +4517,7 @@ if(shell.route!==owner){
  shell.route=owner;
  if(owner==='assets'){shell.assetType=page==='editor'?'dataset':page==='case-workbench'||page==='office-generation'?'case':assetKind;shell.assetGroup=assetGroups.findIndex(g=>g.types.some(([k])=>k===shell.assetType))}
  drawNav();save();
- document.querySelectorAll('.prototype').forEach(n=>n.textContent='R10 候选版');
+ document.querySelectorAll('.prototype').forEach(n=>n.textContent='R11 候选版');
  const main=document.getElementById('main');main.replaceChildren(root);
  if(owner==='assets'){
   const template=document.createElement('template');template.innerHTML=pages.assets();
@@ -4565,13 +4582,13 @@ function taskFlowView(t){const b=t.frozen?.asset_bindings||t.asset_bindings||{},
 
 function caseFieldsView(){const s=catalogDraft.spec,fs=C.fieldsFor(state,catalogDraft),show=k=>{const f=fs.find(x=>x.key===k);return f?dataControl(f,s[k],'spec.'+k,'asset'):'';};return `<div class="intro-note">模型评测或逐条问答可直接用数据集，无需配置用例。这里维护需要复用的业务步骤和执行约束。</div>${show('object_type')}<fieldset><legend>本例需要检查什么（按实际目标选择）</legend>${[['interaction','多轮或事件交互'],['actions','操作顺序与工具调用'],['state','初始状态与结束状态'],['constraints','授权、禁止结果与恢复'],['files','输入文件或输出产物']].map(([k,l])=>`<label class="metric-choice"><input type="checkbox" data-case-element="${k}" ${(s.case_elements||[]).includes(k)?'checked':''}>${l}</label>`).join('')}</fieldset><div class="form-grid">${['objective','execution_mode','preconditions','manual_steps'].map(show).join('')}${Object.keys(s.inline_inputs||{}).every(k=>k==='text')?field('本例测试输入',`<textarea id="case-input-text" rows="3">${esc(s.inline_inputs?.text||'')}</textarea>`):show('inline_inputs')}${Object.keys(s.inline_expected||{}).every(k=>k==='steps')?field('预期结果（按步骤顺序，每行一项）',`<textarea id="case-expected-text" rows="4">${esc((s.inline_expected?.steps||[]).map(x=>x.text).join('\n'))}</textarea>`):show('inline_expected')}</div>${(s.case_elements||[]).length?`<div class="form-grid">${[['interaction','interaction_stop','交互停止条件'],['state','initial_state','初始状态'],['state','state_observation','状态观测方式'],['constraints','forbidden_effects','禁止结果'],['constraints','cleanup','结束后的恢复']].filter(([e])=>s.case_elements.includes(e)).map(([,k,l])=>field(l,`<textarea data-case-requirement="${k}">${esc(Array.isArray(s[k])?s[k].join('\n'):s[k]||'')}</textarea>`)).join('')}</div>`:''}${s.automation?.selector?`<p>已关联：${esc(state.implementations.find(x=>x.ref===s.automation.program_version)?.name||'已登记自动化程序')}。关联状态：已绑定；实际运行验证：待完成。</p>`:''}<details><summary>使用已有数据、指标或模板（按需）</summary><div class="form-grid">${['sample_refs','reference_version_id','metric_versions','scenario_version_id'].map(show).join('')}</div></details><details class="technical-only"><summary>自动执行、交互和状态约束（按需）</summary><div class="form-grid">${['parameters','steps','forbidden_effects','timeout_ms','cleanup','script_version_id'].filter(k=>!(s.case_elements||[]).includes('constraints')||!['forbidden_effects','cleanup'].includes(k)).map(show).join('')}</div></details><details class="technical-only"><summary>来源与自动化映射记录</summary>${json({source_namespace:s.source_namespace,source_case_id:s.source_case_id,source_rows:s.source_rows,automation:s.automation})}</details>`;}
 function openBusinessCase(id){sync();catalogDraft=null;page='case-workbench';CaseUX.action(state,'open',{dataset:{id}});persist();render();}
-function catalogEditor(){const def=C.definition(catalogDraft.catalog_key);if(!maintenance&&['executor','adapter','environment','tool','scorer','check','simulator','fault'].includes(def.key))return `<div class="ux-card"><h2>${esc(catalogDraft.name||def.label)}</h2><p>程序接入与运行配置在技术配置中维护。日常评测可直接选择已经登记的版本。</p>${btn('进入技术配置','toggle-maintenance','','primary')}${btn('返回资产中心','nav','data-page="assets"')}</div>`;const caseReturn=catalogReturn?.kind==='case-program';const issues=C.validate(state,catalogDraft),refs=C.dependencies(state,catalogDraft);return `${caseReturn?'<div class="ux-info">正在为用例集补登记自动化程序。填好后点「保存并返回继续」，会回到刚才的页面，并选中这份程序。</div>':''}<div class="view-title"><div><h3>${esc(def.label)}编辑器</h3>${def.key==='case'?btn('关联本例自动化','link-current-case'):''}<small>${esc(def.english_name)}</small><p>${esc(def.role)}准备：${esc(def.material)}</p></div>${btn(caseReturn?'保存并返回继续':'保存草稿并返回','catalog-save-draft')}</div><div class="compact-fields catalog-meta">${field('名称 *',input('catalog-name',catalogDraft.name))}${field('负责人 *',select('catalog-owner',M.members,catalogDraft.owner))}${field('来源与依据 *',input('catalog-source',catalogDraft.source,'填写协议、需求、脚本仓库或结果记录'))}</div><details class="optional-fields"><summary>更多信息</summary>${field('使用目的',select('catalog-purpose',[['evaluation','评测'],['regression','回归'],['development','开发验证'],['calibration','裁判校准']],catalogDraft.purpose))}${commonAssetFields(catalogDraft,'catalog')}</details><div class="step-tabs">${['① 内容与映射','② 依赖与检查','③ 确认与发布'].map((x,i)=>btn(x,'catalog-step',`data-step="${i}"`,catalogStep===i?'selected':'')).join('')}</div>${catalogStep===0?`${def.key==='case'?'<p>手工用例优先使用顶部“新建／导入用例”：Excel、CSV或飞书表格；下方配置JSON用于程序化迁移。</p>':''}${def.key==='case'?'<details><summary>配置迁移与示例（高级）</summary>':''}<div class="actions technical-only">${btn('载入配置示例','catalog-example')}${btn('导出当前配置模板','catalog-template')}<label class="file-button">导入配置 JSON<input type="file" id="catalog-config-upload" accept=".json"></label></div>${def.key==='case'?'</details>':''}<div class="technical-only">${field('用哪套材料预览映射',select('catalog-preview-context',state.connections.map(c=>[c.version_id,c.name]),catalogDraft.preview_connection_id||state.connections[0].version_id))}</div>${def.key==='pipeline'?pipelineConfigView():def.key==='case'?caseFieldsView():`${def.key==='suite'?suiteSetEditor():''}${fieldSet(C.fieldsFor(state,catalogDraft).filter(f=>def.key!=='suite'||f.key!=='case_versions'),catalogDraft.spec,'spec','asset')}`}<details class="technical-only"><summary>配置导入：选择来源字段</summary><p>一条配置可用表单或JSON保存；批量配置使用JSON数组。系统编号、版本和审批不从文件导入。</p><label class="field">来源配置<textarea id="catalog-import-source" rows="5">${esc(catalogDraft.import_source||'')}</textarea></label>${btn('识别来源并配置对应','catalog-detect-import')}${catalogDraft.import_mapping?table(['配置字段','从原文件哪里取'],catalogImportFields().map(f=>[`<strong>${esc(f.label)}</strong><small>${f.key.startsWith('@')?esc(f.key.slice(1)):'spec.'+esc(f.key)}</small>`,`<select data-config-import="${esc(f.key)}">${opts([['','不导入'],...M.pathList(M.parseSource(catalogDraft.import_source)[0]).map(p=>[p,p])],catalogDraft.import_mapping[f.key])}</select>`]))+btn('校验并生成配置草稿','catalog-commit-import'):''}</details>`:catalogStep===1?`<p>${esc(def.check)}</p>${table(['依赖资产','固定版本','本配置中的位置'],refs.map(r=>[esc(C.entry(state,r.to_version_id)?.name||'引用缺失'),'v'+(C.entry(state,r.to_version_id)?.version||''),esc(C.definition(C.keyOf(C.entry(state,r.to_version_id)||{}))?.label||'关联资产')]))}<div class="actions">${btn('检查配置与依赖','catalog-check','','primary')}</div>${catalogDraft.validation?`<p class="${issues.length?'error':'success'}">${issues.length?'发现 '+issues.length+' 项需补齐':'本地结构与依赖检查通过'}</p>${issues.length?'<ul>'+issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}`:''}<h4>后续使用</h4><p>${esc(def.consumer)}</p><details class="technical-only"><summary>查看实际保存的内容与引用</summary>${json({asset_id:catalogDraft.id,kind:def.kind,subtype:def.subtype,spec:catalogDraft.spec,dependencies:refs})}</details>`:`<p>检查内容与引用后，由技术确认和业务内容确认两个身份针对同一版本确认；发布生成固定版本。</p><div class="form-grid">${field('技术确认身份',select('catalog-technical',[['','请选择评测负责人'],['demo-evaluator','演示评测负责人']],catalogDraft.technical_confirmation||''))}${field('业务内容确认身份',select('catalog-business',[['','请选择业务负责人'],['demo-business','演示业务负责人']],catalogDraft.business_confirmation||''))}</div>${aiPublishPanel('catalog')}<p>检查状态：${catalogDraft.validation?.signature===C.fingerprint(catalogDraft)&&!issues.length?'当前内容已检查':'需要回②检查当前内容'}</p><div class="actions">${btn('发布固定版本','catalog-publish','','primary')}${btn(caseReturn?'保存并返回继续':'保存草稿并返回','catalog-save-draft')}</div>`}`;}
+function catalogEditor(){const def=C.definition(catalogDraft.catalog_key);if(!maintenance&&['executor','adapter','environment','tool','scorer','check','simulator','fault'].includes(def.key))return `<div class="ux-card"><h2>${esc(catalogDraft.name||def.label)}</h2><p>程序接入与运行配置在技术配置中维护。日常评测可直接选择已经登记的版本。</p>${btn('进入技术配置','toggle-maintenance','','primary')}${btn('返回资产中心','nav','data-page="assets"')}</div>`;const caseReturn=catalogReturn?.kind==='case-program';const issues=C.validate(state,catalogDraft),refs=C.dependencies(state,catalogDraft);return `${caseReturn?'<div class="ux-info">正在为用例集补登记自动化程序。填好后点「保存并返回继续」，会回到刚才的页面，并选中这份程序。</div>':''}<div class="view-title"><div><h3>${esc(def.label)}编辑器</h3>${def.key==='case'?btn('关联本例自动化','link-current-case'):''}<small>${esc(def.english_name)}</small><p>${esc(def.role)}准备：${esc(def.material)}</p></div>${btn(caseReturn?'保存并返回继续':'保存草稿并返回','catalog-save-draft')}</div><div class="compact-fields catalog-meta">${field('名称 *',input('catalog-name',catalogDraft.name))}${field('负责人 *',select('catalog-owner',M.members,catalogDraft.owner))}${field('来源与依据 *',input('catalog-source',catalogDraft.source,'填写协议、需求、脚本仓库或结果记录'))}</div><details class="optional-fields"><summary>更多信息</summary>${field('使用目的',select('catalog-purpose',[['evaluation','评测'],['regression','回归'],['development','开发验证'],['calibration','裁判校准']],catalogDraft.purpose))}${commonAssetFields(catalogDraft,'catalog')}</details><div class="step-tabs">${['① 内容与映射','② 依赖与检查','③ 确认与发布'].map((x,i)=>btn(x,'catalog-step',`data-step="${i}"`,catalogStep===i?'selected':'')).join('')}</div>${catalogStep===0?`${def.key==='case'?'<p>手工用例优先使用顶部“新建／导入用例”：Excel、CSV或飞书表格；下方配置JSON用于程序化迁移。</p>':''}${def.key==='case'?'<details><summary>配置迁移与示例（高级）</summary>':''}<div class="actions technical-only">${btn('载入配置示例','catalog-example')}${btn('导出当前配置模板','catalog-template')}<label class="file-button">导入配置 JSON<input type="file" id="catalog-config-upload" accept=".json"></label></div>${def.key==='case'?'</details>':''}<div class="${def.key==='suite'?'':'technical-only'}">${field(def.key==='suite'?'套件适用对象':'用哪套材料预览映射',select('catalog-preview-context',state.connections.map(c=>[c.version_id,c.name]),catalogDraft.preview_connection_id||state.connections[0].version_id))}</div>${def.key==='pipeline'?pipelineConfigView():def.key==='case'?caseFieldsView():`${def.key==='suite'?suiteSetEditor():''}${fieldSet(C.fieldsFor(state,catalogDraft).filter(f=>def.key!=='suite'||f.key!=='case_versions'),catalogDraft.spec,'spec','asset')}`}<details class="technical-only"><summary>配置导入：选择来源字段</summary><p>一条配置可用表单或JSON保存；批量配置使用JSON数组。系统编号、版本和审批不从文件导入。</p><label class="field">来源配置<textarea id="catalog-import-source" rows="5">${esc(catalogDraft.import_source||'')}</textarea></label>${btn('识别来源并配置对应','catalog-detect-import')}${catalogDraft.import_mapping?table(['配置字段','从原文件哪里取'],catalogImportFields().map(f=>[`<strong>${esc(f.label)}</strong><small>${f.key.startsWith('@')?esc(f.key.slice(1)):'spec.'+esc(f.key)}</small>`,`<select data-config-import="${esc(f.key)}">${opts([['','不导入'],...M.pathList(M.parseSource(catalogDraft.import_source)[0]).map(p=>[p,p])],catalogDraft.import_mapping[f.key])}</select>`]))+btn('校验并生成配置草稿','catalog-commit-import'):''}</details>`:catalogStep===1?`<p>${esc(def.check)}</p>${table(['依赖资产','固定版本','本配置中的位置'],refs.map(r=>[esc(C.entry(state,r.to_version_id)?.name||'引用缺失'),'v'+(C.entry(state,r.to_version_id)?.version||''),esc(C.definition(C.keyOf(C.entry(state,r.to_version_id)||{}))?.label||'关联资产')]))}<div class="actions">${btn('检查配置与依赖','catalog-check','','primary')}</div>${catalogDraft.validation?`<p class="${issues.length?'error':'success'}">${issues.length?'发现 '+issues.length+' 项需补齐':'本地结构与依赖检查通过'}</p>${issues.length?'<ul>'+issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}`:''}<h4>后续使用</h4><p>${esc(def.consumer)}</p><details class="technical-only"><summary>查看实际保存的内容与引用</summary>${json({asset_id:catalogDraft.id,kind:def.kind,subtype:def.subtype,spec:catalogDraft.spec,dependencies:refs})}</details>`:`<p>检查内容与引用后，由技术确认和业务内容确认两个身份针对同一版本确认；发布生成固定版本。</p><div class="form-grid">${field('技术确认身份',select('catalog-technical',[['','请选择评测负责人'],['demo-evaluator','演示评测负责人']],catalogDraft.technical_confirmation||''))}${field('业务内容确认身份',select('catalog-business',[['','请选择业务负责人'],['demo-business','演示业务负责人']],catalogDraft.business_confirmation||''))}</div>${aiPublishPanel('catalog')}<p>检查状态：${catalogDraft.validation?.signature===C.fingerprint(catalogDraft)&&!issues.length?'当前内容已检查':'需要回②检查当前内容'}</p><div class="actions">${btn('发布固定版本','catalog-publish',def.key==='suite'&&issues.length?'disabled':'','primary')}${btn(caseReturn?'保存并返回继续':'保存草稿并返回','catalog-save-draft')}</div>`}`;}
 function bindingSelector(key,label,kind,b,frozen){return field(label,`<select id="binding-${key}" ${frozen?'disabled':''}>${opts(refChoices({ref_kinds:[kind]},b[key]).map(([id,name])=>[id,!id&&kind==='gate'?'不设置通过标准，仅展示指标':name]),b[key]||'')}</select>${!frozen?btn('缺少：补建','catalog-supplement',`data-key="${kind}" data-binding="${key}"`):''}`);}
 function taskAssetsView(t,ds,ref,c){
  const b=t.frozen?.asset_bindings||t.asset_bindings||{},fixed=!!t.frozen,selectedName=key=>C.entry(state,b[key])?.name||'未选择';
  const optional=C.bindingFields.slice(5).filter(([key])=>key!=='case_version_id'),execution=C.bindingFields.slice(0,3);
  return `<p>模型评测、单轮问答和逐条识别：选择数据集、指标与评分器即可，不要求配置用例。执行方式由对象接入带入；需要交互、步骤或状态检查时，再展开下方按需配置。</p>
- <details><summary>已有完整方案：复用评测套件（可选）</summary>${task.suite_units?.length?table(['执行单元','数据／用例','评分器','操作'],task.suite_units.map(u=>[esc(u.unit_id),esc(C.entry(state,u.dataset_id)?.name||C.entry(state,u.case_version_id)?.name),esc(C.entry(state,u.scorer_version_id)?.name||'多个评分器'),btn('选择此单元','suite-unit',`data-id="${u.unit_id}"`)]))+'<p>本地逐单元演示；报告仅覆盖当前单元。整套执行由任务模块按全部单元调度。</p>':''}${field('评测套件',`<select id="task-suite" ${fixed?'disabled':''}>${opts(refChoices({ref_kinds:['suite']}),b.suite_version_id||'')}</select>`)}</details>
+ ${task.suiteError?`<p role="alert">${esc(task.suiteError)}。套件未应用，原配置保留。请重选套件或${btn('继续使用原配置','keep-config')}</p>`:''}<details><summary>已有完整方案：复用评测套件（可选）</summary>${task.suite_units?.length?table(['执行单元','数据／用例','评分器','操作'],task.suite_units.map(u=>[esc(u.unit_id),esc(C.entry(state,u.dataset_id)?.name||C.entry(state,u.case_version_id)?.name),esc(C.entry(state,u.scorer_version_id)?.name||'多个评分器'),btn('选择此单元','suite-unit',`data-id="${u.unit_id}"`)]))+'<p>本地逐单元演示；报告仅覆盖当前单元。整套执行由任务模块按全部单元调度。</p>':''}${field('评测套件',`<select id="task-suite" ${fixed?'disabled':''}>${opts(refChoices({ref_kinds:['suite']}),b.suite_version_id||'')}</select>`)}</details>
  <h4>1. 评测内容</h4><div class="form-grid">${field('数据集固定版本',select('task-data',[['','请选择'],...state.assets.filter(x=>x.kind==='dataset').map(x=>[x.version_id,x.name+' / v'+x.version])],t.dataset_id))}${field('独立参考',`<select id="binding-reference_version_id" ${fixed?'disabled':''}>${opts([['','请选择'],...state.assets.filter(a=>a.kind==='reference'&&a.dataset_version_id===ds?.version_id).map(a=>[a.version_id,a.name+' · v'+a.version])],b.reference_version_id||ds?.reference_version_id)}</select>`,'按所选评分方式确定需要哪些参考；数据与参考可在同一编辑器准备。')}</div><div class="actions">${!fixed?btn('准备数据与参考','new-related'):''}</div>
  <h4>2. 评价方式</h4><fieldset class="repeat-field"><legend>评测指标</legend>${state.assets.filter(a=>a.kind==='metric'&&a.availability!=='RETIRED').map(a=>`<label class="metric-choice"><input type="checkbox" data-select-metric="${esc(a.version_id)}" ${(b.metric_versions||[]).includes(a.version_id)?'checked':''} ${fixed?'disabled':''}>${esc(a.name)} · v${a.version}</label>`).join('')}</fieldset><div class="form-grid">${bindingSelector('scorer_version_id','评分器：复用已登记实现','scorer',b,fixed)}${bindingSelector('gate_version_id','门禁与统计规则：需要判定是否达标时选择','gate',b,fixed)}</div><p class="hint">未选择门禁与统计规则时，报告展示指标值与完成情况，整体结论显示“未设置通过标准”。</p>
  <details class="execution-defaults technical-only"><summary>3. 执行方式：${execution.every(([key])=>b[key])?'已有配置，展开查看或调整':'需要补齐'} · ${esc(selectedName('executor_version_id'))}</summary><p>执行器负责运行，适配器负责字段对应，环境模板说明运行要求。对象接入可带入推荐版本；检查通过后随本次任务冻结。</p><div class="form-grid">${execution.map(([key,label,kind])=>bindingSelector(key,label,kind,b,fixed)).join('')}</div></details>
@@ -4658,6 +4675,7 @@ const actions={
  run:()=>{const p=task.frozen;if(!p)throw Error('先冻结方案');const sample=p.dataset.records[recordIndex];if(!sample)throw Error('请选择有效样本');const expected=M.referenceFor(p.reference,sample.sample_id).expected,raw=JSON.parse($('actual-json').value);const pipe=M.pipeline(p.connection,sample,expected,raw,p.files);task.runs.push({id:M.uid('run'),attempt_id:M.uid('attempt'),plan_id:p.id,sample_id:sample.sample_id,execution_status:'demo_completed',raw,...pipe});persist();notice='已记录运行：'+runVerdict(pipe.result);render();},
  review:()=>{const id=$('review-run').value,note=$('review-note').value.trim();if(!id||!note)throw Error('选择运行并填写复核依据');task.reviews.push({id:M.uid('review'),run_id:id,principal:$('review-principal').value,kind:$('review-principal').value==='demo-arbiter'?'arbitration':'review',decision:$('review-choice').value,note});persist();notice='复核已保存；原评分保留。';render();},
  report:()=>{const p=task.frozen;if(!p)throw Error('先冻结方案');const selected=p.dataset.records.map(s=>task.runs.filter(r=>r.plan_id===p.id&&r.sample_id===s.sample_id).at(-1));const pending=selected.some(r=>!r||r.result.judgment==='UNKNOWN'||task.reviews.filter(x=>x.run_id===r.id).at(-1)?.decision==='disagree'||task.reviews.filter(x=>x.run_id===r.id).at(-1)?.decision==='unknown');const evaluated=C.aggregate(p,selected,task.reviews);task.reports.push({id:M.uid('report'),plan_id:p.id,asset_bindings:p.asset_bindings,scope:p.suite_scope||{scope:'task'},report_template_version_id:p.report_plan?.template_version_id,sections:p.report_plan?.sections,overall_status:evaluated.overall_status,reasons:evaluated.reasons,metrics:evaluated.scores,known_failure:evaluated.known_failure,review_pending:evaluated.review_pending,total:selected.length,completed:selected.filter(Boolean).length,run_ids:selected.filter(Boolean).map(r=>r.id),review_ids:task.reviews.filter(x=>selected.some(r=>r?.id===x.run_id)).map(x=>x.id),judgment:evaluated.judgment});persist();render();},
+ 'keep-config':()=>{delete task.suiteError;persist();render();},
  'suite-unit':b=>{if(task.frozen)throw Error('先建立新修订');C.useSuite(state,task,task.suite_version_id,b.dataset.id);persist();render();},
  'business-accept':()=>{const r=task.reports.at(-1),note=$('acceptance-note').value.trim(),scope=$('acceptance-scope').value.trim(),condition=$('acceptance-condition').value.trim(),decision=$('acceptance-decision').value;if(!r)throw Error('先选择报告快照');if(!note||!scope)throw Error('填写业务验收范围和意见');if(decision==='CONDITIONAL'&&!condition)throw Error('填写附条件接受的条件');task.acceptance={id:M.uid('acceptance'),report_id:r.id,plan_id:r.plan_id,principal:'demo-business',decision,scope,condition,note,quality_conclusion:r.overall_status,created_at:new Date().toISOString()};(task.acceptances||=[]).push(M.copy(task.acceptance));persist();render();},
  'export-legacy':()=>download('R6.1旧版原始记录.json',legacyText),'export-draft':()=>download('资产草稿.json',d),'export-task':()=>download('评测任务.json',task),'export-all':()=>{sync();download('评测资产与映射配置.json',state);},reset:()=>{if(!window.confirm('重置演示记录？可先导出全部内容。'))return;state=CS.install(S.initial());d=null;task=null;activeConnection=null;page='assets';persist();render();}
@@ -4680,7 +4698,7 @@ $('p01').addEventListener('change',async e=>{const el=e.target;try{if(page==='of
  if(el.dataset.configImport){catalogDraft.import_mapping[el.dataset.configImport]=el.value;}
  if(el.dataset.selectMetric&&!task.frozen){task.asset_bindings.metric_versions||=[];const id=el.dataset.selectMetric;if(el.checked&&!task.asset_bindings.metric_versions.includes(id))task.asset_bindings.metric_versions.push(id);if(!el.checked)task.asset_bindings.metric_versions=task.asset_bindings.metric_versions.filter(x=>x!==id);task.trial=null;persist();}
  if(page==='task'&&!task.frozen&&el.id.startsWith('binding-')&&el.id!=='binding-case_set_version_id'){sync();render();}
- if(el.id==='task-suite'&&el.value){if(task.frozen)throw Error('冻结方案不可修改');C.useSuite(state,task,el.value);const ds=C.entry(state,task.dataset_id);const c=state.connections.find(x=>x.starter===ds?.starter);if(c)task.connection_id=c.version_id;persist();render();}
+ if(el.id==='task-suite'&&el.value){if(task.frozen)throw Error('冻结方案不可修改');try{C.useSuite(state,task,el.value);}catch(error){task.suiteError=error.message;persist();render();return;}const ds=C.entry(state,task.dataset_id);const c=state.connections.find(x=>x.starter===ds?.starter);if(c)task.connection_id=c.version_id;persist();render();}
  if(el.id==='catalog-preview-context'){sync();render();}
  if(el.id==='catalog-config-upload'){catalogDraft.import_source=await el.files[0].text();render();}
  if(page==='catalog-editor'&&el.dataset.valuePath?.endsWith('dataset_version_id')){sync();if(el.dataset.valuePath==='spec.dataset_version_id'){const ds=C.entry(state,catalogDraft.spec.dataset_version_id);catalogDraft.spec.records=(ds?.records||[]).map(r=>({sample_id:r.sample_id,expected:{}}));}else{const row=valueAt(el.dataset.valuePath.split('.').slice(0,-1).join('.'));row.sample_id='';}render();}
@@ -4847,11 +4865,16 @@ function aiTrialExplain(){if(!aiOn()||!task)return '';let html='';
  if(task.trial&&task.trial.result?.judgment!=='PASS')html+=`<div class="ai-panel"><div class="ai-panel-head"><strong>✦ AI 说明 · 试评未通过的可能原因</strong></div><p class="hint">按对象、适配器、评分器、数据四类归因，供排查用。结论以评分结果为准。</p>${aiAttrTable(task.trial.result)}</div>`;
  if(task.ai_demo_trial)html+=`<div class="ai-panel"><div class="ai-panel-head"><strong>✦ AI 说明 · 失败归因（演示数据）</strong><span class="spacer"></span>${aiBtn('清除演示','trial-demo-clear')}</div><p class="hint">这是把示例返回改动后模拟出的失败，不计入本任务的试评结果。归因分对象、适配器、评分器、数据四类。</p>${aiAttrTable(task.ai_demo_trial.result)}</div>`;
  return html;}
-const AI_BIND_ROWS=[['scorer_version_id','评分器'],['gate_version_id','门禁与统计规则'],['executor_version_id','执行器'],['adapter_version_id','适配器'],['environment_version_id','环境模板'],['case_set_version_id','用例集']];
+const AI_BIND_ROWS=[['scorer_version_id','评分器'],['gate_version_id','门禁与统计规则'],['executor_version_id','执行器'],['adapter_version_id','适配器'],['environment_version_id','环境模板']];
 function aiVersionName(id){const set=CaseUX.sets(state).find(s=>s.id===id);if(set)return set.name+' · v'+set.version;const a=C.entry(state,id);return a?a.name+' · v'+a.version:'';}
 function aiFreezeSummary(){if(!aiOn()||!task||task.frozen)return '';const b=task.asset_bindings||{},conn=state.connections.find(x=>x.version_id===task.connection_id),ds=C.entry(state,task.dataset_id);
  const rows=[['对象接入',conn?conn.name+' · v'+conn.version:''],['数据集',aiVersionName(task.dataset_id)],['独立参考',aiVersionName(b.reference_version_id||ds?.reference_version_id)],['评测指标',(b.metric_versions||[]).map(id=>C.entry(state,id)?.name).filter(Boolean).join('、')],...AI_BIND_ROWS.map(([k,l])=>[l,aiVersionName(b[k])])].filter(r=>r[1]);
+ const sets=selectedCaseSets(task).filter(Boolean);
+ const describe=set=>set.name+' · v'+set.version+' · '+set.id+' · '+(set.members||caseSetMembers(set)).length+' 条';
+ for(const set of sets)rows.push(['用例集',describe(set)]);
+ if(sets.length)rows.push(['用例集合计',sets.length+' 集 · '+sets.reduce((n,set)=>n+caseSetMembers(set).length,0)+' 条']);
  const last=task.plans?.at(-1),diff=[];
+ if(last&&JSON.stringify((last.case_sets||[]).map(s=>s.id))!==JSON.stringify(sets.map(s=>s.id)))diff.push('用例集：'+((last.case_sets||[]).map(describe).join('、')||'无')+' → '+(sets.map(describe).join('、')||'无'));
  if(last){if(last.goal!==task.goal)diff.push('评测目标：“'+last.goal+'” → “'+task.goal+'”');if(last.connection?.version_id!==task.connection_id)diff.push('对象接入：'+(last.connection?.name||'')+' → '+(conn?.name||''));if(last.dataset?.version_id!==task.dataset_id)diff.push('数据集：'+last.dataset?.name+' · v'+last.dataset?.version+' → '+aiVersionName(task.dataset_id));for(const [k,l]of AI_BIND_ROWS)if((last.asset_bindings?.[k]||'')!==(b[k]||''))diff.push(l+'：'+(aiVersionName(last.asset_bindings?.[k])||'未选择')+' → '+(aiVersionName(b[k])||'未选择'));if(JSON.stringify(last.asset_bindings?.metric_versions||[])!==JSON.stringify(b.metric_versions||[]))diff.push('评测指标的选择有变化');}
  const risks=[];if(!task.trial||task.trial_signature!==fingerprint(task))risks.push('当前配置还没有试评，或试评后改过配置。冻结会被规则检查拦住，请先回③试评。');if((ds?.records?.length||0)<5)risks.push('数据集只有 '+(ds?.records?.length||0)+' 条样本，统计结论不稳定。');if(!b.gate_version_id)risks.push('没有选择门禁与统计规则，报告不给出整体通过结论。');if(task.ai_plan?.applied)risks.push('数据集和评价方式由 AI 推荐带入（建议记录 '+task.ai_plan.sid+'），请确认与评测目标一致。');
  return `<div class="ai-panel"><div class="ai-panel-head"><strong>✦ AI 汇总 · 冻结前核对</strong></div>${table(['将固定的内容','版本'],rows.map(r=>[esc(r[0]),esc(r[1])]))}<h5>与上次冻结方案的差异</h5>${!last?'<p class="hint">这是本任务第一次冻结，没有可比较的方案。</p>':diff.length?'<ul>'+diff.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p class="hint">与上次冻结的方案相同。</p>'}<h5>提示</h5>${risks.length?'<ul>'+risks.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p class="hint">没有需要提示的问题。</p>'}<p class="hint">AI 只汇总，不冻结。双方完成本次修订确认后才可冻结。</p></div>`;}
@@ -5142,10 +5165,11 @@ function selectedCaseSets(t){
  return ids.map(id=>CaseUX.sets(state).find(set=>set.id===id));
 }
 function validateCaseSets(t){
+ if(t.suiteError)throw Error('请重选套件或明确保留原配置');
  const connection=state.connections.find(c=>c.version_id===t.connection_id);
  for(const set of selectedCaseSets(t)){
   if(!set||set.status!=='published')throw Error('用例集固定版本不可用，请选择已发布版本');
-  if(set.object_key!==objectFamily(connection))throw Error('用例集与评测对象不一致，请重新选择');
+  if(set.object_key!==objectFamily(connection))throw Error(set.name+' v'+set.version+'（'+set.id+'）与评测对象不一致，请重新选择');
   if(!caseSetMembers(set).length)throw Error('所选用例集没有成员');
  }
 }
@@ -5201,6 +5225,8 @@ C.useSuite=(st,t,id,unitId)=>{
    if(!setIds.includes(owner.id))setIds.push(owner.id);
   }
  }
+ const original=t;
+ t=M.copy(original);
  const clean=M.copy(st);
  const cleanSuite=C.entry(clean,id);
  cleanSuite.spec.case_versions=[];
@@ -5208,9 +5234,10 @@ C.useSuite=(st,t,id,unitId)=>{
  t.case_set_version_ids=[...setIds];
  t.asset_bindings.case_set_version_id=setIds[0]||'';
  delete t.asset_bindings.case_version_id;
- if(t.suite_pending)return t;
  validateCaseSets(t);
- return t;
+ delete original.suiteError;
+ delete t.suiteError;
+ return Object.assign(original,t);
 };
 // Case set publishing is an explicit user action with two confirmations.
 const originalSetView=CaseUX.view;
@@ -5366,7 +5393,8 @@ function candidateAction(cmd){
  function check(ok,message){if(!ok)s.message=message;return ok;}
  s.message='';
  if(cmd==='reset'){
-  const newer=newR14(s.revision+1,s.recipe);
+  const newer=newR14(s.revision+1);
+  newer.previous=s.source||s.previous;
   newer.events=[...s.events];
   newer.archived=[...(s.archived||[]),{revision:s.revision,choice:s.choice,frozen:s.frozen,results:s.result}];
   r14=newer;
@@ -5391,11 +5419,18 @@ function candidateAction(cmd){
   if(proposed.subject){record('拒绝确认','被测方临时禁任（模拟服务端复验）');s.message='已拒绝被测系统技术负责人确认；审计已记录。';}
   return;
  }
+ if(cmd==='reuse'&&s.failed&&s.previous&&!s.frozen.length){
+  s.recipe=s.previous.id;s.source=s.previous;s.failed=false;
+  s.signatures={};s.preflight=null;
+  record('明确沿用旧版',s.recipe+' 来源 R'+s.source.rev+'，重新预检');
+  cmd='preflight';
+ }
  if(cmd==='preflight'){
-  if(!check(s.choice&&!s.frozen.length,'请选择试评或跳过；已冻结须建立新修订。'))return;
+  if(!check(!s.frozen.length&&s.choice,'请选择试评或跳过；已冻结须建立新修订。'))return;
+  s.signatures={};
   const reasons={permission:'权限撤销',budget:'预算不足',mismatch:'页面与配方不匹配',qualification:'适配器未获资格'};
-  s.preflight=['对象 A','对象 B'].map((name,i)=>({name,hash:'R'+s.revision+'-'+i,reason:i===1?reasons[s.scenario]:'',id:'PREFLIGHT-R'+s.revision+'-'+i}));
-  record('任务预检','独立核验权限、预算、资格与兼容性');
+  s.preflight=['对象 A','对象 B'].map((name,i)=>({name,hash:'R'+s.revision+'-'+i+'-'+(s.recipe||'draft'),reason:i===1?reasons[s.scenario]:'',id:'PREFLIGHT-R'+s.revision+'-'+i+(s.recipe?'-RECHECK':'')}));
+  record('任务预检',s.preflight.map(t=>t.id+' '+t.name+' '+(t.reason||'权限、预算、资格与兼容性通过')).join(' / '));
   return;
  }
  if(cmd==='save'){
@@ -5405,8 +5440,14 @@ function candidateAction(cmd){
   if(!check(technical?.role==='technical'&&business?.role==='business'&&!technical.subject&&!business.subject&&technical.person!==business.person,'确认人身份不合规；发布已拒绝。')){
    record('拒绝确认','角色或身份不合规');return;
   }
-  if(!check(s.scenario!=='qualification','适配器资格未核验；配方未发布。'))return;
-  s.recipe='suite@1';
+  if(!check(s.preflight&&!s.recipe,'请先预检，已有配方时请新建修订'))return;
+  if(s.scenario==='qualification'){
+   s.failed=true;s.message='对象 B 适配器未获资格，本次新配方发布失败。'+(s.previous?'旧版尚未沿用。':'无可用旧版，禁止冻结。');
+   record('发布失败',s.message);return;
+  }
+  s.recipe='suite@'+s.revision;
+  s.source={id:s.recipe,rev:s.revision};
+  s.preflight.forEach((t,i)=>t.hash='R'+s.revision+'-'+i+'-'+s.recipe);
   s.assetApprovals={technical:technical.person,business:business.person};
   record('配方发布','两个角色复验；仅引用 executor@1／adapter@1／scorer@1；任务未冻结');
   return;
@@ -5435,8 +5476,10 @@ function candidateView(){
  const role=(key,id)=>`<select id="${id}">${opts([['','请选择'],...Object.entries(demoPeople).filter(([,p])=>p.role===key&&!p.subject).map(([k,p])=>[k,p.name])],'')}</select>`;
  return `<div class="candidate-flow"><h3>批量评测（候选）｜R14</h3>
  <p>合成演示，不创建正式批次。自主执行 Agent 属 S2 候选，当前无自主执行入口。</p>
- <label>场景 <select id="r14-mode" ${s.confirmed?'disabled':''}>${opts([['ready','门禁正常'],['permission','对象 B 权限撤销'],['budget','对象 B 预算不足'],['mismatch','对象 B 页面错配'],['qualification','适配器未获资格']],s.scenario)}</select></label>
- <p>修订 ${s.revision}；方案：${s.confirmed?'已人工确认':s.draft?'Agent 草案 · 待人确认':'未生成'}；配方：${s.recipe||'未发布'}；已冻结：${s.frozen.length}。</p>
+ <label>场景 <select id="r14-mode" ${s.confirmed?'disabled':''}>${opts([['ready','门禁正常'],['permission','对象 B 权限撤销'],['budget','对象 B 预算不足'],['mismatch','对象 B 页面错配'],['qualification','对象 B 适配器未获资格']],s.scenario)}</select></label>
+ <p>修订 ${s.revision}；方案：${s.confirmed?'已人工确认':s.draft?'Agent 草案 · 待人确认':'未生成'}；当前配方：${s.recipe||'无'}；已冻结：${s.frozen.length}。</p>
+ ${s.failed&&s.previous?btnFor('沿用 R'+s.previous.rev+' 发布的 '+s.previous.id+' 并重新预检','reuse'):''}
+ ${s.source?`<p>来源 R${s.source.rev} 发布的 ${s.recipe} · adapter@1。当前 R${s.revision} 双方确认范围仅含 ${s.preflight.filter(t=>!t.reason).map(t=>t.name).join('、')}。技术确认${s.signatures.technical?'已完成':'待确认'}，业务确认${s.signatures.business?'已完成':'待确认'}。</p>`:''}
  <p role="status" id="r14-status">${esc(s.message)}</p>
  ${!s.draft?btnFor('Agent 生成资产方案草案','draft'):!s.confirmed?'<p>来源：获准合成目录；建议：同组使用固定套件，缺项待人工核对。</p>'+btnFor('人工确认方案','confirm'):''}
  ${s.confirmed&&!s.choice?`<label>代表对象<select id="r14-representative"><option value="对象 A">对象 A</option><option value="对象 B">对象 B</option></select></label>
@@ -5444,9 +5487,9 @@ function candidateView(){
  <label><input type="checkbox" id="r14-skip-ack"> 知悉跳过后无试评证据，其他门禁仍有效</label>
  ${btnFor('跳过试评','skip')}`:''}
  ${s.choice?`<p id="r14-choice">${s.choice.kind==='TRIALED'?esc(s.choice.representative)+' 完成人工试评；组证据 '+s.choice.ref+'；其他对象引用':'用户已跳过试评；无试评证据'}</p>`:''}
- ${s.choice&&!s.frozen.length?`<div class="actions">${btnFor('逐任务预检','preflight')}${btnFor('模拟提交被测方确认','reject')}</div>
+ ${s.choice&&!s.frozen.length&&!s.recipe?`<div class="actions">${btnFor('逐任务预检','preflight')}${btnFor('模拟提交被测方确认','reject')}</div>
  <label>技术确认 ${role('technical','r14-tech')}</label><label>业务确认 ${role('business','r14-biz')}</label>${btnFor('保存合格配方','save')}`:''}
- ${(s.preflight||[]).map(t=>`<p>${t.name}：${t.reason?'BLOCKED · '+t.reason+' · 未提交':'READY'} · ${t.id} · ${t.hash}</p>`).join('')}
+ ${(s.preflight||[]).map(t=>`<p>${t.name}：${t.reason?'BLOCKED · '+t.reason+' · 未提交':s.recipe?'READY · 权限、预算、页面兼容、adapter@1 资格复验通过':'预检通过，待绑定配方'} · ${t.id} · ${t.hash}</p>`).join('')}
  ${s.preflight&&s.recipe&&!s.frozen.length?`<div class="actions">${btnFor('评测负责人确认','technical')}${btnFor('业务负责人确认','business')}${btnFor('冻结合格任务','freeze')}</div>`:''}
  ${s.frozen.length&&!s.result.length?btnFor('正式运行演示','run'):''}
  ${s.result.map(text=>'<p>'+esc(text)+'</p>').join('')}

@@ -3,7 +3,7 @@
 <base href="../">
 <script>
 /* AIEV-94 候选版：localStorage 隔离。全部键加前缀，避免读写现有原型已保存的草稿。 */
-(function(){var P='aiev94-candidate:r10:';
+(function(){var P='aiev94-candidate:r11:';
 var g=Storage.prototype.getItem,s=Storage.prototype.setItem,r=Storage.prototype.removeItem;
 Storage.prototype.getItem=function(k){return g.call(this,P+String(k));};
 Storage.prototype.setItem=function(k,v){return s.call(this,P+String(k),v);};

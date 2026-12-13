@@ -142,7 +142,7 @@ test('89 个子视图在现有页面内以页签挂载，19 个入口路由都�
   assert.match(merge,/g\.pages\.map\(tab\)/);
   assert.match(merge,/role="tablist"/);
   assert.match(merge,/ArrowRight/,'缺少键盘方向键切换');
-  assert.match(merge,/merge:r10/,'缺少独立存储键');
+  assert.match(merge,/merge:r11/,'缺少独立存储键');
   assert.doesNotMatch(merge,/宠物主动服务 v1\.3\.1/,'筛选项不得在渲染器中写死');
   assert.equal((merge.match(/id="aiev94-view-title"/g)||[]).length,1,'标题 ID 只能出现一次');
   assert.doesNotMatch(merge,/id="aiev94-feedback"/,'反馈区不得用重复 ID');
