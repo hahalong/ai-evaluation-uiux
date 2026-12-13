@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>北汽研究院 AI 评测平台</title>
+  <link rel="stylesheet" href="./app.css" />
+  <link rel="stylesheet" href="../version-tabs.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <nav class="version-tabs" aria-label="原型版本">
+      <a href="../">原版（默认）</a>
+      <span aria-current="page">V1.4（预览）</span>
+    </nav>
+    <!-- Layer 1: Clean Global Header -->
+    <header class="topbar" role="banner">
+      <div class="topbar-left">
+        <button id="btn-mobile-nav" class="icon-btn mobile-only" aria-label="展开或收起导航菜单" title="菜单">☰</button>
+        <div class="brand">
+          <span class="brand-mark">AI</span>
+          <div class="brand-text">
+            <strong>北汽研究院 AI 评测平台</strong>
+            <span class="brand-sub">车载与企业 AI 统一质量评测工作台</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="role-box">
+          <label for="role-select" class="sr-only">当前演示角色</label>
+          <span class="role-label">当前身份</span>
+          <select id="role-select" class="role-select" aria-label="切换当前登录身份"></select>
+        </div>
+        <button id="btn-notifs" class="topbar-btn" aria-label="查看本人待办通知">
+          待办通知 <span id="notif-badge" class="badge badge-danger">0</span>
+        </button>
+        <button id="btn-ai-toggle" class="topbar-btn topbar-btn-ai" aria-label="打开或收起 AI 助手侧栏">
+          ✦ AI 助手 <span id="ai-status-dot" class="status-dot dot-on"></span>
+        </button>
+        <button id="btn-demo-drawer" class="topbar-btn topbar-btn-subtle" aria-label="打开演示条件设置">
+          演示条件
+        </button>
+      </div>
+    </header>
+
+    <div class="body-shell">
+      <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+      <!-- Clean Hierarchical Sidebar (4 Primary Modules + Collapsible Governance + Standalone Roadmap) -->
+      <aside id="sidebar" class="sidebar" role="navigation" aria-label="主导航">
+        <div id="nav-container" class="nav-list"></div>
+        <div class="sidebar-footer">
+          <button id="btn-nav-roadmap" class="roadmap-entry" data-route="roadmap">
+            <span>全平台规划路线图</span>
+            <span class="nav-tag nav-tag-road">58 页</span>
+          </button>
+          <div class="env-pill">内网受控 · 禁止未批准外发</div>
+          <div class="ver-meta">V1.4 · 待审核</div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main id="main-content" class="main-content" role="main" tabindex="-1"></main>
+
+      <!-- Context-Aware P01/P12 AI Assistant Sidebar (A1-A6 + M4, collapsible, supports manual degradation) -->
+      <aside id="ai-sidebar" class="ai-sidebar hidden" role="complementary" aria-label="P01 资产侧 AI 辅助助手">
+        <div class="ai-sidebar-header">
+          <div>
+            <strong>✦ 评测 AI 助手</strong>
+            <div class="muted" style="font-size:11.5px;">仅输出可编辑候选与建议 · 不代签/不发布/不读封存参考</div>
+          </div>
+          <button class="icon-btn" id="btn-close-ai" aria-label="关闭 AI 助手">✕</button>
+        </div>
+        <div class="ai-sidebar-controls">
+          <label class="ai-switch-label">
+            <input type="checkbox" id="chk-ai-enabled" checked />
+            <span>启用流程内嵌 AI 辅助（关闭可验证手动降级）</span>
+          </label>
+        </div>
+        <div id="ai-sidebar-body" class="ai-sidebar-body"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Notification Popover -->
+  <div id="notif-panel" class="popover-panel hidden" role="dialog" aria-label="本人待办与交接通知">
+    <div class="popover-header">
+      <strong>本人待办与交接</strong>
+      <button class="text-btn" data-close="notif-panel">关闭</button>
+    </div>
+    <div id="notif-list" class="popover-body"></div>
+  </div>
+
+  <!-- Demo Conditions Drawer -->
+  <div id="demo-drawer" class="drawer hidden" role="dialog" aria-label="演示条件与故障注入设置">
+    <div class="drawer-backdrop" data-close="demo-drawer"></div>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <h3>演示条件（测试故障注入）</h3>
+          <p class="muted">所有测试与异常模拟开关集中于此，严禁混入任何业务确认弹窗。</p>
+        </div>
+        <button class="icon-btn" data-close="demo-drawer" aria-label="关闭演示条件">✕</button>
+      </div>
+      <div class="drawer-body" id="demo-drawer-body"></div>
+      <div class="drawer-footer">
+        <button id="btn-reset-demo" class="btn btn-secondary">恢复默认演示数据</button>
+        <button class="btn btn-primary" data-close="demo-drawer">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Modal Container -->
+  <div id="modal-root" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-card" id="modal-card"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script src="./roadmap-data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
