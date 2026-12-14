@@ -1099,13 +1099,47 @@
     return {missingCount,blockFailCount,reasonCodes};
   }
   let state = null;
-  function publishSnapshot(t, reason) {
+  function publishSnapshot(t, reason, meta = {}) {
     if (!t || isTaskRevoked(t.id) || t.tier === "explore" || t.planStatus !== "已冻结" || t.runStatus !== "已完成") return;
     const last = t.snapshots.at(-1);
-    const id = `SNAP-${t.id}-r${t.snapshots.length + 1}`;
+    const snapRevNum = t.snapshots.length + 1;
+    const snapRev = `r${snapRevNum}`;
+    const id = `SNAP-${t.id}-${snapRev}`;
+    if (!t.autoScoreAttempt) t.autoScoreAttempt = 1;
+    if (meta.incrementAutoAttempt) t.autoScoreAttempt += 1;
     const specHb = t.tier === "special" ? findSpecialHumanBatch(t) : null;
     const specValid = t.tier === "special" ? isSpecialDoubleBlindValid(t) : false;
+    const manualHb = state?.humanBatches?.find((x) => x.taskId === t.id && x.caseCode === "CASE-OFF-002") || null;
+    let manualProvenance = null;
+    if (t.manualCaseDone && manualHb) {
+      manualProvenance = {
+        batchId: manualHb.id,
+        round: manualHb.round || 1,
+        lockedBy: manualHb.lockedBy || "周经理",
+        rater1Verdict: manualHb.rater1Verdict || "通过",
+        rater2Verdict: manualHb.rater2Verdict || "—",
+        arbiterVerdict: manualHb.arbiterVerdict || "无需仲裁",
+        finalVerdict: manualHb.arbiterVerdict || manualHb.rater1Verdict || "通过",
+        state: manualHb.state || "已锁定",
+      };
+    } else if (t.tier === "special" && specValid && specHb) {
+      manualProvenance = {
+        batchId: specHb.id,
+        round: specHb.round || 1,
+        lockedBy: specHb.lockedBy || "周经理",
+        rater1Verdict: specHb.rater1Verdict || "通过",
+        rater2Verdict: specHb.rater2Verdict || "—",
+        arbiterVerdict: specHb.arbiterVerdict || "无需仲裁",
+        finalVerdict: specHb.arbiterVerdict || specHb.rater1Verdict || "通过",
+        state: specHb.state || "已锁定",
+      };
+    }
     t.snapshots.push({ id, supersedes: last?.id || null, reason, revision: t.revision,
+      snapshotRevision: snapRev,
+      triggerType: meta.triggerType || (snapRevNum === 1 ? "initial_run" : "update"),
+      autoAttempt: t.autoScoreAttempt,
+      rescoreJobId: meta.rescoreJobId || null,
+      manualProvenance,
       verdictRuleVersion: t.verdictRuleVersion, ...verdictStats(t.samples),
       verdict: t.verdict, samples: structuredClone(t.samples), taskId: t.id,
       specialDoubleBlindBatchId: specHb?.id || null,
@@ -1114,19 +1148,19 @@
     t.snapshotId = id;
     resetAcceptance(t);
   }
-  function refreshManualResult(t, customReason) {
+  function refreshManualResult(t, customReason, meta = {}) {
     if (!t || isTaskRevoked(t.id)) return;
     const before = JSON.stringify({ samples: t.samples, verdict: t.verdict });
     recomputeTaskVerdict(t);
     const after = JSON.stringify({ samples: t.samples, verdict: t.verdict });
-    if (before !== after) publishSnapshot(t, customReason || "人工评审锁定状态变化");
+    if (before !== after) publishSnapshot(t, customReason || "人工评审锁定状态变化", { triggerType: meta.triggerType || "manual_lock", incrementAutoAttempt: false });
   }
   function snapshotList(t) {
     const rows = [...(t.historySnapshots || []),...t.snapshots].filter(x => !isTaskRevoked(x.taskId));
     if (!rows.length) return "";
     return `<details class="card snapshot-history"><summary>${hasSnapshot(t) ? "快照历史链" : "只读查看上一修订历史快照"}（${rows.length}）</summary>
       ${rows.slice().reverse().map(x => `<article><strong>${esc(x.id)} · ${esc(x.revision)} · ${esc(x.verdict)}</strong>
-          <p>${esc(String(x.reason || "").replace(/^RESCORE\s*·\s*/, "补证重评分 · "))}${x.supersedes ? " · 替代原快照 " + esc(x.supersedes) : ""}</p>
+          <p>快照版本 ${esc(x.snapshotRevision || "r1")} · 自动执行 #${x.autoAttempt || 1}${x.manualProvenance ? ` · 人工批次 ${esc(x.manualProvenance.batchId)} 第 ${x.manualProvenance.round} 轮已锁（${esc(x.manualProvenance.lockedBy)}）` : ""} · ${esc(String(x.reason || "").replace(/^RESCORE\s*·\s*/, "补证重评分 · "))}${x.supersedes ? " · 替代原快照 " + esc(x.supersedes) : ""}</p>
           ${x.samples.map(s => `<p>${esc(s.id)} · ${esc(s.title)} · ${esc(displaySampleScore(s.currScore))} · ${esc(s.reason)}</p>`).join("")}
           ${(t.acceptances || []).filter(a => a.snapshotId === x.id).map(a => `<p>业务验收 · ${esc(a.actor)} · ${esc(a.decision)} · ${esc(a.note)}</p>`).join("")}
       </article>`).join("")}</details>`;
@@ -1154,7 +1188,7 @@
           validity:"有效", reason:passed ? "独立回读确认文件完整可读" : "独立回读确认文件损坏",
           evidence:source + " · " + note, diffType:passed ? "fixed" : "regressed" });
         recomputeTaskVerdict(t);
-        publishSnapshot(t, `补证重评分 · ${sample.id} · 由${previous}变为${t.verdict} · ${source} · ${note}`);
+        publishSnapshot(t, `补证重评分 · ${sample.id} · 由${previous}变为${t.verdict} · ${source} · ${note}`, { triggerType: "supplement_evidence", incrementAutoAttempt: true });
         (t.rescores ||= []).push({kind:"RESCORE", source, note, result, sampleId:sample.id,
           actor:getRoleObj().name, supersedes:before, snapshotId:t.snapshotId});
         audit("RESCORE 补证重评分", before + " → " + t.snapshotId);
@@ -2002,9 +2036,8 @@
         const noteSuffix = missNow > 0
           ? `保留 ${missNow} 项待人工锁定缺项，结论保持「${tk.verdict}」`
           : `必测与人工项均已就绪，结论为「${tk.verdict}」`;
-        publishSnapshot(tk, `自动重评分（${jobId} · ${curRole.name}）· ${noteSuffix}`);
+        publishSnapshot(tk, `自动重评分（${jobId} · ${curRole.name}）· ${noteSuffix}`, { triggerType: "auto_rescore", incrementAutoAttempt: true, rescoreJobId: jobId });
         const nextSnap = tk.snapshots.at(-1);
-        nextSnap.rescoreJobId = jobId;
         tk.lastRescoredSnapId = nextSnap.id;
         (tk.rescores ||= []).push({
           kind: "RESCORE",
@@ -6871,7 +6904,7 @@
             tk.manualCaseDone = false;
           }
           if (isBoundSpecial || isTaskManualCase) {
-            refreshManualResult(tk, `质审打回第 ${hb.round - 1} 轮，待第 ${hb.round} 轮重评（${hb.id}）`);
+            refreshManualResult(tk, `质审打回第 ${hb.round - 1} 轮，待第 ${hb.round} 轮重评（${hb.id}）`, { triggerType: "manual_reject" });
           }
         }
         audit(`周经理质审打回批次 ${hb.id}（${hb.taskId} · 第 ${hb.round - 1} 轮作废，进入第 ${hb.round} 轮重评）`, "已清空当前轮评分与锁定，禁止免重评直接锁定");
@@ -6911,7 +6944,7 @@
             state.demoFlags.simulateMissingManual = false;
           }
           if (isBoundSpecial || isTaskManualCase) {
-            refreshManualResult(tk, `人工评审第 ${hb.round || 1} 轮锁定（${hb.id} · ${finalVerdict}）`);
+            refreshManualResult(tk, `人工评审第 ${hb.round || 1} 轮锁定（${hb.id} · ${finalVerdict}）`, { triggerType: "manual_lock" });
           }
         }
         audit(`周经理锁定批次 ${hb.id}（${hb.taskId} · 第 ${hb.round || 1} 轮 · ${finalVerdict}）`, tk ? `已同步任务 ${tk.id}` : "独立批次锁定完成");
@@ -7437,6 +7470,9 @@
   }
 
   function render() {
+    if (window.AI_EVAL_EXT_MODULE && typeof window.AI_EVAL_EXT_MODULE.reconcileDrafts === "function") {
+      window.AI_EVAL_EXT_MODULE.reconcileDrafts(extCtx());
+    }
     renderSidebar();
     renderTopbar();
     renderAiSidebar();

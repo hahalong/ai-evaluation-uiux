@@ -2589,7 +2589,405 @@ try {
   }
   pass("R9-M1-P05-OBS-SYNC", "P05-UI-01 重排器恢复可用并保存重开后状态与说明同步为已补齐核验，再次模拟缺失时同步恢复缺项指引，无自相矛盾提示");
 
-  // ==================== 31. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
+  // ==================== 31. R10-B1 (AU06/AU09): Open Form Revocation Clears Stale Content & Forbids Auto Source Switch (P10 & P09) ====================
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click("#ext-p10-new");
+  await setVal("#ext-p10-c-sample", "SMP-002");
+  const p10BeforeRev = await browser.eval(`({ snap: document.getElementById('ext-p10-c-snap')?.value, sample: document.getElementById('ext-p10-c-sample')?.value, title: document.getElementById('ext-p10-c-title')?.value })`);
+  if (!p10BeforeRev.snap?.includes("TASK-2026-001") || p10BeforeRev.sample !== "SMP-002" || !p10BeforeRev.title?.includes("总布置评审签核时限")) {
+    fail("R10-B1-P10-PRE", `P10 打开新建诊断选 SMP-002 预置失败：${JSON.stringify(p10BeforeRev)}`);
+  }
+  // 张工 revokes 001 while P10 form is open!
+  await setRole("admin");
+  await openAdminSub("permissions");
+  const r10Rev001Idx = await browser.eval(`(() => {
+    const r = Array.from(document.querySelectorAll('tr')).find(tr => tr.textContent.includes('TASK-2026-001'));
+    return r ? r.querySelector('[data-toggle-bind]')?.getAttribute('data-toggle-bind') : null;
+  })()`);
+  await click(`[data-toggle-bind="${r10Rev001Idx}"]`);
+  await setVal("#rv-reason", "R10 阻塞 1 打开表单后撤权验证");
+  await click("#m-rv-confirm");
+  // 林工 checks P08-07 (403) then returns to P10-UI-01 -> MUST clear selection & summary, MUST NOT auto-switch to 004/OBS-004!
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-001");
+  if (!(await mainText()).includes('"status": 403')) fail("R10-B1-LIN-403", "撤权 001 后林工查 P08-07 未返回 403");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  const p10AfterRev = await browser.eval(`({
+    snap: document.getElementById('ext-p10-c-snap')?.value,
+    sample: document.getElementById('ext-p10-c-sample')?.value,
+    title: document.getElementById('ext-p10-c-title')?.value,
+    txt: document.getElementById('main-content')?.textContent || ''
+  })`);
+  if (
+    p10AfterRev.snap !== "" || p10AfterRev.sample !== "" || p10AfterRev.title !== "" ||
+    p10AfterRev.txt.includes("总布置评审签核时限") || p10AfterRev.txt.includes("48 小时快捷审批") ||
+    !p10AfterRev.txt.includes("原来源已失效")
+  ) {
+    fail("R10-B1-P10-STALE-CLEAR", `撤权 001 后返回 P10 未清空失效来源或自动换源/残留旧摘要：${JSON.stringify({ ...p10AfterRev, txt: p10AfterRev.txt.slice(0, 500) })}`);
+  }
+  // Clicking submit directly MUST block and log audit, creating NO DIAG-2026-004!
+  await click("#ext-p10-create-submit");
+  if ((await mainText()).includes("DIAG-2026-004")) fail("R10-B1-P10-DIRECT-WRITE", "失权后未重选直接点保存竟写入 DIAG-2026-004");
+  // Switch to 李工: 403 on 001 and ZERO leaked 001 content in P10 list or evidence chain!
+  await setRole("reviewer2");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-001");
+  if (!(await mainText()).includes('"status": 403')) fail("R10-B1-LI-403", "撤权 001 后李工查 P08-07 未返回 403");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  const liP10Txt = await mainText();
+  if (liP10Txt.includes("DIAG-2026-004") || liP10Txt.includes("总布置评审签核时限") || liP10Txt.includes("48 小时快捷审批")) {
+    fail("R10-B1-LI-LEAK", `李工在 P10 读到泄露的 001 内容或异常生成的 DIAG-2026-004：${liP10Txt.slice(0, 500)}`);
+  }
+  // 林工 manually re-selects 004 / OBS-004 -> populates 004 summary & saves cleanly!
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  await setVal("#ext-p10-c-snap", "TASK-2026-004::SNAP-TASK-2026-004-r1");
+  await setVal("#ext-p10-c-sample", "OBS-004");
+  const p10ReselTitle = await browser.eval(`document.getElementById('ext-p10-c-title')?.value || ''`);
+  if (!p10ReselTitle.includes("归档产物独立打开核验") || p10ReselTitle.includes("总布置评审签核时限")) {
+    fail("R10-B1-P10-RESEL", `重选 004/OBS-004 后摘要未切换为 004 内容：${p10ReselTitle}`);
+  }
+  await click("#ext-p10-create-submit");
+  if (!(await mainText()).includes("DIAG-2026-004") || !(await mainText()).includes("归档产物独立打开核验")) {
+    fail("R10-B1-P10-RESEL-SAVE", "重选 004/OBS-004 后正常保存失败");
+  }
+  // Check audit recorded rejection/invalidation
+  await setRole("admin");
+  await openAdminSub("ops");
+  const b1AuditTxt = await mainText();
+  if (!b1AuditTxt.includes("SOURCE_INVALIDATED")) fail("R10-B1-AUDIT", "打开表单后撤权清理与拦截未写入审计日志");
+  // Restore 001 -> test P09 open form + revoke 001 + return + manual re-select + auto name sync
+  await openAdminSub("permissions");
+  await click(`[data-toggle-bind="${r10Rev001Idx}"]`);
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-01"]');
+  await click("#ext-p09-new");
+  await setVal("#ext-p09-c-var", "提示词版本");
+  // Normal manual switch syncs auto name!
+  await setVal("#ext-p09-c-base", "SNAP-TASK-2026-004-r1");
+  await setVal("#ext-p09-c-cand", "SNAP-TASK-2026-000-r1");
+  const p09SyncName = await browser.eval(`document.getElementById('ext-p09-c-name')?.value || ''`);
+  if (!p09SyncName.includes("TASK-2026-004 vs TASK-2026-000")) {
+    fail("R10-B1-P09-AUTONAME", `手动换选快照时默认实验名未同步：${p09SyncName}`);
+  }
+  // Set back to 001 vs 004, then revoke 001 -> MUST clear base & default name (NO auto swap to 004/000!)
+  await setVal("#ext-p09-c-base", "SNAP-TASK-2026-001-r1");
+  await setVal("#ext-p09-c-cand", "SNAP-TASK-2026-004-r1");
+  await setRole("admin");
+  await openAdminSub("permissions");
+  await click(`[data-toggle-bind="${r10Rev001Idx}"]`);
+  await setVal("#rv-reason", "R10 阻塞 1 P09 表单撤权验证");
+  await click("#m-rv-confirm");
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-01"]');
+  const p09AfterRev = await browser.eval(`({
+    base: document.getElementById('ext-p09-c-base')?.value,
+    cand: document.getElementById('ext-p09-c-cand')?.value,
+    name: document.getElementById('ext-p09-c-name')?.value,
+    txt: document.getElementById('main-content')?.textContent || ''
+  })`);
+  if (p09AfterRev.base !== "" || p09AfterRev.cand !== "SNAP-TASK-2026-004-r1" || p09AfterRev.name !== "" || p09AfterRev.txt.includes("TASK-2026-001 vs TASK-2026-004")) {
+    fail("R10-B1-P09-STALE-CLEAR", `撤权 001 后返回 P09 未清空失效基准/旧名称或自动换源为 004/000：${JSON.stringify({ ...p09AfterRev, txt: p09AfterRev.txt.slice(0, 400) })}`);
+  }
+  await click("#ext-p09-create-submit");
+  if ((await mainText()).includes("EXP-2026-03")) fail("R10-B1-P09-DIRECT-WRITE", "P09 失权未重选直接提交竟写入 EXP-2026-03");
+  await setVal("#ext-p09-c-base", "SNAP-TASK-2026-000-r1");
+  const p09ReselName = await browser.eval(`document.getElementById('ext-p09-c-name')?.value || ''`);
+  if (!p09ReselName.includes("TASK-2026-000 vs TASK-2026-004")) fail("R10-B1-P09-RESEL-NAME", `P09 重选 000 后名称未同步：${p09ReselName}`);
+  await click("#ext-p09-create-submit");
+  if (!(await mainText()).includes("EXP-2026-03")) fail("R10-B1-P09-RESEL-SAVE", "P09 重选合法快照后保存失败");
+  pass("R10-B1-STALE-FORM-REVOKE", "P10/P09 打开表单后撤权立即清除失效来源、旧摘要与原默认名（零泄露、禁自动换源写入、直接提交 403 留审计），手工换选同步名称且重选/恢复可正常保存");
+
+  // ==================== 32. R10-B2 (AU06/AU09): Unified Role Guards Across P09-04, P03-03 & P10-02 ====================
+  await resetApp();
+  await setRole("reviewer2");
+  // 李工 in P09-UI-04: button disabled + banner
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-04"]');
+  if (!(await isDisabledOrMissing('[data-ext-to-diag="RAG-019"]')) || !(await mainText()).includes("无权发起 P10 问题诊断单")) {
+    fail("R10-B2-LI-P0904", "李工在 P09-UI-04 仍可点击发起 P10 诊断");
+  }
+  // Verify handler defense-in-depth (if invoked directly while role is reviewer2 -> blocked + audited, 0 writes!)
+  await browser.eval(`(() => { const b = document.querySelector('[data-ext-to-diag="RAG-019"]'); if (b && b.onclick) b.onclick(); })()`);
+  await sleep(60);
+  // 李工 in P03-UI-03: button disabled + banner
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="specialists"]');
+  await click('[data-spec-group="p03"]');
+  await click('[data-spec-sub="P03-UI-03"]');
+  if (!(await isDisabledOrMissing('[data-ext-to-diag="MS-02"]')) || !(await mainText()).includes("无权发起 P10 问题诊断单")) {
+    fail("R10-B2-LI-P0303", "李工在 P03-UI-03 仍可点击转 P10 诊断");
+  }
+  await browser.eval(`(() => { const b = document.querySelector('[data-ext-to-diag="MS-02"]'); if (b && b.onclick) b.onclick(); })()`);
+  await sleep(60);
+  // 李工 in P10-UI-02: recat & save button disabled + banner + handler blocks mutation
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click('[data-ext-p10-open="DIAG-2026-001"]');
+  if (!(await isDisabledOrMissing("#ext-p10-recat")) || !(await isDisabledOrMissing("#ext-p10-save-cat")) || !(await mainText()).includes("无权调整五类归因")) {
+    fail("R10-B2-LI-P1002", "李工在 P10-UI-02 仍可修改 DIAG-2026-001 归因");
+  }
+  await browser.eval(`(() => { const s = document.getElementById('ext-p10-recat'); if (s) s.value = '平台环境'; const b = document.getElementById('ext-p10-save-cat'); if (b && b.onclick) b.onclick(); })()`);
+  await sleep(60);
+  // Switch to 林工: confirm ZERO new issues from 李工 & DIAG-2026-001 still 产品质量!
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  const linCheckLiTxt = await mainText();
+  if (linCheckLiTxt.includes("DIAG-2026-004") || !linCheckLiTxt.includes("产品质量")) {
+    fail("R10-B2-LI-ZERO-WRITE", `李工越权操作导致新增诊断单或改写归因：${linCheckLiTxt.slice(0, 500)}`);
+  }
+  // Verify audit logs recorded 李工's 403 denials
+  await setRole("admin");
+  await openAdminSub("ops");
+  const b2AuditTxt = await mainText();
+  if (!b2AuditTxt.includes("越权从快捷入口发起 P10 问题诊断单") || !b2AuditTxt.includes("越权调整诊断单归因")) {
+    fail("R10-B2-AUDIT", "李工越权转单与改归因拒绝未留审计记录");
+  }
+  // Positive control: 林工 CAN create from P09-04 & P03-03 and CAN recategorize DIAG-2026-001, plus revoke/restore check!
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-04"]');
+  await click('[data-ext-to-diag="RAG-019"]');
+  if (!(await mainText()).includes("DIAG-2026-004")) fail("R10-B2-LIN-P0904", "林工合法从 P09-UI-04 转单失败");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="specialists"]');
+  await click('[data-spec-group="p03"]');
+  await click('[data-spec-sub="P03-UI-03"]');
+  await click('[data-ext-to-diag="MS-02"]');
+  if (!(await mainText()).includes("DIAG-2026-005")) fail("R10-B2-LIN-P0303", "林工合法从 P03-UI-03 转单失败");
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click('[data-ext-p10-open="DIAG-2026-001"]');
+  await setVal("#ext-p10-recat", "平台环境");
+  await click("#ext-p10-save-cat");
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click('[data-ext-p10-open="DIAG-2026-001"]');
+  if ((await browser.eval(`document.getElementById('ext-p10-recat')?.value`)) !== "平台环境") {
+    fail("R10-B2-LIN-RECAT", "林工合法调整 DIAG-2026-001 归因重开后未持久化");
+  }
+  pass("R10-B2-CROSS-ENTRY-ROLE", "P09-04、P03-03 快捷转单与 P10-02 调整归因统一角色校验：李工全入口禁用且底层 403 留痕零写入，林工合法操作与重开正常");
+
+  // ==================== 33. R10-H1 (AU09/AU06): Draft Gating & Real Snapshot Pairing (No Fake 148 / RAG-019) ====================
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-01"]');
+  // 33A: Draft experiment 001 vs 004 (empty variable)
+  await click("#ext-p09-new");
+  await setVal("#ext-p09-c-base", "SNAP-TASK-2026-001-r1");
+  await setVal("#ext-p09-c-cand", "SNAP-TASK-2026-004-r1");
+  await setVal("#ext-p09-c-var", "");
+  await click("#ext-p09-create-submit");
+  await click('[data-ext-p09-open="EXP-2026-03"]');
+  const p0902Draft = await mainText();
+  if (p0902Draft.includes("DS-RAG-POLICY") || p0902Draft.includes("150 样本一致") || !p0902Draft.includes("DS-OFFICE-PDF") || !p0902Draft.includes("DS-OFFICE-GEN")) {
+    fail("R10-H1-DRAFT-TREE", `001 vs 004 草稿差异树误用 RAG 150 样本或未展示真实数据集差异：${p0902Draft.slice(0, 500)}`);
+  }
+  await click('[data-quality-sub="P09-UI-03"]');
+  const p0903Draft = await mainText();
+  if (
+    p0903Draft.includes("支持单因子归因") || p0903Draft.includes("支持正式选型与基线晋升申请") || p0903Draft.includes("148") ||
+    !p0903Draft.includes("禁止正式归因（草稿）") || !p0903Draft.includes("2 / 0")
+  ) {
+    fail("R10-H1-DRAFT-REPORT", `001 vs 004 草稿可比性报告仍提示支持正式选型或误报 148 配对：${p0903Draft.slice(0, 600)}`);
+  }
+  await click('[data-quality-sub="P09-UI-04"]');
+  const p0904Draft = await mainText();
+  if (p0904Draft.includes("RAG-019") || (await exists("[data-ext-to-diag]")) || !p0904Draft.includes("OBS-004") || !p0904Draft.includes("SMP-001")) {
+    fail("R10-H1-DRAFT-PAIRS", `001 vs 004 草稿配对页误现 RAG-019 或允许转单：${p0904Draft.slice(0, 600)}`);
+  }
+  // 33B: Formal experiment 001 vs 004 (variable declared) -> STILL real 0 paired / 6 unpaired, NO RAG-019 transfer!
+  await click('[data-quality-sub="P09-UI-01"]');
+  await click("#ext-p09-new");
+  await setVal("#ext-p09-c-base", "SNAP-TASK-2026-001-r1");
+  await setVal("#ext-p09-c-cand", "SNAP-TASK-2026-004-r1");
+  await setVal("#ext-p09-c-var", "提示词版本");
+  await click("#ext-p09-create-submit");
+  await click('[data-ext-p09-open="EXP-2026-04"]');
+  await click('[data-quality-sub="P09-UI-03"]');
+  const p0903Formal = await mainText();
+  if (
+    p0903Formal.includes("148") || p0903Formal.includes("支持单因子归因") ||
+    !p0903Formal.includes("不可比") || !p0903Formal.includes("禁止正式归因（材料不足）")
+  ) {
+    fail("R10-H1-FORMAL-INCOMP", `001 vs 004 填变量后未按实际样本无交集判不可比：${p0903Formal.slice(0, 600)}`);
+  }
+  await click('[data-quality-sub="P09-UI-04"]');
+  const p0904Formal = await mainText();
+  if (p0904Formal.includes("RAG-019") || (await exists("[data-ext-to-diag]")) || !p0904Formal.includes("OBS-004")) {
+    fail("R10-H1-FORMAL-PAIRS", `001 vs 004 填变量后配对页仍含 RAG-019 或允许转单：${p0904Formal.slice(0, 600)}`);
+  }
+  // 33C: Positive control — existing legal RAG experiment EXP-2026-01 STILL pairs 148 & allows 林工 transferring RAG-019!
+  await click('[data-quality-sub="P09-UI-01"]');
+  await click('[data-ext-p09-open="EXP-2026-01"]');
+  await click('[data-quality-sub="P09-UI-03"]');
+  const p0903Rag = await mainText();
+  if (!p0903Rag.includes("148") || !p0903Rag.includes("支持单因子归因")) {
+    fail("R10-H1-RAG-CTRL", `原有合法 RAG 实验 EXP-2026-01 回归异常：${p0903Rag.slice(0, 500)}`);
+  }
+  await click('[data-quality-sub="P09-UI-04"]');
+  await click('[data-ext-to-diag="RAG-019"]');
+  if (!(await mainText()).includes("SNAP-RAG-DSV3-v2") || !(await mainText()).includes("JOB-SCR-004")) {
+    fail("R10-H1-RAG-TRANSFER", "原有合法 RAG 实验 RAG-019 林工转单失败");
+  }
+  pass("R10-H1-DRAFT-AND-REAL-PAIRING", "P09 按所选快照真实核对固定条件与样本配对：001 vs 004 草稿与正式均按实际 0 配对/6 未配对/2 未知展示并禁正式归因与无所属样本转单；合法 RAG 实验仍正常转单");
+
+  // ==================== 34. R10-H2 (AU09/AU02/AU03): Separate Snapshot Version, Auto Attempts & Manual Rounds (Both Sequences) ====================
+  // 34A: Manual lock FIRST (r1 -> r2, autoAttempt stays #1!), then Auto rescore (r2 -> r3, autoAttempt becomes #2!)
+  await resetApp();
+  await setRole("reviewer2");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="human_eval"]');
+  await click('[data-open-hb-score="HB-2026-001"]');
+  await setVal("#hs-verdict", "通过");
+  await setVal("#hs-reason", "R10-H2 先人工后自动对照二评通过");
+  await click("#m-hs-submit");
+  await setRole("qa_auditor");
+  await click('[data-lock-hb="HB-2026-001"]');
+  // Check P06-UI-04: JOB-SCR-001 MUST show 自动 #1 (NOT #2!), 快照 r2, 人工第 1 轮!
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  const p06ManualOnly = await mainText();
+  if (!p06ManualOnly.includes("SNAP-TASK-2026-001-r2") || !p06ManualOnly.includes("自动 #1 · 快照 r2 · 人工第 1 轮")) {
+    fail("R10-H2-A-P06-LOCK", `仅锁定 001 人工批次后 P06-04 误将自动执行计为 #2：${p06ManualOnly.slice(0, 700)}`);
+  }
+  // Check P10-UI-01 -> create diagnosis for pure manual CASE-OFF-002 on 001-r2 -> NO JOB-SCR-001 / NO attempt #!
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click("#ext-p10-new");
+  await setVal("#ext-p10-c-snap", "TASK-2026-001::SNAP-TASK-2026-001-r2");
+  await setVal("#ext-p10-c-sample", "CASE-OFF-002");
+  await click("#ext-p10-create-submit");
+  await click('[data-ext-p10-open="DIAG-2026-004"]');
+  const diagManualR2 = await mainText();
+  if (
+    !diagManualR2.includes("SNAP-TASK-2026-001-r2") || !diagManualR2.includes("HB-2026-001") || !diagManualR2.includes("人工第 1 轮") ||
+    diagManualR2.includes("JOB-SCR-001") || diagManualR2.includes("attempt #")
+  ) {
+    fail("R10-H2-A-MANUAL-DIAG", `纯人工 CASE-OFF-002 新诊断误挂 JOB-SCR-001 或 attempt：${diagManualR2.slice(0, 700)}`);
+  }
+  // Create diagnosis for auto sample SMP-002 on 001-r2 -> MUST show JOB-SCR-001 attempt #1 (NOT #2!)
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click("#ext-p10-new");
+  await setVal("#ext-p10-c-snap", "TASK-2026-001::SNAP-TASK-2026-001-r2");
+  await setVal("#ext-p10-c-sample", "SMP-002");
+  await click("#ext-p10-create-submit");
+  await click('[data-ext-p10-open="DIAG-2026-005"]');
+  const diagAutoR2 = await mainText();
+  if (!diagAutoR2.includes("JOB-SCR-001") || !diagAutoR2.includes("attempt #1") || diagAutoR2.includes("attempt #2")) {
+    fail("R10-H2-A-AUTO-R2", `仅人工锁定 r2 尚未自动重评时，SMP-002 诊断误显示 attempt #2：${diagAutoR2.slice(0, 700)}`);
+  }
+  // NOW trigger FIRST auto rescore in P06-UI-04 -> publishes r3 with autoAttempt #2 (NOT #3!); repeat click idempotent!
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  await click('[data-ext-rescore-job="JOB-SCR-001"]');
+  const p06AfterFirstAuto = await mainText();
+  if (!p06AfterFirstAuto.includes("SNAP-TASK-2026-001-r3") || !p06AfterFirstAuto.includes("自动 #2 · 快照 r3 · 人工第 1 轮")) {
+    fail("R10-H2-A-FIRST-AUTO", `锁定后首次自动重评未准确记录自动 #2 / 快照 r3：${p06AfterFirstAuto.slice(0, 700)}`);
+  }
+  await click('[data-ext-rescore-job="JOB-SCR-001"]');
+  if ((await mainText()).includes("SNAP-TASK-2026-001-r4") || (await mainText()).includes("自动 #3")) {
+    fail("R10-H2-A-IDEM", "先人工后自动重复重评误增版或增轮");
+  }
+  // New SMP-002 diagnosis on 001-r3 -> MUST show attempt #2 (NOT #3!), while earlier DIAG-2026-005 stays #1!
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click("#ext-p10-new");
+  await setVal("#ext-p10-c-snap", "TASK-2026-001::SNAP-TASK-2026-001-r3");
+  await setVal("#ext-p10-c-sample", "SMP-002");
+  await click("#ext-p10-create-submit");
+  await click('[data-ext-p10-open="DIAG-2026-006"]');
+  const diagAutoR3 = await mainText();
+  if (!diagAutoR3.includes("JOB-SCR-001") || !diagAutoR3.includes("attempt #2") || diagAutoR3.includes("attempt #3")) {
+    fail("R10-H2-A-AUTO-R3", `首次自动重评 r3 后 SMP-002 诊断应为 attempt #2 而非 #3：${diagAutoR3.slice(0, 700)}`);
+  }
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click('[data-ext-p10-open="DIAG-2026-005"]');
+  if (!(await mainText()).includes("attempt #1") || (await mainText()).includes("attempt #2")) {
+    fail("R10-H2-A-OLD-IMMUT", "自动重评后既有 r2 诊断 DIAG-2026-005 固化 attempt #1 被改写");
+  }
+  // 34B: Auto rescore FIRST (r1 -> r2, autoAttempt=#2), then Manual lock (r2 -> r3, autoAttempt STAYS #2!)
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  await click('[data-ext-rescore-job="JOB-SCR-001"]');
+  await click('[data-ext-rescore-job="JOB-SCR-001"]'); // idempotent
+  if ((await mainText()).includes("SNAP-TASK-2026-001-r3") || !(await mainText()).includes("自动 #2 · 快照 r2")) {
+    fail("R10-H2-B-AUTO-FIRST", "先自动重评未生成自动 #2 / 快照 r2 或重复请求不幂等");
+  }
+  await setRole("reviewer2");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="human_eval"]');
+  await click('[data-open-hb-score="HB-2026-001"]');
+  await setVal("#hs-verdict", "通过");
+  await setVal("#hs-reason", "R10-H2 先自动后人工对照二评通过");
+  await click("#m-hs-submit");
+  await setRole("qa_auditor");
+  await click('[data-lock-hb="HB-2026-001"]');
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  const p06AutoThenManual = await mainText();
+  if (!p06AutoThenManual.includes("SNAP-TASK-2026-001-r3") || !p06AutoThenManual.includes("自动 #2 · 快照 r3 · 人工第 1 轮") || p06AutoThenManual.includes("自动 #3")) {
+    fail("R10-H2-B-LOCK-NO-INC", `先自动重评再人工锁定后误将自动执行增至 #3：${p06AutoThenManual.slice(0, 700)}`);
+  }
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click("#ext-p10-new");
+  await setVal("#ext-p10-c-snap", "TASK-2026-001::SNAP-TASK-2026-001-r3");
+  await setVal("#ext-p10-c-sample", "CASE-OFF-002");
+  await click("#ext-p10-create-submit");
+  await click('[data-ext-p10-open="DIAG-2026-004"]');
+  const diagBManual = await mainText();
+  if (!diagBManual.includes("HB-2026-001") || !diagBManual.includes("人工第 1 轮") || diagBManual.includes("JOB-SCR-001") || diagBManual.includes("attempt #")) {
+    fail("R10-H2-B-MANUAL-DIAG", `先自动后人工 r3 中纯人工 CASE-OFF-002 误挂自动评分作业：${diagBManual.slice(0, 700)}`);
+  }
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click("#ext-p10-new");
+  await setVal("#ext-p10-c-snap", "TASK-2026-001::SNAP-TASK-2026-001-r3");
+  await setVal("#ext-p10-c-sample", "SMP-002");
+  await click("#ext-p10-create-submit");
+  await click('[data-ext-p10-open="DIAG-2026-005"]');
+  const diagBAuto = await mainText();
+  if (!diagBAuto.includes("JOB-SCR-001") || !diagBAuto.includes("attempt #2") || diagBAuto.includes("attempt #3")) {
+    fail("R10-H2-B-AUTO-DIAG", `先自动后人工 r3 中自动样本 SMP-002 误显示 attempt #3：${diagBAuto.slice(0, 700)}`);
+  }
+  pass("R10-H2-MANUAL-VS-AUTO-PROVENANCE", "快照版本、自动执行次数与人工轮次严格分离：先人工后自动（r2→自动#1/人工第1轮，r3→自动#2）与先自动后人工（r2→自动#2，r3→自动#2/人工第1轮）全通过，纯人工 CASE-OFF-002 仅追溯人工批次且旧诊断不变");
+
+  // ==================== 35. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
   await resetApp();
   await browser.viewport(320, 740);
   const all89Refs = await browser.eval(`(window.AI_EVAL_ALL_89 || []).map(x => x.ref)`);
@@ -2617,7 +3015,7 @@ try {
 
   fs.writeFileSync(
     path.join(OUT_DIR, "walkthrough-results.json"),
-    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R9", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
+    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R10", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
   );
   console.log(`\nALL ${results.length} END-TO-END CHECKS PASSED!`);
 } finally {

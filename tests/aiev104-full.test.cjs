@@ -244,6 +244,42 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
   );
   const p09LiHtml = extCheck.renderPage("P09-UI-01", { ...ctxCheck, role: { id: "reviewer2", name: "李工", title: "二评评审员" } });
   assert.ok(p09LiHtml.includes('id="ext-p09-new" disabled') && p09LiHtml.includes("无权新建对比实验"), "R9 P09-UI-01 非评测负责人应禁用新建对比实验");
+  // R10: Stale open-form revocation guard, unified cross-entry role guards, real snapshot pairing & draft gating, manual vs auto provenance separation
+  assert.ok(
+    typeof extCheck.reconcileDrafts === "function" &&
+    typeof extCheck.analyzeExperimentComparison === "function" &&
+    rmSrc.includes("SOURCE_INVALIDATED") &&
+    rmSrc.includes("DRAFT_EXPERIMENT_FORBIDDEN") &&
+    rmSrc.includes("isManualSampleRecord") &&
+    appSrc.includes("autoScoreAttempt") &&
+    appSrc.includes("manualProvenance"),
+    "R10 缺少表单失效清理守卫、实验真实配对/草稿拦截或自动/人工来源分离逻辑"
+  );
+  const liCtx = { ...ctxCheck, role: { id: "reviewer2", name: "李工", title: "二评评审员" } };
+  const p0904LiHtml = extCheck.renderPage("P09-UI-04", liCtx);
+  const p0303LiHtml = extCheck.renderPage("P03-UI-03", liCtx);
+  const p1002LiHtml = extCheck.renderPage("P10-UI-02", liCtx);
+  assert.ok(
+    p0904LiHtml.includes('data-ext-to-diag="RAG-019"') && p0904LiHtml.includes("disabled") && p0904LiHtml.includes("无权发起 P10 问题诊断单") &&
+    p0303LiHtml.includes('data-ext-to-diag="MS-02"') && p0303LiHtml.includes("disabled") && p0303LiHtml.includes("无权发起 P10 问题诊断单") &&
+    p1002LiHtml.includes('id="ext-p10-recat" disabled') && p1002LiHtml.includes('id="ext-p10-save-cat"') && p1002LiHtml.includes("无权调整五类归因"),
+    "R10 只读角色李工在 P09-UI-04 / P03-UI-03 / P10-UI-02 未统一禁用建单与改归因控件"
+  );
+  const draftAna = extCheck.analyzeExperimentComparison(
+    { id: "EXP-DRAFT-TEST", name: "草稿测试", variable: "未声明比较变量（草稿）", baseSnap: "SNAP-TASK-2026-001-r1", candSnap: "SNAP-TASK-2026-004-r1", isDraft: true, status: "草稿", comparability: "草稿（未声明比较变量，未生成正式结论）" },
+    {
+      tasks: [
+        { id: "TASK-2026-001", datasetId: "DS-OFFICE-PDF", caseSetId: "CS-OFFICE-01", executionMode: "平台执行＋人工执行混合", verdictRuleVersion: "V1.4 §5.3", snapshots: [{ id: "SNAP-TASK-2026-001-r1", verdict: "暂不能判定", samples: [{ id: "SMP-001", currScore: "通过", validity: "有效" }, { id: "CASE-OFF-002", currScore: "未执行（缺失）", validity: "待核查" }] }] },
+        { id: "TASK-2026-004", datasetId: "DS-OFFICE-GEN", caseSetId: "CS-OFFICE-GEN-PUB", executionMode: "平台执行", verdictRuleVersion: "V1.4 §5.3", snapshots: [{ id: "SNAP-TASK-2026-004-r1", verdict: "暂不能判定", samples: [{ id: "OBS-004", currScore: "UNKNOWN", validity: "UNKNOWN" }, { id: "CHK-004", currScore: "通过", validity: "有效" }] }] },
+      ],
+    }
+  );
+  assert.ok(
+    draftAna.pairedCount === 0 && draftAna.unpairedCount === 4 && draftAna.unknownCount === 2 &&
+    draftAna.canTransferDiag === false && !draftAna.bannerText.includes("支持正式选型") &&
+    !draftAna.rows.some((r) => r.id === "RAG-019"),
+    "R10 实验草稿与 001 vs 004 应按实际快照配对并禁止正式结论与 RAG-019 转单"
+  );
   assert.ok(!rmSrc.includes("D-04 独立"), "roadmap-data.js 不应混淆 D-04 与 RUL-04");
   assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测") && p02Doc.includes("跨环境联合验收"), "P02 规格文档缺少裁定、分期或专项验收约束");
   assert.ok(
