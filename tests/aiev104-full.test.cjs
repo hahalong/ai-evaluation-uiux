@@ -108,7 +108,29 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
   assert.ok(rmSrc.includes("wrapPage: wrapSixState") && rmSrc.includes("dataset_coverage"), "roadmap-data.js 缺少统一六态封装或覆盖率 JSON");
   assert.ok(rmSrc.includes("TREND_OBJECTS") && rmSrc.includes('"90d"') && rmSrc.includes("CROSS_DOMAIN_WRITE_BLOCKED"), "roadmap-data.js 缺少 90d/多对象趋势或跨域写入阻断");
   assert.ok(!rmSrc.includes("SNAP-TASK-2026-003-r1"), "roadmap-data.js 趋势与引用不得再包含未发布任务 SNAP-TASK-2026-003-r1");
-  assert.ok(rmSrc.includes("ext-p11-refresh-latest") && rmSrc.includes("attemptHistory"), "roadmap-data.js 缺少趋势实时刷新或评分作业历史轮次保留");
+  assert.ok(rmSrc.includes("ext-p11-refresh-latest") && rmSrc.includes("attemptHistory") && rmSrc.includes("snapshotBindings") && rmSrc.includes("resolveSnapshotVerdictEnum"), "roadmap-data.js 缺少趋势实时刷新、快照评分映射或结构化结论解析");
+  assert.ok(rmSrc.includes("TASK-2026-REG-W49") && !rmSrc.includes('id: "JOB-SCR-003", taskId: "TASK-2026-003"') && !rmSrc.includes('id: "DIAG-2026-003", title: "DOCX↔PDF 跨格式章节定位超时触发待复核", category: "评分", severity: "严重", taskId: "TASK-2026-003"'), "roadmap-data.js 中 W49 归档快照不得与未发布 TASK-2026-003 归属矛盾");
+  assert.ok(
+    appSrc.includes("findSpecialHumanBatch") &&
+    appSrc.includes("nextHumanBatchKey") &&
+    appSrc.includes("findHumanBatchByKeyOrId") &&
+    appSrc.includes('batchKind: "special_double_blind"') &&
+    appSrc.includes('batchKind: "independent"') &&
+    appSrc.includes("membersSnapshot") &&
+    appSrc.includes("qaSpotFlaggedDigest") &&
+    !appSrc.includes('caseCode: "MANUAL-IND-01",\n        title,'),
+    "app.js 缺少 R5 专项批次唯一键/独立批次隔离/多版本抽检快照隔离守卫"
+  );
+  // User-facing six-state errors must use plain business Chinese, not raw technical codes (龙海燕 2026-12-14)
+  const winCheck = loadRoadmapModule();
+  const extCheck = winCheck.AI_EVAL_EXT_MODULE;
+  const ctxCheck = { state: { aiEnabled: true, tasks: [], caseSets: [], auditLogs: [] }, role: { id: "eval_owner", name: "林工", title: "评测负责人" }, isTaskRevoked: () => false };
+  for (const st of ["conflict", "denied", "dep_error"]) {
+    extCheck.getState().uiStateByPage["P03-UI-01"] = st;
+    const html = extCheck.renderPage("P03-UI-01", ctxCheck).replace(/data-error-code="[^"]*"/g, "");
+    assert.ok(!/PERMISSION_DENIED|CONFLICT_409|UPSTREAM_503|\b403\b|\b409\b|\b503\b/.test(html), `六态 [${st}] 前端可见正文不应直接暴露技术错误码`);
+  }
+  extCheck.getState().uiStateByPage["P03-UI-01"] = "normal";
   assert.ok(!rmSrc.includes("D-04 独立"), "roadmap-data.js 不应混淆 D-04 与 RUL-04");
   assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测") && p02Doc.includes("跨环境联合验收"), "P02 规格文档缺少裁定、分期或专项验收约束");
   assert.ok(

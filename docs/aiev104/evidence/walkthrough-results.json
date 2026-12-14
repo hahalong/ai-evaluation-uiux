@@ -1,8 +1,8 @@
 {
-  "verifiedAt": "2026-12-14T02:40:59.098Z",
-  "round": "R4",
-  "totalChecks": 15,
-  "passed": 15,
+  "verifiedAt": "2026-12-14T03:37:27.592Z",
+  "round": "R5",
+  "totalChecks": 20,
+  "passed": 20,
   "failed": 0,
   "results": [
     {
@@ -68,7 +68,32 @@
     {
       "id": "REG-AU03/07/08",
       "status": "PASS",
-      "detail": "AU03 仲裁回写、RUL-13 V1.3 不回算、AU07 单次结算、AU08 稳定 ID 全回归零退化"
+      "detail": "AU03 仲裁回写、AU12 图/明细/CI 三方一致与 W49 归属统一、RUL-13 V1.3 不回算、AU07 单次结算、AU08 稳定 ID 全回归零退化"
+    },
+    {
+      "id": "R5-B1-POST-RELEASE-RESCORE",
+      "status": "PASS",
+      "detail": "专项 005 出报后打回→第 2 轮仲裁不通过并锁定：追加新快照 r3、失败数=1、round=2、第⑥步与 CI 同源拦截 gate_pass=false，r1 保留只读"
+    },
+    {
+      "id": "R5-B2-INDEPENDENT-ISOLATION",
+      "status": "PASS",
+      "detail": "独立人工批次 HB-2026-004 锁定后绝不替代专项 HB-SPEC-003（仍禁放行）；正对照锁定 HB-SPEC-003 后正确引用放行"
+    },
+    {
+      "id": "R5-B3-R2-UNIQUE-BATCH",
+      "status": "PASS",
+      "detail": "005-R2 与 006-R2 派生唯一批次号 HB-SPEC-005-R2 / HB-SPEC-006-R2，点开与提交一评精确写入 005-R2，006-R2 保持待一评零串写"
+    },
+    {
+      "id": "R5-B4-MULTI-SPOTCHECK",
+      "status": "PASS",
+      "detail": "CS-DRAFT-5 双指纹待办（cc6b21f0 vs 1ab411b7）按唯一 ID 严格隔离不串办；历史失效版单独留痕不伤新版本；当前版异常退回清空原披露确认并交林工独立复核重签"
+    },
+    {
+      "id": "R5-AU09/AU02-003",
+      "status": "PASS",
+      "detail": "AU09 重评后同快照新建 DIAG-2026-005 仍固守 #1 且 #2 可追溯新快照；预置 003 换 PDF 组合后旧两包拒收、自动生成新流水补交入口且核验后解锁"
     },
     {
       "id": "AU14-320PX",

@@ -103,16 +103,19 @@ try {
   await click("#m-save");
   await setVal("#ov-url", "https://api.public-external.com/v1/chat");
   await click("#m-ov-run");
-  if (!(await modalText()).includes("EGRESS_BLOCKED / 403")) fail("TC-P02-02", "公网地址未被 403 阻断");
+  const egressMod = await modalText();
+  if (!egressMod.includes("不在内网允许访问清单内") || /EGRESS_BLOCKED|403/.test(egressMod)) fail("TC-P02-02", `公网地址未被拦截或泄露技术错码：${egressMod}`);
   await browser.shot(path.join(OUT_DIR, "02-p02-access-verify-fail-403.png"));
   await setVal("#ov-proto", "容器");
   await setVal("#ov-url", "registry.baic.local/cockpit/agent:latest");
   await click("#m-ov-run");
-  if (!(await modalText()).includes("DIGEST_REQUIRED / 422")) fail("AU10-PROTO", "容器缺 sha256 摘要未被 422 阻断");
+  const digestMod = await modalText();
+  if (!digestMod.includes("必须填写固定摘要") || /DIGEST_REQUIRED|422/.test(digestMod)) fail("AU10-PROTO", `容器缺 sha256 摘要未被拦截或泄露技术错码：${digestMod}`);
   await setVal("#ov-proto", "人工执行入口");
   await setVal("#ov-extra", "");
   await click("#m-ov-run");
-  if (!(await modalText()).includes("EVIDENCE_TEMPLATE_REQUIRED / 422")) fail("AU10-PROTO", "人工入口缺取证模板未被 422 阻断");
+  const manMod = await modalText();
+  if (!manMod.includes("必须先登记取证模板编号") || /EVIDENCE_TEMPLATE_REQUIRED|422/.test(manMod)) fail("AU10-PROTO", `人工入口缺取证模板未被拦截或泄露技术错码：${manMod}`);
   await setVal("#ov-proto", "API");
   await click("#m-ov-run");
   if (!(await modalText()).includes("接入验证通过")) fail("TC-P02-02", "修正内网 API 地址后未验证通过");
@@ -217,8 +220,8 @@ try {
   await setVal("#wiz-req-code", "REQ-MATCH");
   await click('[data-goto-step="3"]');
   const dupStep3 = await mainText();
-  if (!dupStep3.includes("DUPLICATE_REQ_CONFLICT") || !dupStep3.includes("TASK-2026-005") || !(await isDisabledOrMissing("#btn-run-trial"))) {
-    fail("AU16-DUPB", `乙单同源 REQ-MATCH 未在第③步拦截试评：${dupStep3.slice(0, 400)}`);
+  if (!dupStep3.includes("需求编号重复") || !dupStep3.includes("TASK-2026-005") || dupStep3.includes("DUPLICATE_REQ_CONFLICT") || !(await isDisabledOrMissing("#btn-run-trial"))) {
+    fail("AU16-DUPB", `乙单同源 REQ-MATCH 未在第③步拦截试评或仍暴露技术错码：${dupStep3.slice(0, 400)}`);
   }
   await browser.shot(path.join(OUT_DIR, "19-au16-dup-req-conflict-block.png"));
   await click('[data-goto-step="4"]');
@@ -251,7 +254,7 @@ try {
   await setVal("#wiz-req-code", "TEST-REQ-0");
   await setVal("#wiz-req-code", "TEST-REQ-03");
   await click("#btn-wiz-save");
-  if (!(await mainText()).includes("DUPLICATE_REQ_CONFLICT")) fail("AU16-EDIT", "编辑任务需求号为已有同源需求号未被拦截");
+  if (!(await mainText()).includes("需求编号重复")) fail("AU16-EDIT", "编辑任务需求号为已有同源需求号未被拦截");
   await click("#btn-back-task-list");
   const reqMatches = await browser.eval(`Array.from(document.querySelectorAll('tbody tr')).filter(r => r.textContent.includes('TEST-REQ-03')).length`);
   if (reqMatches !== 1) fail("AU16-EDIT-LIST", `列表中 TEST-REQ-03 出现 ${reqMatches} 行（应为 1 行）`);
@@ -273,7 +276,7 @@ try {
   await click('[data-goto-step="1"]');
   await click("#btn-new-plan-rev");
   await click('[data-goto-step="3"]');
-  if ((await mainText()).includes("DUPLICATE_REQ_CONFLICT") || (await isDisabledOrMissing("#btn-run-trial"))) {
+  if ((await mainText()).includes("需求编号重复") || (await isDisabledOrMissing("#btn-run-trial"))) {
     fail("AU16-FROZEN-REV", "已冻结任务 TASK-2026-001 新建合法修订 001-R2 被父单误判重阻断试评");
   }
   await click("#btn-back-task-list");
@@ -283,7 +286,7 @@ try {
   await setVal("#wiz-req-code", "REQ-EXP-PROMO");
   await click("#btn-wiz-save");
   await click('[data-set-tier="formal"]');
-  if ((await mainText()).includes("DUPLICATE_REQ_CONFLICT") || (await isDisabledOrMissing("#btn-run-trial"))) {
+  if ((await mainText()).includes("需求编号重复") || (await isDisabledOrMissing("#btn-run-trial"))) {
     fail("AU16-EXP-PROMO", "探索任务转正式修订被父单误判重阻断试评");
   }
   pass("AU16", "乙单同源 REQ-MATCH 阻断误冻结；逐键修改 TEST-REQ-02→03 拦截且原号保持 TEST-REQ-02 不截断；仅指标差异可识别；已冻结 001 新修订与探索转正式均不受父单判重阻断");
@@ -305,28 +308,32 @@ try {
   await setVal("#wiz-exec-mode", "外部已有记录回传（op011 POST /api/v1/record-imports）");
   await click('[data-goto-step="3"]');
   await click("#btn-go-import-for-task");
-  // Try misbinding 003's late flow FLOW-2026-003-01 AND FLOW-2026-003-02 to 005 -> MUST REJECT BOTH!
+  // Try misbinding 003's late flow FLOW-2026-003-01 AND FLOW-2026-003-02 to 005 -> MUST REJECT BOTH with plain Chinese!
   await setVal("#import-flow", "FLOW-2026-003-01");
   await click("#btn-sim-import");
-  if (!(await toastText()).includes("FLOW_OWNERSHIP_MISMATCH")) fail("AU02-MISBIND-01", "003 首轮迟到流程未被拒收于 005");
+  const mis1 = await toastText();
+  if (!mis1.includes("与当前所选任务配置不一致") || /409|FLOW_OWNERSHIP_MISMATCH/.test(mis1)) fail("AU02-MISBIND-01", `003 首轮迟到流程拒收异常或暴露技术错码：${mis1}`);
   await setVal("#import-flow", "FLOW-2026-003-02");
   await click("#btn-sim-import");
-  if (!(await toastText()).includes("FLOW_OWNERSHIP_MISMATCH")) fail("AU02-MISBIND-02", "003 二轮流程未被拒收于 005");
-  // Independent missing object/schema/mapping version checks (RUL-12)
-  for (const [val, code] of [
-    ["ERR_MISSING_OBJ_VER", "MISSING_OBJECT_VERSION"],
-    ["ERR_MISSING_SCHEMA_VER", "MISSING_SCHEMA_VERSION"],
-    ["ERR_MISSING_MAPPING_VER", "MISSING_MAPPING_VERSION"],
-    ["ERR_IDEM_CONFLICT", "400"],
-    ["ERR_DIFF_PAYLOAD_409", "409"],
-    ["ERR_SCOPE_403", "403"],
-    ["ERR_DIGEST_422", "422"],
+  const mis2 = await toastText();
+  if (!mis2.includes("与当前所选任务配置不一致") || /409|FLOW_OWNERSHIP_MISMATCH/.test(mis2)) fail("AU02-MISBIND-02", `003 二轮流程拒收异常或暴露技术错码：${mis2}`);
+  // Independent missing object/schema/mapping version checks (RUL-12) — plain Chinese user-facing messages
+  for (const [val, expectedPhrase] of [
+    ["ERR_MISSING_OBJ_VER", "缺少被测对象版本号"],
+    ["ERR_MISSING_SCHEMA_VER", "缺少解析规范版本号"],
+    ["ERR_MISSING_MAPPING_VER", "缺少字段映射版本号"],
+    ["ERR_IDEM_CONFLICT", "提交校验编号前后不一致"],
+    ["ERR_DIFF_PAYLOAD_409", "数据包内容发生了变化"],
+    ["ERR_SCOPE_403", "超出当前项目或业务域的授权范围"],
+    ["ERR_DIGEST_422", "文件完整性校验不符"],
     ["", "归属不明"],
   ]) {
     await setVal("#import-flow", val);
     await click("#btn-sim-import");
     const tt = await toastText();
-    if (!tt.includes(code)) fail("RUL12-OP011", `op011 ${val} 未返回 ${code}，实际：${tt}`);
+    if (!tt.includes(expectedPhrase) || /400|403|409|422|MISSING_|CONFLICT|PERMISSION_DENIED|EVIDENCE_DIGEST/.test(tt)) {
+      fail("RUL12-OP011", `op011 ${val} 未返回白话提示「${expectedPhrase}」或泄露技术错码，实际：${tt}`);
+    }
   }
   // Positive control: bind 005's OWN matched flow FLOW-TASK-2026-005-01 -> 202 -> verify -> unlocks!
   await setVal("#import-flow", "FLOW-TASK-2026-005-01");
@@ -345,12 +352,13 @@ try {
   if (!(await isDisabledOrMissing("#btn-run-trial")) || !(await mainText()).includes("缺少已核验的 op011 外部回传包")) {
     fail("AU02-IMP-SWITCH-CFG", "005 切换为 PDF 数据集/用例集后仍沿用旧生成组合回传包通过预检");
   }
-  // Go to import page: trying to re-submit old FLOW-TASK-2026-005-01 MUST reject with FLOW_OWNERSHIP_MISMATCH!
+  // Go to import page: trying to re-submit old FLOW-TASK-2026-005-01 MUST reject with plain Chinese!
   await click("#btn-go-import-for-task");
   await setVal("#import-flow", "FLOW-TASK-2026-005-01");
   await click("#btn-sim-import");
-  if (!(await toastText()).includes("FLOW_OWNERSHIP_MISMATCH")) {
-    fail("AU02-IMP-OLD-FLOW-REUSE", "005 改配置后重提旧 FLOW-TASK-2026-005-01 未触发 FLOW_OWNERSHIP_MISMATCH");
+  const oldFlowToast = await toastText();
+  if (!oldFlowToast.includes("与当前所选任务配置不一致") || /409|FLOW_OWNERSHIP_MISMATCH/.test(oldFlowToast)) {
+    fail("AU02-IMP-OLD-FLOW-REUSE", `005 改配置后重提旧 FLOW-TASK-2026-005-01 未拦截或泄露技术错码：${oldFlowToast}`);
   }
   // Positive control: submit new sequential matched FLOW-TASK-2026-005-02 -> verify -> unlocks!
   await setVal("#import-flow", "FLOW-TASK-2026-005-02");
@@ -384,8 +392,9 @@ try {
   await click("#btn-freeze-plan");
   await click('[data-goto-step="5"]');
   // Direct complete MUST be disabled!
-  if (!(await isDisabledOrMissing("#btn-start-run")) || !(await mainText()).includes("SPECIAL_ACCEPTANCE_INCOMPLETE")) {
-    fail("AU02-SPEC-DIRECT", "专项未完成双盲与跨环境验收时，直接完成按钮未禁用");
+  const specGateTxt = await mainText();
+  if (!(await isDisabledOrMissing("#btn-start-run")) || !specGateTxt.includes("专项验收条件尚未齐备") || specGateTxt.includes("SPECIAL_ACCEPTANCE_INCOMPLETE")) {
+    fail("AU02-SPEC-DIRECT", "专项未完成双盲与跨环境验收时，直接完成按钮未禁用或泄露技术错码");
   }
   // Start run -> post-start finish MUST ALSO be disabled!
   await click("#btn-enter-running");
@@ -404,7 +413,8 @@ try {
   await setRole("qa_auditor");
   // R4 AU03 counterexample: 周经理打回重评 -> lock button MUST disappear & Step 5 finish MUST stay disabled!
   await click('[data-human-sub="spotcheck"]');
-  await click('[data-spot-reject="0"]');
+  await browser.eval(`Array.from(document.querySelectorAll('tbody tr')).find(r => r.textContent.includes('HB-SPEC-005'))?.querySelector('[data-spot-reject]')?.click()`);
+  await sleep(150);
   await click('[data-human-sub="batches"]');
   if (!(await isDisabledOrMissing('[data-lock-hb="HB-SPEC-005"]')) || !(await mainText()).includes("质审已打回")) {
     fail("AU03-SPOT-RELOCK", "周经理打回 HB-SPEC-005 重评后，无人重评仍可点击周经理质审锁定");
@@ -468,7 +478,7 @@ try {
   await click('strong[data-open-task="TASK-2026-006"]');
   await click('[data-goto-step="5"]');
   await setRole("eval_owner");
-  if (!(await isDisabledOrMissing("#btn-start-run")) || !(await mainText()).includes("SPECIAL_ACCEPTANCE_INCOMPLETE")) {
+  if (!(await isDisabledOrMissing("#btn-start-run")) || !(await mainText()).includes("专项验收条件尚未齐备")) {
     fail("AU02-CLONE-PASS", "克隆专项 006 未签跨环境验收仍可完成放行");
   }
   await setRole("admin");
@@ -496,8 +506,8 @@ try {
   await setChecked('[data-toggle-metric="M-OFFICE-STRUCT"]', false);
   await click('[data-goto-step="3"]');
   const s3Rev = await mainText();
-  if (!s3Rev.includes("SIGNER_AUTH_REVOKED") || !s3Rev.includes("改回原配置亦不可复用旧试评")) {
-    fail("AU11-REVOKE-TRIAL", `失权后改回原配置仍复用旧试评：${s3Rev.slice(0, 400)}`);
+  if (!s3Rev.includes("原试评结果已失效") || !s3Rev.includes("改回原配置也不能复用旧试评") || s3Rev.includes("SIGNER_AUTH_REVOKED")) {
+    fail("AU11-REVOKE-TRIAL", `失权后改回原配置仍复用旧试评或暴露技术错码：${s3Rev.slice(0, 400)}`);
   }
   await click('[data-goto-step="4"]');
   const s4Rev = await mainText();
@@ -574,20 +584,20 @@ try {
   await click("#m-close");
   await setRole("qa_auditor");
   await click('[data-nav-mod="overview"]');
-  if (!(await mainText()).includes("质审抽检：用例集")) fail("AU15-QA-PUSH", "王工披露关联确认普通用例集后未自动推送周经理质审抽检待办");
+  if (!(await mainText()).includes("质审抽检 [")) fail("AU15-QA-PUSH", "王工披露关联确认普通用例集后未自动推送周经理质审抽检待办");
   // Click todo -> close without recording -> return to overview -> todo MUST STILL EXIST!
   await browser.eval(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('去核查抽检'))?.click()`);
   await sleep(150);
   await click("#m-close");
   await click('[data-nav-mod="overview"]');
-  if (!(await mainText()).includes("质审抽检：用例集")) fail("AU15-QA-DISAPPEAR", "周经理仅点开质审抽检待办未登记结论即关闭，待办却消失");
+  if (!(await mainText()).includes("质审抽检 [")) fail("AU15-QA-DISAPPEAR", "周经理仅点开质审抽检待办未登记结论即关闭，待办却消失");
   // Open again and explicitly record conclusion -> NOW todo completes!
   await browser.eval(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('去核查抽检'))?.click()`);
   await sleep(150);
   await click("#m-cs-qa-spot-pass");
   await click("#m-close");
   await click('[data-nav-mod="overview"]');
-  if ((await mainText()).includes("质审抽检：用例集")) fail("AU15-QA-DONE", "周经理登记质审抽检通过后待办未办结");
+  if ((await mainText()).includes("质审抽检 [")) fail("AU15-QA-DONE", "周经理登记质审抽检通过后待办未办结");
   // 6c. Template instantiate twice -> hash changes & P10-06 excludes car draft for Office RC-01!
   await setRole("eval_owner");
   await click('[data-nav-mod="assets"]');
@@ -637,12 +647,13 @@ try {
     fail("AU06-STEP1-REV", "评审员陈工在未冻结草稿第①步仍可编辑配置或保存");
   }
   await click('[data-goto-step="2"]');
-  if (!(await isDisabledOrMissing("#wiz-dataset")) || !(await isDisabledOrMissing("#wiz-caseset")) || !(await mainText()).includes("PERMISSION_DENIED / 403")) {
-    fail("AU06-STEP2-REV", "评审员陈工在未冻结草稿第②步仍可更换数据集/用例集清空双签");
+  const revStep2Txt = await mainText();
+  if (!(await isDisabledOrMissing("#wiz-dataset")) || !(await isDisabledOrMissing("#wiz-caseset")) || !revStep2Txt.includes("当前身份仅可查看方案") || /PERMISSION_DENIED|403/.test(revStep2Txt)) {
+    fail("AU06-STEP2-REV", "评审员陈工在未冻结草稿第②步仍可更换数据集/用例集或暴露技术错码");
   }
   await click("#btn-back-task-list");
-  if (!(await isDisabledOrMissing('[data-delete-task="TASK-2026-005"]'))) {
-    fail("AU06-DELETE-REV", "评审员陈工仍可删除林工草稿 TASK-2026-005");
+  if (!(await isDisabledOrMissing('[data-delete-task="TASK-2026-005"]')) || !(await isDisabledOrMissing('[data-clone-task="TASK-2026-001"]')) || !(await isDisabledOrMissing("#btn-new-formal"))) {
+    fail("AU06-DELETE-REV", "评审员陈工仍可删除林工草稿或克隆/新建正式任务");
   }
   // Verify dual-sign on 005 is intact, freeze as eval_owner, check Step 5 as reviewer 陈工!
   await setRole("eval_owner");
@@ -659,8 +670,9 @@ try {
   await click('[data-nav-mod="assets"]');
   await click('[data-asset-cat="scoring"]');
   await click('[data-asset-sub="scorejobs"]');
-  if (!(await isDisabledOrMissing('[data-ext-rescore-job="JOB-SCR-004"]')) || !(await mainText()).includes("PERMISSION_DENIED / 403")) {
-    fail("AU06-P06-RESCORE-REV", "评审员陈工仍可在 P06-UI-04 触发 JOB-SCR-004 重评分");
+  const p06RevTxt = await mainText();
+  if (!(await isDisabledOrMissing('[data-ext-rescore-job="JOB-SCR-004"]')) || !p06RevTxt.includes("无权发起重新评分") || /PERMISSION_DENIED|403/.test(p06RevTxt)) {
+    fail("AU06-P06-RESCORE-REV", "评审员陈工仍可在 P06-UI-04 触发 JOB-SCR-004 重评分或暴露技术错码");
   }
   // Check P11-02 role alignment: 陈工 all disabled; 赵经理 cannot edit budget; 张工 can toggle; 林工 can create/edit/toggle!
   await click('[data-nav-mod="quality"]');
@@ -711,7 +723,8 @@ try {
   await click('[data-ext-state="dep_error"][data-ext-page-ref="P12-UI-05"]');
   if (!(await mainText()).includes("OP-DEP-P12UI05-01")) fail("AU13-DEP-OP", "依赖异常未展示操作号");
   await click('[data-ext-dep-query="P12-UI-05"]');
-  if (!(await mainText()).includes("safe_to_retry=true")) fail("AU13-DEP-QRY", "依赖异常权威查询未更新结果");
+  const depQryTxt = await mainText();
+  if (!depQryTxt.includes("上次操作未写入数据") || depQryTxt.includes("safe_to_retry")) fail("AU13-DEP-QRY", "依赖异常权威查询未更新白话结果或仍含技术字段");
   await click('[data-ext-dep-retry="P12-UI-05"]');
   // Now post PRIVATE msg & PRIVATE constraint
   await setVal("#ext-p12-msg", "私有发言 AUD-P");
@@ -792,8 +805,9 @@ try {
   await browser.eval(`if (!document.querySelector('[data-nav-sub="permissions"]')) document.getElementById('btn-toggle-admin')?.click();`);
   await sleep(100);
   await click('[data-nav-sub="permissions"]');
-  if (!(await isDisabledOrMissing("#btn-p13-mig-apply")) || !(await mainText()).includes("PREVIEW_STALE")) {
-    fail("AU13-STALE-PREVIEW", "预览后赵经理新增业务确认，旧预览仍可点击提交并清掉新签");
+  const migStaleTxt = await mainText();
+  if (!(await isDisabledOrMissing("#btn-p13-mig-apply")) || !migStaleTxt.includes("迁移预览已过期") || /PREVIEW_STALE|409/.test(migStaleTxt)) {
+    fail("AU13-STALE-PREVIEW", "预览后赵经理新增业务确认，旧预览仍可提交或暴露技术错码");
   }
   // Re-preview after confirmation change -> apply unlocks cleanly!
   await setVal("#p13-mig-task", "TASK-2026-003");
@@ -867,7 +881,8 @@ try {
   }
   await setChecked("#ext-p11-miss-toggle", true);
   await click("#ext-p11-recalc");
-  if (!(await mainText()).includes("RECALC_MISMATCH")) fail("AU12-OBJ-MISS", "OBJ-RAG-01 90d 缺快照未触发 RECALC_MISMATCH");
+  const recalcMissTxt = await mainText();
+  if (!recalcMissTxt.includes("趋势数据复算不一致") || recalcMissTxt.includes("RECALC_MISMATCH")) fail("AU12-OBJ-MISS", "OBJ-RAG-01 90d 缺快照未触发白话告警或暴露技术错码");
   await browser.shot(path.join(OUT_DIR, "13-p11-trend-recalc.png"));
   pass("AU09/AU12", "JOB-SCR-004 重评分至 #2 后 DIAG-2026-004 仍固化 #1 不变；P11 趋势剔除未发布 003 并标截止时间，三对象与缺快照告警全通过");
 
@@ -889,14 +904,28 @@ try {
   const t1s6 = await mainText();
   if (!t1s6.includes("2 失败 / 0 缺测") || !t1s6.includes("总体结论：拦截（不通过）")) fail("REG-AU03", "AU03 回归失败");
   await browser.shot(path.join(OUT_DIR, "18-au03-arbitration-fail-block.png"));
-  // Also verify P11 live refresh picks up SNAP-TASK-2026-001-r2 while still excluding unpublished 003!
+  // Also verify P11 live refresh picks up SNAP-TASK-2026-001-r2 consistently across CI, P11-05 chart, and P11-06 detail!
   await click('[data-nav-mod="quality"]');
   await click('[data-quality-tab="continuous"]');
   await click('[data-quality-sub="P11-UI-06"]');
+  await setVal("#ext-p11-win", "90d");
   await click("#ext-p11-refresh-latest");
   const p11LiveTxt = await mainText();
-  if (!p11LiveTxt.includes("SNAP-TASK-2026-001-r2") || p11LiveTxt.includes("SNAP-TASK-2026-003-r1")) {
-    fail("AU12-LIVE-REFRESH", `P11 刷新最新已发布快照未纳入 SNAP-TASK-2026-001-r2 或误含 003：${p11LiveTxt.slice(0, 500)}`);
+  if (!p11LiveTxt.includes("SNAP-TASK-2026-001-r2") || !p11LiveTxt.includes("114 / 120") || !p11LiveTxt.includes("拦截（不通过）") || p11LiveTxt.includes("SNAP-TASK-2026-003-r1")) {
+    fail("AU12-LIVE-REFRESH", `P11-06 刷新最新快照未一致显示 001-r2 拦截/114/120 或误含 003：${p11LiveTxt.slice(0, 600)}`);
+  }
+  await click('[data-quality-sub="P11-UI-05"]');
+  const p11ChartTxt = await mainText();
+  if (!p11ChartTxt.includes("114/120 · BLOCK") || p11ChartTxt.includes("115/120 · INCONCLUSIVE")) {
+    fail("AU12-CHART-CONSIST", `P11-05 90d 图表刷新后仍显示 115/120 INCONCLUSIVE，未与明细和 CI 对齐为 BLOCK：${p11ChartTxt.slice(0, 600)}`);
+  }
+  // Verify W49归属一致: P10-02 DIAG-2026-003 & P06-04 JOB-SCR-003 both bind TASK-2026-REG-W49 (NOT unpublished TASK-2026-003!)
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click('[data-ext-p10-open="DIAG-2026-003"]');
+  const d003Txt = await mainText();
+  if (!d003Txt.includes("TASK-2026-REG-W49") || d003Txt.includes("TASK-2026-003")) {
+    fail("AU12-W49-OWNER", `DIAG-2026-003 仍与未发布 TASK-2026-003 矛盾：${d003Txt.slice(0, 500)}`);
   }
   await click('[data-nav-mod="eval"]');
   await click('[data-eval-tab="tasks"]');
@@ -920,9 +949,383 @@ try {
   await setVal("#ext-p04-vslice", "ALL");
   if (!(await mainText()).includes("CAN 独立回读已补录")) fail("REG-AU08", "AU08 回归失败");
   await browser.shot(path.join(OUT_DIR, "08-p04-car-layered-voice-safety.png"));
-  pass("REG-AU03/07/08", "AU03 仲裁回写、RUL-13 V1.3 不回算、AU07 单次结算、AU08 稳定 ID 全回归零退化");
+  pass("REG-AU03/07/08", "AU03 仲裁回写、AU12 图/明细/CI 三方一致与 W49 归属统一、RUL-13 V1.3 不回算、AU07 单次结算、AU08 稳定 ID 全回归零退化");
 
-  // ==================== 12. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
+  // ==================== 12. R5-BLOCK-1: Post-Release Special Re-Review Fail MUST Block & Publish New Snapshot ====================
+  await resetApp();
+  await click('[data-nav-mod="eval"]');
+  await click("#btn-new-formal");
+  await click('[data-set-tier="special"]');
+  await click("#btn-manual-assemble");
+  await setVal("#wiz-dataset", "DS-OFFICE-GEN");
+  await setVal("#wiz-caseset", "CS-OFFICE-GEN-PUB");
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("qa_auditor");
+  await click("#btn-confirm-qa");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  await click('[data-goto-step="5"]');
+  await click("#btn-goto-special-p07");
+  await setRole("reviewer");
+  await click('[data-open-hb-score="HB-SPEC-005"]');
+  await click("#m-hs-submit");
+  await setRole("reviewer2");
+  await click('[data-open-hb-score="HB-SPEC-005"]');
+  await click("#m-hs-submit");
+  await setRole("qa_auditor");
+  await click('[data-lock-hb="HB-SPEC-005"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-005"]');
+  await click('[data-goto-step="5"]');
+  await setRole("admin");
+  await click("#btn-sign-special-cross-env");
+  await setRole("eval_owner");
+  await click("#btn-start-run");
+  // Round 1 released: SNAP-TASK-2026-005-r1 PASS
+  await click("#btn-goto-ci-gate");
+  const r1Ci = await mainText();
+  if (!r1Ci.includes('"snapshot_id": "SNAP-TASK-2026-005-r1"') || !r1Ci.includes('"gate_pass": true')) {
+    fail("R5-B1-R1", `专项 005 首轮出报未通过：${r1Ci.slice(0, 400)}`);
+  }
+  // Post-release: 周经理打回重评 -> CI becomes false & publishes r2 INCONCLUSIVE
+  await setRole("qa_auditor");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="human_eval"]');
+  await click('[data-human-sub="spotcheck"]');
+  await browser.eval(`Array.from(document.querySelectorAll('tbody tr')).find(r => r.textContent.includes('HB-SPEC-005'))?.querySelector('[data-spot-reject]')?.click()`);
+  await sleep(150);
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-005");
+  const rejCi = await mainText();
+  if (!rejCi.includes('"gate_pass": false') || !rejCi.includes('"snapshot_id": "SNAP-TASK-2026-005-r2"')) {
+    fail("R5-B1-REJ", `专项 005 出报后打回未生成 r2 或 CI 未拦截：${rejCi.slice(0, 500)}`);
+  }
+  // Round 2: 陈工 pass, 李工 fail, 周经理 arbitrate fail & lock -> MUST publish r3 BLOCK & gate_pass=false!
+  await click('[data-eval-tab="human_eval"]');
+  await click('[data-human-sub="batches"]');
+  await setRole("reviewer");
+  await click('[data-open-hb-score="HB-SPEC-005"]');
+  await click("#m-hs-submit");
+  await setRole("reviewer2");
+  await click('[data-open-hb-score="HB-SPEC-005"]');
+  await setVal("#hs-verdict", "不通过（存在事实冲突）");
+  await click("#m-hs-submit");
+  await setRole("qa_auditor");
+  await click('[data-open-hb-score="HB-SPEC-005"]');
+  await setVal("#hs-verdict", "不通过（存在事实冲突）");
+  await click("#m-hs-submit");
+  await click('[data-lock-hb="HB-SPEC-005"]');
+  // Verify Step 6 & CI BOTH reflect r3, round 2, 1 failure, BLOCK, gate_pass=false, while r1 stays read-only!
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-005"]');
+  await click("details.snapshot-history summary");
+  const s6PostRe = await mainText();
+  if (!s6PostRe.includes("SNAP-TASK-2026-005-r3") || !s6PostRe.includes("总体结论：拦截（不通过）") || !s6PostRe.includes("第 2 轮专项双盲仲裁锁定") || !s6PostRe.includes("SNAP-TASK-2026-005-r1")) {
+    fail("R5-B1-S6", `出报后重评判负第⑥步未更新新快照 r3 或未保留 r1 只读链：${s6PostRe.slice(0, 700)}`);
+  }
+  await click("#btn-goto-ci-gate");
+  const r3Ci = await mainText();
+  if (
+    !r3Ci.includes('"snapshot_id": "SNAP-TASK-2026-005-r3"') ||
+    !r3Ci.includes('"mandatory_fail_count": 1') ||
+    !r3Ci.includes('"special_double_blind_round": 2') ||
+    !r3Ci.includes('"gate_pass": false')
+  ) {
+    fail("R5-B1-CI", `出报后重评判负 CI 仍误放行或停留在旧快照 r1：${r3Ci.slice(0, 600)}`);
+  }
+  pass("R5-B1-POST-RELEASE-RESCORE", "专项 005 出报后打回→第 2 轮仲裁不通过并锁定：追加新快照 r3、失败数=1、round=2、第⑥步与 CI 同源拦截 gate_pass=false，r1 保留只读");
+
+  // ==================== 13. R5-BLOCK-2: Independent Human Batch MUST NOT Substitute Special Batch ====================
+  await resetApp();
+  await click('[data-nav-mod="eval"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="1"]');
+  await click('[data-set-tier="special"]');
+  await click("#btn-manual-assemble");
+  await setVal("#wiz-dataset", "DS-OFFICE-GEN");
+  await setVal("#wiz-caseset", "CS-OFFICE-GEN-PUB");
+  await setVal("#wiz-exec-mode", "平台执行＋纯自动评分");
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("qa_auditor");
+  await click("#btn-confirm-qa");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  await click('[data-goto-step="5"]');
+  await setRole("admin");
+  await click("#btn-sign-special-cross-env");
+  await setRole("eval_owner");
+  if (!(await isDisabledOrMissing("#btn-start-run"))) fail("R5-B2-INIT", "003 专项未完成 HB-SPEC-003 前完成按钮未禁用");
+  // Create independent human batch & lock it completely
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="human_eval"]');
+  await click("#btn-new-hb");
+  await setVal("#hb-title", "单独材料盲评 A");
+  await click("#m-save");
+  const indHbId = await browser.eval(`Array.from(document.querySelectorAll('tbody tr')).find(r => r.textContent.includes('单独材料盲评 A'))?.querySelector('[data-open-hb-score]')?.dataset.openHbScore || ""`);
+  if (!indHbId) fail("R5-B2-IND-ID", "未找到新建独立人工批次");
+  await setRole("reviewer");
+  await click(`[data-open-hb-score="${indHbId}"]`);
+  await click("#m-hs-submit");
+  await setRole("reviewer2");
+  await click(`[data-open-hb-score="${indHbId}"]`);
+  await click("#m-hs-submit");
+  await setRole("qa_auditor");
+  await click(`[data-lock-hb="${indHbId}"]`);
+  // Return to 003 Step 5: MUST STILL BE BLOCKED and still demand HB-SPEC-003!
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="5"]');
+  await setRole("eval_owner");
+  const s5AfterInd = await mainText();
+  if (!(await isDisabledOrMissing("#btn-start-run")) || !s5AfterInd.includes("HB-SPEC-003") || s5AfterInd.includes(`已锁定（${indHbId}`)) {
+    fail("R5-B2-SUB", `独立人工批次 ${indHbId} 锁定后错误替代了专项批次 HB-SPEC-003：${s5AfterInd.slice(0, 600)}`);
+  }
+  // Positive control: complete & lock designated HB-SPEC-003 -> NOW 003 completes & cites HB-SPEC-003!
+  await click("#btn-goto-special-p07");
+  await setRole("reviewer");
+  await click('[data-open-hb-score="HB-SPEC-003"]');
+  await click("#m-hs-submit");
+  await setRole("reviewer2");
+  await click('[data-open-hb-score="HB-SPEC-003"]');
+  await click("#m-hs-submit");
+  await setRole("qa_auditor");
+  await click('[data-lock-hb="HB-SPEC-003"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="5"]');
+  await setRole("eval_owner");
+  await click("#btn-start-run");
+  const s6Spec003 = await mainText();
+  if (!s6Spec003.includes("HB-SPEC-003") || s6Spec003.includes(indHbId)) {
+    fail("R5-B2-POS", `003 专项正对照报告未正确引用 HB-SPEC-003：${s6Spec003.slice(0, 600)}`);
+  }
+  pass("R5-B2-INDEPENDENT-ISOLATION", `独立人工批次 ${indHbId} 锁定后绝不替代专项 HB-SPEC-003（仍禁放行）；正对照锁定 HB-SPEC-003 后正确引用放行`);
+
+  // ==================== 14. R5-BLOCK-3: Two R2 Special Revisions Generate Unique Batch IDs & Never Cross-Write ====================
+  await resetApp();
+  await click('[data-nav-mod="eval"]');
+  // Freeze special 005
+  await click("#btn-new-formal");
+  await click('[data-set-tier="special"]');
+  await click("#btn-manual-assemble");
+  await setVal("#wiz-dataset", "DS-OFFICE-GEN");
+  await setVal("#wiz-caseset", "CS-OFFICE-GEN-PUB");
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("qa_auditor");
+  await click("#btn-confirm-qa");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  await click("#btn-back-task-list");
+  // Clone 005 -> 006 & freeze
+  await click('[data-clone-task="TASK-2026-005"]');
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("qa_auditor");
+  await click("#btn-confirm-qa");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  // Create R2 on 005 -> freeze
+  await click("#btn-back-task-list");
+  await click('strong[data-open-task="TASK-2026-005"]');
+  await click('[data-goto-step="1"]');
+  await click("#btn-new-plan-rev");
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("qa_auditor");
+  await click("#btn-confirm-qa");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  // Create R2 on 006 -> freeze
+  await click("#btn-back-task-list");
+  await click('strong[data-open-task="TASK-2026-006"]');
+  await click('[data-goto-step="1"]');
+  await click("#btn-new-plan-rev");
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("qa_auditor");
+  await click("#btn-confirm-qa");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  // Verify P07 shows HB-SPEC-005-R2 AND HB-SPEC-006-R2 (never HB-SPEC--R2) and scoring 005-R2 does NOT write to 006-R2!
+  await click("#btn-back-task-list");
+  await click('[data-eval-tab="human_eval"]');
+  const hbListTxt = await mainText();
+  if (hbListTxt.includes("HB-SPEC--R2") || !hbListTxt.includes("HB-SPEC-005-R2") || !hbListTxt.includes("HB-SPEC-006-R2")) {
+    fail("R5-B3-IDS", `R2 专项批次仍撞号或缺少唯一编号：${hbListTxt.slice(0, 600)}`);
+  }
+  await setRole("reviewer");
+  await click('[data-open-hb-score="HB-SPEC-005-R2"]');
+  const modal005R2 = await browser.eval(`document.getElementById("modal-root")?.innerText || ""`);
+  if (!modal005R2.includes("TASK-2026-005-R2") || modal005R2.includes("TASK-2026-006-R2")) {
+    fail("R5-B3-MODAL", `点击 HB-SPEC-005-R2 打开弹窗却指向 006-R2：${modal005R2.slice(0, 400)}`);
+  }
+  await click("#m-hs-submit");
+  const row005State = await browser.eval(`Array.from(document.querySelectorAll('tbody tr')).find(r => r.textContent.includes('HB-SPEC-005-R2'))?.innerText || ""`);
+  const row006State = await browser.eval(`Array.from(document.querySelectorAll('tbody tr')).find(r => r.textContent.includes('HB-SPEC-006-R2'))?.innerText || ""`);
+  if (!row005State.includes("盲评中（待二评）") || !row006State.includes("盲评中（待一评）")) {
+    fail("R5-B3-CROSSWRITE", `提交 005-R2 一评串写到 006-R2：005=${row005State.slice(0, 200)} | 006=${row006State.slice(0, 200)}`);
+  }
+  pass("R5-B3-R2-UNIQUE-BATCH", "005-R2 与 006-R2 派生唯一批次号 HB-SPEC-005-R2 / HB-SPEC-006-R2，点开与提交一评精确写入 005-R2，006-R2 保持待一评零串写");
+
+  // ==================== 15. R5-BLOCK-4: Multi-Version Disclosure Spot-Check Todos Never Cross-Complete + Active Flag Blocks Publish ====================
+  await resetApp();
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="cases"]');
+  await click("#btn-new-caseset");
+  await click("#btn-add-member");
+  await setVal("#mc-title", "普通样本A");
+  await setVal("#mc-exp", "符合预期A");
+  await click("#m-save");
+  const hashOld = (await mainText()).match(/指纹\s*([0-9a-f]{8})/i)?.[1] || "";
+  await setRole("sys_tech");
+  await click("#btn-open-cs-confirm");
+  await click("#m-cs-tech");
+  await click("#m-close");
+  await setRole("eval_owner");
+  await click("#btn-add-member");
+  await setVal("#mc-title", "新增样本B");
+  await setVal("#mc-exp", "符合预期B");
+  await click("#m-save");
+  const hashNew = (await mainText()).match(/指纹\s*([0-9a-f]{8})/i)?.[1] || "";
+  if (!hashOld || !hashNew || hashOld === hashNew) fail("R5-B4-HASH", `两次变更指纹未变化：${hashOld} vs ${hashNew}`);
+  await setRole("sys_tech");
+  await click("#btn-open-cs-confirm");
+  await click("#m-cs-tech");
+  await click("#m-close");
+  // 赵经理 signs biz confirmation on new version
+  await setRole("biz_owner");
+  await click("#btn-open-cs-confirm");
+  await click("#m-cs-biz");
+  await click("#m-close");
+  // 周经理 overview has BOTH old (QASC-001) & new (QASC-002) todos -> click OLD hash todo!
+  await setRole("qa_auditor");
+  await click('[data-nav-mod="overview"]');
+  const ovTwo = await mainText();
+  if (!ovTwo.includes(hashOld) || !ovTwo.includes(hashNew)) fail("R5-B4-BOTH", `周经理概览未同时列出新旧指纹待办：${hashOld}, ${hashNew}`);
+  const clickedOld = await browser.eval(`(() => {
+    const item = Array.from(document.querySelectorAll('main .notif-item')).find(el => el.textContent.includes(${JSON.stringify(hashOld)}) && el.textContent.includes('历史版本已失效'));
+    const btn = item?.querySelector('button');
+    if (!btn) return false;
+    btn.click();
+    return true;
+  })()`);
+  if (!clickedOld) fail("R5-B4-CLICK-OLD", `未找到旧指纹 ${hashOld} 的历史版本已失效待办按钮`);
+  await sleep(150);
+  const oldModalTxt = await modalText();
+  if (!oldModalTxt.includes(hashOld) || !oldModalTxt.includes("历史内容版本已失效") || !oldModalTxt.includes("1 条成员")) {
+    fail("R5-B4-OLD-MODAL", `点击旧指纹待办未展示旧指纹快照与失效警示：${oldModalTxt.slice(0, 500)}`);
+  }
+  // Flag old expired version -> ONLY old todo completes, new todo MUST STILL EXIST!
+  await click("#m-cs-qa-spot-flag");
+  await click("#m-close");
+  await click('[data-nav-mod="overview"]');
+  const ovAfterOld = await mainText();
+  if (ovAfterOld.includes(hashOld) || !ovAfterOld.includes(hashNew)) {
+    fail("R5-B4-OLD-ONLY", `办结旧指纹 ${hashOld} 却误消新指纹 ${hashNew} 或未消旧指纹`);
+  }
+  // Now open NEW active todo and flag abnormal -> clears 王工 disclosure confirmation & blocks publish until 林工 independently re-confirms!
+  const clickedNew = await browser.eval(`(() => {
+    const item = Array.from(document.querySelectorAll('main .notif-item')).find(el => el.textContent.includes(${JSON.stringify(hashNew)}));
+    const btn = item?.querySelector('button');
+    if (!btn) return false;
+    btn.click();
+    return true;
+  })()`);
+  if (!clickedNew) fail("R5-B4-CLICK-NEW", `未找到新指纹 ${hashNew} 待办按钮`);
+  await sleep(150);
+  await click("#m-cs-qa-spot-flag");
+  await click("#m-close");
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="cases"]');
+  await click("#btn-open-cs-confirm");
+  if (!(await isDisabledOrMissing("#m-cs-publish"))) fail("R5-B4-FLAG-BLOCK", "当前版本抽检标记异常退回后，原双签仍可直接发布");
+  // 林工 independently re-confirms -> NOW publish unlocks!
+  await click("#m-cs-tech");
+  if (await isDisabledOrMissing("#m-cs-publish")) fail("R5-B4-RECONFIRM-OK", "林工独立复核重签后仍无法发布");
+  await click("#m-close");
+  pass("R5-B4-MULTI-SPOTCHECK", `CS-DRAFT-5 双指纹待办（${hashOld} vs ${hashNew}）按唯一 ID 严格隔离不串办；历史失效版单独留痕不伤新版本；当前版异常退回清空原披露确认并交林工独立复核重签`);
+
+  // ==================== 16. R5-GAPS: AU09 New Diag After Rescore Keeps #1 + AU02 Preset 003 Resubmit After Switching Sets ====================
+  await resetApp();
+  // AU09: Create DIAG-2026-004 -> Rescore JOB-SCR-004 to #2 -> Create DIAG-2026-005 from SAME SNAP-RAG-DSV3-v2 -> MUST ALSO bind #1!
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-sub="P09-UI-04"]');
+  await click('[data-ext-to-diag="RAG-019"]');
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  await click('[data-ext-rescore-job="JOB-SCR-004"]');
+  const p06AfterRescore = await mainText();
+  if (!p06AfterRescore.includes("SNAP-RAG-DSV3-v2-r2")) fail("R5-AU09-NEWSNAP", "JOB-SCR-004 重评分 #2 未生成可追溯新快照 SNAP-RAG-DSV3-v2-r2");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-04"]');
+  await click('[data-ext-to-diag="RAG-019"]');
+  const diag005Txt = await mainText();
+  if (!diag005Txt.includes("DIAG-2026-005") || !diag005Txt.includes("attempt #1") || diag005Txt.includes("attempt #2")) {
+    fail("R5-AU09-NEWDIAG", `重评分后基于同一旧快照 SNAP-RAG-DSV3-v2 新建 DIAG-2026-005 错指 #2：${diag005Txt.slice(0, 500)}`);
+  }
+  // AU02 Preset 003 switch to PDF combo -> both old FLOW-2026-003-01/02 reject -> new matching FLOW-TASK-2026-003-01 appears & unlocks after verify!
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="2"]');
+  await setVal("#wiz-dataset", "DS-OFFICE-PDF");
+  await setVal("#wiz-caseset", "CS-OFFICE-01");
+  await click('[data-goto-step="3"]');
+  if (!(await isDisabledOrMissing("#btn-run-trial"))) fail("R5-AU02-003-BLK", "预置 003 换 PDF 组合后旧生成回传包未失效阻断");
+  await click("#btn-go-import-for-task");
+  await setVal("#import-flow", "FLOW-2026-003-01");
+  await click("#btn-sim-import");
+  if (!(await toastText()).includes("与当前所选任务配置不一致")) fail("R5-AU02-003-OLD1", "预置 003 换集后旧包 01 未拒收");
+  await setVal("#import-flow", "FLOW-2026-003-02");
+  await click("#btn-sim-import");
+  if (!(await toastText()).includes("与当前所选任务配置不一致")) fail("R5-AU02-003-OLD2", "预置 003 换集后旧包 02 未拒收");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-01");
+  await click("#btn-sim-import");
+  // Before verify: Step 3 MUST still block!
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="3"]');
+  if (!(await isDisabledOrMissing("#btn-run-trial"))) fail("R5-AU02-003-202", "003 补交新包 202 未核验前已错误放行试评");
+  await click("#btn-go-import-for-task");
+  await click('[data-verify-import]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="3"]');
+  if (await isDisabledOrMissing("#btn-run-trial")) fail("R5-AU02-003-UNLOCK", "003 补交新包核验通过后仍未解锁试评");
+  pass("R5-AU09/AU02-003", "AU09 重评后同快照新建 DIAG-2026-005 仍固守 #1 且 #2 可追溯新快照；预置 003 换 PDF 组合后旧两包拒收、自动生成新流水补交入口且核验后解锁");
+
+  // ==================== 17. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
   await resetApp();
   await browser.viewport(320, 740);
   const all89Refs = await browser.eval(`(window.AI_EVAL_ALL_89 || []).map(x => x.ref)`);
@@ -950,7 +1353,7 @@ try {
 
   fs.writeFileSync(
     path.join(OUT_DIR, "walkthrough-results.json"),
-    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R4", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
+    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R5", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
   );
   console.log(`\nALL ${results.length} END-TO-END CHECKS PASSED!`);
 } finally {
