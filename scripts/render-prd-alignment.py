@@ -48,7 +48,7 @@ for c in general['chapters']:
     body+='</details>'
 body+='<h3 id="prd-repair-log">全文核对新增缺口与关闭证据</h3>'
 body+=table(['意见','问题 / 修订','关闭状态'],[[E(x['id']),E(x.get('title',''))+'<br>'+E(str(x.get('repair',x.get('resolution',x.get('repair_refs',''))))),E(x['status'])] for x in fr['findings']+general['findings']])
-body+='<h3 id="prd-source-links">统一来源入口</h3><p>主依据：<a href="https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd">北汽研究院AI评测平台主PRD V1.3</a>。阅读记录、两份逐项矩阵、两位评审者报告和机器合同随本版仓库保留；网页提供直接阅读的规则、完整合同与追踪表。</p></section>'
+body+='<h3 id="prd-source-links">统一来源入口</h3><p>主依据：<a href="https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd">AI评测平台主PRD V1.3</a>。阅读记录、两份逐项矩阵、两位评审者报告和机器合同随本版仓库保留；网页提供直接阅读的规则、完整合同与追踪表。</p></section>'
 soup=BeautifulSoup((SITE/'review.html').read_text(),'html.parser')
 old=soup.find(id='prd-full-alignment')
 if old:old.decompose()

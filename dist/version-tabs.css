@@ -1,0 +1,35 @@
+/* Both prototypes keep their own sticky toolbar and sidebar offsets. */
+.version-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line, var(--border));
+  background: var(--paper, var(--surface));
+}
+.version-tabs > * {
+  padding: 0 12px;
+  border-bottom: 3px solid transparent;
+  font-size: 13px;
+  line-height: 40px;
+  white-space: nowrap;
+}
+.version-tabs > a {
+  color: #475569;
+  text-decoration: none;
+}
+.version-tabs > a:hover {
+  background: var(--bluebg, var(--primary-soft));
+  color: #1d4ed8;
+}
+.version-tabs > a:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: -3px;
+}
+.version-tabs > [aria-current] {
+  color: #1d4ed8;
+  font-weight: 600;
+  border-bottom-color: currentColor;
+}
+@media print {
+  .version-tabs { display: none; }
+}

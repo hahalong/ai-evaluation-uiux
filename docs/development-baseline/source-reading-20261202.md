@@ -308,7 +308,7 @@ review_batch(batch_id,task,manifest,purpose,source_type,source_run?,material_ref
 
 ## 13 附录（已读完整）
 
-仅列《北汽研究院 AI 评测平台｜主 PRD V2.0 附册（建议稿）》链接，硬件依赖 1服务器、2hil台架、3空白。没有新的正文功能规则；未据链接宣称已读该附册。
+仅列《AI 评测平台｜主 PRD V2.0 附册（建议稿）》链接，硬件依赖 1服务器、2hil台架、3空白。没有新的正文功能规则；未据链接宣称已读该附册。
 
 ## 14 来源、裁定与修订（已读完整）
 
