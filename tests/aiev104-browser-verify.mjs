@@ -349,7 +349,7 @@ try {
   await setVal("#wiz-dataset", "DS-OFFICE-PDF");
   await setVal("#wiz-caseset", "CS-OFFICE-01");
   await click('[data-goto-step="3"]');
-  if (!(await isDisabledOrMissing("#btn-run-trial")) || !(await mainText()).includes("缺少已核验的 op011 外部回传包")) {
+  if (!(await isDisabledOrMissing("#btn-run-trial")) || !(await mainText()).includes("缺少核验通过的外部回传记录包")) {
     fail("AU02-IMP-SWITCH-CFG", "005 切换为 PDF 数据集/用例集后仍沿用旧生成组合回传包通过预检");
   }
   // Go to import page: trying to re-submit old FLOW-TASK-2026-005-01 MUST reject with plain Chinese!
@@ -382,6 +382,7 @@ try {
   await click("#btn-run-trial");
   await click('[data-goto-step="4"]');
   await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
   await setRole("biz_owner");
   await click("#btn-confirm-biz");
   await setRole("eval_owner");
@@ -457,6 +458,7 @@ try {
   await click("#btn-run-trial");
   await click('[data-goto-step="4"]');
   await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
   await setRole("biz_owner");
   await click("#btn-confirm-biz");
   await setRole("qa_auditor");
@@ -516,6 +518,7 @@ try {
   }
   // Re-sign both WITHOUT re-running trial -> freeze MUST STAY DISABLED!
   await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
   await setRole("biz_owner");
   await click("#btn-confirm-biz");
   await setRole("eval_owner");
@@ -638,6 +641,7 @@ try {
   await click("#btn-run-trial");
   await click('[data-goto-step="4"]');
   await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
   await setRole("biz_owner");
   await click("#btn-confirm-biz");
   // Switch to reviewer 陈工 on UN-FROZEN dual-signed draft 005 -> CANNOT edit Step 1/2 OR delete draft!
@@ -963,6 +967,7 @@ try {
   await click("#btn-run-trial");
   await click('[data-goto-step="4"]');
   await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
   await setRole("biz_owner");
   await click("#btn-confirm-biz");
   await setRole("qa_auditor");
@@ -1055,6 +1060,7 @@ try {
   await click("#btn-run-trial");
   await click('[data-goto-step="4"]');
   await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
   await setRole("biz_owner");
   await click("#btn-confirm-biz");
   await setRole("qa_auditor");
@@ -1125,6 +1131,7 @@ try {
   await click("#btn-run-trial");
   await click('[data-goto-step="4"]');
   await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
   await setRole("biz_owner");
   await click("#btn-confirm-biz");
   await setRole("qa_auditor");
@@ -1138,6 +1145,7 @@ try {
   await click("#btn-run-trial");
   await click('[data-goto-step="4"]');
   await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
   await setRole("biz_owner");
   await click("#btn-confirm-biz");
   await setRole("qa_auditor");
@@ -1153,6 +1161,7 @@ try {
   await click("#btn-run-trial");
   await click('[data-goto-step="4"]');
   await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
   await setRole("biz_owner");
   await click("#btn-confirm-biz");
   await setRole("qa_auditor");
@@ -1168,6 +1177,7 @@ try {
   await click("#btn-run-trial");
   await click('[data-goto-step="4"]');
   await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
   await setRole("biz_owner");
   await click("#btn-confirm-biz");
   await setRole("qa_auditor");
@@ -1325,7 +1335,289 @@ try {
   if (await isDisabledOrMissing("#btn-run-trial")) fail("R5-AU02-003-UNLOCK", "003 补交新包核验通过后仍未解锁试评");
   pass("R5-AU09/AU02-003", "AU09 重评后同快照新建 DIAG-2026-005 仍固守 #1 且 #2 可追溯新快照；预置 003 换 PDF 组合后旧两包拒收、自动生成新流水补交入口且核验后解锁");
 
-  // ==================== 17. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
+  // ==================== 17. R6-BLOCK-1: Only Task evalOwner (林工) May Import & Verify op011 Packages; Reviewers Strictly Blocked ====================
+  await resetApp();
+  await click('[data-nav-mod="eval"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="2"]');
+  await setVal("#wiz-dataset", "DS-OFFICE-PDF");
+  await setVal("#wiz-caseset", "CS-OFFICE-01");
+  await click('[data-goto-step="3"]');
+  if (!(await isDisabledOrMissing("#btn-run-trial"))) fail("R6-B1-TRIAL-DIS", "003 换 PDF 组合后试评未禁用");
+  // Switch to reviewer (陈工): wizard jump, ledger import submit, overview create buttons MUST all be disabled!
+  await setRole("reviewer");
+  if (!(await isDisabledOrMissing("#btn-go-import-for-task"))) fail("R6-B1-CHEN-JUMP", "陈工在 003 第③步仍可点击前往回传页导入");
+  await click("#btn-back-task-list");
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ledger"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-01");
+  if (!(await isDisabledOrMissing("#btn-sim-import"))) fail("R6-B1-CHEN-SUBMIT", "陈工在回传页仍可点击提交新回传包");
+  if (!(await mainText()).includes("当前身份仅可查看外部回传记录")) fail("R6-B1-CHEN-BANNER", "陈工在回传页未看到权限受限提示");
+  // Also verify Overview create buttons disabled for reviewer
+  await click('[data-nav-mod="overview"]');
+  if (!(await isDisabledOrMissing("#ov-new-task")) || !(await isDisabledOrMissing("#ov-go-explore"))) {
+    fail("R6-B1-CHEN-OV-CREATE", "陈工在首页概览的新建评测/探索入口未禁用");
+  }
+  // Switch to reviewer2 (李工): ledger import submit MUST also be disabled!
+  await setRole("reviewer2");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ledger"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-01");
+  if (!(await isDisabledOrMissing("#btn-sim-import"))) fail("R6-B1-LI-SUBMIT", "李工在回传页仍可点击提交新回传包");
+  // Switch to eval_owner (林工): submit FLOW-TASK-2026-003-01 -> pending verify
+  await setRole("eval_owner");
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-01");
+  await click("#btn-sim-import");
+  if (!(await mainText()).includes("FLOW-TASK-2026-003-01")) fail("R6-B1-LIN-SUBMIT", "林工提交匹配的 FLOW-TASK-2026-003-01 未入账");
+  // Switch to 陈工 & 李工 separately: verify button MUST be disabled and record remains pending!
+  await setRole("reviewer");
+  if (!(await isDisabledOrMissing('[data-verify-import]'))) fail("R6-B1-CHEN-VERIFY", "陈工对 003 待核验回传包仍可点击核验");
+  await setRole("reviewer2");
+  if (!(await isDisabledOrMissing('[data-verify-import]'))) fail("R6-B1-LI-VERIFY", "李工对 003 待核验回传包仍可点击核验");
+  // Positive control: 林工 verifies -> unlocks 003 trial!
+  await setRole("eval_owner");
+  await click('[data-verify-import]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="3"]');
+  if (await isDisabledOrMissing("#btn-run-trial")) fail("R6-B1-LIN-UNLOCK", "林工核验新包后 003 试评未解锁");
+  pass("R6-B1-IMPORT-AUTH", "003 换 PDF 组合后陈工与李工均被阻断于向导跳转、回传提交与核验，首页创建入口同步禁用；林工提交并核验后正常解锁试评");
+
+  // ==================== 18. R6-BLOCK-2: Post-Publish QA Spot-Check Rejection Blocks New & Unfrozen Drafts, Pushes Remediation Todo to 林工, Preserves Historical Frozen & Normal Dual-Sign ====================
+  await resetApp();
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="cases"]');
+  await click("#btn-new-caseset");
+  await click("#btn-add-member");
+  await setVal("#mc-title", "发布后抽检验证样本A");
+  await setVal("#mc-exp", "符合预期");
+  await click("#m-save");
+  // 王工 discloses -> creates QASC-001; 赵经理 biz confirms; 林工 publishes CS-DRAFT-5 (normal dual-sign, no 3rd sign-off!)
+  await setRole("sys_tech");
+  await click("#btn-open-cs-confirm");
+  await click("#m-cs-tech");
+  await click("#m-close");
+  await setRole("biz_owner");
+  await click("#btn-open-cs-confirm");
+  await click("#m-cs-biz");
+  await click("#m-close");
+  await setRole("eval_owner");
+  await click("#btn-open-cs-confirm");
+  await click("#m-cs-publish");
+  // Task 005: historical task FROZEN BEFORE QA flag (must remain untouched after flag!)
+  await click('[data-nav-mod="eval"]');
+  await click("#btn-new-formal");
+  await click("#btn-manual-assemble");
+  await setVal("#wiz-dataset", "DS-OFFICE-PDF");
+  await setVal("#wiz-caseset", "CS-DRAFT-5");
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  // Task 006: UNFROZEN draft that ALREADY passed trial & dual-sign BEFORE QA flag!
+  await click("#btn-back-task-list");
+  await click("#btn-new-formal");
+  await click("#btn-manual-assemble");
+  await setVal("#wiz-dataset", "DS-OFFICE-PDF");
+  await setVal("#wiz-caseset", "CS-DRAFT-5");
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  // Now 周经理 flags QASC-001 AFTER CS-DRAFT-5 was published and Task 006 was dual-signed!
+  await setRole("qa_auditor");
+  await click('[data-nav-mod="overview"]');
+  const clickedQa001 = await browser.eval(`(() => {
+    const item = Array.from(document.querySelectorAll('main .notif-item')).find(el => el.textContent.includes('QASC-001'));
+    const btn = item?.querySelector('button');
+    if (!btn) return false;
+    btn.click();
+    return true;
+  })()`);
+  if (!clickedQa001) fail("R6-B2-QA-OPEN", "周经理概览未找到 QASC-001 抽检待办");
+  await sleep(150);
+  await click("#m-cs-qa-spot-flag");
+  await click("#m-close");
+  // Reject check 1: 林工 Overview MUST receive remediation todo [QASC-001]!
+  await setRole("eval_owner");
+  await click('[data-nav-mod="overview"]');
+  const linOv = await mainText();
+  if (!linOv.includes("QASC-001") || !linOv.includes("质审抽检异常整改")) {
+    fail("R6-B2-LIN-TODO", `已发布用例集被退回后林工概览缺少整改待办 QASC-001：${linOv.slice(0, 500)}`);
+  }
+  // Reject check 2: New task Step 2 MUST disable CS-DRAFT-5!
+  await click('[data-nav-mod="eval"]');
+  await click("#btn-new-formal");
+  await click("#btn-manual-assemble");
+  const cs5OptDisabled = await browser.eval(`document.querySelector('#wiz-caseset option[value="CS-DRAFT-5"]')?.disabled === true`);
+  if (!cs5OptDisabled) fail("R6-B2-NEW-TASK-OPT", "已发布用例集被抽检退回后，新建任务仍可选 CS-DRAFT-5");
+  await click("#btn-back-task-list");
+  // Reject check 3: Unfrozen draft TASK-2026-006 (already trial+dual-signed) MUST now block freeze & NOT say 全部依赖与授权有效!
+  await click('strong[data-open-task="TASK-2026-006"]');
+  await click('[data-goto-step="4"]');
+  const t6s4 = await mainText();
+  if (!(await isDisabledOrMissing("#btn-freeze-plan")) || !t6s4.includes("依赖资产暂不可用，无法冻结") || t6s4.includes("全部依赖与授权有效")) {
+    fail("R6-B2-DRAFT-FREEZE-BLK", `先双签后退回资产，未冻结草稿 TASK-2026-006 第④步仍可冻结或误报全部依赖有效：${t6s4.slice(0, 600)}`);
+  }
+  // Historical control: TASK-2026-005 (frozen BEFORE flag) stays 已冻结只读!
+  await click("#btn-back-task-list");
+  await click('strong[data-open-task="TASK-2026-005"]');
+  await click('[data-goto-step="4"]');
+  if (!(await mainText()).includes("已冻结")) fail("R6-B2-HIST-FROZEN", "历史已冻结任务 TASK-2026-005 状态受影响");
+  // Reject check 4: 王工 (sys_tech) cannot self-reconfirm!
+  await setRole("sys_tech");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="cases"]');
+  await click('[data-select-cs="CS-DRAFT-5"]');
+  await click("#btn-open-cs-confirm");
+  if (!(await isDisabledOrMissing("#m-cs-tech")) || !(await modalText()).includes("已被质审退回，须林工独立复核")) {
+    fail("R6-B2-WANG-SELF", "王工仍可对质审退回的已发布版本自签恢复");
+  }
+  await click("#m-close");
+  // Recovery positive control: 林工 opens remediation todo from Overview -> clicks #m-cs-tech -> restores validity & TASK-2026-006 freezes!
+  await setRole("eval_owner");
+  await click('[data-nav-mod="overview"]');
+  const clickedRem = await browser.eval(`(() => {
+    const item = Array.from(document.querySelectorAll('main .notif-item')).find(el => el.textContent.includes('QASC-001'));
+    const btn = item?.querySelector('button');
+    if (!btn) return false;
+    btn.click();
+    return true;
+  })()`);
+  if (!clickedRem) fail("R6-B2-LIN-OPEN-REM", "林工概览未找到 QASC-001 整改待办按钮");
+  await sleep(150);
+  await click("#m-cs-tech");
+  await click("#m-close");
+  await click('[data-nav-mod="overview"]');
+  if ((await mainText()).includes("质审抽检异常整改")) fail("R6-B2-REM-CLEARED", "林工完成独立复核后整改待办未清除");
+  await click('[data-nav-mod="eval"]');
+  await click('strong[data-open-task="TASK-2026-006"]');
+  await click('[data-goto-step="4"]');
+  if (await isDisabledOrMissing("#btn-freeze-plan")) fail("R6-B2-RECOVER-FREEZE", "林工独立复核恢复后，草稿 TASK-2026-006 仍无法冻结");
+  await click("#btn-freeze-plan");
+  if (!(await mainText()).includes("已冻结")) fail("R6-B2-RECOVER-DONE", "林工独立复核恢复后，草稿 TASK-2026-006 冻结未生效");
+  pass("R6-B2-POST-PUB-FLAG", "已发布 CS-DRAFT-5 遭周经理退回后：林工收整改待办、新任务禁选、已双签未冻结草稿 006 立即阻断冻结且不误报有效、历史冻结 005 保留只读、王工禁自签；林工独立复核后恢复引用并解锁冻结");
+
+  // ==================== 19. R6-HIGH-1: Plain Chinese Error Messages on Step 6, Step 3, and P04-UI-02 (Structured Codes Stay in P08-UI-07) ====================
+  await resetApp();
+  await click('[data-nav-mod="eval"]');
+  await click('strong[data-open-task="TASK-2026-001"]');
+  const s6CoexistHtml = await browser.eval(`(document.getElementById("coexist-verdict-alert")?.innerText || "") + " " + (document.querySelector("main .card-header")?.innerText || "")`);
+  if (
+    !s6CoexistHtml.includes("1 项未通过") ||
+    !s6CoexistHtml.includes("1 项等待人工评审锁定") ||
+    !s6CoexistHtml.includes("暂不能判定") ||
+    /reason_codes|MISSING_REQUIRED_RESULT|MANDATORY_FAILURE_PRESENT|INCONCLUSIVE|\bBLOCK\b/.test(s6CoexistHtml)
+  ) {
+    fail("R6-H1-STEP6", `001 第⑥步警示或标题栏仍暴露技术字段/原因码或缺少中文数量与下一步：${s6CoexistHtml}`);
+  }
+  await click("#btn-back-task-list");
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="2"]');
+  await setVal("#wiz-dataset", "DS-OFFICE-PDF");
+  await setVal("#wiz-caseset", "CS-OFFICE-01");
+  await click('[data-goto-step="3"]');
+  const s3Txt = await mainText();
+  if (!s3Txt.includes("未就绪（缺少核验通过的外部回传记录包）") || /BLOCKED：|READY（|op011 核验通过/.test(s3Txt)) {
+    fail("R6-H1-STEP3", `003 第③步仍暴露 BLOCKED/READY/op011 技术措辞：${s3Txt.slice(0, 600)}`);
+  }
+  await click("#btn-back-task-list");
+  await click('[data-eval-tab="specialists"]');
+  await click('[data-spec-group="p04"]');
+  await click('[data-spec-sub="P04-UI-02"]');
+  await click('[data-ext-state="dep_error"][data-ext-page-ref="P04-UI-02"]');
+  const p04DepTxt = await mainText();
+  if (!p04DepTxt.includes("车辆状态独立核验暂未返回最终结果") || /CAN 总线独立回读探针|\bUNKNOWN\b/.test(p04DepTxt)) {
+    fail("R6-H1-P04-02", `P04-UI-02 依赖异常仍暴露技术措辞：${p04DepTxt.slice(0, 500)}`);
+  }
+  // Structured JSON contract in P08-UI-07 MUST still keep reason_codes!
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  const ciJsonTxt = await mainText();
+  if (!ciJsonTxt.includes('"reason_codes"') || !ciJsonTxt.includes("MISSING_REQUIRED_RESULT")) {
+    fail("R6-H1-CI-RETAIN", "P08-UI-07 CI/API 视图应继续保留结构化 reason_codes 字段");
+  }
+  pass("R6-H1-PLAIN-CHINESE", "001 第⑥步、003 第③步、P04-UI-02 依赖异常均为清晰中文业务提示（含失败/缺项数、放行结果与下一步），结构化 reason_codes 仅保留在 P08-UI-07 接口视图");
+
+  // ==================== 20. R6-HIGH-2: AU12 Same-Session Published TASK-2026-003 Never Mislabelled as Draft After 90d Refresh ====================
+  await resetApp();
+  // Step A: Publish TASK-2026-003 -> SNAP-TASK-2026-003-r1
+  await click('[data-nav-mod="eval"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="2"]');
+  await setVal("#wiz-dataset", "DS-OFFICE-PDF");
+  await setVal("#wiz-caseset", "CS-OFFICE-01");
+  await click('[data-goto-step="3"]');
+  await click("#btn-go-import-for-task");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-01");
+  await click("#btn-sim-import");
+  await click('[data-verify-import]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run");
+  // Verify CI shows SNAP-TASK-2026-003-r1
+  await click("#btn-goto-ci-gate");
+  const ci003 = await mainText();
+  if (!ci003.includes('"snapshot_id": "SNAP-TASK-2026-003-r1"')) fail("R6-H2-CI-003", "003 补交出报后 CI 未查到 SNAP-TASK-2026-003-r1");
+  // Step B: Arbitrate 001 fail & lock in same session
+  await setRole("reviewer2");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="human_eval"]');
+  await click('[data-open-hb-score="HB-2026-001"]');
+  await setVal("#hs-verdict", "不通过（存在事实冲突）");
+  await click("#m-hs-submit");
+  await setRole("qa_auditor");
+  await click('[data-open-hb-score="HB-2026-001"]');
+  await setVal("#hs-verdict", "不通过（存在事实冲突）");
+  await click("#m-hs-submit");
+  await click('[data-lock-hb="HB-2026-001"]');
+  // Step C: Refresh 90d in P11-UI-06 -> MUST NOT call 003 未发布草稿, MUST explain 已发布·未入选 truthfully!
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="continuous"]');
+  await click('[data-quality-sub="P11-UI-06"]');
+  await setVal("#ext-p11-win", "90d");
+  await click("#ext-p11-refresh-latest");
+  const p11Pub003 = await mainText();
+  if (
+    p11Pub003.includes("未发布草稿") ||
+    p11Pub003.includes("TASK-2026-003（未发布正式快照）") ||
+    p11Pub003.includes("与未发布 TASK-2026-003 无关") ||
+    !p11Pub003.includes("已发布·未入选") ||
+    !p11Pub003.includes("SNAP-TASK-2026-003-r1") ||
+    !p11Pub003.includes("SNAP-TASK-2026-001-r2")
+  ) {
+    fail("R6-H2-P11-003", `同会话 003 已发布后刷新 90 天趋势，明细仍误称未发布草稿或未按实际发布状态说明未入选原因：${p11Pub003.slice(0, 800)}`);
+  }
+  await click('[data-quality-sub="P11-UI-05"]');
+  const p11PubChart = await mainText();
+  if (!p11PubChart.includes("639 / 720") || !p11PubChart.includes("114/120 · BLOCK")) {
+    fail("R6-H2-P11-CHART", `同会话刷新后 P11-05 90d 汇总与 001-r2 状态不一致：${p11PubChart.slice(0, 600)}`);
+  }
+  pass("R6-H2-AU12-PUBLISHED-003", "同会话内 003 出报（SNAP-TASK-2026-003-r1）且 001 仲裁（r2）后刷新 90 天趋势：绝不再称 003 为未发布草稿，如实列示「已发布·未入选」及统计口径原因，图表与明细一致");
+
+  // ==================== 21. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
   await resetApp();
   await browser.viewport(320, 740);
   const all89Refs = await browser.eval(`(window.AI_EVAL_ALL_89 || []).map(x => x.ref)`);
@@ -1353,7 +1645,7 @@ try {
 
   fs.writeFileSync(
     path.join(OUT_DIR, "walkthrough-results.json"),
-    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R5", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
+    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R6", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
   );
   console.log(`\nALL ${results.length} END-TO-END CHECKS PASSED!`);
 } finally {

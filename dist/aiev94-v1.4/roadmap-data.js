@@ -514,7 +514,7 @@
         num: vCode === "BLOCK" ? 114 : (vCode === "PASS" ? 116 : p.num),
         verdict: vCode,
         verdictLabel: vLabel,
-        note: `已按最新已发布快照刷新（来源 ${t001.id} / ${latestSnap.id} · ${vLabel}；未发布草稿 TASK-2026-003 仍剔除）`,
+        note: `已按最新已发布快照刷新（来源 ${t001.id} / ${latestSnap.id} · ${vLabel}；仅计入符合固定套件与时间窗规则的已发布快照）`,
       } : p);
     };
     if (targetObj === "OBJ-RAG-01") {
@@ -580,15 +580,15 @@
         { label: "10-M2", snapId: "SNAP-REG-1030-r1", num: 101, den: 120, verdict: "PASS", verdictLabel: "通过", note: "90d 窗内已发布正式快照" },
         { label: "11-M1", snapId: "SNAP-REG-W47-r1", num: 104, den: 120, verdict: "BLOCK", verdictLabel: "拦截", note: "保留 BLOCK，不剔除" },
         { label: "11-M2", snapId: "SNAP-REG-W48-r1", num: 110, den: 120, verdict: "PASS", verdictLabel: "通过", note: "窗内已发布正式快照" },
-        { label: "12-M1", sourceTaskId: "TASK-2026-REG-W49", snapId: "SNAP-REG-W49-r1", num: 114, den: 120, verdict: "PASS", verdictLabel: "通过", note: "12-M1 已发布归档正式快照（来源已发布任务 TASK-2026-REG-W49，与未发布 TASK-2026-003 无关）" },
-        { label: "12-M2", sourceTaskId: "TASK-2026-001", snapId: "SNAP-TASK-2026-001-r1", num: 115, den: 120, verdict: "INCONCLUSIVE", verdictLabel: "暂不能判定", note: "截至 2026-12-13 14:00 已发布正式快照（来源 TASK-2026-001，保留 INCONCLUSIVE）" },
+        { label: "12-M1", sourceTaskId: "TASK-2026-REG-W49", snapId: "SNAP-REG-W49-r1", num: 114, den: 120, verdict: "PASS", verdictLabel: "通过", note: "12-M1 已发布归档正式快照（来源已发布周度回归任务 TASK-2026-REG-W49）" },
+        { label: "12-M2", sourceTaskId: "TASK-2026-001", snapId: "SNAP-TASK-2026-001-r1", num: 115, den: 120, verdict: "INCONCLUSIVE", verdictLabel: "暂不能判定", note: "截至 2026-12-13 14:00 已发布正式快照（来源 TASK-2026-001，保留暂不能判定）" },
       ]);
     }
     return applyLivePublishedOffice([
-      { label: "11-W3", sourceTaskId: "TASK-2026-REG-W47", snapId: "SNAP-REG-W47-r1", num: 104, den: 120, verdict: "BLOCK", verdictLabel: "拦截", note: "来源已发布任务 TASK-2026-REG-W47（保留 BLOCK，不剔除）" },
+      { label: "11-W3", sourceTaskId: "TASK-2026-REG-W47", snapId: "SNAP-REG-W47-r1", num: 104, den: 120, verdict: "BLOCK", verdictLabel: "拦截", note: "来源已发布任务 TASK-2026-REG-W47（保留拦截，不剔除）" },
       { label: "11-W4", sourceTaskId: "TASK-2026-REG-W48", snapId: "SNAP-REG-W48-r1", num: 110, den: 120, verdict: "PASS", verdictLabel: "通过", note: "来源已发布任务 TASK-2026-REG-W48" },
-      { label: "12-W1", sourceTaskId: "TASK-2026-REG-W49", snapId: "SNAP-REG-W49-r1", num: 114, den: 120, verdict: "PASS", verdictLabel: "通过", note: "12-W1 已发布归档正式快照（来源已发布任务 TASK-2026-REG-W49，与未发布 TASK-2026-003 无关）" },
-      { label: "12-W2", sourceTaskId: "TASK-2026-001", snapId: "SNAP-TASK-2026-001-r1", num: 115, den: 120, verdict: "INCONCLUSIVE", verdictLabel: "暂不能判定", note: "截至 2026-12-13 14:00 已发布正式快照（来源 TASK-2026-001，保留 INCONCLUSIVE）" },
+      { label: "12-W1", sourceTaskId: "TASK-2026-REG-W49", snapId: "SNAP-REG-W49-r1", num: 114, den: 120, verdict: "PASS", verdictLabel: "通过", note: "12-W1 已发布归档正式快照（来源已发布周度回归任务 TASK-2026-REG-W49）" },
+      { label: "12-W2", sourceTaskId: "TASK-2026-001", snapId: "SNAP-TASK-2026-001-r1", num: 115, den: 120, verdict: "INCONCLUSIVE", verdictLabel: "暂不能判定", note: "截至 2026-12-13 14:00 已发布正式快照（来源 TASK-2026-001，保留暂不能判定）" },
     ]);
   }
 
@@ -716,7 +716,7 @@
         return wrapSixState("P03-UI-01", "模型任务总览", "B2/B3", "FR-P03-01~07", {
           emptyText: "当前筛选类型下暂无模型评测任务，可直接发起新建模型评测草案或前往上游准备。",
           emptyAction: { id: "p03-open-create", label: "+ 新建模型评测草案" },
-          conflictText: "模型版本号与上游训练平台产出 SHA256 不一致，请先在 P03-UI-02 核对来源链。",
+          conflictText: "当前登记的模型版本与训练平台产出指纹不一致，请先前往「来源与版本关系」核对版本信息后再继续。",
         }, `
           <div class="card">
             <div class="card-header">
@@ -884,7 +884,7 @@
       case "P04-UI-02": {
         const rows = ext.p04CarLayers.filter((r) => ext.p04VoiceSlice === "ALL" || r.voiceSlice === ext.p04VoiceSlice);
         return wrapSixState("P04-UI-02", "车载分层结果（含语音与行车安全）", "B2/B3", "FR-P04-02 / F-33 / F-34", {
-          depText: "CAN 总线独立回读探针未返回终态，相关样本强制标 UNKNOWN，禁止用 Agent 自报成功替代。",
+          depText: "车辆状态独立核验暂未返回最终结果，相关评测项保持「结果未知（待核实）」，系统不会直接采信智能体自报的成功结果。请先查询上次操作状态或待连接恢复后重试。",
         }, `
           <div class="card">
             <div class="card-header">
@@ -1583,9 +1583,19 @@
         const expD = fullPts.reduce((a, b) => a + b.den, 0);
         const actN = shownPts.reduce((a, b) => a + b.num, 0);
         const actD = shownPts.reduce((a, b) => a + b.den, 0);
+        const includedTaskIds = new Set(shownPts.map((p) => p.sourceTaskId).filter(Boolean));
+        const includedSnapIds = new Set(shownPts.map((p) => p.snapId).filter(Boolean));
         const unpublishedFormalTasks = (state.tasks || []).filter((x) =>
           x.objectId === ext.p11TrendObject && x.tier !== "explore" && !(Array.isArray(x.snapshots) && x.snapshots.length > 0)
         );
+        const publishedNotSelectedTasks = (state.tasks || []).filter((x) =>
+          x.objectId === ext.p11TrendObject &&
+          x.tier !== "explore" &&
+          Array.isArray(x.snapshots) && x.snapshots.length > 0 &&
+          !includedTaskIds.has(x.id) &&
+          !includedSnapIds.has(x.snapshots.at(-1)?.id)
+        );
+        const latestPeriodPt = shownPts.at(-1);
         return wrapSixState("P11-UI-06", "趋势数据集详情", "B2", "FR-P11-04", {}, `
           <div class="card">
             <div class="card-header">
@@ -1616,6 +1626,18 @@
                 ${unpublishedFormalTasks.map((u) => `<tr>
                   <td>—（剔除）</td><td class="mono">${esc(u.id)}（未发布正式快照）</td><td class="mono">—</td><td>${badge("已剔除", "neutral")}</td><td>尚未发布正式快照（对外门禁不会放行），按规则不计入质量趋势</td>
                 </tr>`).join("")}
+                ${publishedNotSelectedTasks.map((u) => {
+                  const uSnap = u.snapshots.at(-1);
+                  const isLegacyRule = u.verdictRuleVersion === "V1.3";
+                  const reason = isLegacyRule
+                    ? `已发布历史归档快照（${uSnap.id} · 规则 V1.3），超出当前固定套件趋势比较口径不重复计入`
+                    : (!ext.p11LiveSynced
+                      ? `已发布正式快照（${uSnap.id} · ${u.verdict}），发布时间晚于当前保存统计截止点（${ext.p11CutoffTime}），按基线规则未计入本窗`
+                      : `已发布正式快照（${uSnap.id} · ${u.verdict}），当前比较单位已按固定套件回归规则采信代表快照 ${latestPeriodPt?.snapId || "—"}，非同套件或同周期非代表运行按规则未入选`);
+                  return `<tr>
+                    <td>—（未入选）</td><td class="mono">${esc(uSnap.id)}<div class="muted">来源：${esc(u.id)}（已发布）</div></td><td class="mono">—</td><td>${badge("已发布·未入选", "info")}</td><td>${esc(reason)}</td>
+                  </tr>`;
+                }).join("")}
                 <tr><td>—（剔除）</td><td class="mono">TASK-2026-002（探索）</td><td class="mono">—</td><td>${badge("已剔除", "neutral")}</td><td>探索非正式结果不纳入趋势</td></tr>
               </tbody>
             </table></div>

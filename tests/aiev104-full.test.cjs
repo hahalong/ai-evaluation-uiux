@@ -118,19 +118,38 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
     appSrc.includes('batchKind: "independent"') &&
     appSrc.includes("membersSnapshot") &&
     appSrc.includes("qaSpotFlaggedDigest") &&
+    appSrc.includes("isCaseSetQaSuspended") &&
+    appSrc.includes("越权提交 op011 外部回传包") &&
+    appSrc.includes("越权核验 op011 外部回传包") &&
+    appSrc.includes("越权新建正式/专项任务") &&
     !appSrc.includes('caseCode: "MANUAL-IND-01",\n        title,'),
-    "app.js 缺少 R5 专项批次唯一键/独立批次隔离/多版本抽检快照隔离守卫"
+    "app.js 缺少 R5/R6 专项批次唯一键/独立批次隔离/抽检异常暂停新引用/创建权限统一守卫"
   );
-  // User-facing six-state errors must use plain business Chinese, not raw technical codes (龙海燕 2026-12-14)
+  assert.ok(
+    !rmSrc.includes("与未发布 TASK-2026-003 无关") &&
+    !rmSrc.includes("未发布草稿 TASK-2026-003 仍剔除") &&
+    rmSrc.includes("publishedNotSelectedTasks"),
+    "roadmap-data.js 不得对 TASK-2026-003 硬编码未发布草稿文案，须按实时发布状态区分未发布与已发布未入选"
+  );
+  // User-facing six-state errors & Step 6 alerts must use plain business Chinese, not raw technical codes (龙海燕 2026-12-14)
+  assert.ok(
+    !appSrc.includes("reason_codes=${esc(reasonCodes") &&
+    !appSrc.includes("BLOCKED：${esc(objVerBlockReason)}"),
+    "app.js 第③/⑥步前端业务可见警示不得再直接显示 reason_codes 或 BLOCKED："
+  );
   const winCheck = loadRoadmapModule();
   const extCheck = winCheck.AI_EVAL_EXT_MODULE;
   const ctxCheck = { state: { aiEnabled: true, tasks: [], caseSets: [], auditLogs: [] }, role: { id: "eval_owner", name: "林工", title: "评测负责人" }, isTaskRevoked: () => false };
   for (const st of ["conflict", "denied", "dep_error"]) {
     extCheck.getState().uiStateByPage["P03-UI-01"] = st;
     const html = extCheck.renderPage("P03-UI-01", ctxCheck).replace(/data-error-code="[^"]*"/g, "");
-    assert.ok(!/PERMISSION_DENIED|CONFLICT_409|UPSTREAM_503|\b403\b|\b409\b|\b503\b/.test(html), `六态 [${st}] 前端可见正文不应直接暴露技术错误码`);
+    assert.ok(!/PERMISSION_DENIED|CONFLICT_409|UPSTREAM_503|\b403\b|\b409\b|\b503\b|SHA256/.test(html), `P03-UI-01 六态 [${st}] 前端可见正文不应直接暴露技术错误码`);
   }
   extCheck.getState().uiStateByPage["P03-UI-01"] = "normal";
+  extCheck.getState().uiStateByPage["P04-UI-02"] = "dep_error";
+  const p04DepHtml = extCheck.renderPage("P04-UI-02", ctxCheck).replace(/data-error-code="[^"]*"/g, "");
+  assert.ok(!/CAN 总线独立回读探针|\bUNKNOWN\b/.test(p04DepHtml), "P04-UI-02 依赖异常可见文案不应直接暴露技术探针或 UNKNOWN");
+  extCheck.getState().uiStateByPage["P04-UI-02"] = "normal";
   assert.ok(!rmSrc.includes("D-04 独立"), "roadmap-data.js 不应混淆 D-04 与 RUL-04");
   assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测") && p02Doc.includes("跨环境联合验收"), "P02 规格文档缺少裁定、分期或专项验收约束");
   assert.ok(
