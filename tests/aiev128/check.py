@@ -668,7 +668,12 @@ def w15():
     btn("btn-back-task-list")
     submit()
     assertText("正式候选", "main")
-    return "六步用量、继续编辑、保存失败留页、切人放弃、保存离开"
+    asset("scoring", "judge")
+    f("prompt", "保存任务后编辑裁判提示词")
+    role("qa_auditor")
+    assert L("#role-select").input_value() == "qa_auditor"
+    assert not L("#discard").count()
+    return "六步用量、离页保护、保存失败留页、切人放弃、保存后在裁判页切人不误报"
 
 
 def w16():

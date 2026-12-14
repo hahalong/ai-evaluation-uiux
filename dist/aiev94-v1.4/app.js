@@ -4225,6 +4225,8 @@
     renderAiSidebar();
     renderDemoDrawer();
     const main = document.getElementById("main-content");
+    // This node survives view changes. A retired wizard must never mark another form dirty.
+    main.onbeforeinput=null;
     switch (state.topModule) {
       case "overview": main.innerHTML = renderOverview(); break;
       case "eval": main.innerHTML = renderEvalModule(); break;
