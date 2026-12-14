@@ -3,11 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>北汽研究院 AI 评测平台</title>
+  <title>AI 评测平台</title>
   <link rel="stylesheet" href="./app.css" />
+  <link rel="stylesheet" href="../version-tabs.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
+    <nav class="version-tabs" aria-label="原型版本">
+      <a href="../index.html">原版（默认）</a>
+      <span aria-current="page">V1.4-R1（预览）</span>
+    </nav>
     <!-- Layer 1: Clean Global Header -->
     <header class="topbar" role="banner">
       <div class="topbar-left">
@@ -15,8 +20,8 @@
         <div class="brand">
           <span class="brand-mark">AI</span>
           <div class="brand-text">
-            <strong>北汽研究院 AI 评测平台</strong>
-            <span class="brand-sub">车载与企业 AI 统一质量评测工作台</span>
+            <strong>AI 评测平台</strong>
+            <span class="brand-sub">仅限合成材料 · 刷新重置 · 不外传</span>
           </div>
         </div>
       </div>
@@ -26,7 +31,7 @@
           <span class="role-label">当前身份</span>
           <select id="role-select" class="role-select" aria-label="切换当前登录身份"></select>
         </div>
-        <button id="btn-notifs" class="topbar-btn" aria-label="查看本人待办通知">
+        <button id="roles" class="topbar-btn">职责速查</button><button class="topbar-btn" id="guide">帮助与示例</button><button id="btn-notifs" class="topbar-btn" aria-label="查看本人待办通知">
           待办通知 <span id="notif-badge" class="badge badge-danger">0</span>
         </button>
         <button id="btn-ai-toggle" class="topbar-btn topbar-btn-ai" aria-label="打开或收起 AI 助手侧栏">
@@ -49,7 +54,7 @@
             <span class="nav-tag nav-tag-road">58 页</span>
           </button>
           <div class="env-pill">内网受控 · 禁止未批准外发</div>
-          <div class="ver-meta">V1.4 · 待审核</div>
+          <div class="ver-meta">V1.4-R1 · 预览</div>
         </div>
       </aside>
 
@@ -57,7 +62,7 @@
       <main id="main-content" class="main-content" role="main" tabindex="-1"></main>
 
       <!-- Context-Aware P01/P12 AI Assistant Sidebar (A1-A6 + M4, collapsible, supports manual degradation) -->
-      <aside id="ai-sidebar" class="ai-sidebar hidden" role="complementary" aria-label="P01 资产侧 AI 辅助助手">
+      <aside id="ai-sidebar" class="ai-sidebar hidden" role="complementary" aria-label="资产侧 AI 辅助助手">
         <div class="ai-sidebar-header">
           <div>
             <strong>✦ 评测 AI 助手</strong>
@@ -114,6 +119,8 @@
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
   <script src="./roadmap-data.js"></script>
+  <script src="../case-file-import.js"></script>
+  <script src="../walkthrough-contracts.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

@@ -1,0 +1,5 @@
+code: C-06
+title: 合成目录
+input: 文档戊
+steps: 搜索目录
+expected: 定位目录页
