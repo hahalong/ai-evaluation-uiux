@@ -94,9 +94,21 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
   assert.ok(appSrc.includes("getObjVersionBlockReason") && appSrc.includes("nextTaskId"), "app.js 缺少未固定/待重验版本阻断与单调任务号");
   assert.ok(appSrc.includes("DUPLICATE_REQ_CONFLICT") && appSrc.includes("FLOW_OWNERSHIP_MISMATCH") && appSrc.includes("SPECIAL_ACCEPTANCE_INCOMPLETE"), "app.js 缺少 R3 同源冲突/回传固定归属/专项闭环门禁");
   assert.ok(appSrc.includes("onCaseSetMembersMutated") && appSrc.includes("getSpecialAcceptanceGaps"), "app.js 缺少成员变更清签重算与专项验收校验");
+  assert.ok(
+    appSrc.includes("clearSpecialAcceptance") &&
+    appSrc.includes("isSpecialCrossEnvValid") &&
+    appSrc.includes("canLockHumanBatch") &&
+    appSrc.includes("RE_EVAL_REQUIRED") &&
+    appSrc.includes("PREVIEW_STALE") &&
+    appSrc.includes("taskRootId") &&
+    appSrc.includes("guardPlanOwner"),
+    "app.js 缺少 R4 专项重置/打回重评锁禁/过期预览阻断/同根修订豁免/非评测负责人只读守卫"
+  );
   assert.ok(appSrc.includes("TASK-2026-000") && appSrc.includes('verdictRuleVersion: "V1.3"'), "app.js 缺少 RUL-13 旧规则冻结不回算对照样本");
   assert.ok(rmSrc.includes("wrapPage: wrapSixState") && rmSrc.includes("dataset_coverage"), "roadmap-data.js 缺少统一六态封装或覆盖率 JSON");
   assert.ok(rmSrc.includes("TREND_OBJECTS") && rmSrc.includes('"90d"') && rmSrc.includes("CROSS_DOMAIN_WRITE_BLOCKED"), "roadmap-data.js 缺少 90d/多对象趋势或跨域写入阻断");
+  assert.ok(!rmSrc.includes("SNAP-TASK-2026-003-r1"), "roadmap-data.js 趋势与引用不得再包含未发布任务 SNAP-TASK-2026-003-r1");
+  assert.ok(rmSrc.includes("ext-p11-refresh-latest") && rmSrc.includes("attemptHistory"), "roadmap-data.js 缺少趋势实时刷新或评分作业历史轮次保留");
   assert.ok(!rmSrc.includes("D-04 独立"), "roadmap-data.js 不应混淆 D-04 与 RUL-04");
   assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测") && p02Doc.includes("跨环境联合验收"), "P02 规格文档缺少裁定、分期或专项验收约束");
   assert.ok(
