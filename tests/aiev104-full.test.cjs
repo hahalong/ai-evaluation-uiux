@@ -92,9 +92,19 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
   );
   assert.ok(appSrc.includes("hasVerifiedImportForTask") && appSrc.includes("isJudgeSuspendedForTask"), "app.js 缺少外部回传核验与裁判暂停联动门禁");
   assert.ok(appSrc.includes("getObjVersionBlockReason") && appSrc.includes("nextTaskId"), "app.js 缺少未固定/待重验版本阻断与单调任务号");
+  assert.ok(appSrc.includes("DUPLICATE_REQ_CONFLICT") && appSrc.includes("FLOW_OWNERSHIP_MISMATCH") && appSrc.includes("SPECIAL_ACCEPTANCE_INCOMPLETE"), "app.js 缺少 R3 同源冲突/回传固定归属/专项闭环门禁");
+  assert.ok(appSrc.includes("onCaseSetMembersMutated") && appSrc.includes("getSpecialAcceptanceGaps"), "app.js 缺少成员变更清签重算与专项验收校验");
   assert.ok(appSrc.includes("TASK-2026-000") && appSrc.includes('verdictRuleVersion: "V1.3"'), "app.js 缺少 RUL-13 旧规则冻结不回算对照样本");
   assert.ok(rmSrc.includes("wrapPage: wrapSixState") && rmSrc.includes("dataset_coverage"), "roadmap-data.js 缺少统一六态封装或覆盖率 JSON");
+  assert.ok(rmSrc.includes("TREND_OBJECTS") && rmSrc.includes('"90d"') && rmSrc.includes("CROSS_DOMAIN_WRITE_BLOCKED"), "roadmap-data.js 缺少 90d/多对象趋势或跨域写入阻断");
   assert.ok(!rmSrc.includes("D-04 独立"), "roadmap-data.js 不应混淆 D-04 与 RUL-04");
-  assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测"), "P02 规格文档缺少裁定与分期约束");
-  assert.ok(decDoc.includes("DEC-104-07") && decDoc.includes("6.1.3"), "05-未决项文档缺少主稿 §2.2 vs 附册 3 §6.1.3 澄清项");
+  assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测") && p02Doc.includes("跨环境联合验收"), "P02 规格文档缺少裁定、分期或专项验收约束");
+  assert.ok(
+    decDoc.includes("DEC-104-07") &&
+    decDoc.includes("主稿 §2.1 L135、§2.2 L145") &&
+    decDoc.includes("附册 3 §6.1.3 L181") &&
+    decDoc.includes("D-06 / 企业统一登录") &&
+    decDoc.includes("D-07 / AI Factory"),
+    "05-未决项文档 DEC-104-07 引文或外部依赖 D-06/D-07 编号未对齐基线"
+  );
 });

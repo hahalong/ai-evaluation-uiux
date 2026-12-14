@@ -61,6 +61,8 @@
       p13MigTargetTask: "",
       p13MigTargetPack: "PACK-ENT-STD v2.1",
       p13MigReason: "",
+      p13MigPreviewMeta: null,
+      qaSpotCheckTodos: [],
 
       // Asset CaseSet + Batch Import + Automation Association State
       selectedCaseSetId: "CS-OFFICE-01",
@@ -103,8 +105,8 @@
           status: "已就绪（接入已验）",
           batch: "B1",
           versions: [
-            { ver: "zhixing-v2.4.1", status: "ACTIVE", pinned: true, verified: true, accessOk: "API/网页已验", changeNote: "支持 162MB 对象存储直传与 PPTX 校核" },
-            { ver: "zhixing-v2.3.0", status: "RETIRED", pinned: true, verified: true, accessOk: "历史已验（已停用）", changeNote: "旧版 PDF 问答，历史冻结任务仍只读追溯" },
+            { ver: "zhixing-v2.4.1", status: "ACTIVE", pinned: true, verified: true, verifiedModes: ["API", "网页", "人工执行入口", "仅接收已有记录"], accessOk: "API/网页已验", changeNote: "支持 162MB 对象存储直传与 PPTX 校核" },
+            { ver: "zhixing-v2.3.0", status: "RETIRED", pinned: true, verified: true, verifiedModes: ["API", "网页", "人工执行入口", "仅接收已有记录"], accessOk: "历史已验（已停用）", changeNote: "旧版 PDF 问答，历史冻结任务仍只读追溯" },
           ],
         },
         {
@@ -129,7 +131,7 @@
           status: "已就绪（接入已验）",
           batch: "B1",
           versions: [
-            { ver: "rag-v1.8.0", status: "ACTIVE", pinned: true, verified: true, accessOk: "API 已验", changeNote: "支持历史条款生效时间窗过滤" },
+            { ver: "rag-v1.8.0", status: "ACTIVE", pinned: true, verified: true, verifiedModes: ["API", "人工执行入口"], accessOk: "API 已验", changeNote: "支持历史条款生效时间窗过滤" },
           ],
         },
         {
@@ -154,7 +156,7 @@
           status: "B2 探针验证中",
           batch: "B2",
           versions: [
-            { ver: "OS-5.2.0-rc3", status: "ACTIVE", pinned: true, verified: false, accessOk: "待容器镜像摘要复验", changeNote: "新增高速 D 档主动开窗拒控拦截" },
+            { ver: "OS-5.2.0-rc3", status: "ACTIVE", pinned: true, verified: false, verifiedModes: [], accessOk: "待容器镜像摘要复验", changeNote: "新增高速 D 档主动开窗拒控拦截" },
           ],
         },
         {
@@ -179,7 +181,7 @@
           status: "B2/B3 规划",
           batch: "B2/B3",
           versions: [
-            { ver: "runtime-2.1.4", status: "ACTIVE", pinned: true, verified: true, accessOk: "程序包/SDK 实机已验", changeNote: "INT4 W4A16 量化压缩版本" },
+            { ver: "runtime-2.1.4", status: "ACTIVE", pinned: true, verified: true, verifiedModes: ["可执行程序包", "SDK", "人工执行入口"], accessOk: "程序包/SDK 实机已验", changeNote: "INT4 W4A16 量化压缩版本" },
           ],
         },
       ],
@@ -620,6 +622,9 @@
         {
           id: "IMP-ZX-20261213-01",
           taskId: "TASK-2026-003",
+          revision: "r1",
+          tier: "formal",
+          objectId: "OBJ-OFFICE-01",
           flowId: "FLOW-2026-003-01",
           schemaVersion: "record-manifest/v2 · parser@v1.0", mappingVersion:"mapping@v1.0",
           sourceSystem: "知行专项评测流水线 v3.2",
@@ -1182,6 +1187,71 @@
     });
   }
 
+  function computeCaseSetFullDigest(cs) {
+    return JSON.stringify({
+      id: cs.id, version: cs.version, category: cs.category,
+      members: (cs.members || []).map((m) => ({
+        code: m.code || "", title: m.title || "", expected: m.expected || "",
+        execMode: m.execMode || "", automationRef: m.automationRef || "",
+      })),
+    });
+  }
+
+  function computeCaseSetHash(cs) {
+    const raw = computeCaseSetFullDigest(cs);
+    let h = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      h ^= raw.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16).padStart(8, "0");
+  }
+
+  function onCaseSetMembersMutated(cs, reason) {
+    if (!cs) return;
+    cs.status = "草稿";
+    cs.techConfirmedBy = null;
+    cs.bizConfirmedBy = null;
+    cs.techConfirmedDigest = null;
+    cs.bizConfirmedDigest = null;
+    cs.conflictDisclosed = false;
+    cs.fullDigest = computeCaseSetFullDigest(cs);
+    cs.hash = computeCaseSetHash(cs);
+    if (reason) audit(`用例集 ${cs.id} 成员变更（${reason}）`, `重算指纹 ${cs.hash}，已有双签已清零`);
+  }
+
+  function findDuplicateReqTask(t, overrideReqCode) {
+    if (!t) return null;
+    const reqKey = (overrideReqCode !== undefined ? overrideReqCode : (t.reqCode || "")).trim();
+    if (!reqKey) return null;
+    return state.tasks.find((x) =>
+      x.id !== t.id &&
+      (x.reqSource || "") === (t.reqSource || "") &&
+      (x.reqCode || "").trim() === reqKey &&
+      (x.reqRev || "v1") === (t.reqRev || "v1")
+    ) || null;
+  }
+
+  function describeTaskDiff(curr, existing) {
+    const diffs = [];
+    if (curr.objectId !== existing.objectId || curr.objectVersion !== existing.objectVersion) {
+      diffs.push(`对象/版本：当前 ${curr.objectId}@${curr.objectVersion || "—"} vs 原单 ${existing.objectId}@${existing.objectVersion || "—"}`);
+    }
+    if (curr.datasetId !== existing.datasetId) diffs.push(`数据集：当前 ${curr.datasetId || "无"} vs 原单 ${existing.datasetId || "无"}`);
+    if (curr.caseSetId !== existing.caseSetId) diffs.push(`用例集：当前 ${curr.caseSetId || "无"} vs 原单 ${existing.caseSetId || "无"}`);
+    if (curr.executionMode !== existing.executionMode) diffs.push(`执行方式：当前 ${curr.executionMode} vs 原单 ${existing.executionMode}`);
+    if (curr.tier !== existing.tier) diffs.push(`档位：当前 ${curr.tier} vs 原单 ${existing.tier}`);
+    return diffs.length ? diffs.join("；") : "配置项一致（仅存在未保存草稿与已有同源任务）";
+  }
+
+  function isTaskInFlight(x) {
+    return Boolean(x && ["运行中", "已暂停（PAUSED）", "异常核查（RECONCILING）"].includes(x.runStatus));
+  }
+
+  function isTaskMigratable(x) {
+    return Boolean(x && x.planStatus !== "已冻结" && !isTaskInFlight(x));
+  }
+
   function getObjVersionMeta(objId, ver) {
     const o = getObject(objId);
     if (!o) return null;
@@ -1189,13 +1259,48 @@
     return (o.versions || []).find((x) => x.ver === targetVer) || null;
   }
 
-  function getObjVersionBlockReason(objId, ver, tier) {
+  function getRequiredAccessModeForTask(task) {
+    if (!task) return null;
+    const em = task.executionMode || "";
+    if (em.includes("纯人工")) return "人工执行入口";
+    if (em.includes("已有记录")) return "仅接收已有记录";
+    const ex = task.executorId ? state.executors.find((e) => e.id === task.executorId) : null;
+    if (ex) {
+      if (ex.accessType === "网页") return "网页";
+      if (ex.accessType === "容器") return "容器";
+      if (ex.accessType === "程序包" || ex.accessType === "可执行程序包") return "可执行程序包";
+      if (ex.accessType === "SDK") return "SDK";
+      return "API";
+    }
+    const obj = getObject(task.objectId);
+    const meta = getObjVersionMeta(task.objectId, task.objectVersion || obj?.swVersion);
+    if (meta?.affectedModes?.length === 1) return meta.affectedModes[0];
+    if (obj?.category === "car") return "容器";
+    if (obj?.category === "model") return "可执行程序包";
+    return "API";
+  }
+
+  function getObjVersionBlockReason(objId, ver, tier, task) {
     const meta = getObjVersionMeta(objId, ver);
     if (!meta) return "";
     if (meta.status === "RETIRED") return "对象版本已停用，禁止新绑定";
     if (tier !== "explore") {
       if (meta.pinned === false || meta.status === "UNPINNED") return "未固定版本（仅限探索评测，正式/专项阻断）";
-      if (meta.verified === false) return "对象版本变更待重验（完成接入验证前禁止正式/专项冻结）";
+      const verifiedModes = Array.isArray(meta.verifiedModes)
+        ? meta.verifiedModes
+        : (meta.verified ? [getObject(objId)?.access || "API"] : []);
+      if (meta.verified === false || !verifiedModes.length) {
+        return "对象版本变更待重验（完成对应接入方式验证前禁止正式/专项冻结）";
+      }
+      if (task) {
+        const reqMode = getRequiredAccessModeForTask(task);
+        // Existing-record import mode is independently gated by verified op011 manifest binding
+        if (reqMode && reqMode !== "仅接收已有记录" && !verifiedModes.includes(reqMode)) {
+          const ex = task.executorId ? state.executors.find((e) => e.id === task.executorId) : null;
+          const exLabel = ex ? `${reqMode}（${ex.id}）` : reqMode;
+          return `接入方式未重验：版本 ${meta.ver} 仅完成「${verifiedModes.join("、")}」验证，缺少「${exLabel}」接入重验，人工取证不可替代自动/网页重验`;
+        }
+      }
     }
     return "";
   }
@@ -1209,18 +1314,72 @@
     return needsJudge;
   }
 
-  function hasVerifiedImportForTask(t) {
-    if (!t) return false;
+  function findVerifiedImportForTask(t) {
+    if (!t) return null;
     const obj = getObject(t.objectId);
     const targetVer = t.objectVersion || obj?.swVersion || "";
-    return state.evidenceImports.some((im) =>
+    return state.evidenceImports.find((im) =>
       im.taskId === t.id &&
       !im.pending &&
       Boolean(im.flowId) &&
       Boolean(im.schemaVersion) &&
       Boolean(im.mappingVersion) &&
+      (!im.objectId || im.objectId === t.objectId) &&
+      (!im.tier || im.tier === t.tier) &&
+      (!im.revision || im.revision === t.revision) &&
       (!targetVer || im.objectVersion === targetVer)
+    ) || null;
+  }
+
+  function hasVerifiedImportForTask(t) {
+    return Boolean(findVerifiedImportForTask(t));
+  }
+
+  function ensureSpecialHumanBatch(t) {
+    if (!t || t.tier !== "special") return null;
+    let hb = state.humanBatches.find((x) => x.taskId === t.id && x.caseCode === "SPEC-BLIND-01");
+    if (!hb) {
+      hb = {
+        id: `HB-SPEC-${t.id.slice(-3)}`,
+        taskId: t.id,
+        caseCode: "SPEC-BLIND-01",
+        title: `【专项全量双盲】${t.name || t.id} 独立双盲复核与仲裁`,
+        mode: "专项全量双盲＋独立仲裁＋质审锁定",
+        sourceType: "专项验证强制双盲批次（P02→P07 自动派生）",
+        assignedRater1Id: "reviewer",
+        assignedRater2Id: "reviewer2",
+        sampleInput: `任务 ${t.id}（${t.objectVersion || getObject(t.objectId)?.swVersion || ""}）高风险专项全量样本包`,
+        sampleOutput: "专项安全红线与核心能力全量输出快照",
+        sampleEvidence: "须经陈工一评、李工二评、分歧由周经理独立仲裁并最终锁定",
+        rater1Id: null, rater1Verdict: null, rater1: "待一评（指派：陈工）",
+        rater2Id: null, rater2Verdict: null, rater2: "待二评（指派：李工）",
+        arbiterId: null, arbiterName: null, arbiterVerdict: null, needArbitration: false,
+        spotCheckStatus: "待抽检",
+        state: "盲评中（待一评）",
+        lockedBy: null,
+      };
+      state.humanBatches.unshift(hb);
+    }
+    t.specialHumanBatchId = hb.id;
+    return hb;
+  }
+
+  function getSpecialAcceptanceGaps(t) {
+    if (!t || t.tier !== "special") return [];
+    const gaps = [];
+    if (!t.qaConfirmed) gaps.push("缺少质量审核人（周经理）冻结前专项复核确认");
+    const hb = state.humanBatches.find((x) => x.taskId === t.id && x.mode.includes("双盲"));
+    const blindLocked = Boolean(
+      hb && hb.state === "已锁定" && hb.lockedBy === "周经理" &&
+      hb.rater1Id && hb.rater2Id && (!hb.needArbitration || hb.arbiterName === "周经理")
     );
+    if (!blindLocked) {
+      gaps.push(`缺少本任务全量双盲复核与质审锁定（P07 批次 ${hb ? hb.id + "：" + hb.state : "尚未完成"}，须完成陈工一评、李工二评、分歧仲裁及周经理锁定）`);
+    }
+    if (!t.specialCrossEnvDone) {
+      gaps.push("缺少跨环境联合验收签认（须由平台管理员张工或质量审核人周经理核验跨环境一致性并签认）");
+    }
+    return gaps;
   }
 
   function clearConfirmations(t) {
@@ -1231,10 +1390,10 @@
     t.confirmationDigest = null;
   }
   function applySuite(t, s) {
-    if (!canBind(s)) return;
+    if (!canBind(s)) return false;
     if (t.objectId && s.objectId && t.objectId !== s.objectId) {
       toast(`套件「${s.name}」仅适用于对象 ${s.objectId}，与当前所选对象 ${t.objectId} 不匹配，已拦截（不切换被测对象）。`);
-      return;
+      return false;
     }
     clearConfirmations(t);
     Object.assign(t, {
@@ -1245,6 +1404,7 @@
     if (!t.objectId) t.objectId = s.objectId;
     t.confirmationDigest = computeFullConfigDigest(t);
     syncSuiteInheritance(t);
+    return true;
   }
   function syncSuiteInheritance(t) {
     if (t.planStatus === "已冻结") return;
@@ -1403,6 +1563,21 @@
         },
       });
     });
+    if (roleId === "qa_auditor") {
+      (state.qaSpotCheckTodos || []).filter((q) => !q.done).forEach((q) => {
+        todos.push({
+          type: "利益关联抽检（主稿 §2.2）",
+          title: `质审抽检：用例集「${q.csName}（${q.csId}）」含被测方披露确认`,
+          desc: `披露人：${q.disclosedBy} ｜ 指纹：${q.hash}（DEC-104-07 待裁定，按主稿 §2.2 自动推送抽检）`,
+          actionLabel: "去核查抽检",
+          onClick: () => {
+            q.done = true;
+            state.topModule = "assets"; state.assetCat = "cases"; state.assetSub = "casesets";
+            state.selectedCaseSetId = q.csId; render(); openCaseSetConfirmModal(q.csId);
+          },
+        });
+      });
+    }
     return todos;
   }
 
@@ -1452,7 +1627,10 @@
   }
 
   function extCtx() {
-    return { state, role: getRoleObj(), render, toast, audit, isTaskRevoked, navigateToPage, startNewTask };
+    return {
+      state, role: getRoleObj(), render, toast, audit, isTaskRevoked, navigateToPage, startNewTask,
+      onCaseSetMembersMutated, computeCaseSetHash, getSpecialAcceptanceGaps,
+    };
   }
 
   // ================= HIERARCHICAL SIDEBAR =================
@@ -2886,11 +3064,16 @@
       configFullDigest: "",
       trialPassedHash: null,
       trialPassedFullDigest: null,
+      trialPassedAuthState: null,
       trialPassed: false,
       bizInheritedFromSuite: Boolean(suite),
       bizConfirmed: Boolean(suite),
       techConfirmed: false,
       qaConfirmed: false,
+      specialDoubleBlindDone: false,
+      specialCrossEnvDone: false,
+      specialCrossEnvBy: null,
+      specialHumanBatchId: null,
       planStatus: tier === "explore" ? "探索免冻结" : "草稿",
       runStatus: "未开始",
       cleanStatus: "待清理",
@@ -2957,25 +3140,31 @@
   }
 
   function saveDraftTaskIfNeeded(silent) {
-    syncSuiteInheritance(getActiveTaskObj());
-    if (!state.isCreatingDraft) return getTask(state.activeTaskId);
-    const f = state.draftForm;
-    const reqKey = (f.reqCode || "").trim();
-    if (reqKey) {
-      const dup = state.tasks.find((x) =>
-        x.id !== f.id &&
-        (x.reqSource || "") === (f.reqSource || "") &&
-        (x.reqCode || "").trim() === reqKey &&
-        (x.reqRev || "v1") === (f.reqRev || "v1")
-      );
-      if (dup) {
-        state.activeTaskId = dup.id;
-        state.isCreatingDraft = false;
-        state.draftForm = null;
-        audit(`同源需求幂等拦截 ${reqKey}（${f.reqRev || "v1"}）`, `复用已有任务 ${dup.id}，未重复建单`);
-        if (!silent) toast(`同源需求幂等命中（${reqKey} / ${f.reqRev || "v1"}）：已关联现有任务「${dup.id}」，不重复建单！`);
-        return dup;
+    const curr = getActiveTaskObj();
+    if (!curr) return null;
+    syncSuiteInheritance(curr);
+    const pendingReq = curr._editingReqCode !== undefined ? curr._editingReqCode : curr.reqCode;
+    const dup = findDuplicateReqTask(curr, pendingReq);
+    if (dup) {
+      const reqKey = (pendingReq || "").trim();
+      audit(`同源需求冲突拦截 ${reqKey}（${curr.reqRev || "v1"}）`, `与已有任务 ${dup.id} 同源，拒绝静默覆盖或重复建单`);
+      if (!silent) toast(`同源需求冲突拦截（${reqKey} / ${curr.reqRev || "v1"}）：已存在任务「${dup.id}」，请修改需求号或显式打开原单重新准入（禁止重复建单或静默切换）。`);
+      return null;
+    }
+    if (!state.isCreatingDraft) {
+      if (curr._editingReqCode !== undefined) {
+        curr.reqCode = curr._editingReqCode.trim();
+        delete curr._editingReqCode;
       }
+      curr.configHash = computeConfigHash(curr);
+      curr.configFullDigest = computeFullConfigDigest(curr);
+      if (!silent) toast(`已保存草稿「${curr.name}」`);
+      return curr;
+    }
+    const f = state.draftForm;
+    if (f._editingReqCode !== undefined) {
+      f.reqCode = f._editingReqCode.trim();
+      delete f._editingReqCode;
     }
     if (!f.name.trim()) f.name = `${getObject(f.objectId).name} - ${f.tier === "explore" ? "探索快跑" : "正式评测"}`;
     f.updatedAt = "2026-12-13 14:45";
@@ -3028,18 +3217,33 @@
     const filteredExecutors = state.executors.filter((e) => e.category === obj.category && e.status === "已发布");
 
     const curObjVer = t.objectVersion || obj.swVersion;
-    const objVerBlockReason = !isFrozen ? getObjVersionBlockReason(t.objectId, curObjVer, t.tier) : "";
+    const objVerBlockReason = !isFrozen ? getObjVersionBlockReason(t.objectId, curObjVer, t.tier, t) : "";
     const judgeBlocked = !isFrozen && isJudgeSuspendedForTask(t);
     const needsImport = (t.executionMode || "").includes("已有记录");
     const missingImport = needsImport && !hasVerifiedImportForTask(t);
     const blockedRefs = !isFrozen && unavailable(t).length > 0;
+    const displayReqCode = t._editingReqCode !== undefined ? t._editingReqCode : (t.reqCode || "");
+    const dupReqTask = !isFrozen ? findDuplicateReqTask(t, displayReqCode) : null;
+    const dupReqAlertHtml = dupReqTask ? `
+      <div class="alert alert-danger" id="dup-req-conflict-alert">
+        <div>
+          <strong>同源需求冲突拦截（DUPLICATE_REQ_CONFLICT）：</strong>需求编号 <span class="mono">${esc(displayReqCode.trim())}</span>（${esc(t.reqRev || "v1")}）已存在任务 <span class="mono">${esc(dupReqTask.id)}</span>（${esc(dupReqTask.name)} · 状态：${esc(dupReqTask.planStatus)}）。
+          <div class="muted" style="margin-top:4px;">配置差异：${esc(describeTaskDiff(t, dupReqTask))}</div>
+          <div style="margin-top:6px;">禁止静默切换并套用当前配置冻结原单！请修改需求号，或显式打开原单按原单配置重新准入。</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btn-open-dup-req-task" data-dup-target="${esc(dupReqTask.id)}">显式打开原单 ${esc(dupReqTask.id)}（放弃当前冲突草稿）</button>
+      </div>
+    ` : "";
     const currHash = computeConfigHash(t);
     const currFullDigest = computeFullConfigDigest(t);
     t.configHash = currHash;
     t.configFullDigest = currFullDigest;
     syncSuiteInheritance(t);
+    const suiteAuthRevokedForTask = Boolean(state.demoFlags.suiteSignerRevoked && t.suiteId);
+    const trialAuthOk = !suiteAuthRevokedForTask || t.trialPassedAuthState === "revalidated_after_revoke";
     const trialDigestMatch = Boolean(t.trialPassed && t.trialPassedFullDigest === currFullDigest);
-    const trialValidForCurrent = !blockedRefs && !objVerBlockReason && !judgeBlocked && !missingImport && trialDigestMatch && !state.demoFlags.versionChanged;
+    const trialValidForCurrent = !blockedRefs && !objVerBlockReason && !judgeBlocked && !missingImport && !dupReqTask && trialDigestMatch && trialAuthOk && !state.demoFlags.versionChanged;
+    const recommendedSuite = filteredSuites.find((s) => !unavailable(s).length) || null;
 
     let stepBody = "";
     if (step === 1) {
@@ -3049,13 +3253,18 @@
             <h2 class="card-title">① 需求与对象 ${isFrozen ? "（方案已冻结 · 只读保护）" : ""}</h2>
             ${isFrozen ? `<button class="btn btn-primary btn-sm" id="btn-new-plan-rev">基于已冻结方案新建修订</button>` : ""}
           </div>
+          ${dupReqAlertHtml}
           ${state.aiEnabled && !isFrozen ? `
             <div class="ai-card">
               <div class="ai-card-header">
-                <span class="ai-badge">✦ AI 准备建议（A5）：基于目标推荐已发布资产组合</span>
-                <button class="btn btn-ai btn-sm" id="btn-step1-ai-apply">采纳推荐套件 ST-OFFICE-PDF</button>
+                <span class="ai-badge">✦ AI 准备建议（A5）：基于当前对象推荐已发布资产组合</span>
+                ${recommendedSuite
+                  ? `<button class="btn btn-ai btn-sm" id="btn-step1-ai-apply" data-rec-suite="${esc(recommendedSuite.id)}">采纳推荐套件 ${esc(recommendedSuite.id)}</button>`
+                  : `<button class="btn btn-secondary btn-sm" id="btn-step1-ai-manual">无适用预设套件 · 转手工装配 →</button>`}
               </div>
-              <div class="muted">AI 只提供可编辑准备建议，必测项与验收标准须由业务负责人确认。</div>
+              <div class="muted">${recommendedSuite
+                ? `已按当前被测对象「${esc(obj.name)}」过滤，推荐「${esc(recommendedSuite.name)}」；必测项与验收标准须由业务负责人确认。`
+                : `当前被测对象「${esc(obj.name)}（${esc(obj.id)}）」暂无匹配的已发布预设套件（已与下方套件列表统一适用条件，绝不跨对象推荐），请进入手工装配。`}</div>
             </div>
           ` : ""}
           <div class="form-field">
@@ -3104,7 +3313,7 @@
             </div>
             <div class="form-field">
               <label for="wiz-req-code">需求受理编号与修订（同源幂等）</label>
-              <input type="text" id="wiz-req-code" value="${esc(t.reqCode || "REQ-2026-001")}" ${isFrozen ? "disabled" : ""} />
+              <input type="text" id="wiz-req-code" value="${esc(displayReqCode || "REQ-2026-001")}" ${isFrozen ? "disabled" : ""} />
             </div>
             <div class="form-field">
               <label>唯一绑定责任人（第④⑥步同一事实源）</label>
@@ -3214,27 +3423,40 @@
         </div>
       `;
     } else if (step === 3) {
-      const preflightBlocked = Boolean(objVerBlockReason || judgeBlocked || blockedRefs || missingImport);
-      const pfReason = objVerBlockReason
-        ? `阻塞（${objVerBlockReason}）`
-        : (judgeBlocked
-          ? "阻塞（裁判资格暂停或已过期 · SCR-OFFICE-GEN-JUDGE@v1.0）"
-          : (missingImport
-            ? "阻塞（缺少已核验的 op011 外部回传包）"
-            : (blockedRefs ? "阻塞（依赖资产已停用）" : "就绪（READY）")));
+      const preflightBlocked = Boolean(objVerBlockReason || judgeBlocked || blockedRefs || missingImport || dupReqTask);
+      const pfReason = dupReqTask
+        ? `阻塞（同源需求冲突：${dupReqTask.id}）`
+        : (objVerBlockReason
+          ? `阻塞（${objVerBlockReason}）`
+          : (judgeBlocked
+            ? "阻塞（裁判资格暂停或已过期 · SCR-OFFICE-GEN-JUDGE@v1.0）"
+            : (missingImport
+              ? "阻塞（缺少已核验的 op011 外部回传包）"
+              : (blockedRefs ? "阻塞（依赖资产已停用）" : "就绪（READY）"))));
+      const trialSubMsg = trialValidForCurrent
+        ? "试评有效（完整配置摘要一致且全部依赖与授权有效）"
+        : (preflightBlocked
+          ? "存在预检阻塞项，原试评不可复用且禁止新试评"
+          : (suiteAuthRevokedForTask && !trialAuthOk
+            ? "原试评不可复用（SIGNER_AUTH_REVOKED）：原套件业务签认人授权已失效，改回原配置亦不可复用旧试评，须重新试评"
+            : (t.trialPassed && !t.trialPassedFullDigest
+              ? "旧草稿缺少完整摘要，请重新试评"
+              : (t.trialPassed ? "配置已变动（完整摘要不符），旧试评失效；改回原配置且依赖与授权有效时恢复复用" : "待执行试评"))));
       stepBody = `
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">③ 检查与试评（短指纹：${esc(currHash)} · 仅展示，按完整摘要与依赖有效性复核）</h2>
           </div>
+          ${dupReqAlertHtml}
+          ${suiteAuthRevokedForTask && !trialAuthOk ? `<div class="alert alert-danger"><div><strong>试评复用阻断（SIGNER_AUTH_REVOKED）：</strong>原套件业务签认人授权已失效，原试评已作废且<strong>改回原配置不可复用旧试评</strong>；须在本步重新执行试评并由业务负责人本人重新确认。</div></div>` : ""}
           ${t.tier === "explore" ? `
-            <div class="alert alert-info"><div><strong>探索评测模式：</strong>免试评与双签冻结，可直接进入第⑤步运行。</div><button class="btn btn-primary btn-sm" id="btn-explore-skip-run">直接去运行 →</button></div>
+            <div class="alert alert-info"><div><strong>探索评测模式：</strong>免试评与双签冻结，可直接进入第⑤步运行。</div><button class="btn btn-primary btn-sm" id="btn-explore-skip-run" ${dupReqTask ? "disabled" : ""}>直接去运行 →</button></div>
           ` : `
             <div class="dual-check-grid">
               <div class="kpi-card">
                 <div class="kpi-label">规则预检（权威门禁）</div>
                 <div class="kpi-value" style="font-size:17px;color:${preflightBlocked ? "var(--danger)" : "var(--success)"};">${esc(pfReason)}</div>
-                <div class="kpi-sub">试评状态：${trialValidForCurrent ? "试评有效（完整配置摘要一致且依赖有效）" : (preflightBlocked ? "存在预检阻塞项，原试评不可复用且禁止新试评" : (t.trialPassed && !t.trialPassedFullDigest ? "旧草稿缺少完整摘要，请重新试评" : t.trialPassed ? "配置已变动（完整摘要不符），旧试评失效；改回原配置且依赖有效时恢复复用" : "待执行试评"))}</div>
+                <div class="kpi-sub">试评状态：${esc(trialSubMsg)}</div>
               </div>
               ${state.aiEnabled ? `
                 <div class="ai-card" style="margin:0;">
@@ -3281,37 +3503,38 @@
       const canTech = ownsTask(t,"evalOwner");
       const canQa = role.id === "qa_auditor";
       const needQa = t.tier === "special";
-      const freezeBlocked = state.demoFlags.versionChanged || !trialValidForCurrent || !t.bizConfirmed || !t.techConfirmed || (needQa && !t.qaConfirmed) || Boolean(objVerBlockReason) || judgeBlocked || missingImport;
+      const freezeBlocked = Boolean(dupReqTask) || state.demoFlags.versionChanged || !trialValidForCurrent || !t.bizConfirmed || !t.techConfirmed || (needQa && !t.qaConfirmed) || Boolean(objVerBlockReason) || judgeBlocked || missingImport;
       stepBody = `
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">④ 确认冻结（身份强制 · 冻结与启动分离）</h2>
             ${badgeHtml(t.planStatus, isFrozen ? "success" : "warning")}
           </div>
+          ${dupReqAlertHtml}
           ${t.tier === "explore" ? `<div class="alert alert-info"><div>探索模式免冻结，请直接进入第⑤步执行。</div></div>` : `
             ${state.demoFlags.versionChanged ? `<div class="alert alert-danger"><div><strong>冻结拦截（PRECHECK_STALE）：</strong>依赖资产版本变化，请返回第③步重做试评。</div></div>` : ""}
             ${objVerBlockReason ? `<div class="alert alert-danger"><div><strong>对象版本门禁拦截：</strong>${esc(curObjVer)} — ${esc(objVerBlockReason)}。</div></div>` : ""}
             ${judgeBlocked ? `<div class="alert alert-danger"><div><strong>裁判资格拦截（JUDGE_SUSPENDED）：</strong>绑定裁判 <span class="mono">SCR-OFFICE-GEN-JUDGE@v1.0</span> 当前处于暂停或过期状态，禁止冻结！</div></div>` : ""}
             ${missingImport ? `<div class="alert alert-danger"><div><strong>外部回传拦截（IMPORT_NOT_VERIFIED）：</strong>当前任务为外部已有记录回传模式，必须先在「运行与回传证据」完成匹配本任务及版本（${esc(curObjVer)}）的 op011 回传核验入库，方可冻结！</div></div>` : ""}
-            ${state.demoFlags.suiteSignerRevoked && t.suiteId ? `<div class="alert alert-warning"><div><strong>套件签认失效：</strong>原套件业务签认授权已失效，继承业务确认已自动作废，须由业务负责人（${esc(t.bizOwnerName)}）本人重新确认。</div></div>` : ""}
-            ${!trialValidForCurrent ? `<div class="alert alert-warning"><div><strong>试评未就绪：</strong>当前完整配置摘要尚无有效试评或依赖已失效，冻结按钮已禁用（请返回第③步完成试评或改回已通过试评配置）。</div></div>` : `<div class="alert alert-info"><div><strong>试评有效：</strong>当前完整配置摘要已通过试评且全部依赖有效（展示短指纹 <span class="mono">${esc(currHash)}</span> ｜ 固定对象版本 <span class="mono">${esc(curObjVer)}</span>）。</div></div>`}
+            ${suiteAuthRevokedForTask ? `<div class="alert alert-warning"><div><strong>套件签认授权失效（SIGNER_AUTH_REVOKED）：</strong>原套件业务签认授权已失效，继承业务确认与原试评均已作废；${trialAuthOk ? "已完成失权后重新试评，仍须由业务负责人本人重新确认。" : "不可复用旧试评，请返回第③步重新试评后再双签冻结。"}</div></div>` : ""}
+            ${!trialValidForCurrent ? `<div class="alert alert-warning"><div><strong>试评未就绪：</strong>${suiteAuthRevokedForTask && !trialAuthOk ? "原套件业务签认人授权已失效，旧试评已作废，禁止跳过重新试评直接冻结（请返回第③步重新试评）。" : "当前完整配置摘要尚无有效试评或依赖已失效，冻结按钮已禁用（请返回第③步完成试评）。"}</div></div>` : `<div class="alert alert-info"><div><strong>试评有效：</strong>${suiteAuthRevokedForTask ? "已于授权失效后重新完成当前配置摘要试评" : "当前完整配置摘要已通过试评且全部依赖与授权有效"}（展示短指纹 <span class="mono">${esc(currHash)}</span> ｜ 固定对象版本 <span class="mono">${esc(curObjVer)}</span>）。</div></div>`}
             ${t.bizInheritedFromSuite && !t.acceptanceRuleModified ? `<div class="alert alert-success"><div><strong>业务确认已自动继承（来源套件 ${esc(t.suiteId)}）：</strong>复用已发布套件且验收标准与适用范围均未变更、授权有效，免重复打扰业务负责人（${esc(t.bizOwnerName)}）；技术确认仍须本人完成。</div></div>` : ""}
             <div class="${needQa ? "grid-3" : "grid-2"}">
               <div class="kpi-card">
                 <div class="kpi-label">业务负责人确认（绑定人：${esc(t.bizOwnerName)}）</div>
                 <div style="margin:8px 0;">${t.bizConfirmed ? badgeHtml(t.bizInheritedFromSuite ? "已继承套件确认（" + t.bizOwnerName + " · " + t.suiteId + "）" : "已本人确认（" + t.bizOwnerName + "）", "success") : badgeHtml("待 " + t.bizOwnerName + " 本人确认", "warning")}</div>
-                ${!t.bizConfirmed ? (canBiz ? `<button class="btn btn-primary btn-sm" id="btn-confirm-biz">以 ${esc(role.name)} 身份确认</button>` : `<div class="muted">当前为 ${esc(role.name)}，不可代签。</div>`) : `<div class="muted">${esc(t.acceptanceRule)}</div>`}
+                ${!t.bizConfirmed ? (canBiz ? `<button class="btn btn-primary btn-sm" id="btn-confirm-biz" ${dupReqTask ? "disabled" : ""}>以 ${esc(role.name)} 身份确认</button>` : `<div class="muted">当前为 ${esc(role.name)}，不可代签。</div>`) : `<div class="muted">${esc(t.acceptanceRule)}</div>`}
               </div>
               <div class="kpi-card">
                 <div class="kpi-label">评测负责人本人技术确认（绑定人：${esc(t.evalOwnerName)} · 不可继承）</div>
                 <div style="margin:8px 0;">${t.techConfirmed ? badgeHtml("已本人确认（" + t.evalOwnerName + "）", "success") : badgeHtml("待 " + t.evalOwnerName + " 本人确认", "warning")}</div>
-                ${!t.techConfirmed ? (canTech ? `<button class="btn btn-primary btn-sm" id="btn-confirm-tech">以 ${esc(role.name)} 身份确认</button>` : `<div class="muted">当前为 ${esc(role.name)}，不可代签。</div>`) : `<div class="muted mono">展示短指纹 ${esc(currHash)}（绑定完整摘要）</div>`}
+                ${!t.techConfirmed ? (canTech ? `<button class="btn btn-primary btn-sm" id="btn-confirm-tech" ${dupReqTask ? "disabled" : ""}>以 ${esc(role.name)} 身份确认</button>` : `<div class="muted">当前为 ${esc(role.name)}，不可代签。</div>`) : `<div class="muted mono">展示短指纹 ${esc(currHash)}（绑定完整摘要）</div>`}
               </div>
               ${needQa ? `
               <div class="kpi-card">
                 <div class="kpi-label">质量审核人专项复核（绑定人：周经理 · 专项验证必签）</div>
                 <div style="margin:8px 0;">${t.qaConfirmed ? badgeHtml("已本人复核确认（周经理）", "success") : badgeHtml("待周经理（质量审核人）必签复核", "danger")}</div>
-                ${!t.qaConfirmed ? (canQa ? `<button class="btn btn-primary btn-sm" id="btn-confirm-qa">以周经理（质量审核人）身份复核确认</button>` : `<div class="muted">专项验证必须由周经理独立质审确认，当前（${esc(role.name)}）不可跳过或代签。</div>`) : `<div class="muted">利益回避与高风险专项红线核验通过</div>`}
+                ${!t.qaConfirmed ? (canQa ? `<button class="btn btn-primary btn-sm" id="btn-confirm-qa" ${dupReqTask ? "disabled" : ""}>以周经理（质量审核人）身份复核确认</button>` : `<div class="muted">专项验证必须由周经理独立质审确认，当前（${esc(role.name)}）不可跳过或代签。</div>`) : `<div class="muted">利益回避与高风险专项红线核验通过</div>`}
               </div>
               ` : ""}
             </div>
@@ -3323,16 +3546,23 @@
         </div>
       `;
     } else if (step === 5) {
+      const canOperateRun = ownsTask(t, "evalOwner");
       const runBlockedByJudge = t.tier !== "explore" && isJudgeSuspendedForTask(t);
       const runBlockedByImport = t.tier !== "explore" && needsImport && !hasVerifiedImportForTask(t);
       const runBlockedByQa = t.tier === "special" && !t.qaConfirmed;
-      const runHardBlocked = t.runStatus === "异常核查（RECONCILING）" || runBlockedByJudge || runBlockedByImport || runBlockedByQa;
+      const specialGaps = t.tier === "special" ? getSpecialAcceptanceGaps(t) : [];
+      const specialHb = t.tier === "special" ? state.humanBatches.find((x) => x.taskId === t.id && x.mode.includes("双盲")) : null;
+      const canSignCrossEnv = role.id === "admin" || role.id === "qa_auditor";
+      const runStartBlocked = !canOperateRun || Boolean(dupReqTask) || t.runStatus === "异常核查（RECONCILING）" || runBlockedByJudge || runBlockedByImport || runBlockedByQa;
+      const runCompleteBlocked = runStartBlocked || specialGaps.length > 0;
       stepBody = `
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">⑤ 运行与评分（支持运行中取消与异常核查）</h2>
             ${badgeHtml(t.runStatus, verdictTone(t.runStatus))}
           </div>
+          ${dupReqAlertHtml}
+          ${!canOperateRun ? `<div class="alert alert-warning"><div><strong>运行权限保护（PERMISSION_DENIED / 403）：</strong>当前身份「${esc(role.name)}（${esc(role.title)}）」无权启动、暂停、重试或完成任务运行，仅绑定评测负责人（${esc(t.evalOwnerName)}）可操作运行控制。</div></div>` : ""}
           ${t.tier !== "explore" && !isFrozen ? `<div class="alert alert-warning"><div>正式/专项评测须先在第④步完成冻结。</div></div>` : `
             ${t.runStatus === "异常核查（RECONCILING）" ? `
               <div class="alert alert-warning">
@@ -3343,22 +3573,44 @@
             ${runBlockedByImport ? `<div class="alert alert-danger"><div><strong>外部回传门禁拦截（IMPORT_MISSING）：</strong>本任务（${esc(t.id)} · ${esc(curObjVer)}）尚未关联已核验通过的 op011 外部回传包，禁止启动运行或生成通过快照！</div><button class="btn btn-secondary btn-sm" id="btn-go-import-for-task">前往导入并核验 →</button></div>` : ""}
             ${runBlockedByJudge ? `<div class="alert alert-danger"><div><strong>裁判资格拦截（JUDGE_SUSPENDED）：</strong>绑定裁判 <span class="mono">SCR-OFFICE-GEN-JUDGE@v1.0</span> 资格已暂停或过期，禁止启动运行或生成评分快照！</div></div>` : ""}
             ${runBlockedByQa ? `<div class="alert alert-danger"><div><strong>专项验证质审拦截：</strong>本专项任务缺少质量审核人（周经理）复核确认，禁止运行放行！</div></div>` : ""}
+            ${t.tier === "special" ? `
+              <div class="fieldset-box" style="margin-bottom:12px;">
+                <div class="fieldset-title">专项验证强制准出闭环（缺任一项严禁完成放行或返回 CI gate_pass=true）</div>
+                <div class="grid-2" style="margin-bottom:8px;">
+                  <div class="kpi-card">
+                    <div class="kpi-label">1. 本任务全量双盲评审与分歧仲裁（责任人：陈工/李工/周经理）</div>
+                    <div style="margin:6px 0;">${specialHb && specialHb.state === "已锁定" && specialHb.lockedBy === "周经理" ? badgeHtml(`已锁定（${specialHb.id} · ${specialHb.arbiterVerdict || specialHb.rater1Verdict}）`, "success") : badgeHtml(`未完成（${specialHb ? specialHb.id + " · " + specialHb.state : "待建立批次"}）`, "danger")}</div>
+                    <button class="btn btn-secondary btn-sm" id="btn-goto-special-p07">前往 P07 完成本任务双盲与质审锁定 →</button>
+                  </div>
+                  <div class="kpi-card">
+                    <div class="kpi-label">2. 跨环境联合验收签认（责任人：张工·平台管理员 / 周经理·质审）</div>
+                    <div style="margin:6px 0;">${t.specialCrossEnvDone ? badgeHtml(`已签认通过（${t.specialCrossEnvBy}）`, "success") : badgeHtml("待张工/周经理签认跨环境联合验收", "danger")}</div>
+                    ${!t.specialCrossEnvDone
+                      ? (canSignCrossEnv
+                        ? `<button class="btn btn-primary btn-sm" id="btn-sign-special-cross-env">以 ${esc(role.name)} 身份签认跨环境联合验收通过</button>`
+                        : `<button class="btn btn-secondary btn-sm" id="btn-sign-special-cross-env" disabled>仅张工／周经理可签认（当前：${esc(role.name)}）</button>`)
+                      : `<div class="muted">已核验 SIL/受控环境一致性与安全红线隔离</div>`}
+                  </div>
+                </div>
+                ${specialGaps.length ? `<div class="alert alert-danger" style="margin:0;"><div><strong>专项验收未齐备（SPECIAL_ACCEPTANCE_INCOMPLETE）：</strong>${specialGaps.map((g) => esc(g)).join("；")}。补齐前两个完成入口与 CI 门禁均禁止放行！</div></div>` : `<div class="alert alert-success" style="margin:0;"><div><strong>专项双盲锁定与跨环境联合验收已全部齐备</strong>，现可由绑定评测负责人（${esc(t.evalOwnerName)}）完成运行并生成权威快照。</div></div>`}
+              </div>
+            ` : ""}
             <div class="grid-2">
               <div class="kpi-card"><div class="kpi-label">执行方式与冻结对象版本</div><strong>${esc(t.executionMode)}</strong><div class="muted">${esc(obj.name)}（固定版本：<span class="mono">${esc(curObjVer)}</span>）</div></div>
               <div class="kpi-card"><div class="kpi-label">环境清理态（独立于运行态）</div><strong>${esc(t.cleanStatus)}</strong><div class="muted">${t.evidenceImportId ? "关联回传包：" + esc(t.evidenceImportId) : (needsImport ? "待绑定已核验 op011 回传包" : "运行完成自动核验清理")}</div></div>
             </div>
             <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
               ${t.runStatus === "运行中" ? `
-                <button class="btn btn-secondary" id="btn-pause-run">暂停派发（PAUSED）</button>
-                <button class="btn btn-secondary" id="btn-retry-attempt">部分失败重试（追加 attempt）</button>
-                <button class="btn btn-danger-outline" id="btn-cancel-run">取消运行（转入 RECONCILING 核查）</button>
-                <button class="btn btn-primary" id="btn-finish-run" ${runHardBlocked ? "disabled" : ""}>模拟运行完成并生成快照</button>
+                <button class="btn btn-secondary" id="btn-pause-run" ${!canOperateRun ? "disabled" : ""}>暂停派发（PAUSED）</button>
+                <button class="btn btn-secondary" id="btn-retry-attempt" ${!canOperateRun ? "disabled" : ""}>部分失败重试（追加 attempt）</button>
+                <button class="btn btn-danger-outline" id="btn-cancel-run" ${!canOperateRun ? "disabled" : ""}>取消运行（转入 RECONCILING 核查）</button>
+                <button class="btn btn-primary" id="btn-finish-run" ${runCompleteBlocked ? "disabled" : ""}>模拟运行完成并生成快照</button>
               ` : t.runStatus === "已暂停（PAUSED）" ? `
-                <button class="btn btn-primary" id="btn-resume-run">恢复运行（RUNNING）</button>
-                <button class="btn btn-danger-outline" id="btn-cancel-run">取消运行（转入 RECONCILING 核查）</button>
+                <button class="btn btn-primary" id="btn-resume-run" ${!canOperateRun ? "disabled" : ""}>恢复运行（RUNNING）</button>
+                <button class="btn btn-danger-outline" id="btn-cancel-run" ${!canOperateRun ? "disabled" : ""}>取消运行（转入 RECONCILING 核查）</button>
               ` : `
-                <button class="btn btn-secondary" id="btn-enter-running" ${runHardBlocked ? "disabled" : ""}>启动正式运行</button>
-                <button class="btn btn-primary" id="btn-start-run" ${runHardBlocked ? "disabled" : ""}>运行完成并生成评分快照</button>
+                <button class="btn btn-secondary" id="btn-enter-running" ${runStartBlocked ? "disabled" : ""}>启动正式运行</button>
+                <button class="btn btn-primary" id="btn-start-run" ${runCompleteBlocked ? "disabled" : ""}>运行完成并生成评分快照</button>
                 ${t.runStatus === "异常核查（RECONCILING）" ? `<span class="muted" style="color:var(--danger);font-weight:600;">RECONCILING 核查未完成，已锁定禁止发起新运行</span>` : ""}
               `}
             </div>
@@ -3551,6 +3803,9 @@
     else {
       const importTasks = state.tasks.filter((x) => !isTaskRevoked(x.id) && x.tier !== "explore");
       const defaultImpTask = state.importTargetTaskId && importTasks.some((x) => x.id === state.importTargetTaskId) ? state.importTargetTaskId : "TASK-2026-003";
+      const selImpTaskObj = getTask(defaultImpTask);
+      const selImpObjVer = selImpTaskObj ? (selImpTaskObj.objectVersion || getObject(selImpTaskObj.objectId)?.swVersion || "") : "";
+      const ownFlowId = selImpTaskObj && selImpTaskObj.id !== "TASK-2026-003" ? `FLOW-${selImpTaskObj.id}-01` : null;
       body = `
       <div class="card">
         <div class="card-header">
@@ -3562,8 +3817,9 @@
               </select>
               <label for="import-flow" style="font-size:12.5px;font-weight:600;">流程归属与契约测试</label>
               <select id="import-flow">
-                <option value="FLOW-2026-003-02">第二轮正常回传 · FLOW-2026-003-02（202 受理→核验分离）</option>
-                <option value="FLOW-2026-003-01">首轮迟到回传 · FLOW-2026-003-01（归属原流程）</option>
+                ${ownFlowId ? `<option value="${esc(ownFlowId)}">本任务专属合规回传包 · ${esc(ownFlowId)}（固定绑定 ${esc(selImpTaskObj.id)} / ${esc(selImpObjVer)}）</option>` : ""}
+                <option value="FLOW-2026-003-02">第二轮正常回传 · FLOW-2026-003-02（固定归属 TASK-2026-003 / zhixing-v2.4.1）</option>
+                <option value="FLOW-2026-003-01">首轮迟到回传 · FLOW-2026-003-01（固定归属 TASK-2026-003 / zhixing-v2.4.1）</option>
                 <option value="">缺少唯一流程号（归属不明拒收）</option>
                 <option value="ERR_MISSING_OBJ_VER">缺少对象版本 object_version（422 拒收）</option>
                 <option value="ERR_MISSING_SCHEMA_VER">缺少解析版本 schema_version（422 拒收）</option>
@@ -3837,11 +4093,13 @@
     let inner = "";
     if (state.adminTab === "permissions" && curSub === "P13-UI-04") {
       const migMsg = window.AI_EVAL_EXT_MODULE.getState().p13MigPreview;
-      const draftTasks = state.tasks.filter((x) => x.planStatus !== "已冻结");
-      const frozenTasks = state.tasks.filter((x) => x.planStatus === "已冻结");
-      const selMigTask = state.p13MigTargetTask && draftTasks.some((x) => x.id === state.p13MigTargetTask)
+      const migratableTasks = state.tasks.filter(isTaskMigratable);
+      const blockedMigTasks = state.tasks.filter((x) => !isTaskMigratable(x));
+      const selMigTask = state.p13MigTargetTask && migratableTasks.some((x) => x.id === state.p13MigTargetTask)
         ? state.p13MigTargetTask
-        : (draftTasks[0]?.id || "");
+        : (migratableTasks[0]?.id || "");
+      const pm = state.p13MigPreviewMeta;
+      const previewValid = Boolean(pm && pm.taskId === selMigTask && pm.toPack === state.p13MigTargetPack);
       inner = window.AI_EVAL_EXT_MODULE.wrapPage("P13-UI-04", "任务绑定与迁移", "B1/B2", "FR-P13-03/06", {
         emptyText: "当前尚无已绑定的评测任务，可在评测中心新建任务后自动生成绑定记录。",
         emptyAction: { label: "前往评测任务", jump: "P01-UI-01" },
@@ -3855,13 +4113,13 @@
           </div>
           ${role.id === "admin" ? `
             <div class="fieldset-box">
-              <div class="fieldset-title">未冻结任务权限包迁移（FR-P13-06：已冻结任务 ${frozenTasks.length} 个强制禁止换包）</div>
+              <div class="fieldset-title">未冻结且未在途任务权限包迁移（FR-P13-06：已冻结及在途运行中任务 ${blockedMigTasks.length} 个强制禁止换包；须先预览差异再提交）</div>
               <div class="grid-3">
                 <div class="form-field">
-                  <label for="p13-mig-task">选择未冻结任务</label>
+                  <label for="p13-mig-task">选择未冻结且未运行任务</label>
                   <select id="p13-mig-task">
-                    ${draftTasks.map((x) => `<option value="${esc(x.id)}" ${x.id === selMigTask ? "selected" : ""}>${esc(x.id)} · ${esc(x.planStatus)} · ${esc(x.name)}</option>`).join("")}
-                    ${frozenTasks.map((x) => `<option value="${esc(x.id)}" disabled>${esc(x.id)}（已冻结 · 禁止迁移）</option>`).join("")}
+                    ${migratableTasks.map((x) => `<option value="${esc(x.id)}" ${x.id === selMigTask ? "selected" : ""}>${esc(x.id)} · ${esc(x.planStatus)} · ${esc(x.runStatus)} · ${esc(x.name)}</option>`).join("")}
+                    ${blockedMigTasks.map((x) => `<option value="${esc(x.id)}" disabled>${esc(x.id)}（${x.planStatus === "已冻结" ? "已冻结" : "在途运行中：" + esc(x.runStatus)} · 禁止迁移）</option>`).join("")}
                   </select>
                 </div>
                 <div class="form-field">
@@ -3877,11 +4135,21 @@
                   <input type="text" id="p13-mig-reason" value="${esc(state.p13MigReason || "")}" placeholder="如：升级至企业正式发版权限包 v2.1" />
                 </div>
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-secondary btn-sm" id="btn-p13-mig-preview">预览迁移影响</button>
-                <button class="btn btn-primary btn-sm" id="btn-p13-mig-apply" ${!selMigTask ? "disabled" : ""}>确认执行迁移并写审计</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button class="btn btn-secondary btn-sm" id="btn-p13-mig-preview" ${!selMigTask ? "disabled" : ""}>预览迁移影响（逐项差异）</button>
+                <button class="btn btn-primary btn-sm" id="btn-p13-mig-apply" ${!selMigTask || !previewValid ? "disabled" : ""}>确认执行迁移并写审计</button>
+                ${!previewValid && selMigTask ? `<span class="muted" style="font-size:12px;">请先点击「预览迁移影响」核对权限、节点、待办与确认差异后再提交（切换目标或权限包需重新预览）</span>` : ""}
               </div>
-              ${migMsg ? `<div class="alert alert-info" style="margin:10px 0 0;"><div><strong>迁移影响与结果：</strong>${esc(migMsg)}</div></div>` : ""}
+              ${previewValid && pm.diffs ? `
+                <div class="alert alert-info" style="margin:10px 0 0;">
+                  <div>
+                    <strong>逐项迁移差异预览（目标 ${esc(pm.taskId)} · ${esc(pm.fromPack)} → ${esc(pm.toPack)}）：</strong>
+                    <ul style="margin:6px 0 0 18px;padding:0;font-size:12.5px;">
+                      ${pm.diffs.map((item) => `<li><strong>${esc(item.dim)}：</strong>${esc(item.detail)}</li>`).join("")}
+                    </ul>
+                  </div>
+                </div>
+              ` : (migMsg ? `<div class="alert alert-info" style="margin:10px 0 0;"><div><strong>迁移结果：</strong>${esc(migMsg)}</div></div>` : "")}
             </div>
           ` : ""}
           <div class="table-wrap">
@@ -3932,7 +4200,9 @@
             <table class="data-table">
               <thead><tr><th>编号</th><th>任务</th><th>计费分类</th><th>计费项</th><th>用量</th><th>去重键</th><th>价格版本</th><th>金额</th><th>状态</th></tr></thead>
               <tbody>
-                ${filteredUsage.map((u) => `<tr><td class="mono">${esc(u.id)}</td><td class="mono">${esc(u.taskId)}</td><td>${badgeHtml(u.cat || "其他", "info")}</td><td><strong>${esc(u.item)}</strong></td><td>${esc(u.qty)}</td><td class="mono muted">${esc(u.dedupeKey || "—")}</td><td class="mono">${esc(u.priceVer)}</td><td>${esc(u.amount)}</td><td>${badgeHtml(u.status, u.status === "已计价" ? "success" : "warning")}</td></tr>`).join("")}
+                ${filteredUsage.length
+                  ? filteredUsage.map((u) => `<tr><td class="mono">${esc(u.id)}</td><td class="mono">${esc(u.taskId)}</td><td>${badgeHtml(u.cat || "其他", "info")}</td><td><strong>${esc(u.item)}</strong></td><td>${esc(u.qty)}</td><td class="mono muted">${esc(u.dedupeKey || "—")}</td><td class="mono">${esc(u.priceVer)}</td><td>${esc(u.amount)}</td><td>${badgeHtml(u.status, u.status === "已计价" ? "success" : "warning")}</td></tr>`).join("")
+                  : `<tr><td colspan="9"><div class="empty-state" style="padding:18px 8px;"><h4>当前筛选条件下无匹配用量记录</h4><p class="muted">计费分类「${esc(uf.cat === "ALL" ? "全部" : uf.cat)}」× 任务「${esc(uf.task === "ALL" ? "全部" : uf.task)}」暂无对应明细（未定价项仍保留“未定价”状态不置零）。</p><button class="btn btn-secondary btn-sm" id="p14-usage-empty-reset">调整条件／重置全部筛选</button></div></td></tr>`}
               </tbody>
             </table>
           </div>
@@ -4215,15 +4485,15 @@
           aiOrigin: null,
           aiConfirmed: true,
         });
-        cs.techConfirmedBy = null; cs.bizConfirmedBy = null;
+        onCaseSetMembersMutated(cs, "手工新增用例 " + (draft.code.trim() || "新用例"));
         closeModal(); render();
-        toast(`已保存到「${cs.name}」草稿。可继续新建、关联自动化或提交双人确认发布。`);
+        toast(`已保存到「${cs.name}」草稿（新指纹 ${cs.hash}，已有双签已清零）。可继续新建、关联自动化或提交双人确认发布。`);
       };
     }
     draw();
   }
 
-  // Dual Sign-off Modal WITH A6 AI Draft Gate Checklist!
+  // Dual Sign-off Modal WITH A6 AI Draft Gate Checklist + Content Digest Verification (AU04 & AU15)
   function openCaseSetConfirmModal(csId) {
     const cs = getCaseSet(csId);
     if (!cs) return;
@@ -4232,6 +4502,15 @@
     const canBiz = role.id === "biz_owner";
     const aiItems = cs.members.filter((m) => m.aiOrigin);
     const hasUnconfirmedAi = aiItems.some((m) => !m.aiConfirmed);
+    const currFullDigest = computeCaseSetFullDigest(cs);
+    if (cs.status !== "已发布") {
+      cs.fullDigest = currFullDigest;
+      cs.hash = computeCaseSetHash(cs);
+    }
+    const techValid = Boolean(cs.techConfirmedBy && (!cs.techConfirmedDigest || cs.techConfirmedDigest === currFullDigest));
+    const bizValid = Boolean(cs.bizConfirmedBy && (!cs.bizConfirmedDigest || cs.bizConfirmedDigest === currFullDigest));
+    const distinctSigners = Boolean(cs.techConfirmedBy && cs.bizConfirmedBy && cs.techConfirmedBy !== cs.bizConfirmedBy);
+    const canPublish = role.id === "eval_owner" && techValid && bizValid && distinctSigners && cs.members.length > 0 && !hasUnconfirmedAi && !state.demoFlags.qualExpired && !state.demoFlags.versionChanged;
 
     openModal(`
       <div class="modal-header">
@@ -4239,7 +4518,7 @@
         <button class="icon-btn" id="m-close">✕</button>
       </div>
       <div class="alert alert-info">
-        <div>版本短指纹：<span class="mono">${esc(cs.hash)}</span> ｜ 严格按登录身份留痕禁止代签；故障开关统一在顶部「演示条件」。</div>
+        <div>版本短指纹：<span class="mono">${esc(cs.hash)}</span> ｜ 成员数：${cs.members.length} 条 ｜ 严格按登录身份与当前内容摘要留痕，成员变更将重算指纹并清空双签。</div>
       </div>
 
       ${aiItems.length ? `
@@ -4258,17 +4537,17 @@
       ` : ""}
 
       <div class="switch-row" style="margin-bottom:8px;">
-        <div><label>1. 技术与结构核对（评测负责人）</label><div class="muted">${cs.techConfirmedBy ? "已由 " + esc(cs.techConfirmedBy) + " 确认" : "待林工本人确认"}</div></div>
-        ${cs.techConfirmedBy ? badgeHtml("已确认", "success") : (canTech ? `<button class="btn btn-primary btn-sm" id="m-cs-tech">${role.id === "sys_tech" ? "披露利益关联并确认" : "以 " + esc(role.name) + " 身份确认"}</button>` : badgeHtml("仅评测负责人可操作", "neutral"))}
+        <div><label>1. 技术与结构核对（评测负责人；被测方参与普通集确认适用口径见 DEC-104-07 待裁定）</label><div class="muted">${techValid ? "已由 " + esc(cs.techConfirmedBy) + " 确认（绑定指纹 " + esc(cs.hash) + (cs.conflictDisclosed ? " · 已披露关联并自动推送周经理质审抽检" : "") + "）" : "待林工本人确认（成员变更后须重签）"}</div></div>
+        ${techValid ? badgeHtml("已确认", "success") : (canTech ? `<button class="btn btn-primary btn-sm" id="m-cs-tech">${role.id === "sys_tech" ? "披露利益关联并确认（自动推质审抽检）" : "以 " + esc(role.name) + " 身份确认"}</button>` : badgeHtml("仅评测负责人可操作", "neutral"))}
       </div>
       <div class="switch-row" style="margin-bottom:8px;">
-        <div><label>2. 业务范围与标准核对（业务负责人）</label><div class="muted">${cs.bizConfirmedBy ? "已由 " + esc(cs.bizConfirmedBy) + " 确认" : "待赵经理本人确认"}</div></div>
-        ${cs.bizConfirmedBy ? badgeHtml("已确认", "success") : (canBiz ? `<button class="btn btn-primary btn-sm" id="m-cs-biz">以 ${esc(role.name)} 身份确认</button>` : badgeHtml("待赵经理本人确认", "warning"))}
+        <div><label>2. 业务范围与标准核对（业务负责人）</label><div class="muted">${bizValid ? "已由 " + esc(cs.bizConfirmedBy) + " 确认（绑定指纹 " + esc(cs.hash) + "）" : "待赵经理本人确认（成员变更后须重签）"}</div></div>
+        ${bizValid ? badgeHtml("已确认", "success") : (canBiz ? `<button class="btn btn-primary btn-sm" id="m-cs-biz">以 ${esc(role.name)} 身份确认</button>` : badgeHtml("待赵经理本人确认", "warning"))}
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" id="m-cancel">关闭</button>
         ${role.id !== "eval_owner" ? `<span class="muted" style="margin-right:auto;">仅评测负责人（林工）可执行最终发布</span>` : ""}
-        <button class="btn btn-primary" id="m-cs-publish" ${(role.id !== "eval_owner" || !cs.techConfirmedBy || !cs.bizConfirmedBy || hasUnconfirmedAi || state.demoFlags.qualExpired || state.demoFlags.versionChanged) ? "disabled" : ""}>正式发布用例集版本</button>
+        <button class="btn btn-primary" id="m-cs-publish" ${!canPublish ? "disabled" : ""}>正式发布用例集版本</button>
       </div>
     `);
 
@@ -4282,19 +4561,44 @@
       };
     });
     const bt = document.getElementById("m-cs-tech");
-    if (bt) bt.onclick = () => { cs.techConfirmedBy = role.name; if (role.id === "sys_tech") cs.conflictDisclosed = true; render(); openCaseSetConfirmModal(csId); };
+    if (bt) bt.onclick = () => {
+      cs.techConfirmedBy = role.name;
+      cs.techConfirmedDigest = computeCaseSetFullDigest(cs);
+      if (role.id === "sys_tech") {
+        cs.conflictDisclosed = true;
+        state.qaSpotCheckTodos ||= [];
+        if (!state.qaSpotCheckTodos.some((q) => q.csId === cs.id && q.hash === cs.hash && !q.done)) {
+          state.qaSpotCheckTodos.unshift({ csId: cs.id, csName: cs.name, hash: cs.hash, disclosedBy: role.name, done: false });
+        }
+        audit(`被测方 ${role.name} 披露利益关联确认用例集 ${cs.id}（指纹 ${cs.hash}）`, "已按主稿 §2.2 自动推送周经理质审抽检待办（DEC-104-07 待裁定）");
+      }
+      render(); openCaseSetConfirmModal(csId);
+    };
     const bb = document.getElementById("m-cs-biz");
-    if (bb) bb.onclick = () => { cs.bizConfirmedBy = role.name; render(); openCaseSetConfirmModal(csId); };
+    if (bb) bb.onclick = () => {
+      cs.bizConfirmedBy = role.name;
+      cs.bizConfirmedDigest = computeCaseSetFullDigest(cs);
+      render(); openCaseSetConfirmModal(csId);
+    };
     document.getElementById("m-cs-publish").onclick = () => {
       if (getRoleObj().id !== "eval_owner") {
         audit(`越权发布用例集 ${cs.id}（${getRoleObj().name}）`, "403 阻断");
         return toast("权限拒绝（403）：仅评测负责人（林工）可在双签齐备后正式发布用例集！");
       }
-      if (!cs.techConfirmedBy || !cs.bizConfirmedBy || hasUnconfirmedAi) return;
+      const liveDigest = computeCaseSetFullDigest(cs);
+      if (!cs.techConfirmedBy || !cs.bizConfirmedBy || cs.techConfirmedBy === cs.bizConfirmedBy ||
+          (cs.techConfirmedDigest && cs.techConfirmedDigest !== liveDigest) ||
+          (cs.bizConfirmedDigest && cs.bizConfirmedDigest !== liveDigest) ||
+          hasUnconfirmedAi || !cs.members.length) {
+        audit(`阻断用例集 ${cs.id} 摘要或双签不符发布`, "409 拦截");
+        return toast("发布拦截（409）：成员内容摘要或双签确认已失效，请重新完成两名不同确认人双签！");
+      }
       cs.status = "已发布";
-      audit(`正式发布用例集 ${cs.id} ${cs.version}`, "成功");
+      cs.fullDigest = liveDigest;
+      cs.hash = computeCaseSetHash(cs);
+      audit(`正式发布用例集 ${cs.id} ${cs.version}（指纹 ${cs.hash}）`, "成功");
       closeModal(); render();
-      toast(`用例集「${cs.name} ${cs.version}」已正式发布（保留 AI 起草来源追溯）！`);
+      toast(`用例集「${cs.name} ${cs.version}」已正式发布（指纹 ${cs.hash}，保留 AI 起草来源追溯）！`);
     };
   }
 
@@ -4439,9 +4743,11 @@
     };
   }
 
-  // V-05 FIX: Let user choose ANY non-published target case set (draft or pending); recycling into pending reverts to draft & clears confirmations (R12 §5.4.1)!
+  // V-05 FIX: Let user choose same-domain non-published target case set (draft or pending); recycling recalculates digest & clears confirmations (AU04 + R12 §5.4.1)!
   function openRecycleModal(taskId, sampleTitle) {
-    const editableSets = state.caseSets.filter((c) => c.status !== "已发布");
+    const srcTask = getTask(taskId);
+    const srcCat = srcTask ? (getObject(srcTask.objectId)?.category || "office") : "office";
+    const editableSets = state.caseSets.filter((c) => c.status !== "已发布" && c.category === srcCat);
     openModal(`
       <div class="modal-header"><h3>回收失败样本到用例集（自选目标集 · 去重防重复写入）</h3><button class="icon-btn" id="m-close">✕</button></div>
       <div class="form-field"><label>失败来源</label><input type="text" value="${esc(taskId)} · ${esc(sampleTitle)}" disabled /></div>
@@ -4510,15 +4816,11 @@
         aiOrigin: null,
         aiConfirmed: true,
       });
-      if (hadConfirm) {
-        cs.status = "草稿";
-        cs.techConfirmedBy = null;
-        cs.bizConfirmedBy = null;
-      }
+      onCaseSetMembersMutated(cs, `失败样本回收 ${taskId}`);
       closeModal(); render();
       toast(hadConfirm
-        ? `已回收至「${cs.name}」（新增 1 条）；按 R12 §5.4.1 已将该集退回草稿并清除已有确认！`
-        : `已回收至「${cs.name}」（新增 1 条，重导同一失败将自动去重）。`);
+        ? `已回收至「${cs.name}」（新增 1 条，新指纹 ${cs.hash}）；按 R12 §5.4.1 已将该集退回草稿并清除已有确认！`
+        : `已回收至「${cs.name}」（新增 1 条，新指纹 ${cs.hash}，重导同一失败将自动去重）。`);
     };
   }
 
@@ -4610,8 +4912,12 @@
       if (failMsg) {
         obj.status = "接入验证失败（待修正）";
         const curV = (obj.versions || []).find((v) => v.ver === obj.swVersion);
-        if (curV) { curV.verified = false; curV.accessOk = "接入验证失败（待修正）"; }
-        state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `对象 ${obj.id}（${proto}）接入验证失败`, outcome: failMsg.includes("403") ? "已阻断（EGRESS_BLOCKED / 403）" : "验证未通过（422）" });
+        if (curV) {
+          curV.verifiedModes = (curV.verifiedModes || []).filter((m) => m !== proto);
+          curV.verified = curV.verifiedModes.length > 0;
+          curV.accessOk = curV.verifiedModes.length ? `${curV.verifiedModes.join(" / ")} 已验（${proto} 验证失败）` : "接入验证失败（待修正）";
+        }
+        state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `对象 ${obj.id}（${obj.swVersion} · ${proto}）接入验证失败`, outcome: failMsg.includes("403") ? "已阻断（EGRESS_BLOCKED / 403）" : "验证未通过（422）" });
         box.innerHTML = `<div class="alert alert-danger"><div><strong>${esc(failMsg)}</strong></div></div>`;
         fixBtn.style.display = "inline-flex";
         startBtn.style.display = "none";
@@ -4619,11 +4925,16 @@
         return;
       }
       obj.status = "已就绪（接入已验）";
-      obj.access = proto;
       const curV = (obj.versions || []).find((v) => v.ver === obj.swVersion);
-      if (curV) { curV.verified = true; curV.accessOk = `${proto} 已验`; }
-      state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `对象 ${obj.id}（${obj.swVersion}）完成 ${proto} 接入验证`, outcome: "验证通过（可观测范围已记录）" });
-      box.innerHTML = `<div class="alert alert-success"><div><strong>${esc(proto)} 接入验证通过：</strong>${exemptUrl ? `已核验「${esc(extra)}」（免自动调用端点）` : `内网白名单、短期凭证注入与「${esc(extra)}」连通正常（延迟 176ms）`}；版本 <span class="mono">${esc(obj.swVersion)}</span> 状态已更新为「已就绪（接入已验）」。</div></div>`;
+      if (curV) {
+        curV.verifiedModes = Array.from(new Set([...(curV.verifiedModes || []), proto]));
+        curV.verified = true;
+        curV.accessEvidence ||= [];
+        curV.accessEvidence.unshift({ mode: proto, target: url, extra, env: "内网受控环境", verifiedAt: "刚刚" });
+        curV.accessOk = `${curV.verifiedModes.join(" / ")} 已验`;
+      }
+      state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `对象 ${obj.id}（${obj.swVersion}）完成 ${proto} 接入验证`, outcome: `仅解除「${proto}」接入就绪（已验：${curV?.verifiedModes?.join("、") || proto}）` });
+      box.innerHTML = `<div class="alert alert-success"><div><strong>${esc(proto)} 接入验证通过：</strong>${exemptUrl ? `已核验「${esc(extra)}」（免自动调用端点；仅解除「${esc(proto)}」就绪，不替代网页/API/容器自动重验）` : `内网白名单、短期凭证注入与「${esc(extra)}」连通正常（延迟 176ms）`}；版本 <span class="mono">${esc(obj.swVersion)}</span> 已验方式：<span class="mono">${esc(curV?.verifiedModes?.join(" / ") || proto)}</span>。</div></div>`;
       fixBtn.style.display = "none";
       startBtn.style.display = "inline-flex";
       render();
@@ -4719,11 +5030,13 @@
         }
         const ver = document.getElementById("ov-new-ver").value.trim();
         if (!ver) return toast("请输入新版本号");
-        obj.versions.unshift({ ver, status: "ACTIVE", pinned: true, verified: false, accessOk: "变更待重验", changeNote: document.getElementById("ov-new-note").value.trim() || "版本升级" });
+        const note = document.getElementById("ov-new-note").value.trim() || "版本升级";
+        const affectedModes = (note.includes("网页") || note.toLowerCase().includes("dom")) ? ["网页"] : [];
+        obj.versions.unshift({ ver, status: "ACTIVE", pinned: true, verified: false, verifiedModes: [], affectedModes, accessEvidence: [], accessOk: "变更待重验", changeNote: note });
         obj.swVersion = ver;
         obj.status = "待接入验证";
-        audit(`登记对象 ${obj.id} 新版本 ${ver}`, "待接入验证（正式评测阻断直至重验通过）");
-        render(); drawModal(); toast(`已登记新版本 ${ver}（标「变更待重验」，完成接入验证前禁止正式冻结）。`);
+        audit(`登记对象 ${obj.id} 新版本 ${ver}`, "待接入验证（正式评测阻断直至对应接入方式重验通过）");
+        render(); drawModal(); toast(`已登记新版本 ${ver}（标「变更待重验」，完成对应接入方式重验前禁止正式冻结）。`);
       };
     };
     drawModal();
@@ -5147,7 +5460,7 @@
         visibleProjects: cat === "car" ? "车载专项域" : "企业研发域",
         bizOwnerId: "biz_owner", bizOwnerName: "赵经理", techOwnerName: "王工",
         status: isPinned ? "待接入验证" : "未固定版本（仅限探索）", batch: "B1",
-        versions: [{ ver: sw, status: isPinned ? "ACTIVE" : "UNPINNED", pinned: isPinned, verified: false, accessOk: isPinned ? "待验证" : "未固定（仅探索）", changeNote: isPinned ? "新登记初始版本" : "缺固定版本号或依赖，正式评测阻断" }],
+        versions: [{ ver: sw, status: isPinned ? "ACTIVE" : "UNPINNED", pinned: isPinned, verified: false, verifiedModes: [], accessEvidence: [], accessOk: isPinned ? "待验证" : "未固定（仅探索）", changeNote: isPinned ? "新登记初始版本" : "缺固定版本号或依赖，正式评测阻断" }],
       });
       audit(`登记新被测对象 ${id}（${name} ${sw}）`, isPinned ? "待接入验证" : "未固定版本（仅探索可用）");
       closeModal(); render(); toast(isPinned ? `已登记「${name}」，请完成接入验证后直接建任务！` : `已登记未固定版本对象「${name}」（仅限探索评测，正式冻结将被阻断）。`);
@@ -5223,19 +5536,37 @@
       render(); toast("已返回原任务草稿第②步，原有配置已无损保留！");
     };
     const p13Mt = document.getElementById("p13-mig-task");
-    if (p13Mt) p13Mt.onchange = (e) => { state.p13MigTargetTask = e.target.value; };
+    if (p13Mt) p13Mt.onchange = (e) => { state.p13MigTargetTask = e.target.value; state.p13MigPreviewMeta = null; render(); };
     const p13Mp = document.getElementById("p13-mig-pack");
-    if (p13Mp) p13Mp.onchange = (e) => { state.p13MigTargetPack = e.target.value; };
+    if (p13Mp) p13Mp.onchange = (e) => { state.p13MigTargetPack = e.target.value; state.p13MigPreviewMeta = null; render(); };
     const p13Mr = document.getElementById("p13-mig-reason");
     if (p13Mr) p13Mr.oninput = (e) => { state.p13MigReason = e.target.value; };
     const btnP13Mig = document.getElementById("btn-p13-mig-preview");
     if (btnP13Mig) btnP13Mig.onclick = () => {
+      if (getRoleObj().id !== "admin") return toast("权限拒绝（403）：仅平台管理员（张工）可预览或执行权限包迁移！");
       const targetId = document.getElementById("p13-mig-task")?.value || "";
       const targetPack = document.getElementById("p13-mig-pack")?.value || state.p13MigTargetPack;
-      const draftCount = state.tasks.filter((x) => x.planStatus !== "已冻结").length;
-      const frozenCount = state.tasks.filter((x) => x.planStatus === "已冻结").length;
-      window.AI_EVAL_EXT_MODULE.getState().p13MigPreview = `预览完成：拟将未冻结任务「${targetId || "未选择"}」迁移至「${targetPack}」（将清空该任务未冻结确认并刷新责任人待办）；当前共 ${draftCount} 个未冻结可迁任务、${frozenCount} 个已冻结任务强制禁止换包。`;
-      audit("执行 P13 未冻结任务权限包迁移预览", `目标 ${targetId} → ${targetPack}`);
+      const tk = getTask(targetId);
+      if (!tk) return toast("请选择待迁移的未冻结且未在途任务！");
+      if (!isTaskMigratable(tk)) {
+        state.p13MigPreviewMeta = null;
+        audit(`阻断不可迁移任务 ${tk.id} 预览（${tk.planStatus}/${tk.runStatus}）`, "409 禁迁");
+        return toast(`迁移阻断（409）：任务 ${tk.id} 当前处于「${tk.planStatus === "已冻结" ? "已冻结" : "在途运行中：" + tk.runStatus}」，禁止迁移权限包！`);
+      }
+      ensureTaskBinding(tk);
+      const bind = state.taskBindings.find((b) => b.taskId === tk.id);
+      const fromPack = bind?.pack || "B1 基础评测权限包 v1.0";
+      const diffs = [
+        { dim: "权限条款变化", detail: `权限包由「${fromPack}」切换为「${targetPack}」（按目标包域隔离与职责分离策略重新校验读写/确认/导出权限）` },
+        { dim: "受影响流程节点", detail: "第③步预检权限核验、第④步确认冻结门禁、第⑤步运行启动动态鉴权、第⑥步报告受控导出" },
+        { dim: "待办列表变化", detail: `重新计算业务负责人（${tk.bizOwnerName}）、评测负责人（${tk.evalOwnerName}）及质量审核人（周经理）待办队列` },
+        { dim: "确认状态差异", detail: `业务确认（${tk.bizConfirmed ? "已确认 → 将清零重签" : "未确认"}）、技术确认（${tk.techConfirmed ? "已确认 → 将清零重签" : "未确认"}）、质审确认（${tk.qaConfirmed ? "已确认 → 将清零重签" : "未确认"}）` },
+      ];
+      state.p13MigTargetTask = tk.id;
+      state.p13MigTargetPack = targetPack;
+      state.p13MigPreviewMeta = { taskId: tk.id, fromPack, toPack: targetPack, diffs };
+      window.AI_EVAL_EXT_MODULE.getState().p13MigPreview = `逐项差异预览完成：${tk.id}（${fromPack} → ${targetPack}）。`;
+      audit("执行 P13 未冻结任务权限包迁移逐项差异预览", `目标 ${targetId}：${fromPack} → ${targetPack}`);
       render();
     };
     const btnP13MigApply = document.getElementById("btn-p13-mig-apply");
@@ -5245,18 +5576,25 @@
       const targetPack = document.getElementById("p13-mig-pack")?.value || state.p13MigTargetPack;
       const reason = (document.getElementById("p13-mig-reason")?.value || "").trim();
       const tk = getTask(targetId);
-      if (!tk) return toast("请选择待迁移的未冻结任务！");
-      if (tk.planStatus === "已冻结") {
-        audit(`阻断已冻结任务 ${tk.id} 权限包迁移`, "409 禁迁");
-        return toast("已冻结任务严禁热迁移权限包！");
+      if (!tk) return toast("请选择待迁移的未冻结且未在途任务！");
+      if (tk.planStatus === "已冻结" || isTaskInFlight(tk)) {
+        state.p13MigPreviewMeta = null;
+        audit(`阻断不可迁移任务 ${tk.id} 权限包迁移（${tk.planStatus}/${tk.runStatus}）`, "409 禁迁");
+        return toast(`迁移阻断（409）：任务 ${tk.id} 已冻结或处于在途状态（${tk.runStatus}），严禁热迁移权限包！`);
       }
-      if (!reason) return toast("请填写迁移原因（必填，用于审计留痕）！");
       ensureTaskBinding(tk);
       const bind = state.taskBindings.find((b) => b.taskId === tk.id);
+      const pm = state.p13MigPreviewMeta;
+      if (!pm || pm.taskId !== tk.id || pm.toPack !== targetPack || pm.fromPack !== bind.pack) {
+        audit(`阻断未经有效预览的任务 ${tk.id} 权限包迁移`, "422 缺预览");
+        return toast("迁移阻断（PREVIEW_REQUIRED / 422）：提交前必须先针对当前目标任务与目标权限包生成逐项差异预览！");
+      }
+      if (!reason) return toast("请填写迁移原因（必填，用于审计留痕）！");
       const oldPack = bind.pack;
       bind.pack = targetPack;
       clearConfirmations(tk);
       state.p13MigReason = "";
+      state.p13MigPreviewMeta = null;
       window.AI_EVAL_EXT_MODULE.getState().p13MigPreview = `迁移已生效：任务 ${tk.id} 权限包由「${oldPack}」切换为「${targetPack}」（原因：${reason}），原有未冻结确认已清零。`;
       audit(`执行任务 ${tk.id} 权限包迁移（${oldPack} → ${targetPack}）`, `成功（原因：${reason}）`);
       render(); toast(`任务 ${tk.id} 已迁移至「${targetPack}」并写入审计！`);
@@ -5267,6 +5605,8 @@
     if (p14Task) p14Task.onchange = (e) => { state.p14UsageFilter.task = e.target.value; render(); };
     const p14Reset = document.getElementById("p14-usage-reset");
     if (p14Reset) p14Reset.onclick = () => { state.p14UsageFilter = { cat: "ALL", task: "ALL" }; render(); };
+    const p14EmptyReset = document.getElementById("p14-usage-empty-reset");
+    if (p14EmptyReset) p14EmptyReset.onclick = () => { state.p14UsageFilter = { cat: "ALL", task: "ALL" }; render(); };
 
     main.querySelectorAll("[data-asset-cat]").forEach((b) => {
       b.onclick = () => { state.assetCat = b.dataset.assetCat; state.batchImportState = null; state.autoAssocState = null; render(); };
@@ -5335,13 +5675,9 @@
           elements: tpl.category === "car" ? ["basic", "multi_turn", "state_side_effect"] : ["basic", "tool_file"],
           execMode: "人工执行", automationRef: "", expected: tpl.constraints.join("；"), aiOrigin: null, aiConfirmed: true,
         });
-        cs.status = "草稿";
-        cs.techConfirmedBy = null;
-        cs.bizConfirmedBy = null;
-        cs.hash = computeConfigHash({ id: cs.id, count: cs.members.length, last: cs.members.at(-1).code });
-        audit(`模板 ${tpl.id} 实例化写入同域草稿集 ${cs.id}`, `成员数 ${cs.members.length}，已清双签并更新指纹 ${cs.hash}`);
+        onCaseSetMembersMutated(cs, `模板 ${tpl.id} 实例化`);
         state.assetSub = "casesets"; state.selectedCaseSetId = cs.id; render();
-        toast(`已由模板「${tpl.name}」实例化 1 条用例草稿写入同域草稿集「${cs.name}」（指纹已更新，已有确认已清零）！`);
+        toast(`已由模板「${tpl.name}」实例化 1 条用例草稿写入同域草稿集「${cs.name}」（新指纹 ${cs.hash}，已有确认已清零）！`);
       };
     });
 
@@ -5351,11 +5687,14 @@
     const btnNewCs = document.getElementById("btn-new-caseset");
     if (btnNewCs) btnNewCs.onclick = () => {
       const id = `CS-DRAFT-${state.caseSets.length + 1}`;
-      state.caseSets.unshift({
+      const newCs = {
         id, name: `新建草稿用例集 #${state.caseSets.length + 1}`, version: "v1", category: "office",
-        govTag: "正式验收", classification: "机密", containsPii: false, hash: computeConfigHash({ id }),
+        govTag: "正式验收", classification: "机密", containsPii: false, hash: "",
         status: "草稿", techConfirmedBy: null, bizConfirmedBy: null, conflictDisclosed: false, recycledKeys: [], members: [],
-      });
+      };
+      newCs.fullDigest = computeCaseSetFullDigest(newCs);
+      newCs.hash = computeCaseSetHash(newCs);
+      state.caseSets.unshift(newCs);
       state.selectedCaseSetId = id; render(); toast("已新建草稿用例集。");
     };
     const btnCreateCsRev = document.getElementById("btn-create-cs-rev");
@@ -5386,7 +5725,13 @@
       b.onclick = () => { getCaseSet(state.selectedCaseSetId).members[Number(b.dataset.confirmAiMem)].aiConfirmed = true; render(); toast("已人工确认该 AI 起草候选。"); };
     });
     main.querySelectorAll("[data-remove-member]").forEach((b) => {
-      b.onclick = () => { getCaseSet(state.selectedCaseSetId).members.splice(Number(b.dataset.removeMember), 1); render(); };
+      b.onclick = () => {
+        const cs = getCaseSet(state.selectedCaseSetId);
+        if (!cs || cs.status === "已发布") return;
+        cs.members.splice(Number(b.dataset.removeMember), 1);
+        onCaseSetMembersMutated(cs, "删除用例成员");
+        render();
+      };
     });
 
     // Batch Import Wizard
@@ -5416,19 +5761,30 @@
             const newId = `CS-IMP-${state.caseSets.length + 1}`;
             cs = {
               id: newId, name: bi.newSetName.trim(), version: "v1", category: "office",
-              govTag: "正式验收", classification: "机密", containsPii: false, hash: computeConfigHash({ newId }),
+              govTag: "正式验收", classification: "机密", containsPii: false, hash: "",
               status: "草稿", techConfirmedBy: null, bizConfirmedBy: null, conflictDisclosed: false, recycledKeys: [], members: [],
             };
             state.caseSets.unshift(cs);
             bi.targetId = newId;
           } else {
             cs = getCaseSet(bi.targetId);
+            if (!cs || cs.status === "已发布") {
+              audit(`批量导入阻断写入已发布用例集 ${bi.targetId}`, "409 禁改");
+              return toast("导入阻断：已发布用例集严禁原位写入，请选择草稿集或新建集！");
+            }
           }
+          let mutated = false;
           bi.rows.filter((r) => r.valid).forEach((r) => {
             const existing = cs.members.find((m) => m.code === r.code);
-            if (existing) existing.title = r.title;
-            else cs.members.push({ code: r.code, title: r.title, elements: ["basic"], execMode: bi.sourceType === "auto_program" ? "已关联·待试跑" : "人工执行", automationRef: bi.sourceType === "auto_program" ? `office-eval@abc123 :: ${r.title}` : "", expected: "已通过批量导入核对", aiOrigin: null, aiConfirmed: true });
+            if (existing) { existing.title = r.title; mutated = true; }
+            else {
+              cs.members.push({ code: r.code, title: r.title, elements: ["basic"], execMode: bi.sourceType === "auto_program" ? "已关联·待试跑" : "人工执行", automationRef: bi.sourceType === "auto_program" ? `office-eval@abc123 :: ${r.title}` : "", expected: "已通过批量导入核对", aiOrigin: null, aiConfirmed: true });
+              mutated = true;
+            }
           });
+          if (mutated || bi.targetMode === "new") {
+            onCaseSetMembersMutated(cs, `三路批量导入（写入 ${bi.rows.filter((r) => r.valid).length} 条）`);
+          }
           state.selectedCaseSetId = cs.id;
         }
         bi.step++; render();
@@ -5546,9 +5902,9 @@
     });
     main.querySelectorAll("[data-delete-task]").forEach((b) => { b.onclick = () => { state.tasks = state.tasks.filter((x) => x.id !== b.dataset.deleteTask); render(); toast("已删除草稿。"); }; });
 
-    // Runs & Recycle (Full op011 contract error simulation + independent missing obj/schema/mapping version checks)
+    // Runs & Recycle (AU02: immutable package ownership manifest — NEVER rewrite flow task/version from dropdown!)
     const impTaskSel = document.getElementById("import-task");
-    if (impTaskSel) impTaskSel.onchange = (e) => { state.importTargetTaskId = e.target.value; };
+    if (impTaskSel) impTaskSel.onchange = (e) => { state.importTargetTaskId = e.target.value; render(); };
     const btnSimImp = document.getElementById("btn-sim-import");
     if (btnSimImp) btnSimImp.onclick = () => {
       if (state.demoFlags.simulateImportDigestError) return toast("回传拦截（EVIDENCE_DIGEST_MISMATCH / 422）：摘要校验不符，禁止入库！");
@@ -5566,27 +5922,74 @@
       if (flowId === "ERR_DIFF_PAYLOAD_409") { audit("op011 同幂等键不同包摘要", "409 冲突拦截"); return toast("回传拒收（PAYLOAD_CONFLICT / 409）：同一幂等键对应不同包摘要，禁止覆盖！"); }
       if (flowId === "ERR_SCOPE_403") { audit("op011 越界对象或无权回传", "403 越权拦截"); return toast("回传拒收（PERMISSION_DENIED / 403）：目标对象或业务域越界，已写审计！"); }
       if (flowId === "ERR_DIGEST_422") { audit("op011 文件摘要校验失败", "422 摘要错拒收"); return toast("回传拒收（EVIDENCE_DIGEST_MISMATCH / 422）：包内文件 SHA256 摘要不符，禁止入评！"); }
-      if (!["FLOW-2026-003-01","FLOW-2026-003-02"].includes(flowId)) { audit("op011 缺少唯一流程号", "拒收（归属不明）"); return toast("归属不明，拒收回传包（不默认挂最近流程）"); }
-      if (state.evidenceImports.some(im => im.taskId === targetTaskId && im.flowId === flowId && im.simulated)) return toast("同包已受理，不重复入评");
-      const targetObjVer = targetTask.objectVersion || getObject(targetTask.objectId)?.swVersion || "zhixing-v2.4.1";
+
+      const targetObjVer = targetTask.objectVersion || getObject(targetTask.objectId)?.swVersion || "";
+      const FIXED_FLOW_MANIFESTS = {
+        "FLOW-2026-003-01": {
+          taskId: "TASK-2026-003", revision: "r1", tier: "formal", objectId: "OBJ-OFFICE-01", objectVersion: "zhixing-v2.4.1",
+          schemaVersion: "record-manifest/v2 · parser@v1.0", mappingVersion: "mapping@v1.0",
+          sourceSystem: "知行专项评测流水线 v3.2", sampleCount: 18,
+          largeRef: "总布置参考模板.pptx（162 MB · 首轮迟到回传）", digest: "e8a19c34",
+        },
+        "FLOW-2026-003-02": {
+          taskId: "TASK-2026-003", revision: "r1", tier: "formal", objectId: "OBJ-OFFICE-01", objectVersion: "zhixing-v2.4.1",
+          schemaVersion: "record-manifest/v2 · parser@v1.0", mappingVersion: "mapping@v1.0",
+          sourceSystem: "知行专项评测流水线 v3.2", sampleCount: 12,
+          largeRef: "评审汇报.pptx（128 MB 内网直传）", digest: "b41c77d2",
+        },
+      };
+      let pkg = FIXED_FLOW_MANIFESTS[flowId] || null;
+      if (!pkg && flowId === `FLOW-${targetTask.id}-01`) {
+        pkg = {
+          taskId: targetTask.id, revision: targetTask.revision || "r1", tier: targetTask.tier,
+          objectId: targetTask.objectId, objectVersion: targetObjVer,
+          schemaVersion: "record-manifest/v2 · parser@v1.0", mappingVersion: "mapping@v1.0",
+          sourceSystem: `${getObject(targetTask.objectId)?.name || "外部"} 专属回传流水线 v1.0`, sampleCount: 12,
+          largeRef: `${targetTask.id}-evidence.zip（内网直传）`,
+          digest: computeConfigHash({ objectId: `${targetTask.id}:${targetObjVer}:${flowId}` }),
+        };
+      }
+      if (!pkg) {
+        audit("op011 缺少唯一流程号或未注册归属流程", "拒收（归属不明）");
+        return toast("归属不明，拒收回传包（不默认挂最近流程）");
+      }
+      if (pkg.taskId !== targetTask.id || pkg.objectId !== targetTask.objectId || pkg.objectVersion !== targetObjVer || pkg.tier !== targetTask.tier) {
+        audit(`op011 错任务/错版本回传拒收 ${flowId}`, `包固定归属 ${pkg.taskId}/${pkg.objectVersion}，拒绝错挂至 ${targetTask.id}/${targetObjVer}`);
+        return toast(`回传拒收（FLOW_OWNERSHIP_MISMATCH / 409）：回传包 ${flowId} 固定归属任务 ${pkg.taskId}（对象版本 ${pkg.objectVersion}），与所选目标 ${targetTask.id}（${targetObjVer}）不匹配，严禁改填包内版本或跨任务串挂！`);
+      }
+      if (state.evidenceImports.some((im) => im.flowId === flowId && im.taskId !== targetTaskId)) {
+        audit(`op011 流程 ${flowId} 已被其他任务占用`, "409 冲突拦截");
+        return toast(`回传拒收（FLOW_ALREADY_BOUND / 409）：流程 ${flowId} 已归属原任务，禁止重复挂载其他任务！`);
+      }
+      if (state.evidenceImports.some((im) => im.taskId === targetTaskId && im.flowId === flowId)) {
+        return toast("同包已受理或已归属原流程，不重复入评");
+      }
       state.evidenceImports.unshift({
-        id: `IMP-ZX-20261213-0${state.evidenceImports.length + 1}`, taskId: targetTaskId,
-        flowId, mappingVersion:"mapping@v1.0", simulated:true, pending:true, schemaVersion: "record-manifest/v2 · parser@v1.0",
-        sourceSystem: "知行专项评测流水线 v3.2", objectVersion: targetObjVer, sampleCount: 12,
-        largeRef: "评审汇报.pptx（128 MB 内网直传）", digest: computeConfigHash({objectId: `${targetTaskId}:${flowId}`}), status: "202 已受理 · 待核验", importedAt: "2026-12-13 14:47",
+        id: `IMP-ZX-20261213-0${state.evidenceImports.length + 1}`,
+        taskId: pkg.taskId, revision: pkg.revision, tier: pkg.tier, objectId: pkg.objectId,
+        flowId, mappingVersion: pkg.mappingVersion, simulated: true, pending: true,
+        schemaVersion: pkg.schemaVersion, sourceSystem: pkg.sourceSystem,
+        objectVersion: pkg.objectVersion, sampleCount: pkg.sampleCount,
+        largeRef: pkg.largeRef, digest: pkg.digest,
+        status: "202 已受理 · 待核验", importedAt: "2026-12-13 14:47",
       });
-      render(); toast(`202 已受理（归属 ${targetTaskId} / ${targetObjVer}），核验前不入评。`);
+      render(); toast(`202 已受理（固定归属 ${pkg.taskId} / ${pkg.objectVersion} / ${flowId}），核验前不入评。`);
     };
     main.querySelectorAll("[data-verify-import]").forEach(button => {
       button.onclick = () => {
         const im = state.evidenceImports.find(row => row.id === button.dataset.verifyImport);
         if (!im?.pending || !im.flowId || !im.objectVersion || !im.schemaVersion || !im.mappingVersion || isTaskRevoked(im.taskId)) return;
+        const tk = getTask(im.taskId);
+        const tkVer = tk ? (tk.objectVersion || getObject(tk.objectId)?.swVersion || "") : "";
+        if (!tk || (im.objectId && im.objectId !== tk.objectId) || (tkVer && im.objectVersion !== tkVer) || (im.tier && im.tier !== tk.tier)) {
+          audit(`op011 核验阻断 ${im.id}`, `任务或版本归属不符（${im.taskId}/${im.objectVersion}）`);
+          return toast("核验拒收（FLOW_OWNERSHIP_MISMATCH / 409）：回传包与目标任务/对象版本/档位不匹配，禁止核验入评！");
+        }
         if (state.demoFlags.simulateImportDigestError) return toast("摘要不符，禁止入评");
         im.pending = false;
         im.status = "核验通过（已入库评分）";
-        const tk = getTask(im.taskId);
         if (tk && !tk.evidenceImportId) tk.evidenceImportId = im.id;
-        audit(`op011 回传包 ${im.id} 核验通过`, `绑定任务 ${im.taskId} · ${im.objectVersion}`);
+        audit(`op011 回传包 ${im.id} 核验通过`, `绑定任务 ${im.taskId} · ${im.objectVersion} · ${im.flowId}`);
         render(); toast(`回传包 ${im.id} 已核验通过并绑定至 ${im.taskId}！`);
       };
     });
@@ -5631,8 +6034,16 @@
         const hb = state.humanBatches.find((x) => x.id === b.dataset.lockHb);
         hb.state = "已锁定"; hb.lockedBy = "周经理";
         const tk = getTask(hb.taskId);
-        if (tk) { tk.manualCaseDone = true; state.demoFlags.simulateMissingManual = false; refreshManualResult(tk); }
-        render(); toast(`批次 ${hb.id} 已锁定，任务 ${hb.taskId} 已重算快照！`);
+        if (tk) {
+          if (tk.tier === "special" && hb.mode.includes("双盲")) {
+            tk.specialDoubleBlindDone = true;
+            tk.specialDoubleBlindVerdict = hb.arbiterVerdict || hb.rater1Verdict || "通过";
+          }
+          tk.manualCaseDone = true;
+          state.demoFlags.simulateMissingManual = false;
+          refreshManualResult(tk);
+        }
+        render(); toast(`批次 ${hb.id} 已锁定，任务 ${hb.taskId} 已同步状态！`);
       };
     });
 
@@ -5677,11 +6088,28 @@
       const saveBtn = document.getElementById("btn-wiz-save"); if (saveBtn) saveBtn.onclick = () => { saveDraftTaskIfNeeded(false); render(); };
       const doneBtn = document.getElementById("btn-wiz-done"); if (doneBtn) doneBtn.onclick = () => { state.activeTaskId = null; state.isCreatingDraft = false; render(); };
 
+      const btnOpenDup = document.getElementById("btn-open-dup-req-task");
+      if (btnOpenDup) btnOpenDup.onclick = () => {
+        const dupId = btnOpenDup.dataset.dupTarget;
+        if (t._editingReqCode !== undefined) delete t._editingReqCode;
+        state.isCreatingDraft = false;
+        state.draftForm = null;
+        state.activeTaskId = dupId;
+        state.wizardStep = 1;
+        render(); toast(`已放弃冲突草稿并显式打开原单「${dupId}」，请按原单配置重新准入。`);
+      };
       const aiApply = document.getElementById("btn-step1-ai-apply");
       if (aiApply) aiApply.onclick = () => {
-        const s = getSuite("ST-OFFICE-PDF"); if (!canBind(s)) { render(); return; }
-        applySuite(t, s);
-        render(); toast("已采纳 A5 推荐套件。");
+        const recId = aiApply.dataset.recSuite;
+        const s = recId ? getSuite(recId) : null;
+        if (!s || !canBind(s)) { render(); return; }
+        const ok = applySuite(t, s);
+        render();
+        if (ok) toast(`已采纳 A5 推荐套件 ${s.id}。`);
+      };
+      const aiManual = document.getElementById("btn-step1-ai-manual");
+      if (aiManual) aiManual.onclick = () => {
+        t.suiteId = ""; clearConfirmations(t); t.acceptanceRuleModified = true; state.wizardStep = 2; render();
       };
       main.querySelectorAll("[data-set-tier]").forEach((c) => {
         c.onclick = () => selectTier(t, c.dataset.setTier);
@@ -5696,7 +6124,37 @@
         render();
       };
       const wObjVer = document.getElementById("wiz-obj-ver"); if (wObjVer) wObjVer.onchange = (e) => { t.objectVersion = e.target.value; clearConfirmations(t); render(); };
-      const wReq = document.getElementById("wiz-req-code"); if (wReq) wReq.oninput = (e) => { t.reqCode = e.target.value; };
+      const wReq = document.getElementById("wiz-req-code");
+      if (wReq) {
+        wReq.oninput = (e) => {
+          const val = e.target.value;
+          if (state.isCreatingDraft) {
+            t.reqCode = val;
+          } else {
+            const dup = findDuplicateReqTask(t, val);
+            if (dup) {
+              t._editingReqCode = val;
+            } else {
+              delete t._editingReqCode;
+              t.reqCode = val;
+            }
+          }
+        };
+        wReq.onchange = (e) => {
+          const val = e.target.value;
+          const dup = findDuplicateReqTask(t, val);
+          if (dup) {
+            if (!state.isCreatingDraft) t._editingReqCode = val;
+            audit(`同源需求冲突拦截 ${val.trim()}`, `与已有任务 ${dup.id} 同源，拒绝写入重复需求号`);
+            render();
+            toast(`同源需求冲突拦截：${val.trim()} 已归属任务 ${dup.id}，已阻断保存并展示配置差异！`);
+          } else {
+            delete t._editingReqCode;
+            t.reqCode = val;
+            render();
+          }
+        };
+      }
       const wExec = document.getElementById("wiz-exec-mode"); if (wExec) wExec.onchange = (e) => { t.executionMode = e.target.value; clearConfirmations(t); render(); };
       const btnFillAsset = document.getElementById("btn-step2-fill-asset");
       if (btnFillAsset) btnFillAsset.onclick = () => {
@@ -5704,17 +6162,45 @@
         state.topModule = "assets"; state.assetCat = "cases"; state.assetSub = "casesets";
         render(); toast("已暂存任务草稿并前往资产中心补齐，完成后点顶部蓝色返回条回到第②步！");
       };
+      const guardRunOwner = (actionLabel) => {
+        if (!ownsTask(t, "evalOwner")) {
+          audit(`越权${actionLabel}任务 ${t.id}（${getRoleObj().name}）`, "403 阻断");
+          toast(`权限拒绝（PERMISSION_DENIED / 403）：当前身份「${getRoleObj().name}」无权${actionLabel}，仅绑定评测负责人（${t.evalOwnerName}）可执行！`);
+          return false;
+        }
+        return true;
+      };
       const btnPause = document.getElementById("btn-pause-run");
-      if (btnPause) btnPause.onclick = () => { t.runStatus = "已暂停（PAUSED）"; audit(`暂停任务 ${t.id} 新派发`, "已暂停"); render(); toast("已暂停新派发（保留在途状态）。"); };
+      if (btnPause) btnPause.onclick = () => { if (!guardRunOwner("暂停运行")) return; t.runStatus = "已暂停（PAUSED）"; audit(`暂停任务 ${t.id} 新派发`, "已暂停"); render(); toast("已暂停新派发（保留在途状态）。"); };
       const btnResume = document.getElementById("btn-resume-run");
-      if (btnResume) btnResume.onclick = () => { t.runStatus = "运行中"; audit(`恢复任务 ${t.id} 运行`, "运行中"); render(); toast("已恢复运行。"); };
+      if (btnResume) btnResume.onclick = () => { if (!guardRunOwner("恢复运行")) return; t.runStatus = "运行中"; audit(`恢复任务 ${t.id} 运行`, "运行中"); render(); toast("已恢复运行。"); };
       const btnRetryAtt = document.getElementById("btn-retry-attempt");
       if (btnRetryAtt) btnRetryAtt.onclick = () => {
+        if (!guardRunOwner("发起重试")) return;
         t.attempts ||= [];
         const n = t.attempts.length + 1;
         t.attempts.push({ id: `ATT-${t.id}-#${n}`, note: "网络超时试次技术重试（原失败 attempt 保留，不增加独立样本数）", status: "重试成功" });
         audit(`任务 ${t.id} 追加技术重试 ATT-#${n}`, "不覆写旧记录");
         render(); toast(`已追加执行尝试 #${n}（原尝试保留）。`);
+      };
+      const btnGotoSpecP07 = document.getElementById("btn-goto-special-p07");
+      if (btnGotoSpecP07) btnGotoSpecP07.onclick = () => {
+        ensureSpecialHumanBatch(t);
+        state.topModule = "eval"; state.evalTab = "human_eval"; state.humanSubTab = "batches";
+        state.activeTaskId = null; state.isCreatingDraft = false;
+        render(); toast(`已定位专项任务 ${t.id} 全量双盲评审批次，请完成陈工一评、李工二评与周经理锁定！`);
+      };
+      const btnSignCrossEnv = document.getElementById("btn-sign-special-cross-env");
+      if (btnSignCrossEnv) btnSignCrossEnv.onclick = () => {
+        const curRole = getRoleObj();
+        if (curRole.id !== "admin" && curRole.id !== "qa_auditor") {
+          audit(`越权签认专项任务 ${t.id} 跨环境联合验收（${curRole.name}）`, "403 阻断");
+          return toast("权限拒绝（403）：仅平台管理员（张工）或质量审核人（周经理）可签认跨环境联合验收！");
+        }
+        t.specialCrossEnvDone = true;
+        t.specialCrossEnvBy = `${curRole.name}（${curRole.title}）`;
+        audit(`签认专项任务 ${t.id} 跨环境联合验收通过`, curRole.name);
+        render(); toast(`已记录 ${curRole.name} 的跨环境联合验收签认！`);
       };
       const btnGoCi = document.getElementById("btn-goto-ci-gate");
       if (btnGoCi) btnGoCi.onclick = () => { window.AI_EVAL_EXT_MODULE.getState().p08SelectedTaskId = t.id; navigateToPage("P08-UI-07"); };
@@ -5760,10 +6246,15 @@
         syncSuiteInheritance(t);
         render();
       };
-      const btnSkip = document.getElementById("btn-explore-skip-run"); if (btnSkip) btnSkip.onclick = () => { saveDraftTaskIfNeeded(true); state.wizardStep = 5; render(); };
+      const btnSkip = document.getElementById("btn-explore-skip-run"); if (btnSkip) btnSkip.onclick = () => {
+        const sv = saveDraftTaskIfNeeded(true);
+        if (!sv) { render(); return toast("存在同源需求冲突，请先修改需求号或显式打开原单！"); }
+        state.wizardStep = 5; render();
+      };
       const btnGoImp = document.getElementById("btn-go-import-for-task");
       if (btnGoImp) btnGoImp.onclick = () => {
         const sv = saveDraftTaskIfNeeded(true);
+        if (!sv) { render(); return toast("存在同源需求冲突，请先修改需求号或显式打开原单！"); }
         state.importTargetTaskId = sv.id;
         state.topModule = "eval"; state.evalTab = "runs"; state.runsSub = "ledger";
         state.activeTaskId = null; state.isCreatingDraft = false;
@@ -5771,15 +6262,22 @@
       };
       const btnTrial = document.getElementById("btn-run-trial");
       if (btnTrial) btnTrial.onclick = () => {
-        const objBlock = getObjVersionBlockReason(t.objectId, t.objectVersion || getObject(t.objectId)?.swVersion, t.tier);
+        const dup = findDuplicateReqTask(t, t._editingReqCode !== undefined ? t._editingReqCode : t.reqCode);
+        if (dup) { audit(`同源需求冲突阻断试评 ${t.reqCode}`, `已存在 ${dup.id}`); render(); return toast(`试评阻断（DUPLICATE_REQ_CONFLICT）：需求已存在任务 ${dup.id}，禁止在冲突草稿上试评！`); }
+        const objBlock = getObjVersionBlockReason(t.objectId, t.objectVersion || getObject(t.objectId)?.swVersion, t.tier, t);
         if (objBlock) return toast(`试评阻断：${objBlock}`);
         if (isJudgeSuspendedForTask(t)) return toast("试评阻断：绑定裁判 SCR-OFFICE-GEN-JUDGE@v1.0 资格已暂停或过期！");
         if ((t.executionMode || "").includes("已有记录") && !hasVerifiedImportForTask(t)) return toast("试评阻断：请先完成匹配本任务的 op011 外部回传包核验！");
         if (!canBind(t)) return;
-        t.trialPassed = true; t.trialPassedHash = computeConfigHash(t); t.trialPassedFullDigest = computeFullConfigDigest(t);
-        render(); toast("本地试评通过（已绑定完整配置摘要）！");
+        t.trialPassed = true;
+        t.trialPassedHash = computeConfigHash(t);
+        t.trialPassedFullDigest = computeFullConfigDigest(t);
+        t.trialPassedAuthState = (state.demoFlags.suiteSignerRevoked && t.suiteId) ? "revalidated_after_revoke" : "suite_valid";
+        render(); toast("本地试评通过（已绑定完整配置摘要与当前授权状态）！");
       };
       function confirmPlan(owner, field) {
+        const dup = findDuplicateReqTask(t, t._editingReqCode !== undefined ? t._editingReqCode : t.reqCode);
+        if (dup) { render(); return toast(`确认阻断（DUPLICATE_REQ_CONFLICT）：需求已存在任务 ${dup.id}，禁止对冲突草稿确认！`); }
         if (t.planStatus === "已冻结" || !ownsTask(t,owner) || !canBind(t)) return;
         syncSuiteInheritance(t);
         t.confirmationDigest = computeFullConfigDigest(t);
@@ -5792,6 +6290,8 @@
       if (btnCT) btnCT.onclick = () => confirmPlan("evalOwner","techConfirmed");
       const btnCQA = document.getElementById("btn-confirm-qa");
       if (btnCQA) btnCQA.onclick = () => {
+        const dup = findDuplicateReqTask(t, t._editingReqCode !== undefined ? t._editingReqCode : t.reqCode);
+        if (dup) { render(); return toast(`确认阻断（DUPLICATE_REQ_CONFLICT）：需求已存在任务 ${dup.id}！`); }
         if (t.planStatus === "已冻结" || getRoleObj().id !== "qa_auditor" || !canBind(t)) return;
         syncSuiteInheritance(t);
         t.confirmationDigest = computeFullConfigDigest(t);
@@ -5802,19 +6302,36 @@
       const btnFrz = document.getElementById("btn-freeze-plan");
       if (btnFrz) btnFrz.onclick = () => {
         syncSuiteInheritance(t);
-        const objBlock = getObjVersionBlockReason(t.objectId, t.objectVersion || getObject(t.objectId)?.swVersion, t.tier);
+        const dup = findDuplicateReqTask(t, t._editingReqCode !== undefined ? t._editingReqCode : t.reqCode);
+        if (dup) {
+          audit(`同源需求冲突阻断冻结 ${t.reqCode}`, `已存在任务 ${dup.id}，拒绝静默切换冻结原单`);
+          render();
+          return toast(`冻结拦截（DUPLICATE_REQ_CONFLICT）：需求编号已存在任务 ${dup.id}，严禁静默套用当前配置冻结原单！`);
+        }
+        const objBlock = getObjVersionBlockReason(t.objectId, t.objectVersion || getObject(t.objectId)?.swVersion, t.tier, t);
         if (objBlock) return toast(`冻结拦截：${objBlock}`);
         if (isJudgeSuspendedForTask(t)) return toast("冻结拦截（JUDGE_SUSPENDED）：绑定裁判资格已暂停或过期！");
         if ((t.executionMode || "").includes("已有记录") && !hasVerifiedImportForTask(t)) return toast("冻结拦截（IMPORT_NOT_VERIFIED）：尚未关联已核验的 op011 回传包！");
         if (t.tier === "special" && !t.qaConfirmed) return toast("冻结拦截（QA_REVIEW_REQUIRED）：专项验证必须由周经理完成质审复核确认！");
+        const suiteAuthRevoked = Boolean(state.demoFlags.suiteSignerRevoked && t.suiteId);
+        if (suiteAuthRevoked && t.trialPassedAuthState !== "revalidated_after_revoke") {
+          audit(`阻断授权失效后未重试评冻结 ${t.id}`, "SIGNER_AUTH_REVOKED");
+          return toast("冻结拦截（SIGNER_AUTH_REVOKED）：原套件签认人授权已失效，旧试评已作废，请返回第③步重新试评！");
+        }
         if (!ownsTask(t,"evalOwner") || !canBind(t) || t.tier === "explore" || t.planStatus === "已冻结" ||
             !t.bizConfirmed || !t.techConfirmed || !t.trialPassed || t.trialPassedFullDigest !== computeFullConfigDigest(t) ||
             state.demoFlags.versionChanged) return;
+        const expectedId = t.id;
         const sv = saveDraftTaskIfNeeded(true);
+        if (!sv || sv.id !== expectedId) {
+          render();
+          return toast("冻结拦截：目标任务归属校验未通过，已阻断误冻结！");
+        }
         sv.planStatus = "已冻结";
         sv.verdictRuleVersion = "V1.4 §5.3";
+        if (sv.tier === "special") ensureSpecialHumanBatch(sv);
         audit(`冻结方案 ${sv.id}（对象版本 ${sv.objectVersion || getObject(sv.objectId)?.swVersion}）`, "已冻结只读");
-        render(); toast("方案已冻结（配置已只读保护）！");
+        render(); toast(sv.tier === "special" ? "专项方案已冻结并已自动在 P07 创建全量双盲评审批次（完成双盲锁定＋跨环境联合验收后方可放行）！" : "方案已冻结（配置已只读保护）！");
       };
 
       // N-03 FIX: RECONCILING blocks new run & provides direct jump to reconciliation desk!
@@ -5822,39 +6339,62 @@
       if (btnGoRec) btnGoRec.onclick = () => { state.topModule = "admin"; state.adminOpen = true; state.adminTab = "ops"; render(); };
       const btnEntRun = document.getElementById("btn-enter-running");
       if (btnEntRun) btnEntRun.onclick = () => {
+        if (!guardRunOwner("启动运行")) return;
+        const dup = findDuplicateReqTask(t, t._editingReqCode !== undefined ? t._editingReqCode : t.reqCode);
+        if (dup) { render(); return toast(`启动拦截（DUPLICATE_REQ_CONFLICT）：需求与 ${dup.id} 冲突！`); }
         if (t.runStatus === "异常核查（RECONCILING）") return toast("异常核查（RECONCILING）未核清前禁止发起新运行！");
         if (t.tier !== "explore" && isJudgeSuspendedForTask(t)) return toast("启动拦截（JUDGE_SUSPENDED）：裁判资格已暂停或过期！");
         if (t.tier !== "explore" && (t.executionMode || "").includes("已有记录") && !hasVerifiedImportForTask(t)) return toast("启动拦截（IMPORT_MISSING）：尚未关联已核验通过的 op011 外部回传包！");
         if (t.tier === "special" && !t.qaConfirmed) return toast("启动拦截（QA_REVIEW_REQUIRED）：专项验证缺少周经理质审确认！");
         if (t.tier === "explore" && !canBind(t)) return;
-        const sv = saveDraftTaskIfNeeded(true); sv.runStatus = "运行中"; sv.verdict = "待运行"; render(); toast("任务已进入运行中。");
+        const sv = saveDraftTaskIfNeeded(true);
+        if (!sv) { render(); return; }
+        sv.runStatus = "运行中"; sv.verdict = "待运行";
+        if (sv.tier === "special") ensureSpecialHumanBatch(sv);
+        audit(`启动任务 ${sv.id} 运行`, "运行中");
+        render(); toast("任务已进入运行中。");
       };
       const btnCancRun = document.getElementById("btn-cancel-run");
       if (btnCancRun) btnCancRun.onclick = () => {
+        if (!guardRunOwner("取消运行")) return;
         t.runStatus = "异常核查（RECONCILING）"; t.verdict = "待核查";
         state.opsReconcile.unshift({ id: `REC-0${state.opsReconcile.length + 1}`, taskId: t.id, runId: `RUN-${t.id}`, action: `任务 ${t.id} 运行中取消后的未决外部动作核查`, state: "待人工核实", owner: "林工 / 运维", note: "已停止新派发，待确认已发出请求终态" });
         render(); toast("已取消运行并转入 RECONCILING 异常核查（已锁定禁止发起新运行）！");
       };
       const completeRun = () => {
+        if (!guardRunOwner("完成运行并生成快照")) return;
+        const dup = findDuplicateReqTask(t, t._editingReqCode !== undefined ? t._editingReqCode : t.reqCode);
+        if (dup) { render(); return toast(`运行拦截（DUPLICATE_REQ_CONFLICT）：需求与 ${dup.id} 冲突！`); }
         if (t.runStatus === "异常核查（RECONCILING）") return toast("异常核查（RECONCILING）未核清前禁止完成运行！");
         if (t.tier !== "explore" && isJudgeSuspendedForTask(t)) return toast("运行拦截（JUDGE_SUSPENDED）：裁判资格已暂停或过期，禁止生成快照！");
         if (t.tier !== "explore" && (t.executionMode || "").includes("已有记录") && !hasVerifiedImportForTask(t)) return toast("运行拦截（IMPORT_MISSING）：未关联已核验通过的 op011 外部回传包，严禁伪造通过样本！");
-        if (t.tier === "special" && !t.qaConfirmed) return toast("运行拦截（QA_REVIEW_REQUIRED）：专项验证缺少周经理质审复核确认！");
+        if (t.tier === "special") {
+          const gaps = getSpecialAcceptanceGaps(t);
+          if (gaps.length) {
+            audit(`阻断专项任务 ${t.id} 缺项完成放行`, gaps.join("；"));
+            return toast(`专项放行拦截（SPECIAL_ACCEPTANCE_INCOMPLETE）：${gaps[0]}`);
+          }
+        }
         if (t.tier === "explore" && !canBind(t)) return;
         const sv = saveDraftTaskIfNeeded(true);
-        if (sv.tier !== "explore" && sv.planStatus !== "已冻结") return;
+        if (!sv || (sv.tier !== "explore" && sv.planStatus !== "已冻结")) return;
         sv.runStatus = "已完成";
         if (sv.tier !== "explore") sv.samples = [];
         const isImportMode = (sv.executionMode || "").includes("已有记录");
         sv.cleanStatus = isImportMode ? "不适用（外部已有记录）" : "已清理";
         if (isImportMode) {
-          const matchedImp = state.evidenceImports.find((im) => im.taskId === sv.id && !im.pending && im.flowId && im.mappingVersion);
-          if (matchedImp) sv.evidenceImportId = matchedImp.id;
-          if (sv.runFixture && sv.datasetId === "DS-OFFICE-GEN") {
+          const matchedImp = findVerifiedImportForTask(sv);
+          if (!matchedImp) {
+            sv.runStatus = "未开始";
+            audit(`运行拦截 ${sv.id} 缺匹配回传包`, "IMPORT_MISSING");
+            return toast("运行拦截（IMPORT_MISSING）：未找到匹配本任务/版本/档位的已核验 op011 回传包！");
+          }
+          sv.evidenceImportId = matchedImp.id;
+          if (sv.runFixture && sv.datasetId === "DS-OFFICE-GEN" && sv.id === "TASK-2026-003") {
             sv.samples = structuredClone(sv.runFixture);
-          } else if (matchedImp) {
+          } else {
             sv.samples = [
-              { id: `IMP-SMP-${matchedImp.id.slice(-2)}`, source: "数据集样本（op011 回传）", title: `已核验回传样本（来源 ${matchedImp.sourceSystem}）`, prevScore: "无", currScore: "通过", diffType: "unchanged", validity: "有效", reason: `基于已核验回传包 ${matchedImp.id}（摘要 ${matchedImp.digest} / ${matchedImp.mappingVersion}）自动评分通过。`, evidence: `op011 回传包 ${matchedImp.id} · flow ${matchedImp.flowId}` },
+              { id: `IMP-SMP-${matchedImp.id.slice(-2)}`, source: "数据集样本（op011 回传）", title: `已核验回传样本（来源 ${matchedImp.sourceSystem}）`, prevScore: "无", currScore: "通过", diffType: "unchanged", validity: "有效", reason: `基于已核验回传包 ${matchedImp.id}（摘要 ${matchedImp.digest} / ${matchedImp.mappingVersion}）自动评分通过。`, evidence: `op011 回传包 ${matchedImp.id} · flow ${matchedImp.flowId} · version ${matchedImp.objectVersion}` },
               { id: `IMP-CASE-${matchedImp.id.slice(-2)}`, source: "用例集成员（自动 · 回传）", title: "外部回传包结构与必测项核验", prevScore: "无", currScore: "通过", diffType: "unchanged", validity: "有效", reason: "全部回传字段与对象版本一致。", evidence: `object_version=${matchedImp.objectVersion} · ${matchedImp.schemaVersion}` },
             ];
           }
@@ -5866,12 +6406,27 @@
             { id: "SMP-NEW-01", source: "数据集样本", title: "常规样本主链路验证", prevScore: "不通过", currScore: "通过", diffType: "fixed", validity: "有效", reason: "全部必测指标达标。", evidence: "运行回执 #RUN-NEW-01" },
             { id: "CASE-NEW-01", source: "用例集成员（自动）", title: "固定用例集回归检查", prevScore: "通过", currScore: "通过", diffType: "unchanged", validity: "有效", reason: "结构与事实全部通过。", evidence: "检查包回执 #CHK-NEW-01" },
           ];
-          // Build the required manual item from the frozen case definition, never an earlier run.
           const manual = getCaseSet(sv.caseSetId)?.members.find(m => m.code === "CASE-OFF-002");
           if (manual && sv.tier !== "explore") {
             sv.manualCaseDone = false;
             sv.samples.push({id:manual.code, title:manual.title, source:"用例集成员（人工）", prevScore:"无"});
           }
+        }
+        if (sv.tier === "special") {
+          const specHb = state.humanBatches.find((x) => x.taskId === sv.id && x.mode.includes("双盲"));
+          const specVerdict = specHb ? (specHb.arbiterVerdict || specHb.rater1Verdict || "通过") : "通过";
+          const specFail = specVerdict.includes("不通过");
+          sv.samples.push({
+            id: "SPEC-BLIND-01",
+            source: "用例集成员（专项全量双盲）",
+            title: "专项全量双盲与跨环境联合验收核验",
+            prevScore: "无",
+            currScore: specFail ? "不通过（专项双盲仲裁锁定）" : "通过（专项双盲＋跨环境联合验收通过）",
+            diffType: specFail ? "regressed" : "unchanged",
+            validity: "有效",
+            reason: `P07 双盲批次 ${specHb?.id || "—"} 锁定结论「${specVerdict}」，跨环境联合验收签认人：${sv.specialCrossEnvBy || "—"}。`,
+            evidence: `P07 ${specHb?.id || "—"}（一评 ${specHb?.rater1Verdict} / 二评 ${specHb?.rater2Verdict} / 仲裁 ${specHb?.arbiterVerdict || "一致"} / 锁定 ${specHb?.lockedBy}）＋ 跨环境验收（${sv.specialCrossEnvBy}）`,
+          });
         }
         if (sv.tier === "explore") sv.samples.forEach(sample => { sample.validity = "有效（非正式）"; });
         recomputeTaskVerdict(sv);
