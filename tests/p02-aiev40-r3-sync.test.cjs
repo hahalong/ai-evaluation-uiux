@@ -20,7 +20,7 @@ function rows(html, id) {
 
 test('P02 R3 public snapshot is byte-identical to the reviewed attachment', () => {
   const digest = crypto.createHash('sha256').update(snapshot).digest('hex');
-  assert.equal(digest, 'a21b4175379745310d18db159632a0de751f9ae57aedb8a07d5d7fe18d16a752');
+  assert.equal(digest, '9357fc5bf8a7c81c2ed9d9c364814d989ff1e145ed098ad3fd21332e0b9b0a86');
   assert.match(snapshot, /R3 待 Product Manager 复核/);
   assert.doesNotMatch(snapshot, /<script[^>]+src=["']https?:\/\//i);
   assert.doesNotMatch(snapshot, /<img[^>]+src=["']https?:\/\//i);

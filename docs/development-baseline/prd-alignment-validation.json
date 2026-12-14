@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "source_sha256": "343dd45c3aeb729697649a30679013fe72c1ba83d591ad9cebf7bdc8a01ac4ee",
+  "source_sha256": "e7f4af3c5523880cdc2aadaafeeff386df3e43697f8c7e3de1966a40bf9b4010",
   "prd_chapters_read": 14,
   "product_modules": 15,
   "FR": 88,
@@ -14,6 +14,6 @@
   "worker_placements": 5,
   "repository_code_blocks": 4,
   "unclosed_design_findings": [],
-  "release_gate_checked": true,
+  "release_gate_checked": false,
   "runtime_acceptance": "not claimed"
 }

@@ -17,7 +17,7 @@ const sourceName=id=>C.SOURCES.find(s=>s.id===id)?.name||id;
 const envName=id=>C.ENVIRONMENTS.find(s=>s.id===id)?.name||'待选择';
 const kv=rows=>`<dl class="pz-kv">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 const table=(heads,rows)=>`<div class="pz-table-wrap"><table class="pz-table"><thead><tr>${heads.map(t=>`<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(t=>`<td>${t}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-function title(name,desc,action=''){return `<div class="pz-title"><div><div class="pz-kicker">北汽研究院 · AI 评测平台</div><h1>${name}</h1><p>${desc}</p></div><div class="pz-actions">${action}</div></div>`;}
+function title(name,desc,action=''){return `<div class="pz-title"><div><div class="pz-kicker">AI 评测平台</div><h1>${name}</h1><p>${desc}</p></div><div class="pz-actions">${action}</div></div>`;}
 function wrap(body){return `<div class="pz">${message?notice(h(message),'warn'):''}${body}<div class="pz-footer">独立交互评审版 · 2026.11.11 · 合成数据与验证结果 · 未连接真实被测服务</div></div>`;}
 function persist({checkConflict=false}={}){
  if(checkConflict&&localStorage.getItem(KEY)!==lastSaved)throw Error('用例列表已在其他窗口更新，请刷新后重试。');

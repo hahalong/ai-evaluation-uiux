@@ -12,7 +12,7 @@ const record = read('docs/p02-aiev40-r3/baseline.md');
 
 test('P02 baseline record pins every frozen artifact to its current SHA-256', () => {
   const pinned = [
-    ['dist/p02-aiev40-r3/index.html', 'a21b4175379745310d18db159632a0de751f9ae57aedb8a07d5d7fe18d16a752'],
+    ['dist/p02-aiev40-r3/index.html', '9357fc5bf8a7c81c2ed9d9c364814d989ff1e145ed098ad3fd21332e0b9b0a86'],
     ['docs/p02-aiev40-r3/pm-r3-review.md', digest('docs/p02-aiev40-r3/pm-r3-review.md')],
     ['docs/p02-aiev40-r3/author-review.md', digest('docs/p02-aiev40-r3/author-review.md')],
     ['docs/p02-aiev40-r3/author-validation.md', digest('docs/p02-aiev40-r3/author-validation.md')],
@@ -55,7 +55,7 @@ test('baseline page is reachable from the document centre, review record and ove
 test('baseline page publishes the same hashes and no external assets', () => {
   const page = read('dist/p02-aiev40-r3-baseline/index.html');
   for (const hash of [
-    'a21b4175379745310d18db159632a0de751f9ae57aedb8a07d5d7fe18d16a752',
+    '9357fc5bf8a7c81c2ed9d9c364814d989ff1e145ed098ad3fd21332e0b9b0a86',
     digest('docs/p02-aiev40-r3/sync-validation.md'),
     digest('docs/p02-aiev40-r3/walkthrough/results.json')
   ]) {

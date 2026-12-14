@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P02 模块基线 · P02-BL-1.0</title>
+<title>P02 模块基线 · P02-BL-1.1</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f3f6fa;color:#19354c;font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
@@ -35,23 +35,23 @@ a:focus-visible{outline:3px solid #277ba8;outline-offset:4px}
 <a href="../design/documents.html">文档中心</a>
 <a href="../design/review.html">评审与追踪</a>
 <a href="../p02-aiev40-r3/">P02 R3 送审快照</a>
-<a aria-current="page" href="./">P02 基线 BL-1.0</a>
+<a aria-current="page" href="./">P02 基线 BL-1.1</a>
 </nav>
 <header>
-<span class="badge">P02-BL-1.0 · 2026-12-09 已确认全局基线</span>
+<span class="badge">P02-BL-1.1 · 基于 2026-12-09 已确认全局基线</span>
 <h1>P02 模块基线（AIEV-4／AIEV-5 共用）</h1>
-<p>按龙海燕指示，以当前 R3 送审版本生成首个基线。基线只固定版本与校验值，不改需求内容；后续更新在基线上生成 BL-1.x 增量。2026-12-09 经其明确批准，P02-BL-1.0 已确认为全局基线。</p>
+<p>按龙海燕指示，以当前 R3 送审版本生成首个基线。2026-12-09 经其明确批准，P02-BL-1.0 已确认为全局基线。2026-12-14 生成 BL-1.1，仅移除公开展示文字中的品牌名并统一为中性表述，不改需求内容、追溯关系或验收用例。</p>
 </header>
 
 <h2>1. 基线构成</h2>
 <table>
 <thead><tr><th>基线项</th><th>版本</th><th>文件</th><th>SHA-256</th></tr></thead>
 <tbody>
-<tr><td>模块共用 PRD／UI/UX</td><td>P02 R3 送审快照</td><td><a href="../p02-aiev40-r3/">dist/p02-aiev40-r3/index.html</a></td><td><code>a21b4175379745310d18db159632a0de751f9ae57aedb8a07d5d7fe18d16a752</code></td></tr>
+<tr><td>模块共用 PRD／UI/UX</td><td>P02 R3 · BL-1.1 中性措辞更新</td><td><a href="../p02-aiev40-r3/">dist/p02-aiev40-r3/index.html</a></td><td><code>9357fc5bf8a7c81c2ed9d9c364814d989ff1e145ed098ad3fd21332e0b9b0a86</code></td></tr>
 <tr><td>专业评审结论</td><td>阻断 0／重要 0／建议 0</td><td>docs/p02-aiev40-r3/pm-r3-review.md</td><td><code>8c67f9130bbdd90dd06ee1ba220e4f4cd9da98a6a7c448a7cbd3bc8d6687e78e</code></td></tr>
 <tr><td>作者逐条回应</td><td>R3</td><td>docs/p02-aiev40-r3/author-review.md</td><td><code>3012f7e8840112b6356c836922b3c300e1680a962b2d21bf44de912114243358</code></td></tr>
 <tr><td>作者验证记录</td><td>186 通过／0 失败</td><td>docs/p02-aiev40-r3/author-validation.md</td><td><code>976fb29b98cf292e811a0c7e01cd0ed428fff36a9ca2cf5fab6109ac2b894354</code></td></tr>
-<tr><td>双基线同步记录</td><td>主 PRD V1.3 无变更核对</td><td>docs/p02-aiev40-r3/baseline-sync.md</td><td><code>cad34c029a383eabbe6803f30d77b1c13b79867c8d4e1422b2eaab425e2514ea</code></td></tr>
+<tr><td>双基线同步记录</td><td>主 PRD V1.3 无变更核对 · BL-1.1</td><td>docs/p02-aiev40-r3/baseline-sync.md</td><td><code>7a3b8716ae701dabcd3756f5cf64a15ecab28ffe461179289f6fd2263bbe111a</code></td></tr>
 <tr><td>仓库同步验证</td><td>183／0；走查 30／0</td><td>docs/p02-aiev40-r3/sync-validation.md</td><td><code>6ca0ec0a4dead7a296dbef1a3c11b4b11c28aea5b22cbc040f70a30d554f2f60</code></td></tr>
 <tr><td>浏览器走查结果</td><td>1440／320</td><td>docs/p02-aiev40-r3/walkthrough/results.json</td><td><code>df09bf1ae74f0c246d17b51523a14e16b528cd63a8ff20ce8d59d8af80239544</code></td></tr>
 </tbody>
@@ -90,12 +90,13 @@ a:focus-visible{outline:3px solid #277ba8;outline-offset:4px}
 <table>
 <thead><tr><th>版本</th><th>日期</th><th>变更</th><th>状态</th></tr></thead>
 <tbody>
-<tr><td>P02-BL-1.0</td><td>2026-12-09</td><td>按当前 R3 送审版本冻结首个模块基线，无内容修改；龙海燕批准并合并送审 PR</td><td>已确认全局基线（2026-12-09）</td></tr>
+<tr><td>P02-BL-1.0</td><td>2026-12-09</td><td>按当前 R3 送审版本冻结首个模块基线，无内容修改；龙海燕批准并合并送审 PR；页面 SHA-256 <code>a21b4175379745310d18db159632a0de751f9ae57aedb8a07d5d7fe18d16a752</code></td><td>已确认全局基线（2026-12-09）</td></tr>
+<tr><td>P02-BL-1.1</td><td>2026-12-14</td><td>仅移除公开页面中的品牌名并改为中性表述；需求规则、追溯关系和验收用例不变；页面 SHA-256 <code>9357fc5bf8a7c81c2ed9d9c364814d989ff1e145ed098ad3fd21332e0b9b0a86</code></td><td>措辞更新，按本次指示发布</td></tr>
 </tbody>
 </table>
 
 <h2>7. 回滚</h2>
-<p>移除本页及新增入口即回到 2026-12-07 的 R3 送审状态；送审快照未改动，校验值与冻结前一致（<code>a21b4175…</code>）。</p>
+<p>恢复到 P02-BL-1.0 时，回退本次措辞与校验值更新即可；历史 SHA-256 已保留在版本历史中。当前公开页面为 BL-1.1 中性措辞版本。</p>
 </main>
 </body>
 </html>
