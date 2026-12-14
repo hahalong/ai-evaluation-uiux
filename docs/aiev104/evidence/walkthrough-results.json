@@ -1,8 +1,8 @@
 {
-  "verifiedAt": "2026-12-14T09:27:05.834Z",
-  "round": "R8",
-  "totalChecks": 30,
-  "passed": 30,
+  "verifiedAt": "2026-12-14T10:00:13.839Z",
+  "round": "R9",
+  "totalChecks": 34,
+  "passed": 34,
   "failed": 0,
   "results": [
     {
@@ -144,6 +144,26 @@
       "id": "R8-H2-NO-UNKNOWN-COPY",
       "status": "PASS",
       "detail": "P04-02 车辆回读、P05-01 重排器与 P06-04 评分作业筛选/表头/状态/按钮均已改为业务中文原因与下一步（零 UNKNOWN / RESCORE）"
+    },
+    {
+      "id": "R9-B1-P09-EXP-AUTH",
+      "status": "PASS",
+      "detail": "P09-UI-01 角色与快照授权前置复检通过：李工禁建、撤权 001 禁选 001-r1、全撤阻断且恢复零多余实验、缺变量仅存草稿、林工合法选择两份已发布快照可正常创建"
+    },
+    {
+      "id": "R9-H1-P10-REAL-SOURCE",
+      "status": "PASS",
+      "detail": "P10-UI-01 新建诊断单强制绑定有权已发布真实快照与所属样本，单撤 001 后准确绑定 004/OBS-004，全撤阻断绝不误挂探索任务 002 或 SMP-001"
+    },
+    {
+      "id": "R9-H2-001-RESCORE-SYNC",
+      "status": "PASS",
+      "detail": "001 作业重评（r1 缺人工锁→r2 保留缺项；锁定后 r2→r3 零缺项）均走真实任务快照发布，P06/第⑥步历史/P08 一致可追溯且重复请求幂等不增版"
+    },
+    {
+      "id": "R9-M1-P05-OBS-SYNC",
+      "status": "PASS",
+      "detail": "P05-UI-01 重排器恢复可用并保存重开后状态与说明同步为已补齐核验，再次模拟缺失时同步恢复缺项指引，无自相矛盾提示"
     },
     {
       "id": "AU14-320PX",

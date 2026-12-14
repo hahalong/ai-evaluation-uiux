@@ -2346,7 +2346,250 @@ try {
   }
   pass("R8-H2-NO-UNKNOWN-COPY", "P04-02 车辆回读、P05-01 重排器与 P06-04 评分作业筛选/表头/状态/按钮均已改为业务中文原因与下一步（零 UNKNOWN / RESCORE）");
 
-  // ==================== 27. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
+  // ==================== 27. R9-B1 (AU06/AU09): P09-UI-01 Experiment Creation Role + Authorized Published Snapshots Guard ====================
+  await resetApp();
+  await setRole("admin");
+  await openAdminSub("permissions");
+  const r9Rev001 = await browser.eval(`(() => {
+    const r = Array.from(document.querySelectorAll('tr')).find(tr => tr.textContent.includes('TASK-2026-001'));
+    return r?.querySelector('[data-toggle-bind]')?.getAttribute('data-toggle-bind') ?? null;
+  })()`);
+  await click(`[data-toggle-bind="${r9Rev001}"]`);
+  await setVal("#rv-reason", "R9 P09 创建鉴权复测：撤销 001");
+  await click("#m-rv-confirm");
+  // 李工 cannot create experiment
+  await setRole("reviewer2");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-01"]');
+  if (!(await isDisabledOrMissing("#ext-p09-new")) || !(await mainText()).includes("无权新建对比实验")) {
+    fail("R9-B1-LI-BLOCK", "二评员李工在 P09-UI-01 应禁用新建对比实验并提示无权");
+  }
+  // 林工 opens create form twice while 001 is revoked -> dropdown MUST exclude SNAP-TASK-2026-001-r1 & never write on click
+  await setRole("eval_owner");
+  await click("#ext-p09-new");
+  await click("#ext-p09-new");
+  const p09OptsRev001 = await browser.eval(`({
+    base: Array.from(document.querySelectorAll('#ext-p09-c-base option')).map(o => o.value),
+    cand: Array.from(document.querySelectorAll('#ext-p09-c-cand option')).map(o => o.value),
+    txt: document.querySelector('main')?.innerText || ''
+  })`);
+  if (p09OptsRev001.base.includes("SNAP-TASK-2026-001-r1") || p09OptsRev001.cand.includes("SNAP-TASK-2026-001-r1") || p09OptsRev001.txt.includes("EXP-2026-03")) {
+    fail("R9-B1-REV001-OPT", `撤权 001 后 P09 新建表单仍含 001-r1 或直接写入了 EXP-2026-03：${JSON.stringify(p09OptsRev001).slice(0, 500)}`);
+  }
+  await click("#ext-p09-create-cancel");
+  // Revoke ALL formal tasks -> clicking + 新建对比实验 MUST be blocked (0 writes)
+  await setRole("admin");
+  await openAdminSub("permissions");
+  const r9AllRem = await browser.eval(`Array.from(document.querySelectorAll('[data-toggle-bind]')).filter(b => b.textContent.includes('立即撤权')).map(b => b.getAttribute('data-toggle-bind'))`);
+  for (const idx of r9AllRem) {
+    await click(`[data-toggle-bind="${idx}"]`);
+    await setVal("#rv-reason", "R9 全撤正式任务验证");
+    await click("#m-rv-confirm");
+  }
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-01"]');
+  await click("#ext-p09-new");
+  await click("#ext-p09-new");
+  if ((await exists("#ext-p09-create-submit")) || !(await mainText()).includes("需至少 2 份")) {
+    fail("R9-B1-ALL-REV-BLOCK", "全撤正式任务后 P09-UI-01 未阻断新建对比实验");
+  }
+  // Restore ALL -> verify NO phantom EXP-2026-03/04 appeared; only EXP-2026-01 & EXP-2026-02
+  await setRole("admin");
+  await openAdminSub("permissions");
+  const r9AllRestore = await browser.eval(`Array.from(document.querySelectorAll('[data-toggle-bind]')).filter(b => b.textContent.includes('恢复')).map(b => b.getAttribute('data-toggle-bind'))`);
+  for (const idx of r9AllRestore) {
+    await click(`[data-toggle-bind="${idx}"]`);
+  }
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-01"]');
+  const p09AfterRestore = await mainText();
+  if (!p09AfterRestore.includes("EXP-2026-01") || !p09AfterRestore.includes("EXP-2026-02") || p09AfterRestore.includes("EXP-2026-03") || p09AfterRestore.includes("EXP-2026-04")) {
+    fail("R9-B1-RESTORE-CLEAN", `恢复全部授权后出现撤权期间多出的实验或未恢复原实验：${p09AfterRestore.slice(0, 600)}`);
+  }
+  // Legitimate creation: without variable -> draft (NOT 可比); with variable -> formal 可比
+  await click("#ext-p09-new");
+  await setVal("#ext-p09-c-name", "未声明变量草稿对照");
+  await setVal("#ext-p09-c-var", "");
+  await click("#ext-p09-create-submit");
+  const p09DraftTxt = await mainText();
+  if (!p09DraftTxt.includes("EXP-2026-03") || !p09DraftTxt.includes("未声明比较变量，未生成正式结论")) {
+    fail("R9-B1-DRAFT-NOVAR", `未声明比较变量未存为草稿：${p09DraftTxt.slice(0, 600)}`);
+  }
+  await click("#ext-p09-new");
+  await setVal("#ext-p09-c-name", "正式声明变量对比");
+  await setVal("#ext-p09-c-var", "系统提示词与归档核验规则");
+  await setVal("#ext-p09-c-base", "SNAP-TASK-2026-001-r1");
+  await setVal("#ext-p09-c-cand", "SNAP-TASK-2026-004-r1");
+  await click("#ext-p09-create-submit");
+  const p09FormalTxt = await mainText();
+  if (!p09FormalTxt.includes("EXP-2026-04") || !p09FormalTxt.includes("SNAP-TASK-2026-004-r1") || !p09FormalTxt.includes("系统提示词与归档核验规则")) {
+    fail("R9-B1-FORMAL-CREATE", `林工合法创建正式对比实验未生效：${p09FormalTxt.slice(0, 600)}`);
+  }
+  pass("R9-B1-P09-EXP-AUTH", "P09-UI-01 角色与快照授权前置复检通过：李工禁建、撤权 001 禁选 001-r1、全撤阻断且恢复零多余实验、缺变量仅存草稿、林工合法选择两份已发布快照可正常创建");
+
+  // ==================== 28. R9-H1 (AU09/AU06): P10-UI-01 Real Snapshot & Sample Binding (No Explore Task 002 Fabrication) ====================
+  await resetApp();
+  await setRole("admin");
+  await openAdminSub("permissions");
+  const r9DiagRev001 = await browser.eval(`(() => {
+    const r = Array.from(document.querySelectorAll('tr')).find(tr => tr.textContent.includes('TASK-2026-001'));
+    return r?.querySelector('[data-toggle-bind]')?.getAttribute('data-toggle-bind') ?? null;
+  })()`);
+  await click(`[data-toggle-bind="${r9DiagRev001}"]`);
+  await setVal("#rv-reason", "R9 P10 新建诊断真实来源复测：撤销 001");
+  await click("#m-rv-confirm");
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click("#ext-p10-new");
+  const p10OptsRev001 = await browser.eval(`({
+    snaps: Array.from(document.querySelectorAll('#ext-p10-c-snap option')).map(o => o.value),
+    samples: Array.from(document.querySelectorAll('#ext-p10-c-sample option')).map(o => o.value)
+  })`);
+  if (
+    p10OptsRev001.snaps.some((v) => v.includes("TASK-2026-001") || v.includes("TASK-2026-002")) ||
+    !p10OptsRev001.snaps.includes("TASK-2026-004::SNAP-TASK-2026-004-r1") ||
+    p10OptsRev001.samples.includes("SMP-001") ||
+    !p10OptsRev001.samples.includes("OBS-004")
+  ) {
+    fail("R9-H1-DIAG-OPTS", `撤权 001 后 P10 新建来源误含 001/002 或 SMP-001：${JSON.stringify(p10OptsRev001)}`);
+  }
+  await setVal("#ext-p10-c-snap", "TASK-2026-004::SNAP-TASK-2026-004-r1");
+  await setVal("#ext-p10-c-sample", "OBS-004");
+  await click("#ext-p10-create-submit");
+  await click('[data-ext-p10-open="DIAG-2026-004"]');
+  const diag004Det = await mainText();
+  if (!diag004Det.includes("TASK-2026-004") || !diag004Det.includes("SNAP-TASK-2026-004-r1") || !diag004Det.includes("OBS-004") || !diag004Det.includes("归档产物独立打开核验") || diag004Det.includes("TASK-2026-002") || diag004Det.includes("SMP-001")) {
+    fail("R9-H1-DIAG-MATCH", `新建诊断单 DIAG-2026-004 来源/样本/证据不符：${diag004Det.slice(0, 650)}`);
+  }
+  // Revoke ALL formal tasks -> MUST block creating new diagnosis (never fall back to explore TASK-2026-002!)
+  await setRole("admin");
+  await openAdminSub("permissions");
+  const r9DiagAllRem = await browser.eval(`Array.from(document.querySelectorAll('[data-toggle-bind]')).filter(b => b.textContent.includes('立即撤权')).map(b => b.getAttribute('data-toggle-bind'))`);
+  for (const idx of r9DiagAllRem) {
+    await click(`[data-toggle-bind="${idx}"]`);
+    await setVal("#rv-reason", "R9 P10 全撤正式任务验证");
+    await click("#m-rv-confirm");
+  }
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click("#ext-p10-new");
+  const p10AllRevTxt = await mainText();
+  if ((await exists("#ext-p10-create-submit")) || p10AllRevTxt.includes("DIAG-2026-005") || !p10AllRevTxt.includes("探索任务")) {
+    fail("R9-H1-ALL-REV-DIAG", `全撤正式任务后 P10-UI-01 未阻断建单或误建探索任务 002 诊断：${p10AllRevTxt.slice(0, 600)}`);
+  }
+  pass("R9-H1-P10-REAL-SOURCE", "P10-UI-01 新建诊断单强制绑定有权已发布真实快照与所属样本，单撤 001 后准确绑定 004/OBS-004，全撤阻断绝不误挂探索任务 002 或 SMP-001");
+
+  // ==================== 29. R9-H2 (AU09/AU02): JOB-SCR-001 Unified Task Snapshot Publishing & Idempotency (From r1 & Post-Lock r2) ====================
+  // 29A. Rescore JOB-SCR-001 from r1 (before lock) -> real SNAP-TASK-2026-001-r2 in P06/Step6/P08, preserves 1 missing manual lock, repeat click idempotent!
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  await click('[data-ext-rescore-job="JOB-SCR-001"]');
+  const p06After001R1 = await mainText();
+  if (!p06After001R1.includes("SNAP-TASK-2026-001-r2") || p06After001R1.includes("SNAP-TASK-2026-001-r1-r2") || !p06After001R1.includes("118 / 1") || !p06After001R1.includes("待人工锁定")) {
+    fail("R9-H2-001-R1-P06", `001 从 r1 重评未生成真实 SNAP-TASK-2026-001-r2 或误清人工缺项：${p06After001R1.slice(0, 650)}`);
+  }
+  // Repeat rescore click -> idempotent (still r2, never r3!)
+  await click('[data-ext-rescore-job="JOB-SCR-001"]');
+  if ((await mainText()).includes("SNAP-TASK-2026-001-r3")) {
+    fail("R9-H2-001-R1-IDEM", "001 重复重评误生成 r3 快照");
+  }
+  // Verify P08-UI-07 & Step 6 snapshot history BOTH show SNAP-TASK-2026-001-r2 with missing_count=1
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-001");
+  const p08After001R1 = await mainText();
+  if (!p08After001R1.includes('"snapshot_id": "SNAP-TASK-2026-001-r2"') || !p08After001R1.includes('"missing_count": 1') || !p08After001R1.includes('"verdict": "暂不能判定"')) {
+    fail("R9-H2-001-R1-P08", `001 从 r1 重评后 P08-07 未同步为 SNAP-TASK-2026-001-r2（缺测 1）：${p08After001R1.slice(0, 600)}`);
+  }
+  await click('[data-eval-tab="tasks"]');
+  await click('button[data-open-task="TASK-2026-001"]');
+  const step6After001R1 = await mainText();
+  if (!step6After001R1.includes("SNAP-TASK-2026-001-r2") || !step6After001R1.includes("快照历史链（2）")) {
+    fail("R9-H2-001-R1-STEP6", `001 第⑥步未追溯到重评新快照 SNAP-TASK-2026-001-r2：${step6After001R1.slice(0, 600)}`);
+  }
+  // 29B. Lock HB-2026-001 first (r1 -> r2) -> then rescore JOB-SCR-001 -> publishes REAL SNAP-TASK-2026-001-r3 in P06/Step6/P08, repeat click idempotent!
+  await resetApp();
+  await setRole("reviewer2");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="human_eval"]');
+  await click('[data-open-hb-score="HB-2026-001"]');
+  await setVal("#hs-verdict", "通过");
+  await setVal("#hs-reason", "R9 锁定前二评确认一致");
+  await click("#m-hs-submit");
+  await setRole("qa_auditor");
+  await click('[data-lock-hb="HB-2026-001"]');
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  const p06PreR3 = await mainText();
+  if (!p06PreR3.includes("SNAP-TASK-2026-001-r2") || !p06PreR3.includes("118 / 0")) {
+    fail("R9-H2-001-LOCK-SYNC", `锁定 001 后 P06-04 未自动同步为 r2 / 118/0：${p06PreR3.slice(0, 600)}`);
+  }
+  await click('[data-ext-rescore-job="JOB-SCR-001"]');
+  const p06AfterR3 = await mainText();
+  if (!p06AfterR3.includes("SNAP-TASK-2026-001-r3") || p06AfterR3.includes("SNAP-TASK-2026-001-r1-r2") || !p06AfterR3.includes("118 / 0")) {
+    fail("R9-H2-001-R3-P06", `锁定后重评 001 未生成真实 SNAP-TASK-2026-001-r3：${p06AfterR3.slice(0, 650)}`);
+  }
+  await click('[data-ext-rescore-job="JOB-SCR-001"]');
+  if ((await mainText()).includes("SNAP-TASK-2026-001-r4")) {
+    fail("R9-H2-001-R3-IDEM", "锁定后重复重评 001 误生成 r4 快照");
+  }
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-001");
+  const p08AfterR3 = await mainText();
+  if (!p08AfterR3.includes('"snapshot_id": "SNAP-TASK-2026-001-r3"') || !p08AfterR3.includes('"missing_count": 0') || !p08AfterR3.includes('"verdict": "拦截（不通过）"')) {
+    fail("R9-H2-001-R3-P08", `锁定后重评 001 后 P08-07 未同步为 SNAP-TASK-2026-001-r3：${p08AfterR3.slice(0, 600)}`);
+  }
+  await click('[data-eval-tab="tasks"]');
+  await click('button[data-open-task="TASK-2026-001"]');
+  const step6AfterR3 = await mainText();
+  if (!step6AfterR3.includes("SNAP-TASK-2026-001-r3") || !step6AfterR3.includes("快照历史链（3）")) {
+    fail("R9-H2-001-R3-STEP6", `锁定后重评 001 第⑥步历史链未完整追溯 r1/r2/r3：${step6AfterR3.slice(0, 600)}`);
+  }
+  pass("R9-H2-001-RESCORE-SYNC", "001 作业重评（r1 缺人工锁→r2 保留缺项；锁定后 r2→r3 零缺项）均走真实任务快照发布，P06/第⑥步历史/P08 一致可追溯且重复请求幂等不增版");
+
+  // ==================== 30. R9-M1 (AU13): P05-UI-01 Rerank Restore & Reopen Updates Note Consistently ====================
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="specialists"]');
+  await click('[data-spec-group="p05"]');
+  await click('[data-spec-sub="P05-UI-01"]');
+  await click('[data-ext-toggle-obs="5"]');
+  await click("#ext-p05-obs-save");
+  await click('[data-spec-sub="P05-UI-04"]');
+  await click('[data-spec-sub="P05-UI-01"]');
+  const p05Restored = await mainText();
+  if (!p05Restored.includes("可获取（已验）") || !p05Restored.includes("已补齐重排分数记录并核验通过") || p05Restored.includes("暂未取得重排分数")) {
+    fail("R9-M1-P05-RESTORE", `P05-01 重排器恢复可用保存重开后说明仍提示缺失：${p05Restored.slice(0, 700)}`);
+  }
+  await click('[data-ext-toggle-obs="5"]');
+  await click("#ext-p05-obs-save");
+  await click('[data-spec-sub="P05-UI-04"]');
+  await click('[data-spec-sub="P05-UI-01"]');
+  const p05MissingAgain = await mainText();
+  if (!p05MissingAgain.includes("记录缺失（暂不能判定）") || !p05MissingAgain.includes("暂未取得重排分数，无法核实该环节。请补齐记录后重新验证。")) {
+    fail("R9-M1-P05-MISSING", `P05-01 重排器再次模拟缺失后未同步恢复缺项提示：${p05MissingAgain.slice(0, 700)}`);
+  }
+  pass("R9-M1-P05-OBS-SYNC", "P05-UI-01 重排器恢复可用并保存重开后状态与说明同步为已补齐核验，再次模拟缺失时同步恢复缺项指引，无自相矛盾提示");
+
+  // ==================== 31. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
   await resetApp();
   await browser.viewport(320, 740);
   const all89Refs = await browser.eval(`(window.AI_EVAL_ALL_89 || []).map(x => x.ref)`);
@@ -2374,7 +2617,7 @@ try {
 
   fs.writeFileSync(
     path.join(OUT_DIR, "walkthrough-results.json"),
-    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R8", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
+    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R9", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
   );
   console.log(`\nALL ${results.length} END-TO-END CHECKS PASSED!`);
 } finally {

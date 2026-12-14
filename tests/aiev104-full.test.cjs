@@ -232,6 +232,18 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
     !/\bUNKNOWN\b|\bRESCORE\b/.test(p06NormalHtml) && p06NormalHtml.includes("仅看暂不能判定") && p06NormalHtml.includes("重新评分"),
     "R8 P04-02 / P05-01 / P06-04 前端可见文案不应再直接显示 UNKNOWN 或 RESCORE"
   );
+  // R9: P09/P10 real authorized source validation, JOB-SCR-001 real snapshot rescore, P05 obs note sync
+  assert.ok(
+    appSrc.includes("rescoreTaskSnapshot") &&
+    rmSrc.includes("getAuthorizedPublishedSnapshots") &&
+    rmSrc.includes("getAuthorizedDiagSources") &&
+    rmSrc.includes('syncKind: "auto_rescore"') &&
+    rmSrc.includes("availNote:") &&
+    rmSrc.includes("missingNote:"),
+    "R9 缺少 P09/P10 授权快照来源校验、001 统一快照重评分或 P05 说明同步字段"
+  );
+  const p09LiHtml = extCheck.renderPage("P09-UI-01", { ...ctxCheck, role: { id: "reviewer2", name: "李工", title: "二评评审员" } });
+  assert.ok(p09LiHtml.includes('id="ext-p09-new" disabled') && p09LiHtml.includes("无权新建对比实验"), "R9 P09-UI-01 非评测负责人应禁用新建对比实验");
   assert.ok(!rmSrc.includes("D-04 独立"), "roadmap-data.js 不应混淆 D-04 与 RUL-04");
   assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测") && p02Doc.includes("跨环境联合验收"), "P02 规格文档缺少裁定、分期或专项验收约束");
   assert.ok(

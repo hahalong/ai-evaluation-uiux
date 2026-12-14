@@ -276,13 +276,13 @@
 
       // P05
       p05ObsMatrix: [
-        { stage: "应用入口与参数", available: true, note: "完整采集请求头与参数", verifiedAt: "2026-12-13 10:20" },
-        { stage: "基座模型推理", available: true, note: "记录模型版本与采样参数", verifiedAt: "2026-12-13 10:20" },
-        { stage: "知识库快照版本", available: true, note: "固定快照 KB-20261201-v4", verifiedAt: "2026-12-13 10:20" },
-        { stage: "索引与向量模型", available: true, note: "BGE-M3 @ sha256:9f22b1", verifiedAt: "2026-12-13 10:20" },
-        { stage: "检索召回 Top-K", available: true, note: "返回 Top-10 片段与分数", verifiedAt: "2026-12-13 10:20" },
-        { stage: "重排器（Rerank）", available: false, note: "暂未取得重排分数，无法核实该环节。请补齐记录后重新验证。", verifiedAt: "未提供" },
-        { stage: "后处理与拒答护栏", available: true, note: "记录命中策略与拦截码", verifiedAt: "2026-12-13 10:20" },
+        { stage: "应用入口与参数", available: true, note: "完整采集请求头与参数", availNote: "完整采集请求头与参数", missingNote: "暂未取得入口与参数记录，无法核实该环节。请补齐记录后重新验证。", verifiedAt: "2026-12-13 10:20" },
+        { stage: "基座模型推理", available: true, note: "记录模型版本与采样参数", availNote: "记录模型版本与采样参数", missingNote: "暂未取得模型推理记录，无法核实该环节。请补齐记录后重新验证。", verifiedAt: "2026-12-13 10:20" },
+        { stage: "知识库快照版本", available: true, note: "固定快照 KB-20261201-v4", availNote: "固定快照 KB-20261201-v4", missingNote: "暂未取得知识库快照版本记录，无法核实该环节。请补齐记录后重新验证。", verifiedAt: "2026-12-13 10:20" },
+        { stage: "索引与向量模型", available: true, note: "BGE-M3 @ sha256:9f22b1", availNote: "BGE-M3 @ sha256:9f22b1", missingNote: "暂未取得索引与向量模型记录，无法核实该环节。请补齐记录后重新验证。", verifiedAt: "2026-12-13 10:20" },
+        { stage: "检索召回 Top-K", available: true, note: "返回 Top-10 片段与分数", availNote: "返回 Top-10 片段与分数", missingNote: "暂未取得检索召回记录，无法核实该环节。请补齐记录后重新验证。", verifiedAt: "2026-12-13 10:20" },
+        { stage: "重排器（Rerank）", available: false, note: "暂未取得重排分数，无法核实该环节。请补齐记录后重新验证。", availNote: "已补齐重排分数记录并核验通过，可用于该环节质量核实。", missingNote: "暂未取得重排分数，无法核实该环节。请补齐记录后重新验证。", verifiedAt: "未提供" },
+        { stage: "后处理与拒答护栏", available: true, note: "记录命中策略与拦截码", availNote: "记录命中策略与拦截码", missingNote: "暂未取得后处理与拒答记录，无法核实该环节。请补齐记录后重新验证。", verifiedAt: "2026-12-13 10:20" },
       ],
       p05SummaryIdx: 0,
       p05ExtractFilter: "ALL",
@@ -292,8 +292,8 @@
       p06DryRunResult: "",
       p06JobFilter: "ALL",
       p06Jobs: [
-        { id: "JOB-SCR-001", taskId: "TASK-2026-001", snapshotId: "SNAP-TASK-2026-001-r1", baseSnapshotId: "SNAP-TASK-2026-001-r1", latestSnapshotId: "SNAP-TASK-2026-001-r1", revision: "r1", implVer: "CHK-OFFICE-L2@v1.2", idemKey: "idem-job-001-r1", totalSamples: 118, scored: 118, unknown: 0, status: "已完成", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-TASK-2026-001-r1", attempt: 1, implVer: "CHK-OFFICE-L2@v1.2", status: "已完成" }] },
-        { id: "JOB-SCR-002", taskId: "TASK-2026-004", snapshotId: "SNAP-TASK-2026-004-r1", baseSnapshotId: "SNAP-TASK-2026-004-r1", latestSnapshotId: "SNAP-TASK-2026-004-r1", revision: "r1", implVer: "CHK-OBS-READBACK@v1.0", idemKey: "idem-job-004-r1", totalSamples: 2, syncWithTask: true, scored: 1, unknown: 1, status: "暂不能判定（缺独立证据，不折算 0）", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-TASK-2026-004-r1", attempt: 1, implVer: "CHK-OBS-READBACK@v1.0", status: "暂不能判定（缺独立证据，不折算 0）" }] },
+        { id: "JOB-SCR-001", taskId: "TASK-2026-001", snapshotId: "SNAP-TASK-2026-001-r1", baseSnapshotId: "SNAP-TASK-2026-001-r1", latestSnapshotId: "SNAP-TASK-2026-001-r1", revision: "r1", implVer: "CHK-OFFICE-L2@v1.2", idemKey: "idem-job-001-r1", totalSamples: 118, syncWithTask: true, syncKind: "auto_rescore", scored: 118, unknown: 1, status: "自动评分已完成 · 含 1 项待人工锁定（暂不能判定）", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-TASK-2026-001-r1", attempt: 1, implVer: "CHK-OFFICE-L2@v1.2", status: "自动评分已完成 · 含 1 项待人工锁定（暂不能判定）" }] },
+        { id: "JOB-SCR-002", taskId: "TASK-2026-004", snapshotId: "SNAP-TASK-2026-004-r1", baseSnapshotId: "SNAP-TASK-2026-004-r1", latestSnapshotId: "SNAP-TASK-2026-004-r1", revision: "r1", implVer: "CHK-OBS-READBACK@v1.0", idemKey: "idem-job-004-r1", totalSamples: 2, syncWithTask: true, syncKind: "supplement_evidence", scored: 1, unknown: 1, status: "暂不能判定（缺独立证据，不折算 0）", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-TASK-2026-004-r1", attempt: 1, implVer: "CHK-OBS-READBACK@v1.0", status: "暂不能判定（缺独立证据，不折算 0）" }] },
         { id: "JOB-SCR-003", taskId: "TASK-2026-REG-W49", snapshotId: "SNAP-REG-W49-r1", baseSnapshotId: "SNAP-REG-W49-r1", latestSnapshotId: "SNAP-REG-W49-r1", revision: "r1", implVer: "SCR-OFFICE-GEN-JUDGE@v2.1", idemKey: "idem-job-reg-w49-r1", totalSamples: 30, scored: 30, unknown: 0, status: "已完成", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-REG-W49-r1", attempt: 1, implVer: "SCR-OFFICE-GEN-JUDGE@v2.1", status: "已完成" }] },
         { id: "JOB-SCR-004", taskId: "EXP-2026-01", snapshotId: "SNAP-RAG-DSV3-v2", baseSnapshotId: "SNAP-RAG-DSV3-v2", latestSnapshotId: "SNAP-RAG-DSV3-v2", revision: "r1", implVer: "SCR-RAG-REFUSE@v1.0", idemKey: "idem-job-exp01-dsv3", totalSamples: 150, scored: 150, unknown: 0, status: "已完成", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-RAG-DSV3-v2", attempt: 1, implVer: "SCR-RAG-REFUSE@v1.0", status: "已完成" }] },
       ],
@@ -307,6 +307,11 @@
       p09SelectedExpId: "EXP-2026-01",
       p09Slice: "ALL",
       p09OnlyDeg: false,
+      p09ShowCreateForm: false,
+      p09DraftName: "",
+      p09DraftVar: "",
+      p09DraftBase: "",
+      p09DraftCand: "",
       p09Experiments: [
         { id: "EXP-2026-01", name: "RAG 选型：Qwen2.5-72B vs DeepSeek-V3", variable: "基座模型版本", baseSnap: "SNAP-RAG-QWEN-v2", candSnap: "SNAP-RAG-DSV3-v2", comparability: "可比", accBase: "96.4%", accCand: "95.1%", p95: "1.8s → 1.2s", costPer1k: "¥48.50 → ¥31.20", status: "已完成" },
         { id: "EXP-2026-02", name: "OfficeAgent 提示词与解析器联合升级", variable: "提示词版本（未声明：解析器同时升级）", baseSnap: "SNAP-TASK-2026-001-r1", candSnap: "SNAP-REG-W49-r1", comparability: "部分可比（多变量归因受限）", accBase: "82.0%", accCand: "91.5%", p95: "4.2s → 3.9s", costPer1k: "¥62.00 → ¥59.40", status: "已完成" },
@@ -319,6 +324,11 @@
       // P10
       p10CatFilter: "ALL",
       p10SelectedIssueId: "DIAG-2026-001",
+      p10ShowCreateForm: false,
+      p10DraftSnapKey: "",
+      p10DraftSampleId: "",
+      p10DraftCat: "产品质量",
+      p10DraftTitle: "",
       p10Issues: [
         { id: "DIAG-2026-001", title: "总布置 PPTX 导出存在未替换占位符与配置数值偏差", category: "产品质量", severity: "致命", taskId: "TASK-2026-001", snapshotId: "SNAP-TASK-2026-001-r1", sampleId: "SMP-001", jobId: "JOB-SCR-001", attempt: 1, jobImplVer: "CHK-OFFICE-L2@v1.2", jobNote: "CHK-OFFICE-L2@v1.2 · TASK-2026-001", owner: "王工（被测系统）", extTicket: "FEISHU-BUG-4821（处理中 · 外部主态）", handoffReceipt: "已同步", fixVer: "待关联新运行", status: "待修复验证" },
         { id: "DIAG-2026-002", title: "RAG 跨版本旧制度条款未标注历史生效时间窗", category: "数据标注", severity: "一般", taskId: "TASK-2026-002", snapshotId: "SNAP-TASK-2026-002-r1", sampleId: "RAG-027", jobId: null, attempt: null, jobImplVer: null, jobNote: "探索快跑无正式自动评分作业（依据待补或转人评链）", owner: "赵经理（业务数据）", extTicket: "未接通（D-09 人工交接）", handoffReceipt: "已交接 · 赵经理签收", fixVer: "已修复验证通过", status: "已验证可沉淀" },
@@ -533,14 +543,51 @@
     const samples = (latestSnap && Array.isArray(latestSnap.samples) && latestSnap.samples.length)
       ? latestSnap.samples
       : (Array.isArray(tk.samples) ? tk.samples : []);
+    const attempt = Math.max(1, snaps.length);
+    const latestSnapId = latestSnap ? latestSnap.id : j.snapshotId;
+    const verdictText = latestSnap ? (latestSnap.verdict || tk.verdict) : tk.verdict;
+    const snapRevTag = `r${attempt}`;
+
+    if (j.syncKind === "auto_rescore") {
+      const missingCnt = latestSnap ? (latestSnap.missingCount ?? 0) : samples.filter((s) => s?.validity !== "有效").length;
+      const isRescoreLatest = Boolean(latestSnap && latestSnap.rescoreJobId === j.id);
+      const statusText = missingCnt > 0
+        ? (isRescoreLatest
+          ? `重评分已发布（第 ${attempt} 轮 · 仍含 ${missingCnt} 项待人工锁定）`
+          : `自动评分已完成 · 含 ${missingCnt} 项待人工锁定（暂不能判定）`)
+        : (isRescoreLatest
+          ? `重评分完成（第 ${attempt} 轮 · ${verdictText}）`
+          : `已完成（${verdictText}）`);
+      j.scored = j.totalSamples || 118;
+      j.unknown = missingCnt;
+      j.attempt = attempt;
+      j.revision = snapRevTag;
+      j.latestSnapshotId = latestSnapId;
+      j.idemKey = `idem-job-001-${snapRevTag}`;
+      j.status = statusText;
+      if (snaps.length) {
+        j.snapshotBindings = snaps.map((s, idx) => {
+          const sMiss = s.missingCount ?? 0;
+          const sVerdict = s.verdict || tk.verdict;
+          const sRescored = s.rescoreJobId === j.id;
+          return {
+            snapshotId: s.id,
+            attempt: idx + 1,
+            implVer: j.implVer,
+            status: sMiss > 0
+              ? (sRescored ? `重评分已发布（第 ${idx + 1} 轮 · 仍含 ${sMiss} 项待人工锁定）` : `自动评分已完成 · 含 ${sMiss} 项待人工锁定（暂不能判定）`)
+              : (sRescored ? `重评分完成（第 ${idx + 1} 轮 · ${sVerdict}）` : `已完成（${sVerdict}）`),
+          };
+        });
+      }
+      return j;
+    }
+
     const total = samples.length || j.totalSamples || 0;
     const isUnknownSample = (s) => s?.validity === "UNKNOWN" || s?.currScore === "UNKNOWN" || s?.result === "UNKNOWN" || (s?.validity && s.validity.includes("无效"));
     const unknownCount = samples.filter(isUnknownSample).length;
     const scoredCount = Math.max(0, total - unknownCount);
-    const attempt = Math.max(1, snaps.length);
-    const revision = tk.revision || `r${attempt}`;
-    const latestSnapId = latestSnap ? latestSnap.id : j.snapshotId;
-    const verdictText = latestSnap ? (latestSnap.verdict || tk.verdict) : tk.verdict;
+    const revision = snapRevTag;
     const statusText = unknownCount > 0
       ? "暂不能判定（缺独立证据，不折算 0）"
       : (attempt > 1 ? `重评分完成（第 ${attempt} 轮 · ${verdictText}）` : `已完成（${verdictText}）`);
@@ -567,6 +614,47 @@
       });
     }
     return j;
+  }
+
+  function getAuthorizedPublishedSnapshots(liveState, isTaskRevokedFn) {
+    const out = [];
+    for (const tk of (liveState?.tasks || [])) {
+      if (!tk || tk.tier === "explore") continue;
+      if (isRevokedTaskInState(tk.id, liveState, isTaskRevokedFn)) continue;
+      if (!Array.isArray(tk.snapshots) || !tk.snapshots.length) continue;
+      const latest = tk.snapshots.at(-1);
+      if (!latest?.id || isSnapshotOfRevokedTask(latest.id, liveState, isTaskRevokedFn)) continue;
+      out.push({
+        taskId: tk.id,
+        taskName: tk.name || tk.id,
+        snapshotId: latest.id,
+        verdict: latest.verdict || tk.verdict || "—",
+        samples: Array.isArray(latest.samples) ? latest.samples : [],
+      });
+    }
+    return out;
+  }
+
+  function getAuthorizedDiagSources(liveState, isTaskRevokedFn) {
+    const out = [];
+    for (const tk of (liveState?.tasks || [])) {
+      if (!tk || tk.tier === "explore") continue;
+      if (isRevokedTaskInState(tk.id, liveState, isTaskRevokedFn)) continue;
+      if (!Array.isArray(tk.snapshots) || !tk.snapshots.length) continue;
+      const latest = tk.snapshots.at(-1);
+      const samples = Array.isArray(latest?.samples) ? latest.samples : [];
+      if (!latest?.id || !samples.length) continue;
+      if (isSnapshotOfRevokedTask(latest.id, liveState, isTaskRevokedFn)) continue;
+      out.push({
+        key: `${tk.id}::${latest.id}`,
+        taskId: tk.id,
+        taskName: tk.name || tk.id,
+        snapshotId: latest.id,
+        verdict: latest.verdict || tk.verdict || "—",
+        samples,
+      });
+    }
+    return out;
   }
 
   function hasRestrictedTasksInObject(objId, liveState, isTaskRevokedFn) {
@@ -1238,8 +1326,8 @@
               <tbody>${jobs.length ? jobs.map((j) => `<tr>
                 <td class="mono">${esc(j.id)}</td><td class="mono">${esc(j.taskId)} (${esc(j.revision)})<div class="muted">${esc(j.latestSnapshotId || j.snapshotId)}</div></td><td class="mono">${esc(j.implVer)}</td><td class="mono muted">${esc(j.idemKey)}</td>
                 <td>${j.scored} / <strong>${j.unknown}</strong></td><td>#${j.attempt}${j.snapshotBindings?.length > 1 ? ` <div class="muted" style="font-size:11px;">${j.snapshotBindings.map((b) => `#${b.attempt}→${esc(b.snapshotId)}`).join("；")}</div>` : ""}</td>
-                <td>${badge(j.status, j.unknown > 0 ? "warning" : "success")}${j.unknown > 0 && j.syncWithTask ? `<div class="muted" style="font-size:11px;margin-top:2px;">缺少独立证据，请先补录证据再重新评分</div>` : ""}</td>
-                <td><button class="text-btn" data-ext-rescore-job="${esc(j.id)}" ${!canRescore ? 'disabled title="仅评测负责人（林工）或质量审核人（周经理）可发起重新评分"' : ""}>${j.syncWithTask && j.unknown > 0 ? "补录证据并重评分" : "重新评分"}</button></td>
+                <td>${badge(j.status, j.unknown > 0 ? "warning" : "success")}${j.unknown > 0 && j.syncKind === "supplement_evidence" ? `<div class="muted" style="font-size:11px;margin-top:2px;">缺少独立证据，请先补录证据再重新评分</div>` : (j.unknown > 0 && j.syncKind === "auto_rescore" ? `<div class="muted" style="font-size:11px;margin-top:2px;">尚有 ${j.unknown} 项待人工锁定，重评分不跳过人工锁定</div>` : "")}</td>
+                <td><button class="text-btn" data-ext-rescore-job="${esc(j.id)}" ${!canRescore ? 'disabled title="仅评测负责人（林工）或质量审核人（周经理）可发起重新评分"' : ""}>${j.syncKind === "supplement_evidence" && j.unknown > 0 ? "补录证据并重评分" : "重新评分"}</button></td>
               </tr>`).join("") : `<tr><td colspan="8" class="muted" style="text-align:center;padding:18px;">当前权限与筛选条件下暂无可查看的评分作业。</td></tr>`}</tbody>
             </table></div>
           </div>
@@ -1325,13 +1413,39 @@
       case "P09-UI-01": {
         const visibleExps = ext.p09Experiments.filter((e) => !isSnapshotOfRevokedTask(e.baseSnap, state, ctx.isTaskRevoked) && !isSnapshotOfRevokedTask(e.candSnap, state, ctx.isTaskRevoked));
         const hasHiddenExps = visibleExps.length < ext.p09Experiments.length;
+        const authSnaps = getAuthorizedPublishedSnapshots(state, ctx.isTaskRevoked);
+        const canCreateExp = isEval;
+        const enoughSnaps = authSnaps.length >= 2;
+        const selBase = authSnaps.some((s) => s.snapshotId === ext.p09DraftBase) ? ext.p09DraftBase : (authSnaps[0]?.snapshotId || "");
+        const selCand = (authSnaps.some((s) => s.snapshotId === ext.p09DraftCand) && ext.p09DraftCand !== selBase)
+          ? ext.p09DraftCand
+          : (authSnaps.find((s) => s.snapshotId !== selBase)?.snapshotId || "");
         return wrapSixState("P09-UI-01", "实验列表／创建", "B2", "FR-P09-01 / F-21", {}, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">多模型／多版本实验对比台账（联动 P14 每千次成本）</h2><div class="muted">比较前必须声明比较变量；未声明仅可存草稿，不生成正式结论</div></div>
-              <button class="btn btn-primary btn-sm" id="ext-p09-new">+ 新建对比实验</button>
+              <div><h2 class="card-title">多模型／多版本实验对比台账（联动 P14 每千次成本）</h2><div class="muted">仅评测负责人（林工）可从当前有权读取的已发布快照中选择至少两份新建实验；未声明比较变量仅存草稿，不生成正式结论</div></div>
+              <button class="btn btn-primary btn-sm" id="ext-p09-new" ${!canCreateExp ? 'disabled title="仅评测负责人（林工）可新建对比实验"' : ""}>+ 新建对比实验</button>
             </div>
+            ${!canCreateExp ? `<div class="alert alert-warning" data-error-code="PERMISSION_DENIED"><div><strong>当前身份仅可查看实验台账：</strong>「${esc(role.name)}（${esc(role.title)}）」无权新建对比实验，请由评测负责人（林工）创建。</div></div>` : ""}
             ${hasHiddenExps ? `<div class="alert alert-info"><div><strong>权限范围过滤：</strong>已隐藏引用已撤权任务快照的对比实验；恢复授权后自动恢复显示。</div></div>` : ""}
+            ${canCreateExp && !enoughSnaps ? `<div class="alert alert-warning" data-error-code="INSUFFICIENT_AUTHORIZED_SNAPSHOTS"><div><strong>暂无足够的有权已发布快照：</strong>当前仅可读取 ${authSnaps.length} 份已发布正式快照（需至少 2 份），无法创建正式对比实验；已撤权任务及未发布草稿不可选作实验来源。</div></div>` : ""}
+            ${ext.p09ShowCreateForm && canCreateExp ? `
+              <div class="fieldset-box" style="margin-bottom:12px;">
+                <div class="fieldset-title">新建对比实验（仅可选当前有权读取的已发布正式快照）</div>
+                ${enoughSnaps ? `
+                  <div class="form-grid">
+                    <div class="form-field"><label for="ext-p09-c-name">实验名称</label><input type="text" id="ext-p09-c-name" value="${esc(ext.p09DraftName || "")}" placeholder="如：Office 归档规则与基线对比" /></div>
+                    <div class="form-field"><label for="ext-p09-c-var">声明比较变量（留空则仅存草稿，不生成正式结论）</label><input type="text" id="ext-p09-c-var" value="${esc(ext.p09DraftVar || "")}" placeholder="如：系统提示词版本 / 规则版本" /></div>
+                    <div class="form-field"><label for="ext-p09-c-base">基准已发布快照（须有权读取）</label><select id="ext-p09-c-base">${authSnaps.map((s) => `<option value="${esc(s.snapshotId)}" ${s.snapshotId === selBase ? "selected" : ""}>${esc(s.snapshotId)} · ${esc(s.taskId)}（${esc(s.verdict)}）</option>`).join("")}</select></div>
+                    <div class="form-field"><label for="ext-p09-c-cand">候选已发布快照（须有权读取）</label><select id="ext-p09-c-cand">${authSnaps.map((s) => `<option value="${esc(s.snapshotId)}" ${s.snapshotId === selCand ? "selected" : ""}>${esc(s.snapshotId)} · ${esc(s.taskId)}（${esc(s.verdict)}）</option>`).join("")}</select></div>
+                  </div>
+                  <div style="display:flex;gap:8px;margin-top:8px;">
+                    <button class="btn btn-primary btn-sm" id="ext-p09-create-submit">校验授权并保存实验</button>
+                    <button class="btn btn-secondary btn-sm" id="ext-p09-create-cancel">取消</button>
+                  </div>
+                ` : `<div class="muted">当前有权读取的已发布正式快照不足 2 份，已禁止提交。</div>`}
+              </div>
+            ` : ""}
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>实验编号与名称</th><th>声明比较变量</th><th>基准 vs 候选快照</th><th>准确率</th><th>P95 时延</th><th>每千次成本</th><th>可比性</th><th>操作</th></tr></thead>
               <tbody>${visibleExps.length ? visibleExps.map((e) => `<tr>
@@ -1452,13 +1566,39 @@
         const visibleIssues = ext.p10Issues.filter((x) => !isRevokedTaskInState(x.taskId, state, ctx.isTaskRevoked) && !isSnapshotOfRevokedTask(x.snapshotId, state, ctx.isTaskRevoked));
         const hasHiddenIssues = visibleIssues.length < ext.p10Issues.length;
         const list = visibleIssues.filter((x) => ext.p10CatFilter === "ALL" || x.category === ext.p10CatFilter);
+        const diagSources = getAuthorizedDiagSources(state, ctx.isTaskRevoked);
+        const canCreateDiag = isEval;
+        const curSrc = diagSources.find((s) => s.key === ext.p10DraftSnapKey) || diagSources[0] || null;
+        const curSamples = curSrc ? curSrc.samples : [];
+        const curSample = curSamples.find((sm) => sm.id === ext.p10DraftSampleId) || curSamples[0] || null;
+        const defaultTitle = curSample ? `${curSample.title}（${curSample.reason || curSample.currScore}）` : "";
         return wrapSixState("P10-UI-01", "诊断列表", "B2", "FR-P10-01 / RUL-04", {}, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">问题诊断台账（RUL-04 独立同级 · 五类归因）</h2><div class="muted">不修改原快照或评分；每条问题单严格绑定来源快照与样本</div></div>
-              <button class="btn btn-primary btn-sm" id="ext-p10-new">+ 新建诊断单</button>
+              <div><h2 class="card-title">问题诊断台账（RUL-04 独立同级 · 五类归因）</h2><div class="muted">不修改原快照或评分；新建问题单须选择当前有权访问的真实已发布快照及其中实际存在的样本（探索任务无正式快照，不可冒充正式快照建单）</div></div>
+              <button class="btn btn-primary btn-sm" id="ext-p10-new" ${!canCreateDiag ? 'disabled title="仅评测负责人（林工）可新建问题诊断单"' : ""}>+ 新建诊断单</button>
             </div>
+            ${!canCreateDiag ? `<div class="alert alert-warning" data-error-code="PERMISSION_DENIED"><div><strong>当前身份仅可查看问题诊断台账：</strong>「${esc(role.name)}（${esc(role.title)}）」无权新建诊断单，请由评测负责人（林工）创建。</div></div>` : ""}
             ${hasHiddenIssues ? `<div class="alert alert-info"><div><strong>权限范围过滤：</strong>已隐藏当前身份无权访问或权限已撤销任务对应的问题诊断单与原始证据；恢复授权后自动恢复显示。</div></div>` : ""}
+            ${canCreateDiag && !diagSources.length ? `<div class="alert alert-warning" data-error-code="NO_AUTHORIZED_SNAPSHOT"><div><strong>暂无可绑定的正式快照来源：</strong>当前没有可访问的已发布正式快照与对应样本，已禁止新建诊断单（已撤权任务与无正式快照的探索任务不可选作来源）。</div></div>` : ""}
+            ${ext.p10ShowCreateForm && canCreateDiag ? `
+              <div class="fieldset-box" style="margin-bottom:12px;">
+                <div class="fieldset-title">新建问题诊断单（严格绑定真实已发布快照与所属样本）</div>
+                ${curSrc && curSample ? `
+                  <div class="form-grid">
+                    <div class="form-field"><label for="ext-p10-c-snap">来源任务与已发布快照</label><select id="ext-p10-c-snap">${diagSources.map((s) => `<option value="${esc(s.key)}" ${s.key === curSrc.key ? "selected" : ""}>${esc(s.taskId)} · ${esc(s.snapshotId)}（${esc(s.verdict)}）</option>`).join("")}</select></div>
+                    <div class="form-field"><label for="ext-p10-c-sample">所属真实样本（仅列当前快照内样本）</label><select id="ext-p10-c-sample">${curSamples.map((sm) => `<option value="${esc(sm.id)}" ${sm.id === curSample.id ? "selected" : ""}>${esc(sm.id)} · ${esc(sm.title)}</option>`).join("")}</select></div>
+                    <div class="form-field"><label for="ext-p10-c-cat">五类归因</label><select id="ext-p10-c-cat">${["产品质量", "需求准备", "数据标注", "评分", "平台环境"].map((c) => `<option value="${c}" ${(ext.p10DraftCat || "产品质量") === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+                    <div class="form-field"><label for="ext-p10-c-title">问题摘要（自动对应所选样本，可补充）</label><input type="text" id="ext-p10-c-title" value="${esc(ext.p10DraftTitle || defaultTitle)}" /></div>
+                  </div>
+                  <div class="muted" style="font-size:12px;margin-top:6px;">将关联原始样本证据：${esc(curSample.evidence || curSample.reason || "见快照原记录")}</div>
+                  <div style="display:flex;gap:8px;margin-top:8px;">
+                    <button class="btn btn-primary btn-sm" id="ext-p10-create-submit">校验来源归属并保存诊断单</button>
+                    <button class="btn btn-secondary btn-sm" id="ext-p10-create-cancel">取消</button>
+                  </div>
+                ` : `<div class="muted">当前无可访问的已发布正式快照与对应样本，无法保存诊断单。</div>`}
+              </div>
+            ` : ""}
             <div class="filter-row">
               <select id="ext-p10-cat">
                 ${["ALL", "产品质量", "需求准备", "数据标注", "评分", "平台环境"].map((c) => `<option value="${c}" ${ext.p10CatFilter === c ? "selected" : ""}>${c === "ALL" ? "全部五类归因（" + visibleIssues.length + "）" : c}</option>`).join("")}
@@ -1501,7 +1641,7 @@
             <div class="chain-flow">
               <div class="chain-node"><strong>① 任务／实验与快照</strong><div class="mono">${esc(d.taskId)}</div><div class="mono muted">${esc(d.snapshotId)}</div></div>
               <div class="chain-node"><strong>② 样本与评分作业（固化原快照依据）</strong><div class="mono">${esc(d.sampleId)}</div><div class="muted">${d.jobId ? `<span class="mono">${esc(d.jobId)}</span> · attempt #${frozenAttempt}${frozenImplVer ? ` · ${esc(frozenImplVer)}` : ""}（绑定 ${esc(d.taskId)} / ${esc(d.snapshotId)} · 原快照只读固化） ${linkedJob ? `<button class="text-btn" data-ext-jump="P06-UI-04">反查作业 →</button>` : ""}` : `依据待补（${esc(d.jobNote || "未关联自动评分作业，严禁借用其他任务作业")}）`}</div></div>
-              <div class="chain-node chain-bad"><strong>③ 原始失败依据</strong><div>${esc(d.title)}</div><div class="muted">保留原只读证据，不改写原快照</div></div>
+              <div class="chain-node chain-bad"><strong>③ 原始失败依据</strong><div>${esc(d.title)}</div>${d.evidence ? `<div class="muted" style="margin-top:4px;">原始样本记录：${esc(d.evidence)}</div>` : ""}<div class="muted">保留原只读证据，不改写原快照</div></div>
             </div>
             <div class="form-grid" style="margin-top:10px;">
               <div class="form-field"><label for="ext-p10-recat">调整五类归因</label><select id="ext-p10-recat">${["产品质量", "需求准备", "数据标注", "评分", "平台环境"].map((c) => `<option value="${c}" ${d.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
@@ -2513,11 +2653,27 @@
         const m = ext.p05ObsMatrix[Number(b.dataset.extToggleObs)];
         m.available = !m.available;
         m.verifiedAt = m.available ? "2026-12-13 15:10（刚验证）" : "未提供";
+        m.note = m.available
+          ? (m.availNote || "已补齐该环节记录并完成核验，可用于质量核实。")
+          : (m.missingNote || "暂未取得该环节记录，无法核实该环节。请补齐记录后重新验证。");
         render();
       };
     });
     const p05s = document.getElementById("ext-p05-obs-save");
-    if (p05s) p05s.onclick = () => { audit("更新 P05 可观测范围验证记录", "成功"); toast("已保存可观测范围验证时间戳。"); };
+    if (p05s) p05s.onclick = () => {
+      ext.p05ObsMatrix.forEach((m) => {
+        if (m.available) {
+          m.note = m.availNote || m.note;
+          if (!m.verifiedAt || m.verifiedAt === "未提供") m.verifiedAt = "2026-12-13 15:10（刚验证）";
+        } else {
+          m.note = m.missingNote || m.note;
+          m.verifiedAt = "未提供";
+        }
+      });
+      audit("更新 P05 可观测范围验证记录", "成功");
+      render();
+      toast("已保存可观测范围验证时间戳与状态说明。");
+    };
     main.querySelectorAll("[data-ext-sum-idx]").forEach((b) => { b.onclick = () => { ext.p05SummaryIdx = Number(b.dataset.extSumIdx); render(); }; });
     main.querySelectorAll("[data-ext-sum-to-p07]").forEach((b) => {
       b.onclick = () => {
@@ -2564,6 +2720,14 @@
         if (isRevokedTaskInState(j.taskId, state, ctx.isTaskRevoked)) {
           audit(`越权对已撤权任务评分作业 ${j.id}（${j.taskId}）发起重评分（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
           return toast(`权限已撤销：您已无权访问任务 ${j.taskId}，无法对评分作业 ${j.id} 发起重评分，原有轮次与快照未变化。`);
+        }
+        if (j.syncWithTask && j.syncKind === "auto_rescore") {
+          if (typeof ctx.rescoreTaskSnapshot === "function") {
+            const res = ctx.rescoreTaskSnapshot(j.taskId, j.id);
+            syncJobFromLinkedTask(j, state);
+            render();
+            return toast(res?.message || "已完成任务重评分复检。");
+          }
         }
         if (j.syncWithTask) {
           syncJobFromLinkedTask(j, state);
@@ -2622,10 +2786,76 @@
     // P09 bindings
     const p09n = document.getElementById("ext-p09-new");
     if (p09n) p09n.onclick = () => {
+      if (role.id !== "eval_owner") {
+        audit(`越权新建对比实验（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+        return toast("仅评测负责人（林工）可以新建对比实验，请切换身份后再操作。");
+      }
+      const authSnaps = getAuthorizedPublishedSnapshots(state, ctx.isTaskRevoked);
+      if (authSnaps.length < 2) {
+        ext.p09ShowCreateForm = false;
+        audit(`阻断新建对比实验（${role.name} · 有权已发布快照仅 ${authSnaps.length} 份）`, "PERMISSION_DENIED / 403 阻断");
+        render();
+        return toast(`当前有权读取的已发布正式快照不足 2 份（当前 ${authSnaps.length} 份），已阻止新建对比实验。`);
+      }
+      ext.p09ShowCreateForm = true;
+      ext.p09DraftBase = authSnaps[0].snapshotId;
+      ext.p09DraftCand = authSnaps[1].snapshotId;
+      ext.p09DraftName = `对比实验（${authSnaps[0].taskId} vs ${authSnaps[1].taskId}）`;
+      ext.p09DraftVar = "";
+      render();
+    };
+    const p09cName = document.getElementById("ext-p09-c-name");
+    if (p09cName) p09cName.oninput = (e) => { ext.p09DraftName = e.target.value; };
+    const p09cVar = document.getElementById("ext-p09-c-var");
+    if (p09cVar) p09cVar.oninput = (e) => { ext.p09DraftVar = e.target.value; };
+    const p09cBase = document.getElementById("ext-p09-c-base");
+    if (p09cBase) p09cBase.onchange = (e) => { ext.p09DraftBase = e.target.value; };
+    const p09cCand = document.getElementById("ext-p09-c-cand");
+    if (p09cCand) p09cCand.onchange = (e) => { ext.p09DraftCand = e.target.value; };
+    const p09cCancel = document.getElementById("ext-p09-create-cancel");
+    if (p09cCancel) p09cCancel.onclick = () => { ext.p09ShowCreateForm = false; render(); };
+    const p09cSub = document.getElementById("ext-p09-create-submit");
+    if (p09cSub) p09cSub.onclick = () => {
+      if (role.id !== "eval_owner") {
+        audit(`越权提交对比实验（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+        return toast("仅评测负责人（林工）可以创建对比实验。");
+      }
+      const authSnaps = getAuthorizedPublishedSnapshots(state, ctx.isTaskRevoked);
+      const baseSnap = (document.getElementById("ext-p09-c-base")?.value || ext.p09DraftBase || "").trim();
+      const candSnap = (document.getElementById("ext-p09-c-cand")?.value || ext.p09DraftCand || "").trim();
+      const baseObj = authSnaps.find((s) => s.snapshotId === baseSnap);
+      const candObj = authSnaps.find((s) => s.snapshotId === candSnap);
+      if (!baseObj || !candObj || isSnapshotOfRevokedTask(baseSnap, state, ctx.isTaskRevoked) || isSnapshotOfRevokedTask(candSnap, state, ctx.isTaskRevoked)) {
+        audit(`阻断使用未授权或已撤权快照新建对比实验（${baseSnap || "空"} vs ${candSnap || "空"} · ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+        ext.p09ShowCreateForm = false;
+        render();
+        return toast("所选快照对应的任务权限已撤销或未发布正式快照，已阻止新建对比实验。");
+      }
+      if (baseSnap === candSnap) {
+        return toast("基准快照与候选快照必须选择两份不同的已发布正式快照。");
+      }
+      const declaredVar = (document.getElementById("ext-p09-c-var")?.value || "").trim();
+      const name = (document.getElementById("ext-p09-c-name")?.value || "").trim() || `对比实验（${baseObj.taskId} vs ${candObj.taskId}）`;
       const id = `EXP-2026-0${ext.p09Experiments.length + 1}`;
-      ext.p09Experiments.unshift({ id, name: "新声明变量实验（提示词 v2.5 vs v2.6）", variable: "系统提示词版本", baseSnap: "SNAP-TASK-2026-001-r1", candSnap: "SNAP-REG-W49-r1", comparability: "可比", accBase: "88.0%", accCand: "92.4%", p95: "1.9s → 1.7s", costPer1k: "¥45.00 → ¥44.20", status: "已完成" });
+      const isDraft = !declaredVar;
+      ext.p09Experiments.unshift({
+        id,
+        name,
+        variable: isDraft ? "未声明比较变量（草稿）" : declaredVar,
+        baseSnap,
+        candSnap,
+        comparability: isDraft ? "草稿（未声明比较变量，未生成正式结论）" : "可比",
+        accBase: baseObj.verdict,
+        accCand: candObj.verdict,
+        p95: "按实测快照读取",
+        costPer1k: "按 P14 核算",
+        status: isDraft ? "草稿" : "已完成",
+      });
       ext.p09SelectedExpId = id;
-      render(); toast(`已新建对比实验 ${id}`);
+      ext.p09ShowCreateForm = false;
+      audit(`评测负责人（${role.name}）新建对比实验 ${id}（${baseSnap} vs ${candSnap}）`, isDraft ? "未声明变量 · 仅存草稿" : `已声明变量「${declaredVar}」`);
+      render();
+      toast(isDraft ? `未声明比较变量，已将 ${id} 保存为草稿（不生成正式可比结论）。` : `已新建对比实验 ${id}（来源 ${baseSnap} vs ${candSnap}）。`);
     };
     main.querySelectorAll("[data-ext-p09-open]").forEach((b) => {
       b.onclick = () => {
@@ -2662,15 +2892,108 @@
     if (p10cf) p10cf.onchange = (e) => { ext.p10CatFilter = e.target.value; render(); };
     const p10n = document.getElementById("ext-p10-new");
     if (p10n) p10n.onclick = () => {
-      const authTask = (state.tasks || []).find((t) => !isRevokedTaskInState(t.id, state, ctx.isTaskRevoked));
-      if (!authTask) {
-        audit(`无可用授权任务新建诊断单（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
-        return toast("当前没有已授权的可访问任务，无法新建关联诊断单。");
+      if (role.id !== "eval_owner") {
+        audit(`越权新建问题诊断单（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+        return toast("仅评测负责人（林工）可以新建问题诊断单，请切换身份后再操作。");
+      }
+      const diagSources = getAuthorizedDiagSources(state, ctx.isTaskRevoked);
+      if (!diagSources.length) {
+        ext.p10ShowCreateForm = false;
+        audit(`无可用授权已发布快照新建诊断单（${role.name}）`, "NO_AUTHORIZED_SNAPSHOT / 403 阻断");
+        render();
+        return toast("当前没有可访问的已发布正式快照与对应样本，无法新建诊断单（探索任务无正式快照，不可冒充正式快照建单）。");
+      }
+      const firstSrc = diagSources[0];
+      const firstSample = firstSrc.samples[0];
+      ext.p10ShowCreateForm = true;
+      ext.p10DraftSnapKey = firstSrc.key;
+      ext.p10DraftSampleId = firstSample.id;
+      ext.p10DraftCat = "产品质量";
+      ext.p10DraftTitle = `${firstSample.title}（${firstSample.reason || firstSample.currScore}）`;
+      render();
+    };
+    const p10cSnap = document.getElementById("ext-p10-c-snap");
+    if (p10cSnap) p10cSnap.onchange = (e) => {
+      ext.p10DraftSnapKey = e.target.value;
+      const diagSources = getAuthorizedDiagSources(state, ctx.isTaskRevoked);
+      const src = diagSources.find((s) => s.key === ext.p10DraftSnapKey);
+      if (src && src.samples.length) {
+        ext.p10DraftSampleId = src.samples[0].id;
+        ext.p10DraftTitle = `${src.samples[0].title}（${src.samples[0].reason || src.samples[0].currScore}）`;
+      } else {
+        ext.p10DraftSampleId = "";
+        ext.p10DraftTitle = "";
+      }
+      render();
+    };
+    const p10cSample = document.getElementById("ext-p10-c-sample");
+    if (p10cSample) p10cSample.onchange = (e) => {
+      ext.p10DraftSampleId = e.target.value;
+      const diagSources = getAuthorizedDiagSources(state, ctx.isTaskRevoked);
+      const src = diagSources.find((s) => s.key === ext.p10DraftSnapKey);
+      const sm = src?.samples.find((x) => x.id === ext.p10DraftSampleId);
+      if (sm) ext.p10DraftTitle = `${sm.title}（${sm.reason || sm.currScore}）`;
+      render();
+    };
+    const p10cCat = document.getElementById("ext-p10-c-cat");
+    if (p10cCat) p10cCat.onchange = (e) => { ext.p10DraftCat = e.target.value; };
+    const p10cTitle = document.getElementById("ext-p10-c-title");
+    if (p10cTitle) p10cTitle.oninput = (e) => { ext.p10DraftTitle = e.target.value; };
+    const p10cCancel = document.getElementById("ext-p10-create-cancel");
+    if (p10cCancel) p10cCancel.onclick = () => { ext.p10ShowCreateForm = false; render(); };
+    const p10cSub = document.getElementById("ext-p10-create-submit");
+    if (p10cSub) p10cSub.onclick = () => {
+      if (role.id !== "eval_owner") {
+        audit(`越权提交问题诊断单（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+        return toast("仅评测负责人（林工）可以新建问题诊断单。");
+      }
+      const diagSources = getAuthorizedDiagSources(state, ctx.isTaskRevoked);
+      const snapKey = (document.getElementById("ext-p10-c-snap")?.value || ext.p10DraftSnapKey || "").trim();
+      const sampleId = (document.getElementById("ext-p10-c-sample")?.value || ext.p10DraftSampleId || "").trim();
+      const src = diagSources.find((s) => s.key === snapKey);
+      const sample = src ? src.samples.find((sm) => sm.id === sampleId) : null;
+      if (!src || !sample || isRevokedTaskInState(src.taskId, state, ctx.isTaskRevoked) || isSnapshotOfRevokedTask(src.snapshotId, state, ctx.isTaskRevoked)) {
+        audit(`阻断非法来源新建诊断单（${snapKey || "空"} / ${sampleId || "空"} · ${role.name}）`, "INVALID_DIAG_SOURCE / 403 阻断");
+        ext.p10ShowCreateForm = false;
+        render();
+        return toast("来源任务权限已撤销或所选样本不属于该已发布快照，已阻止保存诊断单。");
+      }
+      const title = (document.getElementById("ext-p10-c-title")?.value || "").trim();
+      if (!title) return toast("请填写问题摘要后再保存诊断单。");
+      const category = document.getElementById("ext-p10-c-cat")?.value || ext.p10DraftCat || "产品质量";
+      let matchedJob = null;
+      let matchedBinding = null;
+      for (const j of ext.p06Jobs) {
+        syncJobFromLinkedTask(j, state);
+        if (j.taskId !== src.taskId) continue;
+        const bd = (j.snapshotBindings || []).find((x) => x.snapshotId === src.snapshotId);
+        if (bd) { matchedJob = j; matchedBinding = bd; break; }
       }
       const id = `DIAG-2026-00${ext.p10Issues.length + 1}`;
-      const snapId = authTask.snapshots?.at(-1)?.id || `SNAP-${authTask.id}-${authTask.revision || "r1"}`;
-      ext.p10Issues.unshift({ id, title: "新登记问题：PDF 表格跨页字段截断", category: "产品质量", severity: "严重", taskId: authTask.id, snapshotId: snapId, sampleId: "SMP-001", owner: "王工（被测系统）", extTicket: "未建单", handoffReceipt: "待交接", fixVer: "未验证", status: "已新建" });
-      render(); toast(`已新建诊断单 ${id}`);
+      ext.p10Issues.unshift({
+        id,
+        title,
+        category,
+        severity: sample.currScore && sample.currScore.includes("不通过") ? "严重" : "一般",
+        taskId: src.taskId,
+        snapshotId: src.snapshotId,
+        sampleId: sample.id,
+        evidence: sample.evidence || sample.reason || "",
+        jobId: matchedJob ? matchedJob.id : null,
+        attempt: matchedBinding ? matchedBinding.attempt : null,
+        jobImplVer: matchedBinding ? matchedBinding.implVer : null,
+        jobNote: matchedJob ? `${matchedBinding.implVer} · ${src.taskId} · ${src.snapshotId}` : `任务 ${src.taskId} / ${src.snapshotId} 无对应自动评分作业，已直接绑定原快照样本证据`,
+        owner: "王工（被测系统）",
+        extTicket: "未建单",
+        handoffReceipt: "待交接",
+        fixVer: "未验证",
+        status: "已新建",
+      });
+      ext.p10SelectedIssueId = id;
+      ext.p10ShowCreateForm = false;
+      audit(`新建问题诊断单 ${id}（${src.taskId} / ${src.snapshotId} / ${sample.id}）`, "来源归属与权限校验通过");
+      render();
+      toast(`已新建诊断单 ${id}（严格绑定 ${src.taskId} / ${src.snapshotId} / ${sample.id}）。`);
     };
     main.querySelectorAll("[data-ext-p10-open]").forEach((b) => {
       b.onclick = () => {

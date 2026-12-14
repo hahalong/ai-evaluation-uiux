@@ -1977,6 +1977,55 @@
         }
         supplementEvidence(tk, idx);
       },
+      rescoreTaskSnapshot: (taskId, jobId) => {
+        const curRole = getRoleObj();
+        if (curRole.id !== "eval_owner" && curRole.id !== "qa_auditor") {
+          audit(`越权发起任务重评分 ${jobId}（${taskId || ""} · ${curRole.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return { ok: false, code: "FORBIDDEN", message: "您没有重新评分权限，请由评测负责人（林工）或质量审核人（周经理）发起重新评分。" };
+        }
+        const tk = getTask(taskId);
+        if (!tk || isTaskRevoked(tk.id)) {
+          audit(`阻断已撤权任务重评分 ${jobId}（${taskId || ""} · ${curRole.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return { ok: false, code: "REVOKED", message: `权限已撤销：您已无权访问任务 ${taskId || ""}，无法对评分作业 ${jobId} 发起重评分，原有快照未变化。` };
+        }
+        if (!hasSnapshot(tk)) {
+          return { ok: false, code: "NO_SNAPSHOT", message: `任务 ${tk.id} 尚未发布正式快照，暂不支持发起重评分。` };
+        }
+        const curSnap = tk.snapshots.at(-1);
+        if (curSnap.rescoreJobId === jobId || tk.lastRescoredSnapId === curSnap.id) {
+          audit(`评分作业 ${jobId} 重复重评分幂等复检（${curRole.name}）`, `IDEMPOTENT_NOOP · 当前最新快照 ${curSnap.id} 无新增变化，未生成新快照`);
+          return { ok: true, idempotent: true, snapshotId: curSnap.id, message: `当前最新快照 ${curSnap.id} 已完成本轮自动重评分且无新增变化，重复请求未生成新快照。` };
+        }
+        const prevSnapId = curSnap.id;
+        recomputeTaskVerdict(tk);
+        const missNow = verdictStats(tk.samples).missingCount;
+        const noteSuffix = missNow > 0
+          ? `保留 ${missNow} 项待人工锁定缺项，结论保持「${tk.verdict}」`
+          : `必测与人工项均已就绪，结论为「${tk.verdict}」`;
+        publishSnapshot(tk, `自动重评分（${jobId} · ${curRole.name}）· ${noteSuffix}`);
+        const nextSnap = tk.snapshots.at(-1);
+        nextSnap.rescoreJobId = jobId;
+        tk.lastRescoredSnapId = nextSnap.id;
+        (tk.rescores ||= []).push({
+          kind: "RESCORE",
+          jobId,
+          source: jobId,
+          note: noteSuffix,
+          actor: curRole.name,
+          supersedes: prevSnapId,
+          snapshotId: nextSnap.id,
+        });
+        audit(`评分作业 ${jobId} 完成自动重评分并发布新快照（${curRole.name}）`, `${prevSnapId} → ${nextSnap.id}（${noteSuffix}，原快照 ${prevSnapId} 保留只读）`);
+        return {
+          ok: true,
+          idempotent: false,
+          prevSnapId,
+          snapshotId: nextSnap.id,
+          missingCount: missNow,
+          verdict: tk.verdict,
+          message: `已通过任务快照流程发布新快照 ${nextSnap.id}（${noteSuffix}，原快照 ${prevSnapId} 仍可在第⑥步历史链回看）。`,
+        };
+      },
     };
   }
 
@@ -4104,9 +4153,11 @@
           </div>
         </div>
 
-        ${rescore ? `<div class="card" id="rescore-summary-card"><h2 class="card-title">本次补证重评分</h2>
+        ${rescore ? (rescore.sampleId && t.samples.find(s => s.id === rescore.sampleId) ? `<div class="card" id="rescore-summary-card"><h2 class="card-title">本次补证重评分</h2>
           <p>${esc(rescore.sampleId)}：由暂不能判定变为${esc(displaySampleScore(t.samples.find(s => s.id === rescore.sampleId).currScore))}。本次沿用原运行记录，原快照仍可回看。</p>
-        </div>` : `<div class="card">
+        </div>` : `<div class="card" id="rescore-summary-card"><h2 class="card-title">本次自动重评分</h2>
+          <p>评分作业 <span class="mono">${esc(rescore.jobId || rescore.source || "")}</span> 已通过任务快照流程追加新快照 <span class="mono">${esc(rescore.snapshotId)}</span>（${esc(rescore.note || "沿用原运行记录，原快照仍可回看")}）。</p>
+        </div>`) : `<div class="card">
           <div class="card-header">
             <h2 class="card-title">同对象两次运行轻量 Diff 对比</h2>
             <div>${badgeHtml("修复 " + fixed.length, "success")} ${badgeHtml("退化 " + regressed.length, "danger")}</div>
