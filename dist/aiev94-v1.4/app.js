@@ -1105,8 +1105,18 @@
     const snapRevNum = t.snapshots.length + 1;
     const snapRev = `r${snapRevNum}`;
     const id = `SNAP-${t.id}-${snapRev}`;
-    if (!t.autoScoreAttempt) t.autoScoreAttempt = 1;
-    if (meta.incrementAutoAttempt) t.autoScoreAttempt += 1;
+    if (snapRevNum === 1) {
+      t.autoScoreAttempt = 1;
+      t.runSeq = t.runSeq || 1;
+      t.activeRunId = t.activeRunId || `RUN-${t.id}-${t.runSeq}`;
+      t.lastCompletedRunId = t.activeRunId;
+      if (!Array.isArray(t.frozenSamplesManifest) || !t.frozenSamplesManifest.length) {
+        t.frozenSamplesManifest = structuredClone(t.samples);
+      }
+    } else {
+      if (!t.autoScoreAttempt) t.autoScoreAttempt = 1;
+      if (meta.incrementAutoAttempt) t.autoScoreAttempt += 1;
+    }
     const specHb = t.tier === "special" ? findSpecialHumanBatch(t) : null;
     const specValid = t.tier === "special" ? isSpecialDoubleBlindValid(t) : false;
     const manualHb = state?.humanBatches?.find((x) => x.taskId === t.id && x.caseCode === "CASE-OFF-002") || null;
@@ -1136,6 +1146,7 @@
     }
     t.snapshots.push({ id, supersedes: last?.id || null, reason, revision: t.revision,
       snapshotRevision: snapRev,
+      runId: t.activeRunId || `RUN-${t.id}-${t.runSeq || 1}`,
       triggerType: meta.triggerType || (snapRevNum === 1 ? "initial_run" : "update"),
       autoAttempt: t.autoScoreAttempt,
       rescoreJobId: meta.rescoreJobId || null,
@@ -3570,6 +3581,7 @@
         planStatus:"草稿", runStatus:"未开始", cleanStatus:"未开始", verdict:"待运行", updatedAt:"刚刚",
         executionMode:"平台执行＋自动/人工评分", manualCaseDone:false, trialPassed:false,
         samples:[], snapshots:[], historySnapshots:[], rescores:[], acceptances:[], snapshotId:null,
+        autoScoreAttempt: 0, lastRescoredSnapId: null, runSeq: 0, activeRunId: null, lastCompletedRunId: null, frozenSamplesManifest: null,
         evidenceImportId:null, trialPassedHash:null, trialPassedFullDigest:null, verdictRuleVersion:null
       };
       for (const key of ["template","objectId","objectVersion","reqSource","reqCode","reqRev","reqPurpose","suiteId","datasetId","caseSetId","metricIds","gateRule",
@@ -4032,11 +4044,13 @@
       const runBlockedByJudge = t.tier !== "explore" && isJudgeSuspendedForTask(t);
       const runBlockedByImport = t.tier !== "explore" && needsImport && !hasVerifiedImportForTask(t);
       const runBlockedByQa = t.tier === "special" && !t.qaConfirmed;
+      const isLegacyArchive = t.verdictRuleVersion === "V1.3";
+      const alreadyCompletedSameRun = t.tier !== "explore" && t.runStatus === "已完成" && hasSnapshot(t) && (!t.activeRunId || t.activeRunId === t.lastCompletedRunId);
       const specialGaps = t.tier === "special" ? getSpecialAcceptanceGaps(t) : [];
       const specialHb = t.tier === "special" ? findSpecialHumanBatch(t) : null;
       const canSignCrossEnv = role.id === "admin" || role.id === "qa_auditor";
-      const runStartBlocked = !canOperateRun || Boolean(dupReqTask) || t.runStatus === "异常核查（RECONCILING）" || runBlockedByJudge || runBlockedByImport || runBlockedByQa;
-      const runCompleteBlocked = runStartBlocked || specialGaps.length > 0;
+      const runStartBlocked = !canOperateRun || Boolean(dupReqTask) || t.runStatus === "异常核查（RECONCILING）" || runBlockedByJudge || runBlockedByImport || runBlockedByQa || isLegacyArchive;
+      const runCompleteBlocked = runStartBlocked || specialGaps.length > 0 || alreadyCompletedSameRun;
       stepBody = `
         <div class="card">
           <div class="card-header">
@@ -4046,6 +4060,8 @@
           ${dupReqAlertHtml}
           ${!canOperateRun ? `<div class="alert alert-warning" data-error-code="PERMISSION_DENIED"><div><strong>当前身份仅可查看运行进度：</strong>「${esc(role.name)}（${esc(role.title)}）」无权启动、暂停、重试或完成运行，请由该任务的评测负责人（${esc(t.evalOwnerName)}）操作。</div></div>` : ""}
           ${t.tier !== "explore" && !isFrozen ? `<div class="alert alert-warning"><div>正式/专项评测须先在第④步完成冻结。</div></div>` : `
+            ${isLegacyArchive ? `<div class="alert alert-warning" data-error-code="LEGACY_ARCHIVE_READONLY"><div><strong>历史 V1.3 归档快照只读保护：</strong>任务 ${esc(t.id)} 已按旧规则冻结并归档（${esc(t.snapshotId)}），严禁再次启动或重复完成改写原结论与冻结样本；如需按现行规则重测，请新建方案修订。</div></div>` : ""}
+            ${!isLegacyArchive && alreadyCompletedSameRun ? `<div class="alert alert-info" data-error-code="RUN_ALREADY_COMPLETED"><div><strong>当前运行已完成并已发布快照：</strong>运行 ${esc(t.lastCompletedRunId || `RUN-${t.id}-1`)} 已生成不可变快照 <span class="mono">${esc(t.snapshotId)}</span>，禁止对同一次运行重复点击完成或覆盖冻结样本。如需独立重跑，请先点击「发起新一轮独立运行」（仍严格按冻结清单核对全部样本与分母），或前往第⑥步补证、P06 重新评分或新建方案修订。</div></div>` : ""}
             ${t.runStatus === "异常核查（RECONCILING）" ? `
               <div class="alert alert-warning" data-error-code="RECONCILING">
                 <div><strong>已停止安排新任务，待完成异常核对：</strong>取消操作不会自动撤回此前已发出的外部操作。请到异常对账台确认此前的操作是否生效，核对完成前不能重跑。</div>
@@ -4091,8 +4107,8 @@
                 <button class="btn btn-primary" id="btn-resume-run" ${!canOperateRun ? "disabled" : ""}>恢复运行</button>
                 <button class="btn btn-danger-outline" id="btn-cancel-run" ${!canOperateRun ? "disabled" : ""}>取消运行</button>
               ` : `
-                <button class="btn btn-secondary" id="btn-enter-running" ${runStartBlocked ? "disabled" : ""}>启动正式运行</button>
-                <button class="btn btn-primary" id="btn-start-run" ${runCompleteBlocked ? "disabled" : ""}>运行完成并生成评分快照</button>
+                <button class="btn btn-secondary" id="btn-enter-running" ${runStartBlocked ? "disabled" : ""}>${alreadyCompletedSameRun ? "发起新一轮独立运行" : "启动正式运行"}</button>
+                <button class="btn btn-primary" id="btn-start-run" ${runCompleteBlocked ? `disabled title="${isLegacyArchive ? "历史 V1.3 归档任务只读，禁止重复完成" : (alreadyCompletedSameRun ? "本次运行已完成并发布快照，禁止重复完成" : "当前未满足运行完成条件")}"` : ""}>运行完成并生成评分快照</button>
                 ${t.runStatus === "异常核查（RECONCILING）" ? `<span class="muted" style="color:var(--danger);font-weight:600;">上次取消运行的核对尚未完成，核对完成前不能重跑</span>` : ""}
               `}
             </div>
@@ -6662,6 +6678,9 @@
         cloned.runStatus = "未开始"; cloned.cleanStatus = "未开始"; cloned.verdict = "待运行";
         cloned.samples = []; cloned.snapshots = []; cloned.historySnapshots = []; cloned.snapshotId = null;
         cloned.rescores = []; cloned.attempts = []; cloned.deliveryReceipt = null; cloned.evidenceImportId = null;
+        cloned.autoScoreAttempt = 0; cloned.lastRescoredSnapId = null;
+        cloned.runSeq = 0; cloned.activeRunId = null; cloned.lastCompletedRunId = null; cloned.frozenSamplesManifest = null;
+        cloned.manualCaseDone = false;
         cloned.trialPassed = false; cloned.trialPassedHash = null; cloned.trialPassedFullDigest = null;
         clearConfirmations(cloned);
         clearSpecialAcceptance(cloned);
@@ -6979,7 +6998,9 @@
         cloned.name = `${t.name.split("（新修订")[0]}（新修订 ${cloned.revision}）`;
         cloned.historySnapshots = [...t.historySnapshots, ...t.snapshots];
         cloned.samples = []; cloned.snapshots = []; cloned.snapshotId = null;
-        cloned.rescores = []; cloned.evidenceImportId = null;
+        cloned.rescores = []; cloned.attempts = []; cloned.evidenceImportId = null;
+        cloned.autoScoreAttempt = 0; cloned.lastRescoredSnapId = null;
+        cloned.runSeq = 0; cloned.activeRunId = null; cloned.lastCompletedRunId = null; cloned.frozenSamplesManifest = null;
         cloned.manualCaseDone = false;
         cloned.cleanStatus = "未开始"; cloned.trialPassed = false; cloned.trialPassedHash = null; cloned.trialPassedFullDigest = null;
         clearConfirmations(cloned);
@@ -7298,6 +7319,10 @@
       const btnEntRun = document.getElementById("btn-enter-running");
       if (btnEntRun) btnEntRun.onclick = () => {
         if (!guardRunOwner("启动运行")) return;
+        if (t.verdictRuleVersion === "V1.3") {
+          audit(`阻断历史 V1.3 归档任务 ${t.id} 再次启动运行`, "LEGACY_ARCHIVE_READONLY / 409 阻断");
+          return toast("历史 V1.3 归档冻结任务为只读，严禁再次启动或覆盖历史结论。");
+        }
         const dup = findDuplicateReqTask(t, t._editingReqCode !== undefined ? t._editingReqCode : t.reqCode);
         if (dup) { render(); return toast(`该需求编号与已有任务 ${dup.id} 重复，请先修改需求编号后再启动运行。`); }
         if (t.runStatus === "异常核查（RECONCILING）") return toast("上次取消运行仍有待核实的外部操作，请先完成异常对账后再启动新运行。");
@@ -7307,21 +7332,40 @@
         if (t.tier === "explore" && !canBind(t)) return;
         const sv = saveDraftTaskIfNeeded(true);
         if (!sv) { render(); return; }
+        const nextSeq = (sv.runSeq || (hasSnapshot(sv) ? 1 : 0)) + 1;
+        sv.runSeq = nextSeq;
+        sv.activeRunId = `RUN-${sv.id}-${nextSeq}`;
         sv.runStatus = "运行中"; sv.verdict = "待运行";
+        (sv.attempts ||= []).push({
+          id: sv.activeRunId,
+          note: nextSeq > 1 ? "发起新一轮独立运行（按冻结清单逐项核对，不删减样本与分母）" : "启动正式运行",
+          status: "运行中",
+        });
         if (sv.tier === "special") ensureSpecialHumanBatch(sv);
-        audit(`启动任务 ${sv.id} 运行`, "运行中");
-        render(); toast("任务已进入运行中。");
+        audit(`启动任务 ${sv.id} 运行（${sv.activeRunId}）`, "运行中");
+        render(); toast(nextSeq > 1 ? `已发起新一轮独立运行（${sv.activeRunId}），完成后将按冻结清单核对全部样本。` : "任务已进入运行中。");
       };
       const btnCancRun = document.getElementById("btn-cancel-run");
       if (btnCancRun) btnCancRun.onclick = () => {
         if (!guardRunOwner("取消运行")) return;
         t.runStatus = "异常核查（RECONCILING）"; t.verdict = "待核查";
-        state.opsReconcile.unshift({ id: `REC-0${state.opsReconcile.length + 1}`, taskId: t.id, runId: `RUN-${t.id}`, action: `任务 ${t.id} 运行中取消后的待核对外部操作`, state: "待人工核实", owner: "林工 / 运维", note: "已停止安排新任务，请核对此前操作是否生效" });
+        state.opsReconcile.unshift({ id: `REC-0${state.opsReconcile.length + 1}`, taskId: t.id, runId: t.activeRunId || `RUN-${t.id}`, action: `任务 ${t.id} 运行中取消后的待核对外部操作`, state: "待人工核实", owner: "林工 / 运维", note: "已停止安排新任务，请核对此前操作是否生效" });
         audit(`任务 ${t.id} 取消运行`, "RECONCILING · 已停止新派发，待异常对账核清");
         render(); toast("已停止安排新任务。请到异常对账台确认此前的操作是否生效，核对完成前不能重跑。");
       };
       const completeRun = () => {
         if (!guardRunOwner("完成运行并生成快照")) return;
+        if (t.verdictRuleVersion === "V1.3") {
+          audit(`阻断历史 V1.3 归档任务 ${t.id} 重复完成`, "LEGACY_ARCHIVE_READONLY / 409 阻断");
+          render();
+          return toast("历史 V1.3 归档冻结任务为只读，严禁重复完成或覆盖历史快照。");
+        }
+        const isSameCompletedRun = t.tier !== "explore" && t.runStatus === "已完成" && hasSnapshot(t) && (!t.activeRunId || t.activeRunId === t.lastCompletedRunId);
+        if (isSameCompletedRun) {
+          audit(`阻断已完成任务 ${t.id} 重复点击完成（保持 ${t.snapshotId} 与冻结样本不变）`, "DUPLICATE_RUN_COMPLETION / 409 阻断");
+          render();
+          return toast(`本次运行（${t.lastCompletedRunId || t.snapshotId}）已完成并已发布快照，重复点击不会生成新快照或改写冻结样本。`);
+        }
         const dup = findDuplicateReqTask(t, t._editingReqCode !== undefined ? t._editingReqCode : t.reqCode);
         if (dup) { render(); return toast(`该需求编号与已有任务 ${dup.id} 重复，请先修改需求编号后再完成运行。`); }
         if (t.runStatus === "异常核查（RECONCILING）") return toast("上次取消运行仍有待核实的外部操作，请先完成异常对账后再完成运行。");
@@ -7337,10 +7381,27 @@
         if (t.tier === "explore" && !canBind(t)) return;
         const sv = saveDraftTaskIfNeeded(true);
         if (!sv || (sv.tier !== "explore" && sv.planStatus !== "已冻结")) return;
+        const isLegitRerun = sv.tier !== "explore" && ((Array.isArray(sv.snapshots) && sv.snapshots.length > 0) || (Array.isArray(sv.frozenSamplesManifest) && sv.frozenSamplesManifest.length > 0));
+        const curRunId = sv.activeRunId || `RUN-${sv.id}-${sv.runSeq || (isLegitRerun ? 2 : 1)}`;
+        sv.runSeq = sv.runSeq || (isLegitRerun ? 2 : 1);
+        sv.activeRunId = curRunId;
         sv.runStatus = "已完成";
-        if (sv.tier !== "explore") sv.samples = [];
         const isImportMode = (sv.executionMode || "").includes("已有记录");
         sv.cleanStatus = isImportMode ? "不适用（外部已有记录）" : "已清理";
+        if (isLegitRerun) {
+          // Real rerun on an already-frozen task MUST preserve the frozen sample scope & denominator — never swap in generic PASS samples!
+          const latestFrozen = sv.snapshots.at(-1)?.samples || sv.frozenSamplesManifest || sv.samples || [];
+          sv.samples = structuredClone(latestFrozen);
+          sv.lastCompletedRunId = curRunId;
+          const runRec = (sv.attempts || []).find((a) => a.id === curRunId);
+          if (runRec) runRec.status = "已完成（按冻结清单逐项核对）";
+          recomputeTaskVerdict(sv);
+          publishSnapshot(sv, `独立重跑完成（${curRunId} · 沿用冻结清单核对，未删减样本与分母）`, { triggerType: "rerun", incrementAutoAttempt: true });
+          audit(`任务 ${sv.id} 独立重跑完成（${curRunId}）`, `发布新快照 ${sv.snapshotId}（自动执行 #${sv.autoScoreAttempt} · ${sv.verdict}）`);
+          state.wizardStep = 6; render();
+          return toast(`独立重跑（${curRunId}）已完成并发布新快照 ${sv.snapshotId}（严格保留原冻结样本与分母）。`);
+        }
+        if (sv.tier !== "explore") sv.samples = [];
         if (isImportMode) {
           const matchedImp = findVerifiedImportForTask(sv);
           if (!matchedImp) {
@@ -7389,8 +7450,11 @@
           });
         }
         if (sv.tier === "explore") sv.samples.forEach(sample => { sample.validity = "有效（非正式）"; });
+        sv.lastCompletedRunId = curRunId;
+        const firstRunRec = (sv.attempts || []).find((a) => a.id === curRunId);
+        if (firstRunRec) firstRunRec.status = "已完成";
         recomputeTaskVerdict(sv);
-        publishSnapshot(sv,"运行完成");
+        publishSnapshot(sv, "运行完成", { triggerType: "initial_run", incrementAutoAttempt: false });
         state.wizardStep = 6; render(); toast(sv.tier === "explore" ? "探索完成，仅供非正式参考。" : "运行与评分完成，已生成不可变结果快照！");
       };
       const btnSR = document.getElementById("btn-start-run"); if (btnSR) btnSR.onclick = completeRun;

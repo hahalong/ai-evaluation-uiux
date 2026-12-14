@@ -333,7 +333,7 @@
       p10DraftTitle: "",
       p10DraftStaleMsg: "",
       p10Issues: [
-        { id: "DIAG-2026-001", title: "总布置 PPTX 导出存在未替换占位符与配置数值偏差", category: "产品质量", severity: "致命", taskId: "TASK-2026-001", snapshotId: "SNAP-TASK-2026-001-r1", snapshotRev: "r1", sampleId: "SMP-001", sourceKind: "auto", jobId: "JOB-SCR-001", attempt: 1, jobImplVer: "CHK-OFFICE-L2@v1.2", jobNote: "CHK-OFFICE-L2@v1.2 · TASK-2026-001", owner: "王工（被测系统）", extTicket: "FEISHU-BUG-4821（处理中 · 外部主态）", handoffReceipt: "已同步", fixVer: "待关联新运行", status: "待修复验证" },
+        { id: "DIAG-2026-001", title: "总布置评审签核时限与例外条件问答遗漏安全红线例外", category: "产品质量", severity: "致命", taskId: "TASK-2026-001", snapshotId: "SNAP-TASK-2026-001-r1", snapshotRev: "r1", sampleId: "SMP-002", sourceKind: "auto", evidence: "模型输出快照 #R2 + 内网裁判 v1.2 理由记录", sampleReason: "遗漏「涉及安全红线项不得走 48 小时快捷审批」的例外条件（失败可回收至回归用例集）。", jobId: "JOB-SCR-001", attempt: 1, jobImplVer: "CHK-OFFICE-L2@v1.2", jobNote: "CHK-OFFICE-L2@v1.2 · TASK-2026-001", owner: "王工（被测系统）", extTicket: "FEISHU-BUG-4821（处理中 · 外部主态）", handoffReceipt: "已同步", fixVer: "待关联新运行", status: "待修复验证" },
         { id: "DIAG-2026-002", title: "RAG 跨版本旧制度条款未标注历史生效时间窗", category: "数据标注", severity: "一般", taskId: "TASK-2026-002", snapshotId: "SNAP-TASK-2026-002-r1", sampleId: "RAG-027", jobId: null, attempt: null, jobImplVer: null, jobNote: "探索快跑无正式自动评分作业（依据待补或转人评链）", owner: "赵经理（业务数据）", extTicket: "未接通（D-09 人工交接）", handoffReceipt: "已交接 · 赵经理签收", fixVer: "已修复验证通过", status: "已验证可沉淀" },
         { id: "DIAG-2026-003", title: "DOCX↔PDF 跨格式章节定位超时触发待复核", category: "评分", severity: "严重", taskId: "TASK-2026-REG-W49", snapshotId: "SNAP-REG-W49-r1", sampleId: "GEN-DOCX", jobId: "JOB-SCR-003", attempt: 1, jobImplVer: "SCR-OFFICE-GEN-JUDGE@v2.1", jobNote: "SCR-OFFICE-GEN-JUDGE@v2.1 · TASK-2026-REG-W49（W49 已发布归档）", owner: "林工（评测评分）", extTicket: "未建单", handoffReceipt: "待关联", fixVer: "未验证", status: "已归类" },
       ],
@@ -804,11 +804,44 @@
     return String(sm.currScore || "").includes("通过");
   }
 
+  function formatSampleScoreForUi(sm) {
+    if (!sm) return "—";
+    const raw = String(sm.currScore || "").trim();
+    const val = String(sm.validity || "").trim();
+    if (raw === "UNKNOWN" || val === "UNKNOWN") {
+      return "缺少独立证据，暂不能判定（请补录归档记录后重评分）";
+    }
+    if (!raw || raw.includes("未执行") || raw.includes("缺失")) {
+      return "未执行（暂不能判定，待补齐人工锁定）";
+    }
+    return raw.replace(/\bUNKNOWN\b/g, "暂不能判定");
+  }
+
+  function computeSnapshotPassRateLabel(meta) {
+    if (!meta || !Array.isArray(meta.samples) || !meta.samples.length) return "未提供";
+    let validCnt = 0;
+    let passCnt = 0;
+    let unkCnt = 0;
+    for (const sm of meta.samples) {
+      if (isSampleUnknown(sm)) {
+        unkCnt += 1;
+      } else {
+        validCnt += 1;
+        if (isSamplePass(sm)) passCnt += 1;
+      }
+    }
+    if (validCnt === 0) return unkCnt > 0 ? `未提供（${unkCnt} 项暂不能判定）` : "未提供";
+    const pct = ((passCnt / validCnt) * 100).toFixed(1);
+    return unkCnt > 0 ? `${pct}%（${passCnt}/${validCnt}，另 ${unkCnt} 项未知）` : `${pct}%（${passCnt}/${validCnt}）`;
+  }
+
   function analyzeExperimentComparison(exp, liveState) {
     const baseMeta = resolveSnapshotMeta(exp.baseSnap, liveState);
     const candMeta = resolveSnapshotMeta(exp.candSnap, liveState);
     const isDraft = Boolean(exp.isDraft || exp.status === "草稿" || String(exp.comparability || "").includes("草稿"));
-    const hasUndeclaredDrift = Boolean(String(exp.comparability || "").includes("部分") || String(exp.variable || "").includes("未声明") || candMeta?.scorerDrift);
+    // H2 FIX: ONLY treat as parser/scorer drift when backed by actual snapshot metadata — NEVER infer from comparability text containing "部分"!
+    const explicitScorerDrift = candMeta?.scorerDrift || baseMeta?.scorerDrift || "";
+    const hasUndeclaredDrift = Boolean(explicitScorerDrift);
 
     if (baseMeta?.isRagFixture && candMeta?.isRagFixture) {
       const rows = [
@@ -883,8 +916,8 @@
         }
         rows.push({
           id, slice,
-          base: bs.currScore || "—",
-          cand: cs.currScore || "—",
+          base: formatSampleScoreForUi(bs),
+          cand: formatSampleScoreForUi(cs),
           delta, mandatory, inCand: true, regressed,
         });
       } else {
@@ -892,7 +925,7 @@
         if (isSampleUnknown(bs)) unknownCount += 1;
         rows.push({
           id, slice,
-          base: bs.currScore || "—",
+          base: formatSampleScoreForUi(bs),
           cand: "未包含于候选快照",
           delta: "未配对（仅基准含）",
           mandatory: false, inCand: false, regressed: false,
@@ -907,7 +940,7 @@
         id,
         slice: cs.slice || cs.source || "通用切片",
         base: "未包含于基准快照",
-        cand: cs.currScore || "—",
+        cand: formatSampleScoreForUi(cs),
         delta: "未配对（仅候选含）",
         mandatory: false, inCand: true, regressed: false,
       });
@@ -920,7 +953,7 @@
     if (!sameDataset) conditionDiffs.push(`数据集／用例集不同（${baseMeta?.datasetId || "—"}/${baseMeta?.caseSetId || "—"} vs ${candMeta?.datasetId || "—"}/${candMeta?.caseSetId || "—"}）`);
     if (!sameExec) conditionDiffs.push(`执行方式不同（${baseMeta?.executionMode || "—"} vs ${candMeta?.executionMode || "—"}）`);
     if (!sameRule) conditionDiffs.push(`判定规则版本不同（${baseMeta?.ruleVer || "—"} vs ${candMeta?.ruleVer || "—"}）`);
-    if (hasUndeclaredDrift) conditionDiffs.push(`未声明漂移：${candMeta?.scorerDrift || "解析器 v1.1 → v1.3"}`);
+    if (hasUndeclaredDrift) conditionDiffs.push(`未声明漂移：${explicitScorerDrift}`);
 
     let comparability = "可比";
     let comparabilityTone = "success";
@@ -944,12 +977,30 @@
       bannerText = `两份快照的数据集／用例集不一致或配对成功独立样本为 ${pairedCount}（未配对 ${unpairedCount}、未知/缺失 ${unknownCount}），材料不足，禁止单因子归因、正式选型、基线晋升申请及跨快照无所属样本转单。`;
       canTransferDiag = false;
     } else if (conditionDiffs.length > 0 || unknownCount > 0 || dupCount > 0) {
+      const reasons = [
+        ...conditionDiffs,
+        unknownCount > 0 ? `存在 ${unknownCount} 项未知／待人工锁定样本` : "",
+        dupCount > 0 ? `存在 ${dupCount} 项重复键` : "",
+      ].filter(Boolean);
       comparability = hasUndeclaredDrift ? "部分可比（多变量归因受限）" : "部分可比（归因受限）";
       comparabilityTone = "warning";
       attributionLabel = "仅描述性对比";
       bannerTone = "alert-warning";
-      bannerText = `检测到未声明固定条件差异或未知/缺失样本（${[...conditionDiffs, unknownCount > 0 ? `未知/缺失 ${unknownCount} 项` : ""].filter(Boolean).join("；")}），本报告限制单因子因果结论，仅可作描述性分析。`;
+      bannerText = `受限于以下快照实况（${reasons.join("；")}），本报告限制单因子因果结论，仅可作描述性分析。`;
       canTransferDiag = true;
+    }
+
+    let scorerSummary = `执行与评分协议一致（${baseMeta?.executionMode || "—"}，未发现解析器或评分协议变更）`;
+    let scorerOk = true;
+    if (hasUndeclaredDrift) {
+      scorerSummary = `⚠ 未声明漂移：${explicitScorerDrift}（归因受限）`;
+      scorerOk = false;
+    } else if (!sameExec) {
+      scorerSummary = `执行方式不一致（${baseMeta?.executionMode || "—"} vs ${candMeta?.executionMode || "—"}）`;
+      scorerOk = false;
+    } else if (unknownCount > 0) {
+      scorerSummary = `执行与评分协议一致（${baseMeta?.executionMode || "—"}）；当前含 ${unknownCount} 项未知／待人工锁定样本，归因受限`;
+      scorerOk = false;
     }
 
     return {
@@ -958,10 +1009,8 @@
         ? `${baseMeta?.datasetId || "—"} / ${baseMeta?.caseSetId || "—"} · 基准 ${baseSamples.length} 条 vs 候选 ${candSamples.length} 条（配对 ${pairedCount}）`
         : `不一致：基准 ${baseMeta?.datasetId || "—"}（${baseSamples.length} 条）≠ 候选 ${candMeta?.datasetId || "—"}（${candSamples.length} 条）`,
       datasetOk: sameDataset && pairedCount > 0,
-      scorerSummary: hasUndeclaredDrift
-        ? `⚠ 未声明漂移：${candMeta?.scorerDrift || "解析器 v1.1 → v1.3"}（归因受限）`
-        : (sameExec ? `执行与评分协议一致（${baseMeta?.executionMode || "—"}）` : `执行方式不一致（${baseMeta?.executionMode || "—"} vs ${candMeta?.executionMode || "—"}）`),
-      scorerOk: !hasUndeclaredDrift && sameExec,
+      scorerSummary,
+      scorerOk,
       envSummary: sameRule
         ? `判定规则一致（${baseMeta?.ruleVer || "V1.4 §5.3"}）`
         : `判定规则版本不同（${baseMeta?.ruleVer || "—"} vs ${candMeta?.ruleVer || "—"}）`,
@@ -1979,6 +2028,12 @@
         const linkedJob = !isManualDiag && d.jobId ? ext.p06Jobs.find((j) => j.id === d.jobId && !isRevokedTaskInState(j.taskId, state, ctx.isTaskRevoked)) : null;
         const frozenAttempt = d.attempt || 1;
         const frozenImplVer = d.jobImplVer || linkedJob?.implVer || "";
+        const frozenSnapMeta = resolveSnapshotMeta(d.snapshotId, state);
+        const frozenSampleRec = frozenSnapMeta?.samples?.find((sm) => sm.id === d.sampleId) || null;
+        const resolvedEvidence = frozenSampleRec?.evidence || d.evidence || "";
+        const resolvedReason = frozenSampleRec?.reason || d.sampleReason || "";
+        const resolvedSampleTitle = frozenSampleRec?.title || "";
+        const resolvedSampleScore = frozenSampleRec ? formatSampleScoreForUi(frozenSampleRec) : "";
         return wrapSixState("P10-UI-02", "问题详情与证据链", "B2", "FR-P10-02", {}, `
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">问题证据链 · ${esc(d.id)}</h2><div class="muted">缺依据时不推断根因；未复现不等于没有问题；已有记录接收与纯人工样本不虚构自动 attempt；快照版本、自动执行次数与人工轮次严格分离</div></div>${badge(d.category, "info")}</div>
@@ -1994,7 +2049,7 @@
                   ? `<span class="mono">${esc(d.jobId)}</span> · attempt #${frozenAttempt}${frozenImplVer ? ` · ${esc(frozenImplVer)}` : ""}（绑定 ${esc(d.taskId)} / ${esc(d.snapshotId)} · 自动执行 #${frozenAttempt} · 原快照只读固化） ${linkedJob ? `<button class="text-btn" data-ext-jump="P06-UI-04">反查作业 →</button>` : ""}`
                   : `依据待补（${esc(d.jobNote || "未关联自动评分作业，严禁借用其他任务作业")}）`)
               }</div></div>
-              <div class="chain-node chain-bad"><strong>③ 原始失败依据</strong><div>${esc(d.title)}</div>${d.evidence ? `<div class="muted" style="margin-top:4px;">原始样本记录：${esc(d.evidence)}</div>` : ""}<div class="muted">保留原只读证据，不改写原快照</div></div>
+              <div class="chain-node chain-bad"><strong>③ 原始失败依据（反查固化样本记录）</strong><div>问题摘要：${esc(d.title)}</div>${resolvedSampleTitle ? `<div class="muted" style="margin-top:4px;">原快照样本：${esc(d.sampleId)} · ${esc(resolvedSampleTitle)}（原结论：${esc(resolvedSampleScore)}）</div>` : ""}${resolvedReason ? `<div class="muted" style="margin-top:4px;">判定说明：${esc(resolvedReason)}</div>` : ""}${resolvedEvidence ? `<div class="muted" style="margin-top:4px;">原始样本记录：${esc(resolvedEvidence)}</div>` : `<div class="muted" style="margin-top:4px;">原始样本记录：待核对（当前快照暂缺独立原始记录，严禁以问题标题充当原始证据）</div>`}<div class="muted">保留原只读证据，不改写原快照</div></div>
             </div>
             <div class="form-grid" style="margin-top:10px;">
               <div class="form-field"><label for="ext-p10-recat">调整五类归因</label><select id="ext-p10-recat" ${!canEditDiag ? 'disabled title="仅评测负责人（林工）可调整五类归因"' : ""}>${["产品质量", "需求准备", "数据标注", "评分", "平台环境"].map((c) => `<option value="${c}" ${d.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
@@ -3311,6 +3366,8 @@
       const name = (document.getElementById("ext-p09-c-name")?.value || "").trim() || `对比实验（${baseObj.taskId} vs ${candObj.taskId}）`;
       const id = `EXP-2026-0${ext.p09Experiments.length + 1}`;
       const isDraft = !declaredVar;
+      const baseMetaForRate = resolveSnapshotMeta(baseSnap, state);
+      const candMetaForRate = resolveSnapshotMeta(candSnap, state);
       const draftExp = {
         id,
         name,
@@ -3319,8 +3376,8 @@
         candSnap,
         isDraft,
         comparability: isDraft ? "草稿（未声明比较变量，未生成正式结论）" : "",
-        accBase: baseObj.verdict,
-        accCand: candObj.verdict,
+        accBase: computeSnapshotPassRateLabel(baseMetaForRate),
+        accCand: computeSnapshotPassRateLabel(candMetaForRate),
         p95: "按实测快照读取",
         costPer1k: "按 P14 核算",
         status: isDraft ? "草稿" : "已完成",

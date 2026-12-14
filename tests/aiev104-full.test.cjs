@@ -218,9 +218,10 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
     !p06RevHtml.includes("JOB-SCR-001") &&
     !p06RevHtml.includes("TASK-2026-001") &&
     !p10ListRevHtml.includes("DIAG-2026-001") &&
-    !p10ListRevHtml.includes("总布置 PPTX 导出存在未替换占位符") &&
+    !p10ListRevHtml.includes("总布置评审签核时限") &&
     !p10DetRevHtml.includes("DIAG-2026-001") &&
-    !p10DetRevHtml.includes("总布置 PPTX 导出存在未替换占位符"),
+    !p10DetRevHtml.includes("总布置评审签核时限") &&
+    !p10DetRevHtml.includes("模型输出快照 #R2"),
     "R8 撤权 001 后 P06-UI-04 或 P10-UI-01/02 仍泄露受限作业或原始失败依据"
   );
   const p04NormalHtml = extCheck.renderPage("P04-UI-02", ctxCheck).replace(/data-error-code="[^"]*"/g, "");
@@ -277,8 +278,40 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
   assert.ok(
     draftAna.pairedCount === 0 && draftAna.unpairedCount === 4 && draftAna.unknownCount === 2 &&
     draftAna.canTransferDiag === false && !draftAna.bannerText.includes("支持正式选型") &&
-    !draftAna.rows.some((r) => r.id === "RAG-019"),
-    "R10 实验草稿与 001 vs 004 应按实际快照配对并禁止正式结论与 RAG-019 转单"
+    !draftAna.rows.some((r) => r.id === "RAG-019") &&
+    !draftAna.rows.some((r) => String(r.base).includes("UNKNOWN") || String(r.cand).includes("UNKNOWN")) &&
+    draftAna.rows.some((r) => r.id === "OBS-004" && String(r.cand).includes("缺少独立证据，暂不能判定")),
+    "R10/R11 实验草稿与 001 vs 004 应按实际快照配对、禁止正式结论与 RAG-019 转单，且 OBS-004 不得暴露 UNKNOWN"
+  );
+  // R11: B1 duplicate completion / frozen manifest guard, H1 clone/rev autoScoreAttempt reset, H2 no false parser drift, H3 DIAG-2026-001 calibration, H4 plain-Chinese OBS-004
+  assert.ok(
+    appSrc.includes("DUPLICATE_RUN_COMPLETION") &&
+    appSrc.includes("LEGACY_ARCHIVE_READONLY") &&
+    appSrc.includes("frozenSamplesManifest") &&
+    appSrc.includes("cloned.autoScoreAttempt = 0") &&
+    rmSrc.includes("formatSampleScoreForUi") &&
+    rmSrc.includes("computeSnapshotPassRateLabel"),
+    "R11 缺少防重复完成/冻结清单守卫、克隆修订计数清零或 P09 中文状态格式化逻辑"
+  );
+  const twinsAna = extCheck.analyzeExperimentComparison(
+    { id: "EXP-TWINS-TEST", name: "同配置克隆对比", variable: "提示词版本", baseSnap: "SNAP-TASK-2026-005-r1", candSnap: "SNAP-TASK-2026-006-r1", isDraft: false, status: "已完成", comparability: "部分可比（归因受限）" },
+    {
+      tasks: [
+        { id: "TASK-2026-005", datasetId: "DS-OFFICE-PDF", caseSetId: "CS-OFFICE-01", executionMode: "平台执行＋人工执行混合", verdictRuleVersion: "V1.4 §5.3", snapshots: [{ id: "SNAP-TASK-2026-005-r1", verdict: "暂不能判定", samples: [{ id: "SMP-NEW-01", currScore: "通过", validity: "有效" }, { id: "CASE-NEW-01", currScore: "通过", validity: "有效" }, { id: "CASE-OFF-002", currScore: "未执行（缺失）", validity: "待核查" }] }] },
+        { id: "TASK-2026-006", datasetId: "DS-OFFICE-PDF", caseSetId: "CS-OFFICE-01", executionMode: "平台执行＋人工执行混合", verdictRuleVersion: "V1.4 §5.3", snapshots: [{ id: "SNAP-TASK-2026-006-r1", verdict: "暂不能判定", samples: [{ id: "SMP-NEW-01", currScore: "通过", validity: "有效" }, { id: "CASE-NEW-01", currScore: "通过", validity: "有效" }, { id: "CASE-OFF-002", currScore: "未执行（缺失）", validity: "待核查" }] }] },
+      ],
+    }
+  );
+  assert.ok(
+    twinsAna.pairedCount === 3 && twinsAna.unpairedCount === 0 && twinsAna.unknownCount === 1 &&
+    twinsAna.comparability === "部分可比（归因受限）" &&
+    !twinsAna.scorerSummary.includes("解析器 v1.1") && !twinsAna.bannerText.includes("解析器 v1.1"),
+    "R11 H2 同配置克隆对比仅有待人工项时不应虚构解析器 v1.1 → v1.3 漂移"
+  );
+  const diag001Preset = extCheck.getState().p10Issues.find((x) => x.id === "DIAG-2026-001");
+  assert.ok(
+    diag001Preset && diag001Preset.sampleId === "SMP-002" && diag001Preset.evidence.includes("模型输出快照 #R2"),
+    "R11 H3 预置 DIAG-2026-001 应准确绑定 001-r1 失败样本 SMP-002 与真实证据"
   );
   assert.ok(!rmSrc.includes("D-04 独立"), "roadmap-data.js 不应混淆 D-04 与 RUL-04");
   assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测") && p02Doc.includes("跨环境联合验收"), "P02 规格文档缺少裁定、分期或专项验收约束");

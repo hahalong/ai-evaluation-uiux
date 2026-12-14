@@ -2149,12 +2149,12 @@ try {
   await click('[data-quality-tab="diagnosis"]');
   await click('[data-quality-sub="P10-UI-01"]');
   const linP10List = await mainText();
-  if (linP10List.includes("DIAG-2026-001") || linP10List.includes("总布置 PPTX 导出存在未替换占位符")) {
+  if (linP10List.includes("DIAG-2026-001") || linP10List.includes("总布置评审签核时限")) {
     fail("R8-B1-LIN-P10-01", `撤销 001 后 P10-01 仍可见 DIAG-2026-001：${linP10List.slice(0, 500)}`);
   }
   await click('[data-quality-sub="P10-UI-02"]');
   const linP10Det = await mainText();
-  if (linP10Det.includes("DIAG-2026-001") || linP10Det.includes("TASK-2026-001") || linP10Det.includes("总布置 PPTX 导出存在未替换占位符")) {
+  if (linP10Det.includes("DIAG-2026-001") || linP10Det.includes("TASK-2026-001") || linP10Det.includes("总布置评审签核时限") || linP10Det.includes("模型输出快照 #R2")) {
     fail("R8-B1-LIN-P10-02", `撤销 001 后 P10-02 仍泄露 DIAG-2026-001 原始失败依据：${linP10Det.slice(0, 500)}`);
   }
   await click('[data-nav-mod="eval"]');
@@ -2987,7 +2987,321 @@ try {
   }
   pass("R10-H2-MANUAL-VS-AUTO-PROVENANCE", "快照版本、自动执行次数与人工轮次严格分离：先人工后自动（r2→自动#1/人工第1轮，r3→自动#2）与先自动后人工（r2→自动#2，r3→自动#2/人工第1轮）全通过，纯人工 CASE-OFF-002 仅追溯人工批次且旧诊断不变");
 
-  // ==================== 35. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
+  // ==================== 35. R11-B1 (AU02/AU03/AU09): Block Duplicate Completion & Preserve Frozen Samples/Denominator on 004, 001, 000 ====================
+  // 35A: 004 un-supplemented -> Step 5 #btn-start-run disabled & handler blocked -> stays r1, OBS-004 missing, gate_pass=false!
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-004"]');
+  await click('[data-goto-step="5"]');
+  if (!(await isDisabledOrMissing("#btn-start-run")) || !(await mainText()).includes("禁止对同一次运行重复点击完成")) {
+    fail("R11-B1-004-BTN", "已完成任务 004 回到第⑤步时完成按钮未禁用或未提示不可重复完成");
+  }
+  await browser.eval(`(() => { const b = document.getElementById('btn-start-run'); if (b && b.onclick) b.onclick(); })()`);
+  await sleep(60);
+  await click('[data-goto-step="6"]');
+  const s6Dup004 = await mainText();
+  if (!s6Dup004.includes("SNAP-TASK-2026-004-r1") || s6Dup004.includes("SNAP-TASK-2026-004-r2") || s6Dup004.includes("SMP-NEW-01") || !s6Dup004.includes("OBS-004")) {
+    fail("R11-B1-004-R1", `004 重复完成被误换样本或增发 r2：${s6Dup004.slice(0, 600)}`);
+  }
+  await click("#btn-goto-ci-gate");
+  const ciDup004 = await mainText();
+  if (!ciDup004.includes('"snapshot_id": "SNAP-TASK-2026-004-r1"') || !ciDup004.includes('"gate_pass": false') || !ciDup004.includes('"missing_count": 1')) {
+    fail("R11-B1-004-CI", `004 重复完成后 P08-07 误放行：${ciDup004.slice(0, 500)}`);
+  }
+  // 35B: 004 supplement broken (r2 FAIL) -> duplicate complete blocked AND real rerun preserves broken OBS-004!
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  await click('[data-ext-rescore-job="JOB-SCR-002"]');
+  await setVal("#obs-source", "ARCH-READBACK-B1");
+  await setVal("#obs-result", "broken");
+  await setVal("#obs-note", "归档文件损坏不可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-004"]');
+  await click('[data-goto-step="5"]');
+  if (!(await isDisabledOrMissing("#btn-start-run"))) fail("R11-B1-004-BROKEN-DIS", "004 补证判负后第⑤步完成按钮未禁用");
+  await click("#btn-enter-running");
+  await click("#btn-finish-run");
+  const s6Rerun004 = await mainText();
+  if (!s6Rerun004.includes("SNAP-TASK-2026-004-r3") || s6Rerun004.includes("SMP-NEW-01") || !s6Rerun004.includes("OBS-004") || !s6Rerun004.includes("拦截（不通过）")) {
+    fail("R11-B1-004-RERUN", `004 判负后发起真实重跑误把损坏 OBS-004 换为通用通过：${s6Rerun004.slice(0, 600)}`);
+  }
+  await click("#btn-goto-ci-gate");
+  if (!(await mainText()).includes('"gate_pass": false') || !(await mainText()).includes('"mandatory_fail_count": 1')) {
+    fail("R11-B1-004-RERUN-CI", "004 判负重跑后 P08-07 误放行");
+  }
+  // 35C: 001 duplicate complete blocked + manual lock keeps SMP-002 FAIL & 2/2 coverage; 000 V1.3 read-only blocks both start & complete!
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-001"]');
+  await click('[data-goto-step="5"]');
+  if (!(await isDisabledOrMissing("#btn-start-run"))) fail("R11-B1-001-DIS", "001 回到第⑤步完成按钮未禁用");
+  await browser.eval(`(() => { const b = document.getElementById('btn-start-run'); if (b && b.onclick) b.onclick(); })()`);
+  await sleep(60);
+  await click("#btn-back-task-list");
+  await setRole("reviewer2");
+  await click('[data-eval-tab="human_eval"]');
+  await click('[data-open-hb-score="HB-2026-001"]');
+  await setVal("#hs-verdict", "通过");
+  await setVal("#hs-reason", "R11-B1 001 锁定对照");
+  await click("#m-hs-submit");
+  await setRole("qa_auditor");
+  await click('[data-lock-hb="HB-2026-001"]');
+  await setRole("eval_owner");
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-001");
+  const ci001Locked = await mainText();
+  if (!ci001Locked.includes('"snapshot_id": "SNAP-TASK-2026-001-r2"') || !ci001Locked.includes('"dataset_coverage": "2/2"') || !ci001Locked.includes('"mandatory_fail_count": 1') || !ci001Locked.includes('"gate_pass": false')) {
+    fail("R11-B1-001-LOCK", `001 防重复完成锁定后丢失 SMP-002 或覆盖分母缩水：${ci001Locked.slice(0, 600)}`);
+  }
+  // 000 V1.3 read-only protection
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-000"]');
+  await click('[data-goto-step="5"]');
+  if (!(await isDisabledOrMissing("#btn-enter-running")) || !(await isDisabledOrMissing("#btn-start-run")) || !(await mainText()).includes("历史 V1.3 归档快照只读保护")) {
+    fail("R11-B1-000-RO", "历史 V1.3 任务 000 第⑤步未同时禁用启动与完成");
+  }
+  pass("R11-B1-NO-DUP-COMPLETE", "已完成任务 004/001/000 第⑤步禁止重复完成覆盖冻结样本（000 双禁只读），真实重跑严格保留原冻结样本与分母，补证判负与 001 锁定均保持正确拦截");
+
+  // ==================== 36. R11-H1 (AU09/AU02/AU03): Clone & New Revision Reset autoScoreAttempt to #1 ====================
+  await resetApp();
+  await setRole("eval_owner");
+  // Rescore 001 (#1 -> #2), lock HB-2026-001 (r3/#2), rescore 001 again (r4/#3)!
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  await click('[data-ext-rescore-job="JOB-SCR-001"]');
+  await setRole("reviewer2");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="human_eval"]');
+  await click('[data-open-hb-score="HB-2026-001"]');
+  await setVal("#hs-verdict", "通过");
+  await setVal("#hs-reason", "R11-H1 推进 001 至 #3 对照");
+  await click("#m-hs-submit");
+  await setRole("qa_auditor");
+  await click('[data-lock-hb="HB-2026-001"]');
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  await click('[data-ext-rescore-job="JOB-SCR-001"]');
+  // Clone 001 (which is now at r4 / #3!) -> run clone TASK-2026-005 -> first run MUST be autoAttempt #1!
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('[data-clone-task="TASK-2026-001"]');
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("eval_owner");
+  await click("#btn-confirm-tech");
+  await click("#btn-freeze-plan");
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run");
+  await click("details.snapshot-history summary");
+  const cloneS6 = await mainText();
+  if (!cloneS6.includes("SNAP-TASK-2026-005-r1") || !cloneS6.includes("自动执行 #1") || cloneS6.includes("自动执行 #3") || cloneS6.includes("自动执行 #2")) {
+    fail("R11-H1-CLONE-S6", `从 #3 来源克隆 005 首次运行未重置为自动执行 #1：${cloneS6.slice(0, 600)}`);
+  }
+  await click("#btn-goto-ci-gate");
+  if (!(await mainText()).includes('"auto_score_attempt": 1')) {
+    fail("R11-H1-CLONE-CI", "克隆 005 首次运行 P08-07 auto_score_attempt 不为 1");
+  }
+  // New plan revision TASK-2026-001-R2 from 001 (#3) -> first run MUST also be autoAttempt #1 while retaining 001 history!
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-001"]');
+  await click('[data-goto-step="4"]');
+  await click("#btn-new-plan-rev");
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("eval_owner");
+  await click("#btn-confirm-tech");
+  await click("#btn-freeze-plan");
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run");
+  await click("details.snapshot-history summary");
+  const revS6 = await mainText();
+  if (!revS6.includes("SNAP-TASK-2026-001-R2-r1") || !revS6.includes("自动执行 #1") || !revS6.includes("SNAP-TASK-2026-001-r4")) {
+    fail("R11-H1-REV-S6", `新建修订 001-R2 首次运行未重置为 #1 或丢失来源历史快照：${revS6.slice(0, 600)}`);
+  }
+  await click("#btn-goto-ci-gate");
+  if (!(await mainText()).includes('"auto_score_attempt": 1')) {
+    fail("R11-H1-REV-CI", "新建修订 001-R2 首次运行 P08-07 auto_score_attempt 不为 1");
+  }
+  pass("R11-H1-ISOLATE-AUTO-ATTEMPT", "来源 001 推进至 r4/#3 后，克隆任务 005 与新建修订 001-R2 首次运行均独立记为自动执行 #1（P08 auto_score_attempt=1）且完整保留原任务历史");
+
+  // ==================== 37. R11-H2 (AU09/AU06): Real Snapshot Metadata Comparability (No Fake Parser v1.1->v1.3 Drift) ====================
+  await resetApp();
+  await setRole("eval_owner");
+  const cloneAndRun = async (srcTaskId) => {
+    await click('[data-nav-mod="eval"]');
+    await click('[data-eval-tab="tasks"]');
+    await click(`[data-clone-task="${srcTaskId}"]`);
+    await click('[data-goto-step="3"]');
+    await click("#btn-run-trial");
+    await click('[data-goto-step="4"]');
+    await setRole("biz_owner");
+    await click("#btn-confirm-biz");
+    await setRole("eval_owner");
+    await click("#btn-confirm-tech");
+    await click("#btn-freeze-plan");
+    await click('[data-goto-step="5"]');
+    await click("#btn-start-run");
+    await click("#btn-back-task-list");
+  };
+  await cloneAndRun("TASK-2026-001"); // TASK-2026-005
+  await cloneAndRun("TASK-2026-001"); // TASK-2026-006
+  await cloneAndRun("TASK-2026-004"); // TASK-2026-007
+  await cloneAndRun("TASK-2026-004"); // TASK-2026-008
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-01"]');
+  await click("#ext-p09-new");
+  await setVal("#ext-p09-c-base", "SNAP-TASK-2026-005-r1");
+  await setVal("#ext-p09-c-cand", "SNAP-TASK-2026-006-r1");
+  await setVal("#ext-p09-c-var", "提示词版本");
+  await click("#ext-p09-create-submit");
+  const p09TwinsList = await mainText();
+  if (!p09TwinsList.includes("部分可比（归因受限）") || p09TwinsList.includes("100.0%（2/2，另 1 项未知）") === false || p09TwinsList.includes("暂不能判定 → 暂不能判定")) {
+    fail("R11-H2-TWINS-LIST", `双 001 克隆列表可比性或准确率展示异常：${p09TwinsList.slice(0, 600)}`);
+  }
+  await click('[data-ext-p09-open="EXP-2026-03"]');
+  const p09TwinsTree = await mainText();
+  if (p09TwinsTree.includes("解析器 v1.1") || p09TwinsTree.includes("多变量归因受限") || !p09TwinsTree.includes("含 1 项未知／待人工锁定样本")) {
+    fail("R11-H2-TWINS-TREE", `双 001 克隆差异树仍虚构解析器 v1.1 → v1.3 漂移：${p09TwinsTree.slice(0, 600)}`);
+  }
+  await click('[data-quality-sub="P09-UI-03"]');
+  const p09TwinsRep = await mainText();
+  if (p09TwinsRep.includes("解析器 v1.1") || p09TwinsRep.includes("多变量归因受限") || !p09TwinsRep.includes("部分可比（归因受限）")) {
+    fail("R11-H2-TWINS-REP", `双 001 克隆可比性报告仍虚构解析器漂移：${p09TwinsRep.slice(0, 600)}`);
+  }
+  // Positive control 1: Dual 004 clones (007 vs 008) -> 可比!
+  await click('[data-quality-sub="P09-UI-01"]');
+  await click("#ext-p09-new");
+  await setVal("#ext-p09-c-base", "SNAP-TASK-2026-007-r1");
+  await setVal("#ext-p09-c-cand", "SNAP-TASK-2026-008-r1");
+  await setVal("#ext-p09-c-var", "归档规则版本");
+  await click("#ext-p09-create-submit");
+  await click('[data-ext-p09-open="EXP-2026-04"]');
+  await click('[data-quality-sub="P09-UI-03"]');
+  if (!(await mainText()).includes("支持单因子归因")) {
+    fail("R11-H2-004-TWINS", "双 004 克隆同配置无缺项实验未判为可比");
+  }
+  // Positive control 2: Existing EXP-2026-02 retains real parser drift v1.1 -> v1.3!
+  await click('[data-quality-sub="P09-UI-01"]');
+  await click('[data-ext-p09-open="EXP-2026-02"]');
+  if (!(await mainText()).includes("解析器 v1.1 → v1.3")) {
+    fail("R11-H2-EXP02-DRIFT", "原有 EXP-2026-02 真实解析器漂移对照丢失");
+  }
+  pass("R11-H2-REAL-METADATA-COMPARABILITY", "P09 严格按快照元数据判定可比性：双 001 克隆仅因待人工项标「部分可比（归因受限）」且无虚假解析器漂移，列表显示实算通过率，双 004 克隆判可比、EXP-2026-02 保留真实漂移");
+
+  // ==================== 38. R11-H3 (AU09/AU02): Calibrated DIAG-2026-001 & Real Frozen Sample Evidence Lookup ====================
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click('[data-ext-p10-open="DIAG-2026-001"]');
+  const diag001Txt = await mainText();
+  if (
+    !diag001Txt.includes("SMP-002") || !diag001Txt.includes("总布置评审签核时限与例外条件问答") ||
+    !diag001Txt.includes("模型输出快照 #R2 + 内网裁判 v1.2 理由记录") || !diag001Txt.includes("JOB-SCR-001") ||
+    !diag001Txt.includes("attempt #1") || diag001Txt.includes("未替换占位符")
+  ) {
+    fail("R11-H3-ORIG-DIAG", `预置 DIAG-2026-001 未校准至 001-r1 真实失败样本 SMP-002 及原始证据：${diag001Txt.slice(0, 700)}`);
+  }
+  // New diagnosis on 001-r1 / SMP-001 correctly looks up PDF p.12 original sample record
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click("#ext-p10-new");
+  await setVal("#ext-p10-c-snap", "TASK-2026-001::SNAP-TASK-2026-001-r1");
+  await setVal("#ext-p10-c-sample", "SMP-001");
+  await click("#ext-p10-create-submit");
+  await click('[data-ext-p10-open="DIAG-2026-004"]');
+  const diagSmp1Txt = await mainText();
+  if (!diagSmp1Txt.includes("SMP-001") || !diagSmp1Txt.includes("PDF 第 12 页原文摘录") || !diagSmp1Txt.includes("原结论：通过")) {
+    fail("R11-H3-NEW-SMP1", `同源新建 SMP-001 诊断未反查原快照样本记录：${diagSmp1Txt.slice(0, 700)}`);
+  }
+  pass("R11-H3-DIAG-FROZEN-EVIDENCE", "预置 DIAG-2026-001 已校准绑定 001-r1 真实失败样本 SMP-002 与原始证据，P10-UI-02 第③栏直接反查固化快照样本标题、结论与原始记录");
+
+  // ==================== 39. R11-H4 (AU13/AU02): P09-UI-04 Plain Chinese Missing-Evidence Copy (Zero UNKNOWN) ====================
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-01"]');
+  // Draft 001-r1 vs 004-r1 -> OBS-004 in candidate column MUST be plain Chinese, zero UNKNOWN
+  await click("#ext-p09-new");
+  await setVal("#ext-p09-c-base", "SNAP-TASK-2026-001-r1");
+  await setVal("#ext-p09-c-cand", "SNAP-TASK-2026-004-r1");
+  await setVal("#ext-p09-c-var", "");
+  await click("#ext-p09-create-submit");
+  await click('[data-ext-p09-open="EXP-2026-03"]');
+  await click('[data-quality-sub="P09-UI-04"]');
+  const h4CandTxt = await mainText();
+  if (/\bUNKNOWN\b/.test(h4CandTxt) || !h4CandTxt.includes("缺少独立证据，暂不能判定（请补录归档记录后重评分）")) {
+    fail("R11-H4-CAND", `P09-04 候选列 OBS-004 仍显示 UNKNOWN 或缺补证指引：${h4CandTxt.slice(0, 700)}`);
+  }
+  // Swapped 004-r1 vs 001-r1 (formal) + 李工 read-only -> OBS-004 in baseline column ALSO plain Chinese, zero UNKNOWN!
+  await click('[data-quality-sub="P09-UI-01"]');
+  await click("#ext-p09-new");
+  await setVal("#ext-p09-c-base", "SNAP-TASK-2026-004-r1");
+  await setVal("#ext-p09-c-cand", "SNAP-TASK-2026-001-r1");
+  await setVal("#ext-p09-c-var", "归档核验规则");
+  await click("#ext-p09-create-submit");
+  await setRole("reviewer2");
+  await click('[data-ext-p09-open="EXP-2026-04"]');
+  await click('[data-quality-sub="P09-UI-04"]');
+  const h4BaseLiTxt = await mainText();
+  if (/\bUNKNOWN\b/.test(h4BaseLiTxt) || !h4BaseLiTxt.includes("缺少独立证据，暂不能判定（请补录归档记录后重评分）")) {
+    fail("R11-H4-BASE-LI", `互换顺序且李工只读时 P09-04 基线列 OBS-004 仍暴露 UNKNOWN：${h4BaseLiTxt.slice(0, 700)}`);
+  }
+  // Supplement 004 -> r2 (intact) -> old EXP-2026-04 (004-r1) keeps missing-evidence Chinese copy; new 004-r2 shows 通过!
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  await click('[data-ext-rescore-job="JOB-SCR-002"]');
+  await setVal("#obs-source", "ARCH-READBACK-H4");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "独立归档回读确认文件完整可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-01"]');
+  await click('[data-ext-p09-open="EXP-2026-04"]');
+  await click('[data-quality-sub="P09-UI-04"]');
+  const h4OldReopen = await mainText();
+  if (/\bUNKNOWN\b/.test(h4OldReopen) || !h4OldReopen.includes("缺少独立证据，暂不能判定")) {
+    fail("R11-H4-OLD-REOPEN", `补证 004-r2 后回看旧实验 EXP-2026-04（004-r1）未保留原中文缺证据文案或误现 UNKNOWN：${h4OldReopen.slice(0, 700)}`);
+  }
+  await click('[data-quality-sub="P09-UI-01"]');
+  await click("#ext-p09-new");
+  await setVal("#ext-p09-c-base", "SNAP-TASK-2026-001-r1");
+  await setVal("#ext-p09-c-cand", "SNAP-TASK-2026-004-r2");
+  await setVal("#ext-p09-c-var", "补证后对照");
+  await click("#ext-p09-create-submit");
+  await click('[data-ext-p09-open="EXP-2026-05"]');
+  await click('[data-quality-sub="P09-UI-04"]');
+  const h4NewR2 = await mainText();
+  if (/\bUNKNOWN\b/.test(h4NewR2) || !h4NewR2.includes("OBS-004") || !h4NewR2.includes("通过")) {
+    fail("R11-H4-NEW-R2", `补证后新选 004-r2 在 P09-04 未显示 OBS-004 通过：${h4NewR2.slice(0, 700)}`);
+  }
+  pass("R11-H4-P09-PLAIN-CHINESE-OBS004", "P09-UI-04 在草稿/正式/基线候选互换/李工只读/补证回看旧实验下 OBS-004 均展示中文缺独立证据说明（零 UNKNOWN），旧快照不变且新选 004-r2 显示通过");
+
+  // ==================== 40. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
   await resetApp();
   await browser.viewport(320, 740);
   const all89Refs = await browser.eval(`(window.AI_EVAL_ALL_89 || []).map(x => x.ref)`);
@@ -3015,7 +3329,7 @@ try {
 
   fs.writeFileSync(
     path.join(OUT_DIR, "walkthrough-results.json"),
-    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R10", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
+    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R11", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
   );
   console.log(`\nALL ${results.length} END-TO-END CHECKS PASSED!`);
 } finally {

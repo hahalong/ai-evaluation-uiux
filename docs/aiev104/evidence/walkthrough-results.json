@@ -1,8 +1,8 @@
 {
-  "verifiedAt": "2026-12-14T12:46:11.271Z",
-  "round": "R10",
-  "totalChecks": 38,
-  "passed": 38,
+  "verifiedAt": "2026-12-14T16:22:47.304Z",
+  "round": "R11",
+  "totalChecks": 43,
+  "passed": 43,
   "failed": 0,
   "results": [
     {
@@ -184,6 +184,31 @@
       "id": "R10-H2-MANUAL-VS-AUTO-PROVENANCE",
       "status": "PASS",
       "detail": "快照版本、自动执行次数与人工轮次严格分离：先人工后自动（r2→自动#1/人工第1轮，r3→自动#2）与先自动后人工（r2→自动#2，r3→自动#2/人工第1轮）全通过，纯人工 CASE-OFF-002 仅追溯人工批次且旧诊断不变"
+    },
+    {
+      "id": "R11-B1-NO-DUP-COMPLETE",
+      "status": "PASS",
+      "detail": "已完成任务 004/001/000 第⑤步禁止重复完成覆盖冻结样本（000 双禁只读），真实重跑严格保留原冻结样本与分母，补证判负与 001 锁定均保持正确拦截"
+    },
+    {
+      "id": "R11-H1-ISOLATE-AUTO-ATTEMPT",
+      "status": "PASS",
+      "detail": "来源 001 推进至 r4/#3 后，克隆任务 005 与新建修订 001-R2 首次运行均独立记为自动执行 #1（P08 auto_score_attempt=1）且完整保留原任务历史"
+    },
+    {
+      "id": "R11-H2-REAL-METADATA-COMPARABILITY",
+      "status": "PASS",
+      "detail": "P09 严格按快照元数据判定可比性：双 001 克隆仅因待人工项标「部分可比（归因受限）」且无虚假解析器漂移，列表显示实算通过率，双 004 克隆判可比、EXP-2026-02 保留真实漂移"
+    },
+    {
+      "id": "R11-H3-DIAG-FROZEN-EVIDENCE",
+      "status": "PASS",
+      "detail": "预置 DIAG-2026-001 已校准绑定 001-r1 真实失败样本 SMP-002 与原始证据，P10-UI-02 第③栏直接反查固化快照样本标题、结论与原始记录"
+    },
+    {
+      "id": "R11-H4-P09-PLAIN-CHINESE-OBS004",
+      "status": "PASS",
+      "detail": "P09-UI-04 在草稿/正式/基线候选互换/李工只读/补证回看旧实验下 OBS-004 均展示中文缺独立证据说明（零 UNKNOWN），旧快照不变且新选 004-r2 显示通过"
     },
     {
       "id": "AU14-320PX",
