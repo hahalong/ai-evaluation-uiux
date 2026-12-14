@@ -877,7 +877,7 @@
       template:"Office 文件生成", metricIds:["M-OFFICE-OPEN"], manualCaseDone:true,
       acceptanceRule:"归档文件须能独立打开", bizInheritedFromSuite:false, executionMode:"平台执行",
       samples:[{id:"OBS-004",title:"归档产物独立打开核验",source:"数据集样本",prevScore:"未知",
-        currScore:"UNKNOWN",validity:"UNKNOWN",reason:"缺少独立证据，暂不能放行。请补充归档记录后重新评分。",diffType:"missing",evidence:"仅有生成端回执，待归档服务回读"},
+        currScore:"UNKNOWN",validity:"UNKNOWN",requiresIndependentReadback:true,evidenceRunId:null,reason:"缺少独立证据，暂不能放行。请补充归档记录后重新评分。",diffType:"missing",evidence:"仅有生成端回执，待归档服务回读"},
         {id:"CHK-004",title:"归档文件名称与格式",source:"用例集成员（自动）",prevScore:"通过",
         currScore:"通过",validity:"有效",reason:"文件名和扩展名符合约定",diffType:"unchanged",evidence:"归档目录清单"}] });
     st.tasks.push(pending);
@@ -1087,6 +1087,11 @@
     return t.tier !== "explore" && t.planStatus === "已冻结" && t.runStatus === "已完成" &&
       !!t.snapshotId && t.snapshots?.at(-1)?.id === t.snapshotId;
   }
+  function hasPublishedSnapshot(t) {
+    return Boolean(t && t.tier !== "explore" && t.planStatus === "已冻结" &&
+      !!t.snapshotId && Array.isArray(t.snapshots) && t.snapshots.length > 0 &&
+      t.snapshots.at(-1)?.id === t.snapshotId);
+  }
   function resetAcceptance(t) {
     t.acceptanceDecision = null; t.acceptanceBy = null; t.acceptanceNote = ""; t.acceptanceSnapshotId = null;
   }
@@ -1148,6 +1153,8 @@
       snapshotRevision: snapRev,
       runId: t.activeRunId || `RUN-${t.id}-${t.runSeq || 1}`,
       triggerType: meta.triggerType || (snapRevNum === 1 ? "initial_run" : "update"),
+      importPackageId: (t.executionMode || "").includes("已有记录") ? (t.evidenceImportId || null) : null,
+      importFlowId: meta.importFlowId || null,
       autoAttempt: t.autoScoreAttempt,
       rescoreJobId: meta.rescoreJobId || null,
       manualProvenance,
@@ -1156,6 +1163,9 @@
       specialDoubleBlindBatchId: specHb?.id || null,
       specialDoubleBlindRound: specHb?.round || null,
       specialDoubleBlindVerdict: specValid ? (specHb?.arbiterVerdict || specHb?.rater1Verdict || null) : null });
+    if ((t.executionMode || "").includes("已有记录") && t.evidenceImportId) {
+      t.consumedImportIds = Array.from(new Set([...(t.consumedImportIds || []), t.evidenceImportId]));
+    }
     t.snapshotId = id;
     resetAcceptance(t);
   }
@@ -1169,7 +1179,7 @@
   function snapshotList(t) {
     const rows = [...(t.historySnapshots || []),...t.snapshots].filter(x => !isTaskRevoked(x.taskId));
     if (!rows.length) return "";
-    return `<details class="card snapshot-history"><summary>${hasSnapshot(t) ? "快照历史链" : "只读查看上一修订历史快照"}（${rows.length}）</summary>
+    return `<details class="card snapshot-history"><summary>${hasPublishedSnapshot(t) ? "快照历史链" : "只读查看上一修订历史快照"}（${rows.length}）</summary>
       ${rows.slice().reverse().map(x => `<article><strong>${esc(x.id)} · ${esc(x.revision)} · ${esc(x.verdict)}</strong>
           <p>快照版本 ${esc(x.snapshotRevision || "r1")} · 自动执行 #${x.autoAttempt || 1}${x.manualProvenance ? ` · 人工批次 ${esc(x.manualProvenance.batchId)} 第 ${x.manualProvenance.round} 轮已锁（${esc(x.manualProvenance.lockedBy)}）` : ""} · ${esc(String(x.reason || "").replace(/^RESCORE\s*·\s*/, "补证重评分 · "))}${x.supersedes ? " · 替代原快照 " + esc(x.supersedes) : ""}</p>
           ${x.samples.map(s => `<p>${esc(s.id)} · ${esc(s.title)} · ${esc(displaySampleScore(s.currScore))} · ${esc(s.reason)}</p>`).join("")}
@@ -1178,17 +1188,18 @@
   }
   function supplementEvidence(t, idx) {
     const sample = t.samples[idx], before = t.snapshotId;
-    const eligible = () => hasSnapshot(t) && t.snapshotId === before && !isTaskRevoked(t.id) &&
+    const targetRunId = t.lastCompletedRunId || t.activeRunId || `RUN-${t.id}-${t.runSeq || 1}`;
+    const eligible = () => hasSnapshot(t) && t.runStatus === "已完成" && t.snapshotId === before && !isTaskRevoked(t.id) &&
       ownsTask(t,"evalOwner") && sample?.validity === "UNKNOWN";
-    if (!eligible()) return toast("仅当前任务评测负责人可对未知项补证");
-    dialog("补充独立证据并重评分", `<p>${esc(sample.title)} · ${esc(before)}</p>
-      <p>按冻结要求检查输出文件是否完整可读。仅追加观察记录，不重新运行或改写原分数。</p>
+    if (!eligible()) return toast(t.runStatus !== "已完成" ? "当前存在未完成的新一轮运行，请待本轮出报后再对当前快照补录独立证据" : "仅当前任务评测负责人可对未知项补证");
+    dialog("补充独立证据并重评分", `<p>${esc(sample.title)} · ${esc(before)} · 绑定运行 <span class="mono">${esc(targetRunId)}</span></p>
+      <p>按冻结要求检查本次运行（<span class="mono">${esc(targetRunId)}</span>）的输出文件是否完整可读。仅追加观察记录，不重新运行或改写原分数，且仅对本次运行有效、不跨独立运行复用。</p>
       <div class="form-field"><label for="obs-source">独立来源</label><input id="obs-source" placeholder="如归档服务回读记录编号"></div>
       <div class="form-field"><label for="obs-result">观察结果</label><select id="obs-result"><option value="">请选择</option><option value="intact">文件完整且可读</option><option value="broken">文件损坏或不可读</option></select></div>
       <div class="form-field"><label for="obs-note">补证依据</label><textarea id="obs-note" placeholder="填写独立记录的位置和核验说明"></textarea></div>
-      <label><input type="checkbox" id="obs-verified"> 已核实来源独立且对应本次执行</label>`,
+      <label><input type="checkbox" id="obs-verified"> 已核实来源独立且对应本次执行（${esc(targetRunId)}）</label>`,
       "核验并追加重评分", () => {
-        if (!eligible()) return warn("权限或快照已变化，请重新核对");
+        if (!eligible()) return warn("权限、运行态或快照已变化，请重新核对");
         const source = document.getElementById("obs-source").value.trim();
         const note = document.getElementById("obs-note").value.trim();
         const result = document.getElementById("obs-result").value;
@@ -1196,15 +1207,55 @@
           return warn("请填全来源、观察结果及补证依据，并勾选核验。");
         const previous = t.verdict, passed = result === "intact";
         Object.assign(sample, { prevScore:sample.currScore, currScore:passed ? "通过" : "不通过",
-          validity:"有效", reason:passed ? "独立回读确认文件完整可读" : "独立回读确认文件损坏",
-          evidence:source + " · " + note, diffType:passed ? "fixed" : "regressed" });
+          validity:"有效", reason:passed ? `独立回读确认本次运行（${targetRunId}）文件完整可读` : `独立回读确认本次运行（${targetRunId}）文件损坏`,
+          evidence:`${source}（绑定运行 ${targetRunId}） · ${note}`, evidenceRunId: targetRunId, diffType:passed ? "fixed" : "regressed" });
         recomputeTaskVerdict(t);
-        publishSnapshot(t, `补证重评分 · ${sample.id} · 由${previous}变为${t.verdict} · ${source} · ${note}`, { triggerType: "supplement_evidence", incrementAutoAttempt: true });
-        (t.rescores ||= []).push({kind:"RESCORE", source, note, result, sampleId:sample.id,
+        publishSnapshot(t, `补证重评分 · ${sample.id}（${targetRunId}） · 由${previous}变为${t.verdict} · ${source} · ${note}`, { triggerType: "supplement_evidence", incrementAutoAttempt: true });
+        (t.rescores ||= []).push({kind:"RESCORE", source, note, result, sampleId:sample.id, runId:targetRunId,
           actor:getRoleObj().name, supersedes:before, snapshotId:t.snapshotId});
-        audit("RESCORE 补证重评分", before + " → " + t.snapshotId);
+        audit("RESCORE 补证重评分", `${before} → ${t.snapshotId}（${targetRunId} · ${source}）`);
         closeModal(); render(); toast("已追加新快照，原快照仍可回看");
       });
+  }
+
+  function getTaskActiveRunRestriction(t) {
+    if (!t || t.tier === "explore" || !hasPublishedSnapshot(t) || t.runStatus === "已完成") return null;
+    const snap = t.snapshots.at(-1);
+    const snapId = snap?.id || t.snapshotId || "历史快照";
+    const snapVerdict = snap?.verdict || "已完成";
+    if (t.runStatus === "运行中") {
+      return {
+        code: "ACTIVE_RUN_IN_PROGRESS",
+        label: "新一轮独立运行中（尚未发布新快照）",
+        reason: `历史快照 ${snapId} 结论仍为「${snapVerdict}」，但当前正在执行新一轮运行（${t.activeRunId || "新运行"}）尚未出报，本轮不可直接沿用旧快照放行。`,
+      };
+    }
+    if (t.runStatus === "已暂停（PAUSED）") {
+      return {
+        code: "ACTIVE_RUN_PAUSED",
+        label: "新一轮运行已暂停（尚未发布新快照）",
+        reason: `历史快照 ${snapId} 结论仍为「${snapVerdict}」，但当前新一轮运行（${t.activeRunId || "新运行"}）处于暂停状态尚未出报，本轮不可直接沿用旧快照放行。`,
+      };
+    }
+    if (t.runStatus === "异常核查（RECONCILING）") {
+      return {
+        code: "ACTIVE_RUN_RECONCILING",
+        label: "本轮运行已取消、待异常对账核清（尚未出报）",
+        reason: `历史快照 ${snapId} 结论仍为「${snapVerdict}」，但新一轮运行（${t.cancelledRunId || t.activeRunId || "已取消运行"}）已取消且待异常对账核清，核清并完成新运行出报前不可放行。`,
+      };
+    }
+    if (t.runStatus === "已核清（可重跑）") {
+      return {
+        code: "PREVIOUS_RUN_CANCELLED_RECONCILED",
+        label: "上轮已取消并核清终止、待发起新一轮运行（本轮未出报）",
+        reason: `历史快照 ${snapId} 结论仍为「${snapVerdict}」，但最近一轮运行（${t.lastReconciledRunId || t.cancelledRunId || "已取消运行"}）已取消并核清终止，尚未发起并完成新一轮运行出报，本轮不可直接放行。`,
+      };
+    }
+    return {
+      code: "CURRENT_ROUND_NOT_PUBLISHED",
+      label: "当前轮尚未发布快照",
+      reason: `历史快照 ${snapId} 结论仍为「${snapVerdict}」，当前轮尚未完成运行出报，不可直接放行。`,
+    };
   }
 
   function exportSnapshot(t, expectedId, confirmed = false) {
@@ -1217,16 +1268,17 @@
       audit("越权导出拦截", t.id + " · PERMISSION_DENIED / 403");
       closeModal(); render(); return toast("您没有当前任务的报告导出权限，请联系该任务的业务或评测负责人处理。");
     }
-    if (!hasSnapshot(t) || expectedId !== t.snapshotId) return toast("没有可导出的当前快照");
+    if (!hasPublishedSnapshot(t) || expectedId !== t.snapshotId) return toast("没有可导出的当前快照");
     const mark = "机密 · " + user.name + " · " + expectedId;
     if (!confirmed) {
       return dialog("受控导出快照报告", `<strong>${esc(mark)}</strong><p>报告标注当前登录人水印，仅包含样本编号、判定与有效性，不含封存参考、原始材料或证据正文。</p>`,
         "确认导出", () => exportSnapshot(t,expectedId,true));
     }
     const snap = t.snapshots.at(-1);
+    const activeRestriction = getTaskActiveRunRestriction(t);
     const failCnt = snap.blockFailCount ?? 0;
     const missCnt = snap.missingCount ?? 0;
-    const gateAdvice = (missCnt > 0 && failCnt > 0)
+    const baseGateAdvice = (missCnt > 0 && failCnt > 0)
       ? (snap.verdict === "暂不能判定"
         ? `当前有 ${failCnt} 项未通过、${missCnt} 项等待人工评审锁定或缺少独立证据，本次评测暂不能判定且暂不能放行；请先完成待处理项，若补齐后仍有未通过项将被拦截。`
         : `按该任务历史冻结规则（${snap.verdictRuleVersion || "历史快照"}），存在 ${failCnt} 项未通过与 ${missCnt} 项缺测，本次评测结论为拦截（不通过），禁止放行；请整改未通过项并补齐缺项。`)
@@ -1235,7 +1287,11 @@
         : (failCnt > 0
           ? `必测项已全部完成，但仍有 ${failCnt} 项未通过，本次评测已被拦截，禁止放行；请查看未通过明细并安排整改重测。`
           : "全部必测项均已通过且结果有效，可按流程推进业务验收与放行。"));
+    const gateAdvice = activeRestriction
+      ? `历史快照 ${snap.id} 质量结论为「${snap.verdict}」；但当前存在未出报的新一轮运行（${activeRestriction.label}），本轮暂不放行，请待新运行完成并发布新快照后再行放行。`
+      : baseGateAdvice;
     const report = ["AI 评测平台 · 离线模拟业务报告", "水印：" + mark, "任务：" + t.id, "总体结论：" + snap.verdict,
+      ...(activeRestriction ? ["当前轮运行限制：" + activeRestriction.reason] : []),
       "冻结规则：" + (snap.verdictRuleVersion || "历史快照"),
       "未通过项 / 缺测待处理项：" + failCnt + " 项未通过 / " + missCnt + " 项缺测或待锁定",
       "放行结果与处理建议：" + gateAdvice,
@@ -1557,11 +1613,11 @@
     return needsJudge;
   }
 
-  function findVerifiedImportForTask(t) {
-    if (!t) return null;
+  function findVerifiedImportsForTask(t) {
+    if (!t) return [];
     const obj = getObject(t.objectId);
     const targetVer = t.objectVersion || obj?.swVersion || "";
-    return state.evidenceImports.find((im) =>
+    return state.evidenceImports.filter((im) =>
       im.taskId === t.id &&
       !im.pending &&
       Boolean(im.flowId) &&
@@ -1573,7 +1629,18 @@
       (!targetVer || im.objectVersion === targetVer) &&
       (!im.datasetId || im.datasetId === (t.datasetId || "")) &&
       (!im.caseSetId || im.caseSetId === (t.caseSetId || ""))
-    ) || null;
+    );
+  }
+
+  function findUnconsumedVerifiedImportForTask(t) {
+    if (!t) return null;
+    const consumed = new Set(Array.isArray(t.consumedImportIds) ? t.consumedImportIds : []);
+    if (hasSnapshot(t) && t.evidenceImportId) consumed.add(t.evidenceImportId);
+    return findVerifiedImportsForTask(t).find((im) => !consumed.has(im.id)) || null;
+  }
+
+  function findVerifiedImportForTask(t) {
+    return findUnconsumedVerifiedImportForTask(t) || findVerifiedImportsForTask(t)[0] || null;
   }
 
   function hasVerifiedImportForTask(t) {
@@ -2013,6 +2080,7 @@
     return {
       state, role: getRoleObj(), render, toast, audit, isTaskRevoked, navigateToPage, startNewTask,
       onCaseSetMembersMutated, computeCaseSetHash, findSpecialHumanBatch, getSpecialAcceptanceGaps, isSpecialCrossEnvValid, isSpecialDoubleBlindValid,
+      getTaskActiveRunRestriction, displayRunStatus,
       openSupplementEvidence: (taskId, idx) => {
         const tk = getTask(taskId);
         if (!tk || isTaskRevoked(tk.id)) {
@@ -4042,15 +4110,30 @@
     } else if (step === 5) {
       const canOperateRun = ownsTask(t, "evalOwner");
       const runBlockedByJudge = t.tier !== "explore" && isJudgeSuspendedForTask(t);
-      const runBlockedByImport = t.tier !== "explore" && needsImport && !hasVerifiedImportForTask(t);
+      const isImportMode = needsImport;
+      const runBlockedByImport = t.tier !== "explore" && isImportMode && !hasVerifiedImportForTask(t);
+      const unconsumedImport = t.tier !== "explore" && isImportMode ? findUnconsumedVerifiedImportForTask(t) : null;
+      const importAlreadyConsumedNoNewPkg = t.tier !== "explore" && isImportMode && hasSnapshot(t) && !unconsumedImport;
+      const awaitingRerunAfterReconcile = t.tier !== "explore" && t.runStatus === "已核清（可重跑）";
       const runBlockedByQa = t.tier === "special" && !t.qaConfirmed;
       const isLegacyArchive = t.verdictRuleVersion === "V1.3";
       const alreadyCompletedSameRun = t.tier !== "explore" && t.runStatus === "已完成" && hasSnapshot(t) && (!t.activeRunId || t.activeRunId === t.lastCompletedRunId);
       const specialGaps = t.tier === "special" ? getSpecialAcceptanceGaps(t) : [];
       const specialHb = t.tier === "special" ? findSpecialHumanBatch(t) : null;
       const canSignCrossEnv = role.id === "admin" || role.id === "qa_auditor";
-      const runStartBlocked = !canOperateRun || Boolean(dupReqTask) || t.runStatus === "异常核查（RECONCILING）" || runBlockedByJudge || runBlockedByImport || runBlockedByQa || isLegacyArchive;
-      const runCompleteBlocked = runStartBlocked || specialGaps.length > 0 || alreadyCompletedSameRun;
+      const runBaseBlocked = !canOperateRun || Boolean(dupReqTask) || t.runStatus === "异常核查（RECONCILING）" || runBlockedByJudge || runBlockedByImport || runBlockedByQa || isLegacyArchive;
+      const runStartBlocked = runBaseBlocked || (t.tier !== "explore" && isImportMode);
+      const runCompleteBlocked = runBaseBlocked || specialGaps.length > 0 || awaitingRerunAfterReconcile || importAlreadyConsumedNoNewPkg || (alreadyCompletedSameRun && !(isImportMode && unconsumedImport));
+      const completeBtnTitle = isLegacyArchive
+        ? "历史 V1.3 归档任务只读，禁止重复完成"
+        : (importAlreadyConsumedNoNewPkg
+          ? "外部已有记录模式已核验并发布当前回传包，无新回传包时禁止重复发版或虚构运行"
+          : (awaitingRerunAfterReconcile
+            ? "已取消的运行已核清并终止，禁止直接完成原运行，请先发起新一轮独立运行"
+            : (alreadyCompletedSameRun ? "本次运行已完成并发布快照，禁止重复完成" : "当前未满足运行完成条件")));
+      const completeBtnLabel = (isImportMode && t.tier !== "explore")
+        ? (unconsumedImport && hasSnapshot(t) ? `核验新回传包并发布快照（${esc(unconsumedImport.id)}）` : "核验已有记录并生成评分快照")
+        : "运行完成并生成评分快照";
       stepBody = `
         <div class="card">
           <div class="card-header">
@@ -4061,7 +4144,10 @@
           ${!canOperateRun ? `<div class="alert alert-warning" data-error-code="PERMISSION_DENIED"><div><strong>当前身份仅可查看运行进度：</strong>「${esc(role.name)}（${esc(role.title)}）」无权启动、暂停、重试或完成运行，请由该任务的评测负责人（${esc(t.evalOwnerName)}）操作。</div></div>` : ""}
           ${t.tier !== "explore" && !isFrozen ? `<div class="alert alert-warning"><div>正式/专项评测须先在第④步完成冻结。</div></div>` : `
             ${isLegacyArchive ? `<div class="alert alert-warning" data-error-code="LEGACY_ARCHIVE_READONLY"><div><strong>历史 V1.3 归档快照只读保护：</strong>任务 ${esc(t.id)} 已按旧规则冻结并归档（${esc(t.snapshotId)}），严禁再次启动或重复完成改写原结论与冻结样本；如需按现行规则重测，请新建方案修订。</div></div>` : ""}
-            ${!isLegacyArchive && alreadyCompletedSameRun ? `<div class="alert alert-info" data-error-code="RUN_ALREADY_COMPLETED"><div><strong>当前运行已完成并已发布快照：</strong>运行 ${esc(t.lastCompletedRunId || `RUN-${t.id}-1`)} 已生成不可变快照 <span class="mono">${esc(t.snapshotId)}</span>，禁止对同一次运行重复点击完成或覆盖冻结样本。如需独立重跑，请先点击「发起新一轮独立运行」（仍严格按冻结清单核对全部样本与分母），或前往第⑥步补证、P06 重新评分或新建方案修订。</div></div>` : ""}
+            ${!isLegacyArchive && importAlreadyConsumedNoNewPkg ? `<div class="alert alert-info" data-error-code="NO_NEW_IMPORT_PACKAGE"><div><strong>外部已有记录接收模式（FR-P02-07）禁止虚构新运行：</strong>已核验回传包 <span class="mono">${esc(t.evidenceImportId)}</span> 已完成核验并发布快照 <span class="mono">${esc(t.snapshotId)}</span>。本模式仅接收外部已有记录、不直接驱动被测对象执行，无新合规回传包时禁止发起新运行或重复增版；如需基于新外部结果出报，请先导入并核验新的回传包，或新建方案修订。</div><button class="btn btn-secondary btn-sm" id="btn-go-import-for-task" ${!canOperateRun ? 'disabled title="仅任务评测负责人（林工）可导入与核验回传包"' : ""}>前往导入新回传包 →</button></div>` : ""}
+            ${!isLegacyArchive && isImportMode && hasSnapshot(t) && unconsumedImport ? `<div class="alert alert-success"><div><strong>检测到新核验外部回传包：</strong>新包 <span class="mono">${esc(unconsumedImport.id)}</span>（流水号 <span class="mono">${esc(unconsumedImport.flowId)}</span>）已完成核验，可点击「核验新回传包并发布快照」追加新快照（保留原快照与原回传包追溯）。</div></div>` : ""}
+            ${!isLegacyArchive && !isImportMode && awaitingRerunAfterReconcile ? `<div class="alert alert-info" data-error-code="CANCELLED_RUN_TERMINATED"><div><strong>异常对账已核清，原已取消运行已终止：</strong>已取消的运行 <span class="mono">${esc(t.lastReconciledRunId || t.cancelledRunId || "原运行")}</span> 不可直接点击完成；如需重新评测，请先点击「发起新一轮独立运行」开启新运行编号，并按冻结清单重新核对证据。</div></div>` : ""}
+            ${!isLegacyArchive && !isImportMode && alreadyCompletedSameRun ? `<div class="alert alert-info" data-error-code="RUN_ALREADY_COMPLETED"><div><strong>当前运行已完成并已发布快照：</strong>运行 ${esc(t.lastCompletedRunId || `RUN-${t.id}-1`)} 已生成不可变快照 <span class="mono">${esc(t.snapshotId)}</span>，禁止对同一次运行重复点击完成或覆盖冻结样本。如需独立重跑，请先点击「发起新一轮独立运行」（仍严格按冻结清单核对全部样本与分母，且需为新运行提供独立回读证据），或前往第⑥步补证、P06 重新评分或新建方案修订。</div></div>` : ""}
             ${t.runStatus === "异常核查（RECONCILING）" ? `
               <div class="alert alert-warning" data-error-code="RECONCILING">
                 <div><strong>已停止安排新任务，待完成异常核对：</strong>取消操作不会自动撤回此前已发出的外部操作。请到异常对账台确认此前的操作是否生效，核对完成前不能重跑。</div>
@@ -4107,8 +4193,8 @@
                 <button class="btn btn-primary" id="btn-resume-run" ${!canOperateRun ? "disabled" : ""}>恢复运行</button>
                 <button class="btn btn-danger-outline" id="btn-cancel-run" ${!canOperateRun ? "disabled" : ""}>取消运行</button>
               ` : `
-                <button class="btn btn-secondary" id="btn-enter-running" ${runStartBlocked ? "disabled" : ""}>${alreadyCompletedSameRun ? "发起新一轮独立运行" : "启动正式运行"}</button>
-                <button class="btn btn-primary" id="btn-start-run" ${runCompleteBlocked ? `disabled title="${isLegacyArchive ? "历史 V1.3 归档任务只读，禁止重复完成" : (alreadyCompletedSameRun ? "本次运行已完成并发布快照，禁止重复完成" : "当前未满足运行完成条件")}"` : ""}>运行完成并生成评分快照</button>
+                <button class="btn btn-secondary" id="btn-enter-running" ${runStartBlocked ? `disabled title="${isImportMode ? "外部已有记录接收模式不直接驱动被测对象执行，禁止虚构独立运行" : "当前未满足启动运行条件"}"` : ""}>${alreadyCompletedSameRun || awaitingRerunAfterReconcile ? "发起新一轮独立运行" : "启动正式运行"}</button>
+                <button class="btn btn-primary" id="btn-start-run" ${runCompleteBlocked ? `disabled title="${completeBtnTitle}"` : ""}>${completeBtnLabel}</button>
                 ${t.runStatus === "异常核查（RECONCILING）" ? `<span class="muted" style="color:var(--danger);font-weight:600;">上次取消运行的核对尚未完成，核对完成前不能重跑</span>` : ""}
               `}
             </div>
@@ -4121,24 +4207,32 @@
           `}
         </div>
       `;
-    } else if (!hasSnapshot(t) && !(t.tier === "explore" && t.runStatus === "已完成")) {
+    } else if (!hasPublishedSnapshot(t) && !(t.tier === "explore" && t.runStatus === "已完成")) {
       stepBody = `<div class="card"><h2 class="card-title">本次修订暂无结果快照</h2>
         <p>完成运行并生成本次快照后，才可查看本次样本结果和提交业务验收。</p>
         <button class="btn btn-secondary" data-goto-step="${isFrozen || t.tier === "explore" ? 5 : 3}">${isFrozen || t.tier === "explore" ? "查看运行进度" : "返回检查与试评"}</button>
         </div>${snapshotList(t)}`;
     } else {
-      const dsSamples = t.samples.filter((s) => s.source.includes("数据集"));
-      const csSamples = t.samples.filter((s) => s.source.includes("用例集"));
+      const snap = hasPublishedSnapshot(t) ? t.snapshots.at(-1) : null;
+      const activeRestriction = getTaskActiveRunRestriction(t);
+      const step6Samples = (activeRestriction && Array.isArray(snap?.samples)) ? snap.samples : t.samples;
+      const step6Verdict = activeRestriction ? (snap?.verdict || t.verdict) : t.verdict;
+      const dsSamples = step6Samples.filter((s) => s.source.includes("数据集"));
+      const csSamples = step6Samples.filter((s) => s.source.includes("用例集"));
       const validDs = dsSamples.filter((s) => s.validity === "有效" || (t.tier === "explore" && s.validity.includes("有效"))).length;
       const validCs = csSamples.filter((s) => s.validity === "有效" || (t.tier === "explore" && s.validity.includes("有效"))).length;
-      const snap = hasSnapshot(t) ? t.snapshots.at(-1) : null;
       const {missingCount,blockFailCount,reasonCodes} = snap?.reasonCodes ? snap : verdictStats([]);
-      const canAccept = ownsTask(t,"bizOwner") && hasSnapshot(t);
+      const canAccept = ownsTask(t,"bizOwner") && hasSnapshot(t) && !activeRestriction;
       const rescore = t.rescores?.find(x => x.snapshotId === t.snapshotId);
-      const regressed = t.samples.filter((s) => s.diffType === "regressed");
-      const fixed = t.samples.filter((s) => s.diffType === "fixed");
+      const regressed = step6Samples.filter((s) => s.diffType === "regressed");
+      const fixed = step6Samples.filter((s) => s.diffType === "fixed");
 
       stepBody = `
+        ${activeRestriction ? `
+          <div class="alert alert-warning" id="active-round-restriction-alert" data-error-code="${esc(activeRestriction.code)}">
+            <div><strong>历史快照结论与本轮运行限制分离：</strong>下方展示的是已发布历史快照 <span class="mono">${esc(t.snapshotId)}</span> 的不可变结论（${esc(step6Verdict)}）；但任务当前存在未出报的新一轮运行（${esc(activeRestriction.label)}），当前轮 CI 门禁与业务验收暂不放行，请待第⑤步新运行完成出报后再更新放行状态。</div>
+          </div>
+        ` : ""}
         ${t.tier === "explore" ? `
           <div class="alert alert-info">
             <div><strong>非正式研发结果：</strong>本报告来自「探索评测」，不可用于正式验收或发版放行。</div>
@@ -4170,7 +4264,10 @@
               <h2 class="card-title">⑥ 复核、报告快照与业务验收</h2>
               <div class="muted">快照 <span class="mono">${esc(t.snapshotId || "探索结果，不生成正式快照")}</span> · 规则 ${esc(snap?.verdictRuleVersion || "未记录")} · 数据集与用例集分项覆盖统计</div>
             </div>
-            ${badgeHtml("总体结论：" + t.verdict, verdictTone(t.verdict))}
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              ${badgeHtml((activeRestriction ? "历史快照结论：" : "总体结论：") + step6Verdict, verdictTone(step6Verdict))}
+              ${activeRestriction ? badgeHtml("本轮状态：" + displayRunStatus(t.runStatus), "warning") : ""}
+            </div>
           </div>
           <div class="grid-4" style="margin-bottom:12px;">
             <div class="kpi-card"><div class="kpi-label">数据集样本有效覆盖</div><div class="kpi-value">${validDs} / ${dsSamples.length}</div></div>
@@ -4182,7 +4279,7 @@
             <table class="data-table">
               <thead><tr><th>编号</th><th>来源</th><th>标题</th><th>单项判定</th><th>结果有效性</th><th>理由</th><th>操作</th></tr></thead>
               <tbody>
-                ${t.samples.map((s, idx) => `
+                ${step6Samples.map((s, idx) => `
                   <tr>
                     <td class="mono col-nowrap">${esc(s.id)}</td>
                     <td class="col-nowrap">${esc(s.source)}</td>
@@ -4191,7 +4288,7 @@
                     <td class="col-nowrap">${badgeHtml(displaySampleValidity(s.validity), s.validity.includes("有效") ? "success" : "warning")}</td>
                     <td class="muted">${esc(s.reason)}</td>
                     <td class="col-nowrap">
-                      ${s.validity === "UNKNOWN" && ownsTask(t,"evalOwner") && hasSnapshot(t) ? `<button class="text-btn" data-supplement="${idx}">补充独立证据并重评分</button>` : ""}
+                      ${s.validity === "UNKNOWN" && ownsTask(t,"evalOwner") && hasSnapshot(t) && !activeRestriction ? `<button class="text-btn" data-supplement="${idx}">补充独立证据并重评分</button>` : ""}
                       <button class="text-btn" data-view-evidence="${idx}">查看证据</button>
                       ${s.currScore.includes("不通过") ? `<button class="text-btn" data-recycle-sample="${idx}">回收到用例集</button>` : ""}
                     </td>
@@ -4217,7 +4314,7 @@
           </div>
         </div>`}
 
-        ${hasSnapshot(t) ? `
+        ${hasPublishedSnapshot(t) ? `
           ${snapshotList(t)}
           <div class="card">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
@@ -6677,9 +6774,9 @@
         cloned.planStatus = cloned.tier === "explore" ? "探索免冻结" : "草稿";
         cloned.runStatus = "未开始"; cloned.cleanStatus = "未开始"; cloned.verdict = "待运行";
         cloned.samples = []; cloned.snapshots = []; cloned.historySnapshots = []; cloned.snapshotId = null;
-        cloned.rescores = []; cloned.attempts = []; cloned.deliveryReceipt = null; cloned.evidenceImportId = null;
+        cloned.rescores = []; cloned.attempts = []; cloned.deliveryReceipt = null; cloned.evidenceImportId = null; cloned.consumedImportIds = [];
         cloned.autoScoreAttempt = 0; cloned.lastRescoredSnapId = null;
-        cloned.runSeq = 0; cloned.activeRunId = null; cloned.lastCompletedRunId = null; cloned.frozenSamplesManifest = null;
+        cloned.runSeq = 0; cloned.activeRunId = null; cloned.lastCompletedRunId = null; cloned.cancelledRunId = null; cloned.lastReconciledRunId = null; cloned.frozenSamplesManifest = null;
         cloned.manualCaseDone = false;
         cloned.trialPassed = false; cloned.trialPassedHash = null; cloned.trialPassedFullDigest = null;
         clearConfirmations(cloned);
@@ -6998,9 +7095,9 @@
         cloned.name = `${t.name.split("（新修订")[0]}（新修订 ${cloned.revision}）`;
         cloned.historySnapshots = [...t.historySnapshots, ...t.snapshots];
         cloned.samples = []; cloned.snapshots = []; cloned.snapshotId = null;
-        cloned.rescores = []; cloned.attempts = []; cloned.evidenceImportId = null;
+        cloned.rescores = []; cloned.attempts = []; cloned.evidenceImportId = null; cloned.consumedImportIds = [];
         cloned.autoScoreAttempt = 0; cloned.lastRescoredSnapId = null;
-        cloned.runSeq = 0; cloned.activeRunId = null; cloned.lastCompletedRunId = null; cloned.frozenSamplesManifest = null;
+        cloned.runSeq = 0; cloned.activeRunId = null; cloned.lastCompletedRunId = null; cloned.cancelledRunId = null; cloned.lastReconciledRunId = null; cloned.frozenSamplesManifest = null;
         cloned.manualCaseDone = false;
         cloned.cleanStatus = "未开始"; cloned.trialPassed = false; cloned.trialPassedHash = null; cloned.trialPassedFullDigest = null;
         clearConfirmations(cloned);
@@ -7323,6 +7420,14 @@
           audit(`阻断历史 V1.3 归档任务 ${t.id} 再次启动运行`, "LEGACY_ARCHIVE_READONLY / 409 阻断");
           return toast("历史 V1.3 归档冻结任务为只读，严禁再次启动或覆盖历史结论。");
         }
+        if (t.tier !== "explore" && (t.executionMode || "").includes("已有记录")) {
+          const code = hasSnapshot(t) ? "NO_NEW_IMPORT_PACKAGE / 409 阻断" : "IMPORT_MODE_NO_DIRECT_EXECUTION / 409 阻断";
+          audit(`阻断外部已有记录任务 ${t.id} 虚构独立运行（已有回传包 ${t.evidenceImportId || "无"}）`, code);
+          render();
+          return toast(hasSnapshot(t)
+            ? `外部已有记录模式禁止虚构新运行：已核验回传包 ${t.evidenceImportId} 已用于快照 ${t.snapshotId}，如需新出报请先导入并核验新的合规回传包。`
+            : "外部已有记录接收模式不直接驱动被测对象执行，请完成回传包核验后直接生成评分快照。");
+        }
         const dup = findDuplicateReqTask(t, t._editingReqCode !== undefined ? t._editingReqCode : t.reqCode);
         if (dup) { render(); return toast(`该需求编号与已有任务 ${dup.id} 重复，请先修改需求编号后再启动运行。`); }
         if (t.runStatus === "异常核查（RECONCILING）") return toast("上次取消运行仍有待核实的外部操作，请先完成异常对账后再启动新运行。");
@@ -7335,10 +7440,11 @@
         const nextSeq = (sv.runSeq || (hasSnapshot(sv) ? 1 : 0)) + 1;
         sv.runSeq = nextSeq;
         sv.activeRunId = `RUN-${sv.id}-${nextSeq}`;
+        sv.cancelledRunId = null;
         sv.runStatus = "运行中"; sv.verdict = "待运行";
         (sv.attempts ||= []).push({
           id: sv.activeRunId,
-          note: nextSeq > 1 ? "发起新一轮独立运行（按冻结清单逐项核对，不删减样本与分母）" : "启动正式运行",
+          note: nextSeq > 1 ? "发起新一轮独立运行（按冻结清单逐项核对，历史独立回读证据不跨运行复用）" : "启动正式运行",
           status: "运行中",
         });
         if (sv.tier === "special") ensureSpecialHumanBatch(sv);
@@ -7348,9 +7454,16 @@
       const btnCancRun = document.getElementById("btn-cancel-run");
       if (btnCancRun) btnCancRun.onclick = () => {
         if (!guardRunOwner("取消运行")) return;
+        const cancellingRunId = t.activeRunId || `RUN-${t.id}-${t.runSeq || 1}`;
+        t.cancelledRunId = cancellingRunId;
+        (t.attempts || []).forEach((a) => {
+          if (a.id === cancellingRunId || a.status === "运行中") {
+            a.status = "已取消（待异常对账核清）";
+          }
+        });
         t.runStatus = "异常核查（RECONCILING）"; t.verdict = "待核查";
-        state.opsReconcile.unshift({ id: `REC-0${state.opsReconcile.length + 1}`, taskId: t.id, runId: t.activeRunId || `RUN-${t.id}`, action: `任务 ${t.id} 运行中取消后的待核对外部操作`, state: "待人工核实", owner: "林工 / 运维", note: "已停止安排新任务，请核对此前操作是否生效" });
-        audit(`任务 ${t.id} 取消运行`, "RECONCILING · 已停止新派发，待异常对账核清");
+        state.opsReconcile.unshift({ id: `REC-0${state.opsReconcile.length + 1}`, taskId: t.id, runId: cancellingRunId, action: `任务 ${t.id} 运行中取消后的待核对外部操作`, state: "待人工核实", owner: "林工 / 运维", note: "已停止安排新任务，请核对此前操作是否生效" });
+        audit(`任务 ${t.id} 取消运行（${cancellingRunId}）`, "RECONCILING · 已停止新派发，待异常对账核清");
         render(); toast("已停止安排新任务。请到异常对账台确认此前的操作是否生效，核对完成前不能重跑。");
       };
       const completeRun = () => {
@@ -7360,7 +7473,20 @@
           render();
           return toast("历史 V1.3 归档冻结任务为只读，严禁重复完成或覆盖历史快照。");
         }
-        const isSameCompletedRun = t.tier !== "explore" && t.runStatus === "已完成" && hasSnapshot(t) && (!t.activeRunId || t.activeRunId === t.lastCompletedRunId);
+        if (t.tier !== "explore" && (t.runStatus === "已核清（可重跑）" || (t.cancelledRunId && t.activeRunId === t.cancelledRunId))) {
+          const termId = t.lastReconciledRunId || t.cancelledRunId || t.activeRunId || "已取消运行";
+          audit(`阻断已完成核清的已取消运行 ${t.id} 直接完成（${termId}）`, "CANCELLED_RUN_TERMINATED / 409 阻断");
+          render();
+          return toast(`已取消的运行（${termId}）已完成对账并终止，禁止直接完成原运行，请先点击「发起新一轮独立运行」。`);
+        }
+        const isImportModeEarly = (t.executionMode || "").includes("已有记录");
+        const unconsumedImpEarly = isImportModeEarly ? findUnconsumedVerifiedImportForTask(t) : null;
+        if (t.tier !== "explore" && isImportModeEarly && hasSnapshot(t) && !unconsumedImpEarly) {
+          audit(`阻断外部已有记录任务 ${t.id} 凭旧回传包 ${t.evidenceImportId} 重复发版或虚构运行`, "NO_NEW_IMPORT_PACKAGE / 409 阻断");
+          render();
+          return toast(`外部已有记录模式禁止虚构新运行：已核验回传包 ${t.evidenceImportId} 已用于快照 ${t.snapshotId}，请先导入并核验新的合规回传包。`);
+        }
+        const isSameCompletedRun = t.tier !== "explore" && t.runStatus === "已完成" && hasSnapshot(t) && !(isImportModeEarly && unconsumedImpEarly) && (!t.activeRunId || t.activeRunId === t.lastCompletedRunId);
         if (isSameCompletedRun) {
           audit(`阻断已完成任务 ${t.id} 重复点击完成（保持 ${t.snapshotId} 与冻结样本不变）`, "DUPLICATE_RUN_COMPLETION / 409 阻断");
           render();
@@ -7370,7 +7496,7 @@
         if (dup) { render(); return toast(`该需求编号与已有任务 ${dup.id} 重复，请先修改需求编号后再完成运行。`); }
         if (t.runStatus === "异常核查（RECONCILING）") return toast("上次取消运行仍有待核实的外部操作，请先完成异常对账后再完成运行。");
         if (t.tier !== "explore" && isJudgeSuspendedForTask(t)) return toast("当前任务绑定的评分裁判资格已暂停或过期，暂不能生成正式快照。");
-        if (t.tier !== "explore" && (t.executionMode || "").includes("已有记录") && !hasVerifiedImportForTask(t)) return toast("请先导入并核验匹配本任务的外部回传记录包，再完成运行并生成报告。");
+        if (t.tier !== "explore" && isImportModeEarly && !hasVerifiedImportForTask(t)) return toast("请先导入并核验匹配本任务的外部回传记录包，再完成运行并生成报告。");
         if (t.tier === "special") {
           const gaps = getSpecialAcceptanceGaps(t);
           if (gaps.length) {
@@ -7381,26 +7507,79 @@
         if (t.tier === "explore" && !canBind(t)) return;
         const sv = saveDraftTaskIfNeeded(true);
         if (!sv || (sv.tier !== "explore" && sv.planStatus !== "已冻结")) return;
+        const isImportMode = (sv.executionMode || "").includes("已有记录");
         const isLegitRerun = sv.tier !== "explore" && ((Array.isArray(sv.snapshots) && sv.snapshots.length > 0) || (Array.isArray(sv.frozenSamplesManifest) && sv.frozenSamplesManifest.length > 0));
+        if (isImportMode && isLegitRerun) {
+          const newImp = findUnconsumedVerifiedImportForTask(sv);
+          if (!newImp) {
+            audit(`阻断外部已有记录任务 ${sv.id} 无新包增版`, "NO_NEW_IMPORT_PACKAGE / 409 阻断");
+            render();
+            return toast(`无新增已核验外部回传包，禁止对 ${sv.id} 重复发版。`);
+          }
+          sv.evidenceImportId = newImp.id;
+          sv.consumedImportIds = Array.from(new Set([...(sv.consumedImportIds || []), ...findVerifiedImportsForTask(sv).map((x) => x.id), newImp.id]));
+          sv.runStatus = "已完成";
+          sv.cleanStatus = "不适用（外部已有记录）";
+          sv.activeRunId = `IMP-VERIFY-${newImp.id}`;
+          sv.lastCompletedRunId = sv.activeRunId;
+          (sv.attempts ||= []).push({
+            id: sv.activeRunId,
+            note: `新外部回传包 ${newImp.id}（${newImp.flowId}）核验入评（不虚构平台执行）`,
+            status: "已核验入评",
+          });
+          const latestFrozenImp = sv.snapshots.at(-1)?.samples || sv.frozenSamplesManifest || sv.samples || [];
+          sv.samples = structuredClone(latestFrozenImp).map((s) => ({
+            ...s,
+            evidence: `${s.evidence}｜新回传包 ${newImp.id}（${newImp.flowId} · 摘要 ${newImp.digest}）`,
+          }));
+          recomputeTaskVerdict(sv);
+          publishSnapshot(sv, `新外部回传包核验入评（${newImp.id} · ${newImp.flowId}）`, { triggerType: "import_package_verify", incrementAutoAttempt: true, importFlowId: newImp.flowId });
+          audit(`任务 ${sv.id} 新外部回传包 ${newImp.id} 核验入评完成`, `发布新快照 ${sv.snapshotId}（流水号 ${newImp.flowId} · ${sv.verdict}）`);
+          state.wizardStep = 6; render();
+          return toast(`已基于新核验外部回传包 ${newImp.id} 发布新快照 ${sv.snapshotId}。`);
+        }
         const curRunId = sv.activeRunId || `RUN-${sv.id}-${sv.runSeq || (isLegitRerun ? 2 : 1)}`;
         sv.runSeq = sv.runSeq || (isLegitRerun ? 2 : 1);
         sv.activeRunId = curRunId;
         sv.runStatus = "已完成";
-        const isImportMode = (sv.executionMode || "").includes("已有记录");
         sv.cleanStatus = isImportMode ? "不适用（外部已有记录）" : "已清理";
         if (isLegitRerun) {
-          // Real rerun on an already-frozen task MUST preserve the frozen sample scope & denominator — never swap in generic PASS samples!
+          // Real rerun on an already-frozen task MUST preserve frozen sample scope & denominator AND require fresh per-run independent readback evidence (never reuse prior round's evidence)!
           const latestFrozen = sv.snapshots.at(-1)?.samples || sv.frozenSamplesManifest || sv.samples || [];
-          sv.samples = structuredClone(latestFrozen);
+          const manifestById = new Map((sv.frozenSamplesManifest || []).map((m) => [m.id, m]));
+          sv.samples = structuredClone(latestFrozen).map((s) => {
+            const mf = manifestById.get(s.id);
+            const needsPerRunEvidence = Boolean(
+              s.requiresIndependentReadback ||
+              mf?.requiresIndependentReadback ||
+              s.id === "OBS-004" ||
+              (mf && mf.validity === "UNKNOWN" && !(mf.source || "").includes("人工") && !(s.source || "").includes("人工"))
+            );
+            if (needsPerRunEvidence && s.evidenceRunId !== curRunId) {
+              return {
+                ...s,
+                prevScore: s.currScore,
+                currScore: "UNKNOWN",
+                validity: "UNKNOWN",
+                diffType: "missing",
+                requiresIndependentReadback: true,
+                evidenceRunId: null,
+                reason: `本次独立运行（${curRunId}）尚未取得独立归档回读证据，暂不能放行（历史运行证据不可跨运行复用）。请补录本次运行的归档记录后重新评分。`,
+                evidence: `仅收到本次运行（${curRunId}）生成端回执，待归档服务针对本次运行独立回读（历史轮次证据不可复用）`,
+              };
+            }
+            return s;
+          });
           sv.lastCompletedRunId = curRunId;
           const runRec = (sv.attempts || []).find((a) => a.id === curRunId);
           if (runRec) runRec.status = "已完成（按冻结清单逐项核对）";
           recomputeTaskVerdict(sv);
-          publishSnapshot(sv, `独立重跑完成（${curRunId} · 沿用冻结清单核对，未删减样本与分母）`, { triggerType: "rerun", incrementAutoAttempt: true });
+          publishSnapshot(sv, `独立重跑完成（${curRunId} · 沿用冻结清单核对，独立回读项按本次运行逐项核验）`, { triggerType: "rerun", incrementAutoAttempt: true });
           audit(`任务 ${sv.id} 独立重跑完成（${curRunId}）`, `发布新快照 ${sv.snapshotId}（自动执行 #${sv.autoScoreAttempt} · ${sv.verdict}）`);
           state.wizardStep = 6; render();
-          return toast(`独立重跑（${curRunId}）已完成并发布新快照 ${sv.snapshotId}（严格保留原冻结样本与分母）。`);
+          return toast(`独立重跑（${curRunId}）已完成并发布新快照 ${sv.snapshotId}（严格保留原冻结样本与分母，历史回读证据未跨运行复用）。`);
         }
+        let firstMatchedImp = null;
         if (sv.tier !== "explore") sv.samples = [];
         if (isImportMode) {
           const matchedImp = findVerifiedImportForTask(sv);
@@ -7409,7 +7588,15 @@
             audit(`运行拦截 ${sv.id} 缺匹配回传包`, "IMPORT_MISSING");
             return toast("未找到匹配当前任务配置与对象版本的已核验外部回传包，请先完成导入和核验。");
           }
+          firstMatchedImp = matchedImp;
           sv.evidenceImportId = matchedImp.id;
+          sv.consumedImportIds = Array.from(new Set([...(sv.consumedImportIds || []), ...findVerifiedImportsForTask(sv).map((x) => x.id), matchedImp.id]));
+          sv.activeRunId = `IMP-VERIFY-${matchedImp.id}`;
+          (sv.attempts ||= []).push({
+            id: sv.activeRunId,
+            note: `外部回传包 ${matchedImp.id}（${matchedImp.flowId}）首次核验入评（不虚构平台执行）`,
+            status: "已核验入评",
+          });
           if (sv.runFixture && sv.datasetId === "DS-OFFICE-GEN" && sv.id === "TASK-2026-003") {
             sv.samples = structuredClone(sv.runFixture);
           } else {
@@ -7450,11 +7637,11 @@
           });
         }
         if (sv.tier === "explore") sv.samples.forEach(sample => { sample.validity = "有效（非正式）"; });
-        sv.lastCompletedRunId = curRunId;
-        const firstRunRec = (sv.attempts || []).find((a) => a.id === curRunId);
-        if (firstRunRec) firstRunRec.status = "已完成";
+        sv.lastCompletedRunId = sv.activeRunId || curRunId;
+        const firstRunRec = (sv.attempts || []).find((a) => a.id === sv.lastCompletedRunId);
+        if (firstRunRec && !isImportMode) firstRunRec.status = "已完成";
         recomputeTaskVerdict(sv);
-        publishSnapshot(sv, "运行完成", { triggerType: "initial_run", incrementAutoAttempt: false });
+        publishSnapshot(sv, isImportMode && firstMatchedImp ? `外部回传包核验入评（${firstMatchedImp.id} · ${firstMatchedImp.flowId}）` : "运行完成", { triggerType: isImportMode ? "import_package_verify" : "initial_run", incrementAutoAttempt: false, importFlowId: firstMatchedImp?.flowId || null });
         state.wizardStep = 6; render(); toast(sv.tier === "explore" ? "探索完成，仅供非正式参考。" : "运行与评分完成，已生成不可变结果快照！");
       };
       const btnSR = document.getElementById("btn-start-run"); if (btnSR) btnSR.onclick = completeRun;
@@ -7514,12 +7701,21 @@
         rec.state = "已核清";
         if (rec.taskId) {
           const tk = getTask(rec.taskId);
-          if (tk && tk.runStatus === "异常核查（RECONCILING）") {
-            tk.runStatus = "已核清（可重跑）";
+          if (tk) {
+            (tk.attempts || []).forEach((a) => {
+              if (a.id === rec.runId || a.status === "运行中" || (a.status || "").includes("待异常对账")) {
+                a.status = "已取消并核清（已终止，不可继续完成）";
+              }
+            });
+            tk.activeRunId = null;
+            tk.lastReconciledRunId = rec.runId;
+            if (tk.runStatus === "异常核查（RECONCILING）") {
+              tk.runStatus = "已核清（可重跑）";
+            }
           }
         }
-        state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `完成异常对账 ${rec.id}（${rec.runId}）`, outcome: "已核清" });
-        render(); toast("异常对账已核清，关联任务已解除异常核查锁定！");
+        state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `完成异常对账 ${rec.id}（${rec.runId}）`, outcome: "已核清（原运行已终止，需重新发起新运行）" });
+        render(); toast("异常对账已核清，原已取消运行已终止，请发起新一轮独立运行！");
       };
     });
     main.querySelectorAll("[data-release-lease]").forEach((b) => {

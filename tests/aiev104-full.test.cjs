@@ -313,6 +313,28 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
     diag001Preset && diag001Preset.sampleId === "SMP-002" && diag001Preset.evidence.includes("模型输出快照 #R2"),
     "R11 H3 预置 DIAG-2026-001 应准确绑定 001-r1 失败样本 SMP-002 与真实证据"
   );
+  // R12: B1 per-run independent evidence isolation & cancelled run termination, H3 CLU-01/RC-01 sync to SMP-002, H5 import-mode no fabricated rerun, H6 snapshot vs active-run gate separation
+  const clu01Preset = extCheck.getState().p10MergeClusters.find((x) => x.id === "CLU-01");
+  const rc01Preset = extCheck.getState().p10RegCandidates.find((x) => x.id === "RC-01");
+  assert.ok(
+    clu01Preset && clu01Preset.items.includes("SMP-002") && !clu01Preset.summary.includes("占位符") &&
+    rc01Preset && rc01Preset.diagId === "DIAG-2026-001" && rc01Preset.sampleId === "SMP-002" &&
+    rc01Preset.title.includes("安全红线例外") && !rc01Preset.title.includes("PPTX 模板占位符"),
+    "R12 H3 P10 CLU-01 与 RC-01 应与校准后的 DIAG-2026-001 / SMP-002 完全一致且无残留 PPTX 占位符错题"
+  );
+  assert.ok(
+    appSrc.includes("requiresIndependentReadback") &&
+    appSrc.includes("CANCELLED_RUN_TERMINATED") &&
+    appSrc.includes("NO_NEW_IMPORT_PACKAGE") &&
+    appSrc.includes("IMPORT_MODE_NO_DIRECT_EXECUTION") &&
+    appSrc.includes("findUnconsumedVerifiedImportForTask") &&
+    appSrc.includes("getTaskActiveRunRestriction") &&
+    rmSrc.includes("snapshot_gate_pass") &&
+    rmSrc.includes("current_round_published") &&
+    rmSrc.includes("release_restriction_code") &&
+    rmSrc.includes("release_restriction_reason"),
+    "R12 缺少跨运行独立证据隔离、取消核清终止原运行、外部已有记录防虚构运行或 P08 历史快照与本轮限制分离契约"
+  );
   assert.ok(!rmSrc.includes("D-04 独立"), "roadmap-data.js 不应混淆 D-04 与 RUL-04");
   assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测") && p02Doc.includes("跨环境联合验收"), "P02 规格文档缺少裁定、分期或专项验收约束");
   assert.ok(

@@ -1,8 +1,8 @@
 {
-  "verifiedAt": "2026-12-14T16:22:47.304Z",
-  "round": "R11",
-  "totalChecks": 43,
-  "passed": 43,
+  "verifiedAt": "2026-12-14T18:07:56.946Z",
+  "round": "R12",
+  "totalChecks": 47,
+  "passed": 47,
   "failed": 0,
   "results": [
     {
@@ -209,6 +209,26 @@
       "id": "R11-H4-P09-PLAIN-CHINESE-OBS004",
       "status": "PASS",
       "detail": "P09-UI-04 在草稿/正式/基线候选互换/李工只读/补证回看旧实验下 OBS-004 均展示中文缺独立证据说明（零 UNKNOWN），旧快照不变且新选 004-r2 显示通过"
+    },
+    {
+      "id": "R12-B1-PER-RUN-EVIDENCE-CANCEL",
+      "status": "PASS",
+      "detail": "004 跨独立运行严禁复用上轮 A-001 放行（-2 缺证在 P06/第⑥步/P08/报告统一拦截，A-002 完整通过/损坏拦截）；取消后核清终止原 -2、禁直接完成且启动 -3 后 -2 不再残留运行中"
+    },
+    {
+      "id": "R12-H3-P10-TO-P01-SYNC",
+      "status": "PASS",
+      "detail": "DIAG-2026-001 → CLU-01 → RC-01 → P01 派生草稿 CS-OFFICE-01-REG-5（REG-RC-01）全链路校准为 SMP-002 安全红线例外回归用例，零残留 PPTX 占位符错题"
+    },
+    {
+      "id": "R12-H5-IMPORT-NO-FAKE-RERUN",
+      "status": "PASS",
+      "detail": "外部已有记录任务 003 严格按 FR-P02-07 禁止凭已消费包虚构独立运行与增版（双禁＋409 拦截保持 r1/#1），导入核验新包 FLOW-TASK-2026-003-01 后可合规发布 r2 并追溯新包"
+    },
+    {
+      "id": "R12-H6-P08-SNAPSHOT-VS-ACTIVE-RUN",
+      "status": "PASS",
+      "detail": "004 重跑中/暂停/取消待核对/核清待重跑四阶段 P08-07、P06、第⑥步与导出报告一致分离历史快照 r2 通过结论与本轮未出报限制码，新轮出报补证通过后恢复放行"
     },
     {
       "id": "AU14-320PX",
