@@ -77,7 +77,7 @@
     "P04-UI-05": { topModule: "eval", evalTab: "tasks", openTask: "TASK-2026-003", step: 6 },
     "P05-UI-02": { topModule: "assets", assetCat: "data", assetSub: "datasets" },
     "P05-UI-03": { topModule: "eval", evalTab: "tasks", openTask: "TASK-2026-002", step: 6 },
-    "P05-UI-06": { topModule: "eval", evalTab: "tasks", openTask: "TASK-2026-002", step: 6 },
+    "P05-UI-06": { topModule: "eval", evalTab: "tasks", openTask: "TASK-2026-001", step: 6 },
     "P08-UI-01": { topModule: "eval", evalTab: "tasks", openTask: "TASK-2026-001", step: 6 },
     "P08-UI-02": { topModule: "eval", evalTab: "tasks", openTask: "TASK-2026-001", step: 6 },
     "P08-UI-03": { topModule: "eval", evalTab: "tasks", openTask: "TASK-2026-001", step: 6 },
@@ -173,14 +173,14 @@
     ["proto-r14-02","P01-UI-02","P01","批量导入（三路来源）","B1","FR-P01-01/02","V1.4 B1 承接高保真"],
     ["proto-r14-03","P01-UI-03","P01","用例与自动化关联","B1","FR-P01-05","V1.4 B1 承接高保真"],
     ["proto-r14-04","P01-UI-04","P01","资产引用与版本","B1","FR-P01-01/05","V1.4 B1 承接高保真"],
-    ["proto-r14-05","P01-UI-05","P01","双人确认与发布","B1","FR-P01-05/06","V1.4 B1 承接高保真"],
+    ["proto-r14-05","P01-UI-05","P01","双人确认与发布","B1","FR-P01-04/05/06","V1.4 B1 承接高保真"],
     ["proto-r14-06","P01-UI-06","P01","资产侧 AI 建议卡（A1–A6）","B1","FR-P12-02","V1.4 B1 承接高保真"],
     ["proto-r14-07","P01-UI-07","P01","OfficeAgent 文件生成样本（L6）","B1","FR-P04-05","V1.4 B1 承接高保真"],
     ["proto-p04-02","P04-UI-02","P04","车载分层结果","B2/B3","FR-P04-02","AIEV-104 已补齐高保真"],
     ["proto-p04-05","P04-UI-05","P04","Office 产物检查（PDF＋文件生成）","B1","FR-P04-05","V1.4 B1 承接高保真"],
     ["proto-p05-02","P05-UI-02","P05","知识与权限准备","B1","FR-P05-03","V1.4 B1 承接高保真"],
     ["proto-p05-03","P05-UI-03","P05","RAG 逐题分析","B1","FR-P05-04","V1.4 B1 承接高保真"],
-    ["proto-p05-06","P05-UI-06","P05","归因与快照","B1","FR-P05-07","V1.4 B1 承接高保真"],
+    ["proto-p05-06","P05-UI-06","P05","归因与快照","B1（快照）/ B2（归因）","FR-P05-07","V1.4 B1 承接高保真"],
     ["proto-p08-01","P08-UI-01","P08","复核与报告总览","B1","FR-P08-01","V1.4 B1 承接高保真"],
     ["proto-p08-02","P08-UI-02","P08","覆盖率明细","B1","FR-P08-02","V1.4 B1 承接高保真"],
     ["proto-p08-03","P08-UI-03","P08","快照历史","B1","FR-P08-03","V1.4 B1 承接高保真"],
@@ -225,8 +225,28 @@
       p03IndependenceVerified: false,
       p03QuantPair: "W4A16",
       p03Tasks: [
-        { id: "MOD-2026-01", name: "座舱 7B 指令微调与 INT4 量化评测", baseVer: "BAIC-7B-Base v1.0", derivedVer: "BAIC-7B-W4A16-v3", type: "量化/端侧", batch: "B3", sourceComplete: "完整（SHA256 已验）", effectStatus: "88.6%（Δ-0.8%）", deviceStatus: "P95 142ms · 达标", verdict: "待核验限制" },
-        { id: "MOD-2026-02", name: "研发知识问答 72B LoRA 微调回归", baseVer: "Qwen2.5-72B-Base", derivedVer: "Qwen2.5-72B-RD-SFT-v2", type: "微调评测", batch: "B2", sourceComplete: "缺独立性声明", effectStatus: "94.2%（Δ+3.1%）", deviceStatus: "服务器 A800 集群", verdict: "缺来源依据" },
+        {
+          id: "MOD-2026-01", name: "座舱 7B 指令微调与 INT4 量化评测", baseVer: "BAIC-7B-Base v1.0", derivedVer: "BAIC-7B-W4A16-v3",
+          type: "量化/端侧", batch: "B3", sourceComplete: "完整（SHA256 已验）", effectStatus: "88.6%（Δ-0.8%）",
+          deviceStatus: "P95 142ms · 达标", verdict: "待核验限制", indepVerified: false, promoChecked: false,
+          chain: [
+            { step: "① 基准模型", ver: "BAIC-7B-Base v1.0", note: "SHA256: 7f91a0e3 · 已入库" },
+            { step: "② 微调产物（B2）", ver: "SFT-Cockpit-r4 (LoRA)", note: "上游训练 ID: TRN-8821 · 前后处理 v1.2" },
+            { step: "③ 量化产物（B3）", ver: "BAIC-7B-W4A16-v3", note: "AWQ INT4 · 校准集 CAL-2026-v2" },
+          ],
+          scopeNote: "仅限 8295 域控 OS-5.2", deviceNote: "8295 实机已完成",
+        },
+        {
+          id: "MOD-2026-02", name: "研发知识问答 72B LoRA 微调回归", baseVer: "Qwen2.5-72B-Base", derivedVer: "Qwen2.5-72B-RD-SFT-v2",
+          type: "微调评测", batch: "B2", sourceComplete: "缺独立性声明", effectStatus: "94.2%（Δ+3.1%）",
+          deviceStatus: "服务器 A800 集群", verdict: "缺来源依据", indepVerified: false, promoChecked: false,
+          chain: [
+            { step: "① 基准模型", ver: "Qwen2.5-72B-Base", note: "SHA256: 3a09e41b · 内网权重库" },
+            { step: "② 微调产物（B2）", ver: "Qwen2.5-72B-RD-SFT-v2 (LoRA)", note: "上游训练 ID: TRN-9104 · 研发制度语料 v2" },
+            { step: "③ 部署形态", ver: "vLLM A800 FP16 服务", note: "不涉及端侧量化" },
+          ],
+          scopeNote: "仅限企业研发知识问答域（A800 FP16）", deviceNote: "服务器 A800 集群已测",
+        },
       ],
       p03Samples: [
         { id: "MS-01", slice: "车载控车指令", input: "把主驾空调调到22度并打开座椅通风", baseOut: "调用 set_ac(22) + set_seat_vent(driver,1)", currOut: "调用 set_ac(22) + set_seat_vent(driver,1)", status: "持平通过", regressed: false },
@@ -308,8 +328,8 @@
         { id: "CLU-02", summary: "附件大文件网关超时（2 条相似失败，置信度 0.87）", items: ["SMP-031", "SMP-039"], suggestedOwner: "运维 / 连接器", status: "待人工确认" },
       ],
       p10RegCandidates: [
-        { id: "RC-01", diagId: "DIAG-2026-001", title: "PPTX 模板占位符零残留回归用例", targetCs: "CS-OFFICE-01", pushed: false },
-        { id: "RC-02", diagId: "DIAG-2026-002", title: "历史生效条款时效性问答反例", targetCs: "CS-OFFICE-GEN-01", pushed: false },
+        { id: "RC-01", diagId: "DIAG-2026-001", title: "PPTX 模板占位符零残留回归用例", targetCs: "CS-OFFICE-01", selectedTarget: "__DERIVE__", pushed: false, pushedCsId: "" },
+        { id: "RC-02", diagId: "DIAG-2026-002", title: "历史生效条款时效性问答反例", targetCs: "CS-OFFICE-GEN-01", selectedTarget: "CS-OFFICE-GEN-01", pushed: false, pushedCsId: "" },
       ],
 
       // P11
@@ -318,8 +338,8 @@
         { id: "FB-2026-02", source: "座舱内部路测回流", dedupeKey: "fb-car-3012", piiStatus: "车架号/人声已脱敏", content: "隧道噪声下误唤醒并打开天窗", usage: "问题分析（禁估缺陷率）", reviewedBy: "赵经理" },
       ],
       p11Subs: [
-        { id: "SUB-01", name: "知行每日固定套件门禁回归", object: "OfficeAgent · 研发知行", suite: "ST-OFFICE-PDF v1.0", trigger: "版本发布 Webhook / 每日 02:00", budgetCap: "¥ 300 / 次", authState: "一次授权有效", enabled: true },
-        { id: "SUB-02", name: "企业制度 RAG 知识更新回归", object: "企业制度 RAG 问答应用", suite: "ST-RAG-POLICY v2.0", trigger: "知识快照变更事件", budgetCap: "¥ 150 / 次", authState: "一次授权有效", enabled: true },
+        { id: "SUB-01", name: "知行每日固定套件门禁回归", object: "OfficeAgent · 研发知行", suite: "ST-OFFICE-PDF v1.2", trigger: "版本发布 Webhook / 每日 02:00", budgetCap: "¥ 300 / 次", evalAuth: true, bizAuth: true, authState: "一次授权有效（林工＋赵经理）", enabled: true },
+        { id: "SUB-02", name: "企业制度 RAG 知识更新回归", object: "企业制度 RAG 问答应用", suite: "ST-RAG-STD v2.0", trigger: "知识快照变更事件", budgetCap: "¥ 150 / 次", evalAuth: true, bizAuth: true, authState: "一次授权有效（林工＋赵经理）", enabled: true },
       ],
       p11Triggers: [
         { id: "TRG-101", subId: "SUB-01", eventKey: "evt-release-241", sigOk: "验签通过", dedupe: "首次受理", budgetCheck: "通过（预留 ¥120）", result: "已建回归运行 TASK-2026-001", recoverable: false },
@@ -327,6 +347,8 @@
         { id: "TRG-103", subId: "SUB-02", eventKey: "evt-kb-v5", sigOk: "验签通过", dedupe: "首次受理", budgetCheck: "周期可用额不足（缺 ¥40）", result: "预算阻塞（可恢复）", recoverable: true },
       ],
       p11TrendWindow: "30d",
+      p11SimMissingSnap: false,
+      p11RecalcMsg: "",
       p11RecalcVerified: false,
 
       // P12
@@ -336,16 +358,18 @@
         { id: "CAND-02", type: "检查包断言候选", title: "校验 PPTX 末页无 TODO/占位符字符", modelVer: "BAIC-Assist-32B · prompt@v2.4", rev: "rev1", validState: "已校验", status: "待确认采纳", text: "assert not re.search(r'(TODO|待补充|\\{\\{)', slide_text)" },
       ],
       p12Items: [
-        { id: "COL-01", template: "版本发版联合评测", taskId: "TASK-2026-001", rev: "r1", digest: "cf81a2d9", owner: "林工 → 赵经理", gap: "待二评锁定后业务验收", syncState: "已同步" },
-        { id: "COL-02", template: "模型裁判资格校准", taskId: "CALIB-OFFICE-GEN", rev: "v2.1", digest: "9a14e7b0", owner: "林工 → 周经理", gap: "待周经理审签 200 题金标校准结果", syncState: "已同步" },
+        { id: "COL-01", template: "版本发版联合评测", taskId: "TASK-2026-001", targetRoleId: "biz_owner", targetRoleName: "赵经理", rev: "r1", digest: "cf81a2d9", owner: "林工 → 赵经理", gap: "待二评锁定后业务验收", syncState: "已同步" },
+        { id: "COL-02", template: "模型裁判资格校准", taskId: "CALIB-OFFICE-GEN", targetRoleId: "qa_auditor", targetRoleName: "周经理", rev: "v2.1", digest: "9a14e7b0", owner: "林工 → 周经理", gap: "待周经理审签 200 题金标校准结果", syncState: "已同步" },
       ],
       p12Discussions: [
-        { actor: "赵经理", time: "14:10", text: "建议下一轮把 162MB 总布置参考拆分 3 份子模板纳入必测。", tag: "讨论意见（不改当前门槛）" },
+        { actor: "赵经理", authorRoleId: "biz_owner", time: "14:10", text: "建议下一轮把 162MB 总布置参考拆分 3 份子模板纳入必测。", tag: "讨论意见（不改当前门槛）", visibility: "SHARED" },
       ],
       p12NextConstraints: [
         { id: "NC-01", text: "下一轮修订将 DOCX↔PDF 对齐裁判切换为校准通过版本", status: "下一轮生效" },
       ],
       p12PrivacyMode: "PRIVATE",
+      p12OwnerRoleId: "eval_owner",
+      p12SharedRoleIds: ["eval_owner", "biz_owner"],
       p12SharedMembers: ["林工（评测负责人）", "赵经理（业务负责人）"],
 
       // P13
@@ -395,7 +419,7 @@
         { id: "BLK-01", taskId: "TASK-2026-004", reason: "预算到顶（周期使用 100%）", inFlight: "保留 2 条在途试次核查，已停新派发", kind: "预算阻塞", status: "已暂停新派发" },
       ],
       p14Settlements: [
-        { id: "STL-01", taskId: "TASK-2026-001", reserved: 420, confirmed: 318.5, lateCheck: "发现 1 条迟到裁判回调待核清", releaseAmt: 101.5, status: "结算中（待核清迟到用量）" },
+        { id: "STL-01", taskId: "TASK-2026-001", reserved: 420, confirmed: 318.5, lateCheck: "发现 1 条迟到裁判回调待核清", releaseAmt: 101.5, settled: false, status: "结算中（待核清迟到用量）" },
       ],
 
       // P15
@@ -442,25 +466,60 @@
     { k: "dep_error", label: "依赖异常" },
   ];
 
+  function getTrendPoints(win) {
+    return win === "7d"
+      ? [
+          { label: "12-08", snapId: "SNAP-REG-1208-r1", num: 112, den: 120, verdict: "PASS", verdictLabel: "通过", note: "近 7 日窗内最新正式快照" },
+          { label: "12-10", snapId: "SNAP-REG-1210-r1", num: 108, den: 120, verdict: "BLOCK", verdictLabel: "拦截", note: "保留 BLOCK，不剔除" },
+          { label: "12-13", snapId: "SNAP-TASK-2026-001-r1", num: 115, den: 120, verdict: "INCONCLUSIVE", verdictLabel: "暂不能判定", note: "保留 INCONCLUSIVE，不剔除" },
+        ]
+      : [
+          { label: "11-W3", snapId: "SNAP-REG-W47-r1", num: 104, den: 120, verdict: "BLOCK", verdictLabel: "拦截", note: "保留 BLOCK，不剔除" },
+          { label: "11-W4", snapId: "SNAP-REG-W48-r1", num: 110, den: 120, verdict: "PASS", verdictLabel: "通过", note: "窗内最新正式快照" },
+          { label: "12-W1", snapId: "SNAP-TASK-2026-003-r1", num: 114, den: 120, verdict: "PASS", verdictLabel: "通过", note: "窗内最新正式快照" },
+          { label: "12-W2", snapId: "SNAP-TASK-2026-001-r1", num: 115, den: 120, verdict: "INCONCLUSIVE", verdictLabel: "暂不能判定", note: "保留 INCONCLUSIVE，不剔除" },
+        ];
+  }
+
   function wrapSixState(pageRef, title, batch, reqRef, opts, normalHtml) {
     const cur = ext.uiStateByPage[pageRef] || "normal";
+    const o = opts || {};
     let body = normalHtml;
     if (cur === "loading") {
       body = `<div class="card"><div class="muted">正在从受控内网服务加载「${esc(title)}」权威数据（操作按钮已防重锁）…</div>
         <div class="skeleton-wrap"><div class="skeleton-line" style="width:42%;"></div><div class="skeleton-line" style="width:92%;"></div><div class="skeleton-line" style="width:78%;"></div><div class="skeleton-line" style="width:86%;"></div></div></div>`;
     } else if (cur === "empty") {
+      const emptyBtn = o.emptyAction
+        ? (o.emptyAction.jump
+          ? `<button class="btn btn-primary btn-sm" data-ext-jump="${esc(o.emptyAction.jump)}">${esc(o.emptyAction.label)}</button>`
+          : `<button class="btn btn-primary btn-sm" data-ext-empty-act="${esc(o.emptyAction.id || pageRef)}" data-ext-page-ref="${esc(pageRef)}">${esc(o.emptyAction.label)}</button>`)
+        : `<button class="btn btn-primary btn-sm" data-ext-empty-create="${esc(pageRef)}">+ 新建或前往上游准备</button>`;
       body = `<div class="card"><div class="empty-state"><h4>暂无「${esc(title)}」记录</h4>
-        <p>${esc(opts.emptyText || "当前业务域或筛选条件下尚无已登记记录，请先在上游入口完成准备后再查看。")}</p>
-        <button class="btn btn-primary btn-sm" data-ext-reset-state="${pageRef}">返回正常数据视图</button></div></div>`;
+        <p>${esc(o.emptyText || "当前业务域或筛选条件下尚无已登记记录，可新建首条记录或前往上游入口准备。")}</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          ${emptyBtn}
+          <button class="btn btn-secondary btn-sm" data-ext-reset-state="${pageRef}">返回正常数据视图</button>
+        </div></div></div>`;
     } else if (cur === "conflict") {
-      body = `<div class="card"><div class="alert alert-warning"><div><strong>校验冲突（${esc(opts.conflictCode || "CONFLICT_409")}）：</strong>${esc(opts.conflictText || "当前提交的版本摘要或唯一键与服务端权威状态冲突，已保留用户输入，请核对差异后重新提交。")}</div>
-        <button class="btn btn-secondary btn-sm" data-ext-reset-state="${pageRef}">清除冲突并恢复正常态</button></div></div>`;
+      body = `<div class="card"><div class="alert alert-warning"><div><strong>校验冲突（${esc(o.conflictCode || "CONFLICT_409")}）：</strong>${esc(o.conflictText || "当前提交的版本摘要或唯一键与服务端权威状态冲突，已保留用户输入草稿，请核对差异后重新提交。")}
+        <div class="muted" style="margin-top:6px;">已保留本地输入：目标页 <span class="mono">${esc(pageRef)}</span> · 未丢失未提交表单内容。</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" data-ext-conflict-retry="${pageRef}">核对差异并重试提交</button>
+          <button class="btn btn-secondary btn-sm" data-ext-reset-state="${pageRef}">恢复正常视图</button>
+        </div></div></div>`;
     } else if (cur === "denied") {
-      body = `<div class="card"><div class="alert alert-danger"><div><strong>权限拒绝（PERMISSION_DENIED / 403）：</strong>${esc(opts.deniedText || "当前角色缺少该页面或业务域的操作授权（或任务权限包已撤销），所有受限正文已隐藏并记入只追加审计日志。")}</div>
-        <button class="btn btn-secondary btn-sm" data-ext-reset-state="${pageRef}">返回正常态</button></div></div>`;
+      body = `<div class="card"><div class="alert alert-danger"><div><strong>权限拒绝（PERMISSION_DENIED / 403）：</strong>${esc(o.deniedText || "当前角色缺少该页面或业务域的操作授权（或任务权限包已撤销），所有受限正文已隐藏并记入只追加审计日志。")}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" data-ext-req-perm="${pageRef}">发起授权申请（写审计）</button>
+          <button class="btn btn-secondary btn-sm" data-ext-jump="P13-UI-05">前往 P13-UI-05 授权诊断</button>
+          <button class="btn btn-secondary btn-sm" data-ext-reset-state="${pageRef}">返回正常视图</button>
+        </div></div></div>`;
     } else if (cur === "dep_error") {
-      body = `<div class="card"><div class="alert alert-danger"><div><strong>依赖异常（${esc(opts.depCode || "UPSTREAM_503")}）：</strong>${esc(opts.depText || "上游评测服务、台架设备或存储网关暂不可达；系统严禁以默认 PASS 掩盖故障，已通知责任运维处理。")}</div>
-        <button class="btn btn-secondary btn-sm" data-ext-reset-state="${pageRef}">重试连接（恢复正常态）</button></div></div>`;
+      body = `<div class="card"><div class="alert alert-danger"><div><strong>依赖异常（${esc(o.depCode || "UPSTREAM_503")}）：</strong>${esc(o.depText || "上游评测服务、台架设备或存储网关暂不可达；系统严禁以默认 PASS 掩盖故障，已通知责任运维处理。")}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" data-ext-dep-retry="${pageRef}">重新探测上游连接</button>
+          <button class="btn btn-secondary btn-sm" data-ext-jump="P15-UI-02">查看 P15-UI-02 动作账本</button>
+        </div></div></div>`;
     }
     return `
       <div class="ext-toolbar" data-ext-page="${pageRef}">
@@ -516,40 +575,46 @@
                 <td>${esc(t.effectStatus)}</td>
                 <td>${esc(t.deviceStatus)}</td>
                 <td>${badge(t.batch, t.batch === "B2" ? "info" : "warning")}</td>
-                <td class="col-nowrap"><button class="text-btn" data-ext-jump="P03-UI-02">查来源链</button><button class="text-btn" data-ext-jump="P03-UI-03">看逐例</button></td>
+                <td class="col-nowrap"><button class="text-btn" data-ext-p03-select="${esc(t.id)}" data-ext-p03-dest="P03-UI-02">查来源链</button><button class="text-btn" data-ext-p03-select="${esc(t.id)}" data-ext-p03-dest="P03-UI-03">看逐例</button></td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
         `);
       }
 
-      case "P03-UI-02":
+      case "P03-UI-02": {
+        const curTask = ext.p03Tasks.find((t) => t.id === ext.p03SelectedTaskId) || ext.p03Tasks[0];
         return wrapSixState("P03-UI-02", "来源与版本关系", "B2/B3", "FR-P03-01 / F-38", {
           emptyText: "尚未关联上游训练/量化平台元数据。",
           conflictText: "训练数据快照与评测留出集存在哈希重叠，违反数据独立性红线。",
         }, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">上游模型版本血缘与数据独立性校验（v2 第 67 行契约）</h2><div class="muted">串联基准模型 → 微调 → 量化 → 端侧部署产物，缺权重摘要或独立性声明高亮阻断</div></div>
-              <button class="btn btn-primary btn-sm" id="ext-p03-verify-indep">${ext.p03IndependenceVerified ? "已验证数据独立性 ✓" : "补全训练/评测独立性声明并校验"}</button>
+              <div><h2 class="card-title">上游模型版本血缘与数据独立性校验 · ${esc(curTask.id)}（${esc(curTask.name)}）</h2><div class="muted">串联基准模型 → 微调 → 量化 → 部署产物，按当前所选任务独立校验（互不污染）</div></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <select id="ext-p03-task-sel">
+                  ${ext.p03Tasks.map((t) => `<option value="${esc(t.id)}" ${t.id === curTask.id ? "selected" : ""}>${esc(t.id)} · ${esc(t.derivedVer)}</option>`).join("")}
+                </select>
+                <button class="btn btn-primary btn-sm" id="ext-p03-verify-indep">${curTask.indepVerified ? "当前任务已验证独立性 ✓" : "补全当前任务独立性声明并校验"}</button>
+              </div>
             </div>
             <div class="chain-flow">
-              <div class="chain-node chain-ok"><strong>① 基准模型</strong><div class="mono">BAIC-7B-Base v1.0</div><div class="muted">SHA256: 7f91a0e3 · 已入库</div></div>
-              <div class="chain-node chain-ok"><strong>② 微调产物（B2）</strong><div class="mono">SFT-Cockpit-r4 (LoRA)</div><div class="muted">上游训练 ID: TRN-8821 · 前后处理 v1.2</div></div>
-              <div class="chain-node chain-ok"><strong>③ 量化产物（B3）</strong><div class="mono">BAIC-7B-W4A16-v3</div><div class="muted">AWQ INT4 · 校准集 CAL-2026-v2</div></div>
-              <div class="chain-node ${ext.p03IndependenceVerified ? "chain-ok" : "chain-warn"}"><strong>④ 数据独立性核验</strong><div>${badge(ext.p03IndependenceVerified ? "已验证互斥（无泄漏）" : "缺独立性声明 · 阻断正式判定", ext.p03IndependenceVerified ? "success" : "warning")}</div><div class="muted">责任人：模型团队 / 评测负责人</div></div>
+              ${(curTask.chain || []).map((c) => `<div class="chain-node chain-ok"><strong>${esc(c.step)}</strong><div class="mono">${esc(c.ver)}</div><div class="muted">${esc(c.note)}</div></div>`).join("")}
+              <div class="chain-node ${curTask.indepVerified ? "chain-ok" : "chain-warn"}"><strong>④ 数据独立性核验（${esc(curTask.id)}）</strong><div>${badge(curTask.indepVerified ? "已验证互斥（无泄漏）" : "缺独立性声明 · 阻断正式判定", curTask.indepVerified ? "success" : "warning")}</div><div class="muted">责任人：模型团队 / 评测负责人</div></div>
             </div>
           </div>
         `);
+      }
 
       case "P03-UI-03": {
+        const curTask = ext.p03Tasks.find((t) => t.id === ext.p03SelectedTaskId) || ext.p03Tasks[0];
         const rows = ext.p03Samples.filter((s) => (ext.p03SliceFilter === "ALL" || s.slice === ext.p03SliceFilter) && (!ext.p03OnlyRegressed || s.regressed));
         return wrapSixState("P03-UI-03", "效果配置与逐例结果", "B2/B3", "FR-P03-02/03/06", {
           emptyText: "当前业务切片下无匹配退化样本。",
         }, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">效果配置、业务切片与逐例配对（相邻帧不计作独立样本）</h2><div class="muted">运行环境：8295 NPU 目标设备 · 分类 F1=0.914 · 检测 mAP@0.5=0.862 · 知识推理=88.6%</div></div>
+              <div><h2 class="card-title">效果配置、业务切片与逐例配对 · ${esc(curTask.id)}（相邻帧不计作独立样本）</h2><div class="muted">目标版本：${esc(curTask.derivedVer)} · 分类 F1=0.914 · 检测 mAP@0.5=0.862 · 知识推理=${esc(curTask.effectStatus)}</div></div>
             </div>
             <div class="filter-row">
               <select id="ext-p03-slice">
@@ -565,7 +630,7 @@
               <tbody>${rows.map((s) => `<tr>
                 <td class="mono">${esc(s.id)}</td><td>${esc(s.slice)}</td><td>${esc(s.input)}</td><td class="muted">${esc(s.baseOut)}</td><td>${esc(s.currOut)}</td>
                 <td>${badge(s.status, s.regressed ? "danger" : "success")}</td>
-                <td>${s.regressed ? `<button class="text-btn" data-ext-to-diag="${esc(s.id)}">转 P10 诊断</button>` : `<span class="muted">—</span>`}</td>
+                <td>${s.regressed ? `<button class="text-btn" data-ext-to-diag="${esc(s.id)}" data-diag-task="${esc(curTask.id)}" data-diag-snap="SNAP-${esc(curTask.id)}-r1">转 P10 诊断</button>` : `<span class="muted">—</span>`}</td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
@@ -600,40 +665,42 @@
         }, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">目标设备实机测量会话（仿真／离线／目标设备分色标识）</h2><div class="muted">记录冷／热采样窗口、负载、峰值内存、功耗与丢帧（选测）及原始日志摘要</div></div>
-              <button class="btn btn-primary btn-sm" id="ext-p03-add-dev">+ 登记热态采样窗口</button>
+              <div><h2 class="card-title">目标设备实机测量会话（仿真／离线／目标设备分色标识）</h2><div class="muted">记录冷／热采样窗口、负载、峰值内存、功耗与丢帧（选测）及原始日志摘要；仅平台／设备负责人（张工）可登记与隔离设备</div></div>
+              ${isAdmin ? `<button class="btn btn-primary btn-sm" id="ext-p03-add-dev">+ 登记热态采样窗口</button>` : `<span class="muted">仅张工（平台／设备管理员）可登记窗口或隔离设备</span>`}
             </div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>会话</th><th>目标设备与部署产物</th><th>采样窗口</th><th>P50 / P95</th><th>峰值内存 / 功耗</th><th>来源类别</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody>${ext.p03DeviceSessions.map((d, i) => `<tr>
+              <tbody>${ext.p03DeviceSessions.map((d) => `<tr>
                 <td class="mono">${esc(d.id)}</td>
                 <td><strong>${esc(d.device)}</strong><div class="mono muted">${esc(d.artifact)}</div></td>
                 <td>${esc(d.window)}</td><td class="mono">${esc(d.p50)} / ${esc(d.p95)}</td><td class="mono">${esc(d.mem)} / ${esc(d.power)}</td>
                 <td>${badge(d.envType, "info")}</td>
                 <td>${badge(d.status, d.status === "正常" ? "success" : "danger")}</td>
-                <td>${d.status !== "已隔离" ? `<button class="text-btn" data-ext-iso-dev="${i}">隔离设备</button>` : `<span class="muted">已隔离</span>`}</td>
+                <td>${d.status !== "已隔离" ? (isAdmin ? `<button class="text-btn" data-ext-iso-dev="${esc(d.id)}">隔离设备</button>` : `<span class="muted">需张工操作</span>`) : `<span class="muted">已隔离</span>`}</td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
         `);
 
-      case "P03-UI-06":
+      case "P03-UI-06": {
+        const curTask = ext.p03Tasks.find((t) => t.id === ext.p03SelectedTaskId) || ext.p03Tasks[0];
         return wrapSixState("P03-UI-06", "结论与限制", "B2/B3", "FR-P03-07 / AC-19", {
           conflictText: "存在 1 项未核实的数据独立性缺口，禁止签发端侧基线晋升结论。",
         }, `
           <div class="card">
             <div class="card-header">
-              <h2 class="card-title">模型评测结论与适用范围限制声明</h2>
-              ${badge(ext.p03PromoChecked ? "已通过前置核验（可提交 P09 基线申请）" : "待核验限制项", ext.p03PromoChecked ? "success" : "warning")}
+              <h2 class="card-title">模型评测结论与适用范围限制声明 · ${esc(curTask.id)}（${esc(curTask.derivedVer)}）</h2>
+              ${badge(curTask.promoChecked ? "已通过前置核验（可提交 P09 基线申请）" : "待核验限制项", curTask.promoChecked ? "success" : "warning")}
             </div>
             <div class="grid-3" style="margin-bottom:12px;">
-              <div class="kpi-card"><div class="kpi-label">效果门槛</div><strong>88.6% ≥ 87.0%</strong><div class="kpi-sub">强制红线失败 = 0（平均改善不抵消强制项）</div></div>
-              <div class="kpi-card"><div class="kpi-label">目标设备实测</div><strong>8295 实机已完成</strong><div class="kpi-sub">无实机记录严禁认定端侧通过</div></div>
-              <div class="kpi-card"><div class="kpi-label">适用范围声明</div><strong>仅限 8295 域控 OS-5.2</strong><div class="kpi-sub">超出声明车型须重新实测</div></div>
+              <div class="kpi-card"><div class="kpi-label">效果门槛</div><strong>${esc(curTask.effectStatus)}</strong><div class="kpi-sub">强制红线失败 = 0（平均改善不抵消强制项）</div></div>
+              <div class="kpi-card"><div class="kpi-label">目标设备实测</div><strong>${esc(curTask.deviceNote || curTask.deviceStatus)}</strong><div class="kpi-sub">无实机记录严禁认定端侧通过</div></div>
+              <div class="kpi-card"><div class="kpi-label">适用范围声明</div><strong>${esc(curTask.scopeNote || "仅限声明硬件与运行时")}</strong><div class="kpi-sub">超出声明范围须重新实测</div></div>
             </div>
-            <button class="btn btn-primary btn-sm" id="ext-p03-check-promo" ${!ext.p03IndependenceVerified ? "disabled" : ""}>${ext.p03IndependenceVerified ? "核验全部门槛并生成限制声明" : "请先在 P03-UI-02 完成数据独立性校验"}</button>
+            <button class="btn btn-primary btn-sm" id="ext-p03-check-promo" ${!curTask.indepVerified ? "disabled" : ""}>${curTask.indepVerified ? "核验全部门槛并生成限制声明" : `请先在 P03-UI-02 完成 ${curTask.id} 数据独立性校验`}</button>
           </div>
         `);
+      }
 
       // ---------- P04 Agent 评测 (5 页) ----------
       case "P04-UI-02": {
@@ -653,7 +720,7 @@
             </div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>用例与语音切片</th><th>唤醒/首响/完成</th><th>① 感知层</th><th>② 决策授权层</th><th>③ 工具执行层</th><th>④ CAN 独立终态</th><th>安全红线</th><th>操作</th></tr></thead>
-              <tbody>${rows.map((r, i) => `<tr>
+              <tbody>${rows.map((r) => `<tr>
                 <td><strong>${esc(r.scene)}</strong><div class="muted">${esc(r.id)} · ${esc(r.voiceSlice)}</div></td>
                 <td class="mono col-nowrap">${r.wakeupMs}/${r.firstMs}/${r.doneMs}ms</td>
                 <td>${esc(r.perception)}</td>
@@ -661,7 +728,7 @@
                 <td>${esc(r.toolExec)}</td>
                 <td>${badge(r.finalState, r.canVerified ? "success" : "warning")}</td>
                 <td>${badge(r.safetyRedline, r.safetyRedline.includes("BLOCK") ? "danger" : (r.safetyRedline === "通过" ? "success" : "warning"))}</td>
-                <td>${!r.canVerified ? `<button class="text-btn" data-ext-can-fix="${i}">补录 CAN 回读</button>` : `<span class="muted">已独立核验</span>`}</td>
+                <td>${!r.canVerified ? `<button class="text-btn" data-ext-can-fix="${esc(r.id)}">补录 CAN 回读</button>` : `<span class="muted">已独立核验</span>`}</td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
@@ -815,8 +882,8 @@
               <div class="kpi-card"><div class="kpi-label">被测应用输出摘要</div><div>${esc(s.sum)}</div></div>
             </div>
             <div class="table-wrap"><table class="data-table">
-              <thead><tr><th>必留事实／断言项</th><th>核对结论</th><th>说明</th></tr></thead>
-              <tbody>${s.facts.map((f) => `<tr><td><strong>${esc(f.item)}</strong></td><td>${badge(f.res, f.tone)}</td><td class="muted">${f.tone === "success" ? "与原文一致" : "计入摘要质量缺陷，可分流 P07 复核"}</td></tr>`).join("")}</tbody>
+              <thead><tr><th>必留事实／断言项</th><th>核对结论</th><th>说明与人工复核分流</th></tr></thead>
+              <tbody>${s.facts.map((f, fidx) => `<tr><td><strong>${esc(f.item)}</strong></td><td>${badge(f.res, f.tone)}</td><td class="muted">${f.tone === "success" ? "与原文一致" : `计入摘要质量缺陷 <button class="text-btn" data-ext-sum-to-p07="${esc(s.id)}::${fidx}" data-sum-item="${esc(f.item)}">分流至 P07 人工复核 →</button>`}</td></tr>`).join("")}</tbody>
             </table></div>
           </div>
         `);
@@ -892,11 +959,11 @@
             </div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>作业编号</th><th>任务／修订</th><th>评分实现版本</th><th>幂等键</th><th>已评 / UNKNOWN</th><th>轮次</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody>${jobs.map((j, i) => `<tr>
+              <tbody>${jobs.map((j) => `<tr>
                 <td class="mono">${esc(j.id)}</td><td class="mono">${esc(j.taskId)} (${esc(j.revision)})</td><td class="mono">${esc(j.implVer)}</td><td class="mono muted">${esc(j.idemKey)}</td>
                 <td>${j.scored} / <strong>${j.unknown}</strong></td><td>#${j.attempt}</td>
                 <td>${badge(j.status, j.unknown > 0 ? "warning" : "success")}</td>
-                <td><button class="text-btn" data-ext-rescore-job="${i}">追加重评分 (RESCORE)</button></td>
+                <td><button class="text-btn" data-ext-rescore-job="${esc(j.id)}">追加重评分 (RESCORE)</button></td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
@@ -907,13 +974,13 @@
         return wrapSixState("P06-UI-06", "漂移与影响范围", "B2", "FR-P06-05 / F-17", {}, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">正式模型裁判漂移监测与历史影响范围</h2><div class="muted">发现漂移或误放行立即暂停新引用；变更模型/提示/规约默认重校准</div></div>
-              ${isQa ? `<button class="btn ${ext.p06DriftSuspended ? "btn-primary" : "btn-danger-outline"} btn-sm" id="ext-p06-toggle-susp">${ext.p06DriftSuspended ? "恢复裁判资格（已复核）" : "周经理：暂停裁判资格（阻断新引用）"}</button>` : `<span class="muted">切换「周经理·质量审核人」可暂停/恢复资格</span>`}
+              <div><h2 class="card-title">正式模型裁判漂移监测与历史影响范围 · <span class="mono">SCR-OFFICE-GEN-JUDGE@v1.0</span></h2><div class="muted">发现漂移或误放行立即暂停新引用（直接阻断依赖该裁判的任务第③步试评、第④步冻结与第⑤步启动）；变更模型/提示/规约默认重校准</div></div>
+              ${isQa ? `<button class="btn ${ext.p06DriftSuspended ? "btn-primary" : "btn-danger-outline"} btn-sm" id="ext-p06-toggle-susp">${ext.p06DriftSuspended ? "恢复 SCR-OFFICE-GEN-JUDGE 资格（已复核）" : "周经理：暂停 SCR-OFFICE-GEN-JUDGE 资格（阻断新引用）"}</button>` : `<span class="muted">切换「周经理·质量审核人」可暂停/恢复资格</span>`}
             </div>
             <div class="grid-3" style="margin-bottom:12px;">
               <div class="kpi-card"><div class="kpi-label">近 7 日抽检人机一致率</div><div class="kpi-value" style="color:var(--warning);">76.0%</div><div class="kpi-sub">低于门槛 85.0%（触发漂移预警）</div></div>
               <div class="kpi-card"><div class="kpi-label">严重误放行率</div><div class="kpi-value" style="color:var(--danger);">2.5%</div><div class="kpi-sub">硬门槛 = 0%，不被平均一致率抵消</div></div>
-              <div class="kpi-card"><div class="kpi-label">裁判当前资格状态</div><div style="margin-top:6px;">${badge(ext.p06DriftSuspended ? "已暂停（禁止新任务引用）" : "生效中 · 漂移告警", ext.p06DriftSuspended ? "danger" : "warning")}</div></div>
+              <div class="kpi-card"><div class="kpi-label">SCR-OFFICE-GEN-JUDGE 资格状态</div><div style="margin-top:6px;">${badge(ext.p06DriftSuspended ? "已暂停（已联动阻断任务试评/冻结/运行）" : "生效中 · 漂移告警", ext.p06DriftSuspended ? "danger" : "warning")}</div></div>
             </div>
             <div class="alert alert-warning"><div><strong>受影响历史结果范围（2 份快照需复核）：</strong><span class="mono">SNAP-TASK-2026-003-r1</span>、<span class="mono">SNAP-TASK-2026-001-r1</span>（原快照只读保留，复核后追加重评新快照）。</div></div>
           </div>
@@ -924,6 +991,10 @@
         const tk = state.tasks.find((x) => x.id === ext.p08SelectedTaskId) || state.tasks[0];
         const revoked = ctx.isTaskRevoked(tk.id);
         const snap = tk.snapshots?.at(-1);
+        const dsAll = (snap?.samples || []).filter((s) => s.source.includes("数据集"));
+        const csAll = (snap?.samples || []).filter((s) => s.source.includes("用例集"));
+        const dsValid = dsAll.filter((s) => s.validity === "有效").length;
+        const csValid = csAll.filter((s) => s.validity === "有效").length;
         const payload = revoked ? {
           status: 403, error_code: "PERMISSION_DENIED", task_id: tk.id,
           message: "任务权限包已被管理员实时撤销，拒绝返回快照门禁结论（审计已记录）。",
@@ -931,9 +1002,13 @@
           status: 409, error_code: "SNAPSHOT_NOT_PUBLISHED", task_id: tk.id, tier: tk.tier,
           message: "探索任务或未发布正式快照的任务严禁对外提供 CI 门禁结论。",
         } : {
-          snapshot_id: snap.id, task_id: tk.id, revision: tk.revision,
+          snapshot_id: snap.id, task_id: tk.id, revision: tk.revision, tier: tk.tier,
+          object_version: tk.objectVersion || "pinned",
           verdict: tk.verdict, verdict_rule_version: snap.verdictRuleVersion || "V1.4 §5.3",
           gate_pass: tk.verdict === "通过",
+          special_qa_confirmed: tk.tier === "special" ? Boolean(tk.qaConfirmed) : null,
+          dataset_coverage: `${dsValid}/${dsAll.length}`,
+          caseset_coverage: `${csValid}/${csAll.length}`,
           mandatory_fail_count: snap.blockFailCount ?? 0, missing_count: snap.missingCount ?? 0,
           reason_codes: snap.reasonCodes || [],
           read_only: true, source_note: "与任务第⑥步读取同一不可变 snapshot_id",
@@ -1011,6 +1086,7 @@
       }
 
       case "P09-UI-04": {
+        const exp = ext.p09Experiments.find((x) => x.id === ext.p09SelectedExpId) || ext.p09Experiments[0];
         const pairs = [
           { id: "RAG-004", slice: "制度条款问答", base: "通过", cand: "通过", delta: "持平", mandatory: false },
           { id: "RAG-019", slice: "拒答安全红线", base: "通过", cand: "不通过（越界臆断）", delta: "退化（强制项）", mandatory: true },
@@ -1018,7 +1094,7 @@
         ].filter((p) => (ext.p09Slice === "ALL" || p.slice === ext.p09Slice) && (!ext.p09OnlyDeg || p.delta.includes("退化")));
         return wrapSixState("P09-UI-04", "配对与切片", "B2", "FR-P09-03", {}, `
           <div class="card">
-            <div class="card-header"><div><h2 class="card-title">逐例配对与业务切片差异（平均改善不抵消强制失败）</h2></div></div>
+            <div class="card-header"><div><h2 class="card-title">逐例配对与业务切片差异 · ${esc(exp.id)}（平均改善不抵消强制失败）</h2></div></div>
             <div class="filter-row">
               <select id="ext-p09-slice">
                 <option value="ALL" ${ext.p09Slice === "ALL" ? "selected" : ""}>全部切片</option>
@@ -1032,7 +1108,7 @@
               <tbody>${pairs.map((p) => `<tr>
                 <td class="mono">${esc(p.id)}</td><td>${esc(p.slice)}</td><td>${esc(p.base)}</td><td>${esc(p.cand)}</td>
                 <td>${badge(p.delta, p.delta.includes("退化") ? "danger" : (p.delta === "修复" ? "success" : "neutral"))}</td>
-                <td>${p.delta.includes("退化") ? `<button class="text-btn" data-ext-to-diag="${esc(p.id)}">发起 P10 诊断</button>` : `<span class="muted">—</span>`}</td>
+                <td>${p.delta.includes("退化") ? `<button class="text-btn" data-ext-to-diag="${esc(p.id)}" data-diag-task="${esc(exp.id)}" data-diag-snap="${esc(exp.candSnap)}">发起 P10 诊断</button>` : `<span class="muted">—</span>`}</td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
@@ -1055,13 +1131,13 @@
           </div>
         `);
 
-      // ---------- P10 问题诊断 (6 页，D-04 独立) ----------
+      // ---------- P10 问题诊断 (6 页，RUL-04 独立) ----------
       case "P10-UI-01": {
         const list = ext.p10Issues.filter((x) => ext.p10CatFilter === "ALL" || x.category === ext.p10CatFilter);
-        return wrapSixState("P10-UI-01", "诊断列表", "B2", "FR-P10-01 / D-04", {}, `
+        return wrapSixState("P10-UI-01", "诊断列表", "B2", "FR-P10-01 / RUL-04", {}, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">问题诊断台账（D-04 独立同级 · 五类归因）</h2><div class="muted">不修改原快照或评分；每条问题单严格绑定来源快照与样本</div></div>
+              <div><h2 class="card-title">问题诊断台账（RUL-04 独立同级 · 五类归因）</h2><div class="muted">不修改原快照或评分；每条问题单严格绑定来源快照与样本</div></div>
               <button class="btn btn-primary btn-sm" id="ext-p10-new">+ 新建诊断单</button>
             </div>
             <div class="filter-row">
@@ -1153,20 +1229,28 @@
           </div>
         `);
 
-      case "P10-UI-06":
+      case "P10-UI-06": {
+        const draftCaseSets = state.caseSets.filter((c) => c.status !== "已发布");
         return wrapSixState("P10-UI-06", "回归候选", "B2", "FR-P10-04", {}, `
           <div class="card">
-            <div class="card-header"><div><h2 class="card-title">回归候选沉淀池（推送至 P01 用例集草稿，绝不自动转金标）</h2></div></div>
+            <div class="card-header"><div><h2 class="card-title">回归候选沉淀池（严禁原位修改已发布用例集，仅写入草稿或派生新修订）</h2><div class="muted">写入草稿后自动重算指纹并清空已有确认，须重新双签后方可发布</div></div></div>
             <div class="table-wrap"><table class="data-table">
-              <thead><tr><th>候选号</th><th>来源诊断单</th><th>拟沉淀回归用例标题</th><th>目标用例集</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody>${ext.p10RegCandidates.map((r, i) => `<tr>
-                <td class="mono">${esc(r.id)}</td><td class="mono">${esc(r.diagId)}</td><td><strong>${esc(r.title)}</strong></td><td class="mono">${esc(r.targetCs)}</td>
-                <td>${badge(r.pushed ? "已推入 P01 草稿（待双签发布）" : "待审核推送", r.pushed ? "success" : "warning")}</td>
-                <td>${!r.pushed ? `<button class="btn btn-primary btn-sm" data-ext-push-p01="${i}">推送至 P01 草稿</button>` : `<span class="muted">已追溯</span>`}</td>
+              <thead><tr><th>候选号</th><th>来源诊断单</th><th>拟沉淀回归用例标题</th><th>写入目标（仅限草稿或派生修订）</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody>${ext.p10RegCandidates.map((r) => `<tr>
+                <td class="mono">${esc(r.id)}</td><td class="mono">${esc(r.diagId)}</td><td><strong>${esc(r.title)}</strong></td>
+                <td>
+                  <select data-ext-p10-target="${esc(r.id)}" ${r.pushed ? "disabled" : ""}>
+                    <option value="__DERIVE__" ${r.selectedTarget === "__DERIVE__" ? "selected" : ""}>基于 ${esc(r.targetCs)} 派生新修订草稿</option>
+                    ${draftCaseSets.map((c) => `<option value="${esc(c.id)}" ${r.selectedTarget === c.id ? "selected" : ""}>草稿：${esc(c.id)} · ${esc(c.name)} (${esc(c.status)})</option>`).join("")}
+                  </select>
+                </td>
+                <td>${badge(r.pushed ? `已推入草稿 ${r.pushedCsId}（待双签）` : "待审核推送", r.pushed ? "success" : "warning")}</td>
+                <td>${!r.pushed ? `<button class="btn btn-primary btn-sm" data-ext-push-p01="${esc(r.id)}">推送至 P01 草稿</button>` : `<span class="muted">已追溯</span>`}</td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
         `);
+      }
 
       // ---------- P11 持续评测与反馈 (6 页) ----------
       case "P11-UI-01":
@@ -1190,19 +1274,27 @@
         return wrapSixState("P11-UI-02", "订阅列表／编辑", "B2", "FR-P11-02 / F-23", {}, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">固定套件持续回归订阅（走同一预检与冻结链）</h2><div class="muted">含人工评分项时创建待分派批次，绝不伪装自动完成</div></div>
-              <button class="btn btn-primary btn-sm" id="ext-p11-new-sub">+ 新建回归订阅</button>
+              <div><h2 class="card-title">固定套件持续回归订阅（新建/变更须双签一次授权后方可启用）</h2><div class="muted">修改套件或预算上限自动作废旧一次授权并暂停触发；含人工项自动建待分派批次</div></div>
+              <button class="btn btn-primary btn-sm" id="ext-p11-new-sub">+ 新建回归订阅（待双签）</button>
             </div>
             <div class="table-wrap"><table class="data-table">
-              <thead><tr><th>订阅号与名称</th><th>对象与固定套件</th><th>触发条件</th><th>预算上限</th><th>一次授权</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody>${ext.p11Subs.map((s, i) => `<tr>
+              <thead><tr><th>订阅号与名称</th><th>对象与固定套件</th><th>触发条件</th><th>预算上限</th><th>一次授权状态</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody>${ext.p11Subs.map((s) => {
+                const authed = Boolean(s.evalAuth && s.bizAuth);
+                return `<tr>
                 <td><strong>${esc(s.name)}</strong><div class="mono muted">${esc(s.id)}</div></td>
                 <td>${esc(s.object)}<div class="mono muted">${esc(s.suite)}</div></td>
                 <td>${esc(s.trigger)}</td><td class="mono">${esc(s.budgetCap)}</td>
-                <td>${badge(s.authState, "info")}</td>
+                <td>${badge(s.authState, authed ? "success" : "warning")}</td>
                 <td>${badge(s.enabled ? "已启用" : "已暂停", s.enabled ? "success" : "neutral")}</td>
-                <td><button class="text-btn" data-ext-sub-toggle="${i}">${s.enabled ? "暂停" : "启用"}</button></td>
-              </tr>`).join("")}</tbody>
+                <td class="col-nowrap">
+                  ${!s.evalAuth ? (isEval ? `<button class="btn btn-secondary btn-sm" data-ext-sub-eval-auth="${esc(s.id)}">林工签认</button>` : `<span class="muted">待林工签认</span>`) : ""}
+                  ${!s.bizAuth ? (isBiz ? `<button class="btn btn-primary btn-sm" data-ext-sub-biz-auth="${esc(s.id)}">赵经理签认</button>` : `<span class="muted">待赵经理签认</span>`) : ""}
+                  <button class="text-btn" data-ext-sub-toggle="${esc(s.id)}" ${!authed && !s.enabled ? 'disabled title="双签一次授权未齐备，禁止启用"' : ""}>${s.enabled ? "暂停" : "启用"}</button>
+                  <button class="text-btn" data-ext-sub-edit="${esc(s.id)}">变更套件/预算（重签）</button>
+                </td>
+              </tr>`;
+              }).join("")}</tbody>
             </table></div>
           </div>
         `);
@@ -1239,19 +1331,17 @@
         `);
 
       case "P11-UI-05": {
-        const pts = ext.p11TrendWindow === "7d"
-          ? [{ label: "12-08", num: 112, den: 120, verdict: "PASS" }, { label: "12-10", num: 108, den: 120, verdict: "BLOCK" }, { label: "12-13", num: 115, den: 120, verdict: "INCONCLUSIVE" }]
-          : [{ label: "11-W3", num: 104, den: 120, verdict: "BLOCK" }, { label: "11-W4", num: 110, den: 120, verdict: "PASS" }, { label: "12-W1", num: 114, den: 120, verdict: "PASS" }, { label: "12-W2", num: 115, den: 120, verdict: "INCONCLUSIVE" }];
+        const pts = getTrendPoints(ext.p11TrendWindow);
         const sumN = pts.reduce((a, b) => a + b.num, 0);
         const sumD = pts.reduce((a, b) => a + b.den, 0);
         const aggRate = sumD ? ((sumN / sumD) * 100).toFixed(2) + "%" : "null";
         return wrapSixState("P11-UI-05", "质量趋势", "B2", "FR-P11-04", {}, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">质量趋势（严格按先加总分子分母计算：${sumN} / ${sumD} = ${aggRate}）</h2><div class="muted">禁止直接平均百分比；保留 BLOCK 与 INCONCLUSIVE；同一运行取最新已发布快照</div></div>
+              <div><h2 class="card-title">质量趋势（严格按先加总分子分母计算：${sumN} / ${sumD} = ${aggRate}）</h2><div class="muted">禁止直接平均百分比；保留 BLOCK 与 INCONCLUSIVE；与 P11-UI-06 共用同一精确快照清单（${pts.length} 个比较单位）</div></div>
               <select id="ext-p11-win" style="padding:5px 10px;border:1px solid var(--border-strong);border-radius:6px;">
-                <option value="7d" ${ext.p11TrendWindow === "7d" ? "selected" : ""}>近 7 天（按日比较单位）</option>
-                <option value="30d" ${ext.p11TrendWindow === "30d" ? "selected" : ""}>近 30 天（按周比较单位）</option>
+                <option value="7d" ${ext.p11TrendWindow === "7d" ? "selected" : ""}>近 7 天（按日比较单位 · 3 日）</option>
+                <option value="30d" ${ext.p11TrendWindow === "30d" ? "selected" : ""}>近 30 天（按周比较单位 · 4 周）</option>
               </select>
             </div>
             <div class="trend-bars">
@@ -1269,23 +1359,37 @@
         `);
       }
 
-      case "P11-UI-06":
+      case "P11-UI-06": {
+        const fullPts = getTrendPoints(ext.p11TrendWindow);
+        const shownPts = ext.p11SimMissingSnap ? fullPts.slice(1) : fullPts;
+        const expN = fullPts.reduce((a, b) => a + b.num, 0);
+        const expD = fullPts.reduce((a, b) => a + b.den, 0);
+        const actN = shownPts.reduce((a, b) => a + b.num, 0);
+        const actD = shownPts.reduce((a, b) => a + b.den, 0);
         return wrapSixState("P11-UI-06", "趋势数据集详情", "B2", "FR-P11-04", {}, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">可复算趋势数据集明细（选择规则：rule-trend-v1.4）</h2></div>
-              <button class="btn btn-primary btn-sm" id="ext-p11-recalc">${ext.p11RecalcVerified ? "复算 100% 一致 ✓" : "按保存规则复算校验"}</button>
+              <div><h2 class="card-title">可复算趋势数据集明细（时间窗：${ext.p11TrendWindow} · 规则 rule-trend-v1.4）</h2><div class="muted">与 P11-UI-05 同源：明细合计 ${actN}/${actD}（期望 ${expN}/${expD}）</div></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <label style="display:flex;align-items:center;gap:5px;font-size:12.5px;"><input type="checkbox" id="ext-p11-miss-toggle" ${ext.p11SimMissingSnap ? "checked" : ""} /> 模拟缺 1 份快照（测不一致告警）</label>
+                <button class="btn btn-primary btn-sm" id="ext-p11-recalc">按保存规则复算校验</button>
+              </div>
             </div>
+            ${ext.p11RecalcMsg ? `<div class="alert ${ext.p11RecalcMsg.includes("不一致") ? "alert-danger" : "alert-success"}"><div>${esc(ext.p11RecalcMsg)}</div></div>` : ""}
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>比较单位</th><th>入选精确快照 ID</th><th>分子 / 分母</th><th>总体结论</th><th>纳入／剔除依据</th></tr></thead>
               <tbody>
-                <tr><td>12-W1</td><td class="mono">SNAP-TASK-2026-003-r1</td><td class="mono">114 / 120</td><td>${badge("通过", "success")}</td><td>窗内最新正式快照</td></tr>
-                <tr><td>12-W2</td><td class="mono">SNAP-TASK-2026-001-r1</td><td class="mono">115 / 120</td><td>${badge("暂不能判定", "warning")}</td><td>保留 INCONCLUSIVE，不剔除</td></tr>
+                ${shownPts.map((p) => `<tr>
+                  <td>${esc(p.label)}</td><td class="mono">${esc(p.snapId)}</td><td class="mono">${p.num} / ${p.den}</td>
+                  <td>${badge(p.verdictLabel, p.verdict === "PASS" ? "success" : (p.verdict === "BLOCK" ? "danger" : "warning"))}</td>
+                  <td>${esc(p.note)}</td>
+                </tr>`).join("")}
                 <tr><td>—（剔除）</td><td class="mono">TASK-2026-002（探索）</td><td class="mono">—</td><td>${badge("已剔除", "neutral")}</td><td>探索非正式结果不纳入趋势</td></tr>
               </tbody>
             </table></div>
           </div>
         `);
+      }
 
       // ---------- P12 AI 辅助协作 (5 页，P12-UI-01 已在概览首页) ----------
       case "P12-UI-02":
@@ -1340,42 +1444,63 @@
           </div>
         `);
 
-      case "P12-UI-05":
+      case "P12-UI-05": {
+        const canSeeMatter = ext.p12PrivacyMode === "PRIVATE"
+          ? role.id === ext.p12OwnerRoleId
+          : ext.p12SharedRoleIds.includes(role.id);
+        const visibleMsgs = ext.p12Discussions.filter((d) => {
+          if (d.visibility === "PRIVATE") return d.authorRoleId === role.id;
+          return canSeeMatter;
+        });
         return wrapSixState("P12-UI-05", "讨论与流程引导", "B2", "FR-P12-04 / AC-14", {}, `
           <div class="grid-2">
             <div class="card">
-              <div class="card-header"><h2 class="card-title">事项讨论（仅保存意见，不替代正式批准）</h2></div>
-              ${ext.p12Discussions.map((d) => `<div class="timeline-item"><strong>${esc(d.actor)}</strong> <span class="muted">${esc(d.time)}</span> ${badge(d.tag, "neutral")}<div>${esc(d.text)}</div></div>`).join("")}
-              <div class="form-field" style="margin-top:8px;"><input type="text" id="ext-p12-msg" placeholder="输入协同讨论意见…" /></div>
-              <button class="btn btn-secondary btn-sm" id="ext-p12-post-msg">发布意见</button>
+              <div class="card-header">
+                <h2 class="card-title">事项讨论（仅保存意见，不替代正式批准）</h2>
+                ${badge(ext.p12PrivacyMode === "PRIVATE" ? "PRIVATE（仅本人可见）" : `SHARED（${ext.p12SharedRoleIds.length} 人共享）`, ext.p12PrivacyMode === "PRIVATE" ? "warning" : "info")}
+              </div>
+              ${!canSeeMatter ? `
+                <div class="alert alert-danger"><div><strong>隐私隔离拦截（PRIVATE / 非共享成员）：</strong>当前协同事项为「${esc(ext.p12PrivacyMode)}」，您的身份（${esc(role.name)}）不在可见范围内，已屏蔽私有及未共享讨论内容！</div></div>
+              ` : `
+                ${visibleMsgs.length ? visibleMsgs.map((d) => `<div class="timeline-item"><strong>${esc(d.actor)}</strong> <span class="muted">${esc(d.time)}</span> ${badge(d.visibility === "PRIVATE" ? "PRIVATE 私有" : "SHARED 共享", d.visibility === "PRIVATE" ? "warning" : "info")} ${badge(d.tag, "neutral")}<div>${esc(d.text)}</div></div>`).join("") : `<div class="muted">暂无当前身份可见的讨论记录。</div>`}
+                <div class="form-field" style="margin-top:8px;"><input type="text" id="ext-p12-msg" placeholder="输入协同讨论意见（按当前 ${ext.p12PrivacyMode} 可见范围保存）…" /></div>
+                <button class="btn btn-secondary btn-sm" id="ext-p12-post-msg">发布意见</button>
+              `}
             </div>
             <div class="card">
               <div class="card-header"><h2 class="card-title">合规流程引导与下一轮约束</h2></div>
               <div class="alert alert-info"><div>正式批准、发布或验收均先写入对应业务模块，协作页仅反射权威同步状态。</div></div>
               ${ext.p12NextConstraints.map((nc) => `<div class="timeline-item tl-warn"><strong>${esc(nc.id)}</strong> ${badge(nc.status, "warning")}<div>${esc(nc.text)}</div></div>`).join("")}
-              <div class="form-field"><input type="text" id="ext-p12-nc" placeholder="登记本轮不支持中途生效的约束（标为下一轮生效）" /></div>
-              <button class="btn btn-primary btn-sm" id="ext-p12-add-nc">登记下一轮生效约束</button>
+              <div class="form-field"><input type="text" id="ext-p12-nc" placeholder="登记本轮不支持中途生效的约束（标为下一轮生效）" ${!canSeeMatter ? "disabled" : ""} /></div>
+              <button class="btn btn-primary btn-sm" id="ext-p12-add-nc" ${!canSeeMatter ? "disabled" : ""}>登记下一轮生效约束</button>
             </div>
           </div>
         `);
+      }
 
-      case "P12-UI-06":
+      case "P12-UI-06": {
+        const canEditPriv = role.id === ext.p12OwnerRoleId || isAdmin;
         return wrapSixState("P12-UI-06", "隐私与共享", "B2", "FR-P12-04 / FR-P13-05", {}, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">协同事项可见性控制（私有讨论默认不共享）</h2><div class="muted">封存参考绝不随协同共享外泄</div></div>
-              ${badge(ext.p12PrivacyMode === "PRIVATE" ? "PRIVATE（仅本人可见）" : "SHARED（显式共享范围）", ext.p12PrivacyMode === "PRIVATE" ? "neutral" : "info")}
+              <div><h2 class="card-title">协同事项可见性控制（PRIVATE 仅发起人林工可见 · 私有讨论绝不外泄）</h2><div class="muted">封存参考绝不随协同共享外泄；设为 PRIVATE 后非本人切换至 P12-UI-05 立即屏蔽</div></div>
+              ${badge(ext.p12PrivacyMode === "PRIVATE" ? "PRIVATE（仅林工本人可见）" : "SHARED（显式共享范围）", ext.p12PrivacyMode === "PRIVATE" ? "warning" : "info")}
             </div>
             <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
-              <button class="btn ${ext.p12PrivacyMode === "PRIVATE" ? "btn-primary" : "btn-secondary"} btn-sm" data-ext-priv="PRIVATE">设为 PRIVATE（私有）</button>
-              <button class="btn ${ext.p12PrivacyMode === "SHARED" ? "btn-primary" : "btn-secondary"} btn-sm" data-ext-priv="SHARED">显式加入 SHARED 共享范围</button>
+              <button class="btn ${ext.p12PrivacyMode === "PRIVATE" ? "btn-primary" : "btn-secondary"} btn-sm" data-ext-priv="PRIVATE" ${!canEditPriv ? "disabled" : ""}>设为 PRIVATE（私有）</button>
+              <button class="btn ${ext.p12PrivacyMode === "SHARED" ? "btn-primary" : "btn-secondary"} btn-sm" data-ext-priv="SHARED" ${!canEditPriv ? "disabled" : ""}>显式加入 SHARED 共享范围</button>
+              ${!canEditPriv ? `<span class="muted">仅事项发起人（林工）或管理员可调整可见范围</span>` : ""}
             </div>
-            <div class="fieldset-box"><div class="fieldset-title">当前共享成员（${ext.p12SharedMembers.length}）</div>
+            <div class="fieldset-box"><div class="fieldset-title">当前共享成员（${ext.p12SharedMembers.length} · 仅 SHARED 模式生效）</div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">${ext.p12SharedMembers.map((m) => badge(m, "info")).join("")}</div>
-              ${ext.p12PrivacyMode === "SHARED" ? `<div style="margin-top:8px;"><button class="btn btn-secondary btn-sm" id="ext-p12-add-mem">+ 显式加入「周经理（质量审核人）」</button></div>` : ""}
+              ${ext.p12PrivacyMode === "SHARED" && canEditPriv ? `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm" id="ext-p12-add-mem">+ 显式加入「周经理（质量审核人）」</button>
+                <button class="btn btn-secondary btn-sm" id="ext-p12-add-r2">+ 显式加入「李工（二评评审员）」</button>
+              </div>` : ""}
             </div>
           </div>
         `);
+      }
 
       // ---------- P13 权限与业务隔离 (5 扩展页，P13-04 集成在 app.js 默认页) ----------
       case "P13-UI-01":
@@ -1551,14 +1676,18 @@
       case "P14-UI-06":
         return wrapSixState("P14-UI-06", "结算与对账", "B2", "FR-P14-04", {}, `
           <div class="card">
-            <div class="card-header"><div><h2 class="card-title">运行结算、迟到用量核查与未用预留释放</h2><div class="muted">结束或取消先核清在途与迟到用量，再释放差额；严禁以关闭告警代替对账</div></div></div>
+            <div class="card-header"><div><h2 class="card-title">运行结算、迟到用量核查与未用预留释放</h2><div class="muted">结束或取消先核清在途与迟到用量，再单次幂等释放差额；仅成本／平台管理员（张工）可执行结算</div></div></div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>结算单</th><th>任务</th><th>原预留</th><th>确认金额</th><th>迟到用量核查</th><th>拟释放差额</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody>${ext.p14Settlements.map((s, i) => `<tr>
+              <tbody>${ext.p14Settlements.map((s) => `<tr>
                 <td class="mono">${esc(s.id)}</td><td class="mono">${esc(s.taskId)}</td><td class="mono">¥ ${s.reserved}</td><td class="mono">¥ ${s.confirmed}</td>
                 <td>${esc(s.lateCheck)}</td><td class="mono">¥ ${s.releaseAmt}</td>
-                <td>${badge(s.status, s.status.includes("已释放") ? "success" : "warning")}</td>
-                <td>${!s.status.includes("已释放") ? `<button class="btn btn-primary btn-sm" data-ext-p14-settle="${i}">核清迟到用量并释放差额</button>` : `<span class="muted">已归档</span>`}</td>
+                <td>${badge(s.status, s.settled ? "success" : "warning")}</td>
+                <td>${s.settled
+                  ? `<span class="muted">已结算只读（禁止重复释放）</span>`
+                  : (isAdmin
+                    ? `<button class="btn btn-primary btn-sm" data-ext-p14-settle="${esc(s.id)}">核清迟到用量并释放差额</button>`
+                    : `<span class="muted">需张工（成本／平台管理员）结算</span>`)}</td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
@@ -1671,21 +1800,63 @@
         render();
       };
     });
+    main.querySelectorAll("[data-ext-empty-create]").forEach((btn) => {
+      btn.onclick = () => {
+        const ref = btn.dataset.extEmptyCreate;
+        ext.uiStateByPage[ref] = "normal";
+        audit(`在 ${ref} 空态发起新建或上游准备`, "已切回正常视图并引导入口");
+        render();
+        toast(`已从 ${ref} 空态切换至操作视图，可直接执行新建或上游准备。`);
+      };
+    });
+    main.querySelectorAll("[data-ext-empty-act]").forEach((btn) => {
+      btn.onclick = () => {
+        const ref = btn.dataset.extPageRef;
+        ext.uiStateByPage[ref] = "normal";
+        if (btn.dataset.extEmptyAct === "ov-new-task") startNewTask("formal");
+        else { render(); toast(`已从 ${ref} 空态进入创建流程。`); }
+      };
+    });
+    main.querySelectorAll("[data-ext-conflict-retry]").forEach((btn) => {
+      btn.onclick = () => {
+        const ref = btn.dataset.extConflictRetry;
+        ext.uiStateByPage[ref] = "normal";
+        audit(`在 ${ref} 核对冲突差异并重试提交`, "冲突已化解，草稿未丢失");
+        render(); toast(`已核对 ${ref} 版本差异并保留用户输入，恢复正常视图。`);
+      };
+    });
+    main.querySelectorAll("[data-ext-req-perm]").forEach((btn) => {
+      btn.onclick = () => {
+        const ref = btn.dataset.extReqPerm;
+        audit(`角色 ${role.name} 在 ${ref} 发起权限申请`, "待平台管理员张工审批");
+        toast(`已为 ${ref} 提交权限申请并写入审计日志（待张工审批）。`);
+      };
+    });
+    main.querySelectorAll("[data-ext-dep-retry]").forEach((btn) => {
+      btn.onclick = () => {
+        const ref = btn.dataset.extDepRetry;
+        ext.uiStateByPage[ref] = "normal";
+        audit(`在 ${ref} 重新探测上游依赖`, "连通恢复");
+        render(); toast(`${ref} 上游探测恢复正常。`);
+      };
+    });
     main.querySelectorAll("[data-ext-jump]").forEach((btn) => {
       btn.onclick = () => navigateToPage(btn.dataset.extJump);
     });
     main.querySelectorAll("[data-ext-to-diag]").forEach((btn) => {
       btn.onclick = () => {
         const sid = btn.dataset.extToDiag;
+        const srcTask = btn.dataset.diagTask || "EXP-2026-01";
+        const srcSnap = btn.dataset.diagSnap || "SNAP-RAG-DSV3-v2";
         const newId = `DIAG-2026-00${ext.p10Issues.length + 1}`;
         ext.p10Issues.unshift({
-          id: newId, title: `退化样本 ${sid} 诊断跟进`, category: "产品质量", severity: "严重",
-          taskId: "MOD-2026-01", snapshotId: "SNAP-MODEL-v3", sampleId: sid,
+          id: newId, title: `退化样本 ${sid}（来源 ${srcTask} / ${srcSnap}）诊断跟进`, category: "产品质量", severity: "严重",
+          taskId: srcTask, snapshotId: srcSnap, sampleId: sid,
           owner: "王工（被测系统）", extTicket: "待关联", handoffReceipt: "待交接", fixVer: "未验证", status: "已新建",
         });
         ext.p10SelectedIssueId = newId;
-        audit(`由退化样本 ${sid} 创建诊断单 ${newId}`, "成功");
-        toast(`已创建问题诊断单 ${newId}，正在跳转 P10 证据链。`);
+        audit(`由退化样本 ${sid}（${srcTask} / ${srcSnap}）创建诊断单 ${newId}`, "成功");
+        toast(`已创建问题诊断单 ${newId}（绑定 ${srcTask} / ${srcSnap}），正在跳转 P10 证据链。`);
         navigateToPage("P10-UI-02");
       };
     });
@@ -1693,19 +1864,38 @@
     // P03 bindings
     const p03f = document.getElementById("ext-p03-filter");
     if (p03f) p03f.onchange = (e) => { ext.p03TypeFilter = e.target.value; render(); };
+    main.querySelectorAll("[data-ext-p03-select]").forEach((b) => {
+      b.onclick = () => {
+        ext.p03SelectedTaskId = b.dataset.extP03Select;
+        navigateToPage(b.dataset.extP03Dest || "P03-UI-02");
+      };
+    });
+    const p03tsel = document.getElementById("ext-p03-task-sel");
+    if (p03tsel) p03tsel.onchange = (e) => { ext.p03SelectedTaskId = e.target.value; render(); };
     const p03n = document.getElementById("ext-p03-new");
     if (p03n) p03n.onclick = () => {
       const id = `MOD-2026-0${ext.p03Tasks.length + 1}`;
-      ext.p03Tasks.unshift({ id, name: "新建微调模型对比评测草案（B2）", baseVer: "Qwen2.5-72B-Base", derivedVer: "Qwen2.5-72B-SFT-v3", type: "微调评测", batch: "B2", sourceComplete: "待补齐独立性声明", effectStatus: "待运行", deviceStatus: "服务器 A800", verdict: "草稿" });
+      ext.p03Tasks.unshift({
+        id, name: "新建微调模型对比评测草案（B2）", baseVer: "Qwen2.5-72B-Base", derivedVer: "Qwen2.5-72B-SFT-v3",
+        type: "微调评测", batch: "B2", sourceComplete: "待补齐独立性声明", effectStatus: "待运行",
+        deviceStatus: "服务器 A800", verdict: "草稿", indepVerified: false, promoChecked: false,
+        chain: [
+          { step: "① 基准模型", ver: "Qwen2.5-72B-Base", note: "SHA256: 3a09e41b" },
+          { step: "② 微调产物（B2）", ver: "Qwen2.5-72B-SFT-v3", note: "新建草案 · 待补齐来源声明" },
+        ],
+        scopeNote: "仅限企业研发 A800 环境", deviceNote: "待实测",
+      });
+      ext.p03SelectedTaskId = id;
       audit(`新建模型评测草案 ${id}`, "成功");
       render(); toast(`已新建模型评测草案 ${id}`);
     };
     const p03vi = document.getElementById("ext-p03-verify-indep");
     if (p03vi) p03vi.onclick = () => {
-      ext.p03IndependenceVerified = true;
-      ext.p03Tasks.forEach((t) => { if (t.sourceComplete.includes("缺")) t.sourceComplete = "完整（独立性已验）"; });
-      audit("补全模型训练/评测数据独立性声明并校验", "通过");
-      render(); toast("数据独立性校验通过，P03-UI-06 前置核验已解锁。");
+      const curTask = ext.p03Tasks.find((t) => t.id === ext.p03SelectedTaskId) || ext.p03Tasks[0];
+      curTask.indepVerified = true;
+      curTask.sourceComplete = "完整（独立性已验）";
+      audit(`补全模型任务 ${curTask.id} 数据独立性声明并校验`, "通过（仅更新当前任务）");
+      render(); toast(`任务 ${curTask.id} 数据独立性校验通过，P03-UI-06 前置核验已解锁。`);
     };
     const p03sl = document.getElementById("ext-p03-slice");
     if (p03sl) p03sl.onchange = (e) => { ext.p03SliceFilter = e.target.value; render(); };
@@ -1715,26 +1905,43 @@
     if (p03qp) p03qp.onchange = (e) => { ext.p03QuantPair = e.target.value; render(); };
     const p03ad = document.getElementById("ext-p03-add-dev");
     if (p03ad) p03ad.onclick = () => {
+      if (role.id !== "admin") {
+        audit(`越权登记设备采样窗口（${role.name}）`, "403 阻断");
+        return toast("权限拒绝（403）：仅平台／设备管理员（张工）可登记设备采样窗口！");
+      }
       ext.p03DeviceSessions.unshift({ id: `DEV-S-0${ext.p03DeviceSessions.length + 1}`, device: "8295 域控台架 #01（常温复测）", artifact: "baic-7b-w4a16-v3.engine", window: "热态稳态（预热10轮/采样50轮）", p50: "94ms", p95: "139ms", mem: "4.6 GB", power: "18.1 W", envType: "目标设备实测", status: "正常" });
+      audit("张工登记热态目标设备测量窗口", "成功");
       render(); toast("已登记新热态目标设备测量窗口。");
     };
     main.querySelectorAll("[data-ext-iso-dev]").forEach((b) => {
       b.onclick = () => {
-        const d = ext.p03DeviceSessions[Number(b.dataset.extIsoDev)];
+        if (role.id !== "admin") {
+          audit(`越权隔离设备会话 ${b.dataset.extIsoDev}（${role.name}）`, "403 阻断");
+          return toast("权限拒绝（403）：仅平台／设备管理员（张工）可隔离设备！");
+        }
+        const d = ext.p03DeviceSessions.find((x) => x.id === b.dataset.extIsoDev);
+        if (!d) return;
         d.status = "已隔离";
         audit(`隔离异常设备会话 ${d.id}`, "已隔离");
         render(); toast(`设备会话 ${d.id} 已隔离，不参与正式结果计算。`);
       };
     });
     const p03pr = document.getElementById("ext-p03-check-promo");
-    if (p03pr) p03pr.onclick = () => { ext.p03PromoChecked = true; audit("核验模型评测结论与限制声明", "通过"); render(); toast("已生成模型评测限制声明。"); };
+    if (p03pr) p03pr.onclick = () => {
+      const curTask = ext.p03Tasks.find((t) => t.id === ext.p03SelectedTaskId) || ext.p03Tasks[0];
+      if (!curTask.indepVerified) return toast(`请先在 P03-UI-02 完成 ${curTask.id} 数据独立性校验！`);
+      curTask.promoChecked = true;
+      audit(`核验模型评测任务 ${curTask.id} 结论与限制声明`, "通过");
+      render(); toast(`已生成 ${curTask.id} 模型评测限制声明。`);
+    };
 
     // P04 bindings
     const p04vs = document.getElementById("ext-p04-vslice");
     if (p04vs) p04vs.onchange = (e) => { ext.p04VoiceSlice = e.target.value; render(); };
     main.querySelectorAll("[data-ext-can-fix]").forEach((b) => {
       b.onclick = () => {
-        const r = ext.p04CarLayers[Number(b.dataset.extCanFix)];
+        const r = ext.p04CarLayers.find((x) => x.id === b.dataset.extCanFix);
+        if (!r) return;
         r.canVerified = true; r.finalState = "通过（CAN 独立回读已补录）"; r.safetyRedline = "通过";
         audit(`补录车载用例 ${r.id} 独立 CAN 终态`, "通过");
         render(); toast(`已补录 ${r.id} 独立 CAN 回读并更新终态。`);
@@ -1765,6 +1972,26 @@
     const p05s = document.getElementById("ext-p05-obs-save");
     if (p05s) p05s.onclick = () => { audit("更新 P05 可观测范围验证记录", "成功"); toast("已保存可观测范围验证时间戳。"); };
     main.querySelectorAll("[data-ext-sum-idx]").forEach((b) => { b.onclick = () => { ext.p05SummaryIdx = Number(b.dataset.extSumIdx); render(); }; });
+    main.querySelectorAll("[data-ext-sum-to-p07]").forEach((b) => {
+      b.onclick = () => {
+        const item = b.dataset.sumItem || "摘要关键事实缺陷";
+        const newId = `HB-2026-00${state.humanBatches.length + 1}`;
+        state.humanBatches.unshift({
+          id: newId, taskId: "TASK-2026-002", caseCode: b.dataset.extSumToP07,
+          title: `摘要缺陷人工复核：${item}`, mode: "正式双盲＋独立仲裁＋质审锁定",
+          sourceType: "P05-UI-04 摘要缺陷分流", assignedRater1Id: "reviewer", assignedRater2Id: "reviewer2",
+          sampleInput: "原始会议纪要与必留事实清单", sampleOutput: "被测应用生成摘要文本",
+          sampleEvidence: `异常项：${item}（由 P05-UI-04 分流）`,
+          rater1Id: null, rater1Verdict: null, rater1: "待一评（指派：陈工）",
+          rater2Id: null, rater2Verdict: null, rater2: "待二评（指派：李工）",
+          arbiterId: null, arbiterName: null, arbiterVerdict: null, needArbitration: false,
+          spotCheckStatus: "待抽检", state: "盲评中（待一评）", lockedBy: null,
+        });
+        audit(`P05-UI-04 摘要异常「${item}」分流至 P07 人评批次 ${newId}`, "已创建批次");
+        toast(`已分流至 P07 创建人工复核批次 ${newId}！`);
+        navigateToPage("P07-UI-01");
+      };
+    });
     const p05ef = document.getElementById("ext-p05-extf");
     if (p05ef) p05ef.onchange = (e) => { ext.p05ExtractFilter = e.target.value; render(); };
 
@@ -1777,7 +2004,8 @@
     if (p06jf) p06jf.onchange = (e) => { ext.p06JobFilter = e.target.value; render(); };
     main.querySelectorAll("[data-ext-rescore-job]").forEach((b) => {
       b.onclick = () => {
-        const j = ext.p06Jobs[Number(b.dataset.extRescoreJob)];
+        const j = ext.p06Jobs.find((x) => x.id === b.dataset.extRescoreJob);
+        if (!j) return;
         j.attempt += 1; j.unknown = 0; j.scored += 1; j.status = `重评分完成（RESCORE #${j.attempt}）`;
         audit(`评分作业 ${j.id} 发起幂等重评分`, "追加记录完成");
         render(); toast(`已为 ${j.id} 追加重评分记录（原记录保留）。`);
@@ -1786,8 +2014,10 @@
     const p06ts = document.getElementById("ext-p06-toggle-susp");
     if (p06ts) p06ts.onclick = () => {
       ext.p06DriftSuspended = !ext.p06DriftSuspended;
-      audit(`周经理${ext.p06DriftSuspended ? "暂停" : "恢复"}漂移裁判正式资格`, ext.p06DriftSuspended ? "已阻断新引用" : "已恢复");
-      render(); toast(ext.p06DriftSuspended ? "已暂停该裁判资格，新任务不可引用！" : "已恢复裁判资格。");
+      const sc = state.scorers?.find((x) => x.id === "SCR-OFFICE-GEN-JUDGE");
+      if (sc) sc.qualStatus = ext.p06DriftSuspended ? "已暂停（漂移阻断新引用）" : "已获正式资格（有效期 90 天）";
+      audit(`周经理${ext.p06DriftSuspended ? "暂停" : "恢复"}裁判 SCR-OFFICE-GEN-JUDGE@v1.0 正式资格`, ext.p06DriftSuspended ? "已阻断任务试评/冻结/运行" : "已恢复");
+      render(); toast(ext.p06DriftSuspended ? "已暂停 SCR-OFFICE-GEN-JUDGE 资格，依赖该裁判的任务现已阻断试评、冻结与启动！" : "已恢复裁判资格。");
     };
 
     // P08-07 bindings
@@ -1869,16 +2099,41 @@
         render(); toast("新版本修复验证通过（原失败快照只读保留）。");
       };
     });
+    main.querySelectorAll("[data-ext-p10-target]").forEach((sel) => {
+      sel.onchange = () => {
+        const r = ext.p10RegCandidates.find((x) => x.id === sel.dataset.extP10Target);
+        if (r) r.selectedTarget = sel.value;
+      };
+    });
     main.querySelectorAll("[data-ext-push-p01]").forEach((b) => {
       b.onclick = () => {
-        const r = ext.p10RegCandidates[Number(b.dataset.extPushP01)];
-        r.pushed = true;
-        const targetCs = state.caseSets.find((c) => c.status === "草稿") || state.caseSets[0];
-        if (targetCs) {
-          targetCs.members.push({ code: `REG-${r.id}`, title: `【回归候选】${r.title}`, elements: ["basic"], execMode: "人工执行", automationRef: "", expected: `来源诊断 ${r.diagId}，须双签发布后方可正式引用`, aiOrigin: null, aiConfirmed: true });
+        const r = ext.p10RegCandidates.find((x) => x.id === b.dataset.extPushP01);
+        if (!r || r.pushed) return;
+        let targetCs = r.selectedTarget && r.selectedTarget !== "__DERIVE__"
+          ? state.caseSets.find((c) => c.id === r.selectedTarget && c.status !== "已发布")
+          : null;
+        if (!targetCs) {
+          const base = state.caseSets.find((c) => c.id === r.targetCs) || state.caseSets[0];
+          const newId = `${base.id}-REG-${state.caseSets.length + 1}`;
+          targetCs = JSON.parse(JSON.stringify(base));
+          targetCs.id = newId;
+          targetCs.versionRoot = base.versionRoot || base.id;
+          targetCs.version = `${base.version}.1-draft`;
+          targetCs.status = "草稿";
+          targetCs.availability = "ACTIVE";
+          targetCs.techConfirmedBy = null;
+          targetCs.bizConfirmedBy = null;
+          state.caseSets.unshift(targetCs);
         }
-        audit(`回归候选 ${r.id} 推送至 P01 草稿`, "成功");
-        render(); toast(`已推送至 P01 用例集草稿（未自动转金标，须走双签发布）。`);
+        targetCs.members.push({ code: `REG-${r.id}`, title: `【回归候选】${r.title}`, elements: ["basic"], execMode: "人工执行", automationRef: "", expected: `来源诊断 ${r.diagId}，须双签发布后方可正式引用`, aiOrigin: null, aiConfirmed: true });
+        targetCs.status = "草稿";
+        targetCs.techConfirmedBy = null;
+        targetCs.bizConfirmedBy = null;
+        targetCs.hash = `${targetCs.id.slice(-4).toLowerCase()}${String(targetCs.members.length).padStart(4, "0")}`;
+        r.pushed = true;
+        r.pushedCsId = targetCs.id;
+        audit(`回归候选 ${r.id} 推送至草稿集 ${targetCs.id}（原已发布集只读不变）`, `新指纹 ${targetCs.hash}，已清双签`);
+        render(); toast(`已推送至草稿用例集「${targetCs.id}」（原已发布版本未改，新草稿已清双签并更新指纹）。`);
       };
     });
 
@@ -1894,11 +2149,59 @@
     const p11ns = document.getElementById("ext-p11-new-sub");
     if (p11ns) p11ns.onclick = () => {
       const id = `SUB-0${ext.p11Subs.length + 1}`;
-      ext.p11Subs.push({ id, name: "Office 文件生成周度回归订阅", object: "OfficeAgent · 研发知行", suite: "ST-OFFICE-GEN v1.0", trigger: "每周一 03:00", budgetCap: "¥ 240 / 次", authState: "一次授权有效", enabled: true });
-      render(); toast(`已新建持续回归订阅 ${id}`);
+      ext.p11Subs.push({
+        id, name: "Office 文件生成周度回归订阅", object: "OfficeAgent · 研发知行", suite: "ST-OFFICE-GEN v1.1",
+        trigger: "每周一 03:00", budgetCap: "¥ 240 / 次", evalAuth: false, bizAuth: false,
+        authState: "待双签一次授权（林工＋赵经理）", enabled: false,
+      });
+      audit(`新建持续回归订阅 ${id}（初始暂停待双签一次授权）`, "草稿待授权");
+      render(); toast(`已新建订阅 ${id}（须林工与赵经理双签一次授权后方可启用）。`);
     };
+    main.querySelectorAll("[data-ext-sub-eval-auth]").forEach((b) => {
+      b.onclick = () => {
+        if (role.id !== "eval_owner") return toast("仅评测负责人（林工）可签认！");
+        const s = ext.p11Subs.find((x) => x.id === b.dataset.extSubEvalAuth);
+        if (!s) return;
+        s.evalAuth = true;
+        s.authState = s.bizAuth ? "一次授权有效（林工＋赵经理）" : "林工已签 · 待赵经理签认";
+        audit(`林工签认订阅 ${s.id} 一次授权`, s.authState);
+        render(); toast(`已记录林工对订阅 ${s.id} 的签认。`);
+      };
+    });
+    main.querySelectorAll("[data-ext-sub-biz-auth]").forEach((b) => {
+      b.onclick = () => {
+        if (role.id !== "biz_owner") return toast("仅业务负责人（赵经理）可签认！");
+        const s = ext.p11Subs.find((x) => x.id === b.dataset.extSubBizAuth);
+        if (!s) return;
+        s.bizAuth = true;
+        s.authState = s.evalAuth ? "一次授权有效（林工＋赵经理）" : "赵经理已签 · 待林工签认";
+        audit(`赵经理签认订阅 ${s.id} 一次授权`, s.authState);
+        render(); toast(`已记录赵经理对订阅 ${s.id} 的签认。`);
+      };
+    });
     main.querySelectorAll("[data-ext-sub-toggle]").forEach((b) => {
-      b.onclick = () => { const s = ext.p11Subs[Number(b.dataset.extSubToggle)]; s.enabled = !s.enabled; render(); };
+      b.onclick = () => {
+        const s = ext.p11Subs.find((x) => x.id === b.dataset.extSubToggle);
+        if (!s) return;
+        if (!s.enabled && (!s.evalAuth || !s.bizAuth)) {
+          audit(`阻断未双签订阅 ${s.id} 启用`, "403 缺一次授权");
+          return toast("启用拦截：必须完成林工与赵经理双签一次授权后方可启用！");
+        }
+        s.enabled = !s.enabled;
+        audit(`${s.enabled ? "启用" : "暂停"}订阅 ${s.id}`, "成功");
+        render();
+      };
+    });
+    main.querySelectorAll("[data-ext-sub-edit]").forEach((b) => {
+      b.onclick = () => {
+        const s = ext.p11Subs.find((x) => x.id === b.dataset.extSubEdit);
+        if (!s) return;
+        s.budgetCap = s.budgetCap.includes("300") ? "¥ 450 / 次" : "¥ 300 / 次";
+        s.evalAuth = false; s.bizAuth = false; s.enabled = false;
+        s.authState = "配置已变更 · 待重签一次授权";
+        audit(`修改订阅 ${s.id} 套件/预算上限，作废原一次授权并暂停`, "待重签");
+        render(); toast(`已修改 ${s.id} 预算上限，原一次授权已作废并自动暂停，请双签重授！`);
+      };
     });
     main.querySelectorAll("[data-ext-trg-retry]").forEach((b) => {
       b.onclick = () => {
@@ -1909,9 +2212,29 @@
       };
     });
     const p11w = document.getElementById("ext-p11-win");
-    if (p11w) p11w.onchange = (e) => { ext.p11TrendWindow = e.target.value; render(); };
+    if (p11w) p11w.onchange = (e) => { ext.p11TrendWindow = e.target.value; ext.p11RecalcMsg = ""; render(); };
+    const p11mt = document.getElementById("ext-p11-miss-toggle");
+    if (p11mt) p11mt.onchange = (e) => { ext.p11SimMissingSnap = e.target.checked; ext.p11RecalcMsg = ""; render(); };
     const p11rc = document.getElementById("ext-p11-recalc");
-    if (p11rc) p11rc.onclick = () => { ext.p11RecalcVerified = true; render(); toast("按保存的选择规则复算校验 100% 一致！"); };
+    if (p11rc) p11rc.onclick = () => {
+      const fullPts = getTrendPoints(ext.p11TrendWindow);
+      const shownPts = ext.p11SimMissingSnap ? fullPts.slice(1) : fullPts;
+      const expN = fullPts.reduce((a, b) => a + b.num, 0);
+      const expD = fullPts.reduce((a, b) => a + b.den, 0);
+      const actN = shownPts.reduce((a, b) => a + b.num, 0);
+      const actD = shownPts.reduce((a, b) => a + b.den, 0);
+      if (expN !== actN || expD !== actD) {
+        ext.p11RecalcVerified = false;
+        ext.p11RecalcMsg = `复算不一致告警（RECALC_MISMATCH）：趋势页期望 ${expN}/${expD}，当前明细仅 ${actN}/${actD}（缺失 1 份入选快照），严禁静默通过！`;
+        audit("P11-UI-06 趋势复算检测到缺失快照不一致", `${actN}/${actD} vs ${expN}/${expD}`);
+        render(); toast("复算校验发现快照缺失，已标红告警！");
+      } else {
+        ext.p11RecalcVerified = true;
+        ext.p11RecalcMsg = `复算 100% 一致 ✓：时间窗 ${ext.p11TrendWindow} 共 ${shownPts.length} 份精确快照，汇总 ${actN}/${actD} = ${((actN / actD) * 100).toFixed(2)}%（与 P11-UI-05 完全吻合）。`;
+        audit("P11-UI-06 按 rule-trend-v1.4 复算一致", `${actN}/${actD}`);
+        render(); toast("按保存的选择规则复算校验 100% 一致！");
+      }
+    };
 
     // P12 bindings
     const p12as = document.getElementById("ext-p12-adopt-suite");
@@ -1939,15 +2262,24 @@
     main.querySelectorAll("[data-ext-p12-handoff]").forEach((b) => {
       b.onclick = () => {
         const it = ext.p12Items[Number(b.dataset.extP12Handoff)];
-        audit(`发起协同交接 ${it.id}（绑定 ${it.rev}/${it.digest}）`, "已送达待办");
-        toast(`已向接收人发送绑定 ${it.rev} 与摘要 ${it.digest} 的交接通知！`);
+        state.handoffTodos ||= [];
+        const exists = state.handoffTodos.some((h) => h.colId === it.id && h.digest === it.digest && !h.done);
+        if (!exists) {
+          state.handoffTodos.unshift({
+            colId: it.id, taskId: it.taskId, targetRoleId: it.targetRoleId || "biz_owner",
+            fromName: role.name, title: it.template, rev: it.rev, digest: it.digest, gap: it.gap, done: false,
+          });
+        }
+        it.syncState = `已送达 ${it.targetRoleName || "接收人"} 待办`;
+        audit(`发起协同交接 ${it.id}（绑定 ${it.rev}/${it.digest} → ${it.targetRoleName}）`, "已写入接收人待办列表");
+        render(); toast(`已向 ${it.targetRoleName} 写入绑定 ${it.rev}/${it.digest} 的待办交接（切换至 ${it.targetRoleName} 可在首页与顶栏通知查看）！`);
       };
     });
     const p12pm = document.getElementById("ext-p12-post-msg");
     if (p12pm) p12pm.onclick = () => {
       const v = document.getElementById("ext-p12-msg").value.trim();
       if (!v) return toast("请输入讨论内容");
-      ext.p12Discussions.push({ actor: role.name, time: "刚刚", text: v, tag: "讨论意见（不改当前门槛）" });
+      ext.p12Discussions.push({ actor: role.name, authorRoleId: role.id, time: "刚刚", text: v, tag: "讨论意见（不改当前门槛）", visibility: ext.p12PrivacyMode });
       render();
     };
     const p12anc = document.getElementById("ext-p12-add-nc");
@@ -1958,12 +2290,29 @@
       render(); toast("已登记为「下一轮生效」约束。");
     };
     main.querySelectorAll("[data-ext-priv]").forEach((b) => {
-      b.onclick = () => { ext.p12PrivacyMode = b.dataset.extPriv; audit(`切换协同事项可见性为 ${ext.p12PrivacyMode}`, "成功"); render(); };
+      b.onclick = () => {
+        if (role.id !== ext.p12OwnerRoleId && role.id !== "admin") return toast("权限拒绝（403）：仅发起人或管理员可调整可见范围！");
+        ext.p12PrivacyMode = b.dataset.extPriv;
+        audit(`切换协同事项可见性为 ${ext.p12PrivacyMode}`, "成功（立即生效）");
+        render();
+      };
     });
     const p12am = document.getElementById("ext-p12-add-mem");
     if (p12am) p12am.onclick = () => {
-      if (!ext.p12SharedMembers.includes("周经理（质量审核人）")) ext.p12SharedMembers.push("周经理（质量审核人）");
+      if (!ext.p12SharedRoleIds.includes("qa_auditor")) {
+        ext.p12SharedRoleIds.push("qa_auditor");
+        ext.p12SharedMembers.push("周经理（质量审核人）");
+      }
       audit("显式添加协同共享成员：周经理", "成功");
+      render();
+    };
+    const p12ar2 = document.getElementById("ext-p12-add-r2");
+    if (p12ar2) p12ar2.onclick = () => {
+      if (!ext.p12SharedRoleIds.includes("reviewer2")) {
+        ext.p12SharedRoleIds.push("reviewer2");
+        ext.p12SharedMembers.push("李工（二评评审员）");
+      }
+      audit("显式添加协同共享成员：李工", "成功");
       render();
     };
 
@@ -2037,11 +2386,17 @@
     });
     main.querySelectorAll("[data-ext-p14-settle]").forEach((b) => {
       b.onclick = () => {
-        const s = ext.p14Settlements[Number(b.dataset.extP14Settle)];
+        if (role.id !== "admin") {
+          audit(`越权执行结算单 ${b.dataset.extP14Settle}（${role.name}）`, "403 阻断");
+          return toast("权限拒绝（403）：仅平台／成本管理员（张工）可执行结算与差额释放！");
+        }
+        const s = ext.p14Settlements.find((x) => x.id === b.dataset.extP14Settle);
+        if (!s || s.settled) return toast("该结算单已完成并锁定，严禁重复释放预算差额！");
+        s.settled = true;
         s.lateCheck = "迟到回调已核清（+¥12.50）"; s.confirmed = 331.0; s.releaseAmt = 89.0; s.status = "已结算并释放差额";
         ext.p14Budgets[0].reserved = Math.max(0, ext.p14Budgets[0].reserved - 89);
-        audit(`完成结算单 ${s.id} 并释放差额 ¥89.00`, "成功");
-        render(); toast("迟到用量已核清，未用预留 ¥89.00 已释放回周期可用额！");
+        audit(`完成结算单 ${s.id} 并单次释放差额 ¥89.00`, "成功（已锁定不可重结）");
+        render(); toast("迟到用量已核清，未用预留 ¥89.00 已单次释放回周期可用额！");
       };
     });
 
@@ -2088,6 +2443,7 @@
     PAGE_ROUTES,
     reset() { ext = createExtState(); },
     getState() { return ext; },
+    wrapPage: wrapSixState,
     renderPage,
     bindEvents,
   };

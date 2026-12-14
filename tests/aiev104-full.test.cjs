@@ -74,13 +74,27 @@ test("AIEV-104: 全部 53 个扩展高保真页（52 原线框 + P04-02）与 4 
   }
 });
 
-test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06）一致无冲突", () => {
+test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06）及 R2 互审修订一致无冲突", () => {
   const appSrc = fs.readFileSync(path.join(V14_DIR, "app.js"), "utf8");
+  const rmSrc = fs.readFileSync(path.join(V14_DIR, "roadmap-data.js"), "utf8");
   const p02Doc = fs.readFileSync(path.join(DOCS_DIR, "02-P02对象接入与任务管理细化需求与交互规格.md"), "utf8");
+  const decDoc = fs.readFileSync(path.join(DOCS_DIR, "05-未决项与待裁定清单.md"), "utf8");
   assert.ok(appSrc.includes("op011 POST /api/v1/record-imports"), "app.js 缺少 op011 统一回传契约");
-  assert.ok(appSrc.includes("ERR_IDEM_CONFLICT") && appSrc.includes("ERR_DIFF_PAYLOAD_409") && appSrc.includes("ERR_SCOPE_403") && appSrc.includes("ERR_DIGEST_422"), "app.js 缺少 op011 全部异常码模拟");
-  assert.ok(appSrc.includes("btn-step2-fill-asset") && appSrc.includes("btn-return-to-task"), "app.js 缺少补齐资产返回原步骤机制");
-  assert.ok(appSrc.includes("openObjectVersionsModal") && appSrc.includes("isObjVersionRetired"), "app.js 缺少对象多版本与停用影响机制");
-  assert.ok(appSrc.includes("data-clone-task"), "app.js 缺少任务克隆功能");
+  assert.ok(
+    appSrc.includes("ERR_MISSING_OBJ_VER") &&
+    appSrc.includes("ERR_MISSING_SCHEMA_VER") &&
+    appSrc.includes("ERR_MISSING_MAPPING_VER") &&
+    appSrc.includes("ERR_IDEM_CONFLICT") &&
+    appSrc.includes("ERR_DIFF_PAYLOAD_409") &&
+    appSrc.includes("ERR_SCOPE_403") &&
+    appSrc.includes("ERR_DIGEST_422"),
+    "app.js 缺少 op011 完整异常码（含三项独立缺版本拒收）"
+  );
+  assert.ok(appSrc.includes("hasVerifiedImportForTask") && appSrc.includes("isJudgeSuspendedForTask"), "app.js 缺少外部回传核验与裁判暂停联动门禁");
+  assert.ok(appSrc.includes("getObjVersionBlockReason") && appSrc.includes("nextTaskId"), "app.js 缺少未固定/待重验版本阻断与单调任务号");
+  assert.ok(appSrc.includes("TASK-2026-000") && appSrc.includes('verdictRuleVersion: "V1.3"'), "app.js 缺少 RUL-13 旧规则冻结不回算对照样本");
+  assert.ok(rmSrc.includes("wrapPage: wrapSixState") && rmSrc.includes("dataset_coverage"), "roadmap-data.js 缺少统一六态封装或覆盖率 JSON");
+  assert.ok(!rmSrc.includes("D-04 独立"), "roadmap-data.js 不应混淆 D-04 与 RUL-04");
   assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测"), "P02 规格文档缺少裁定与分期约束");
+  assert.ok(decDoc.includes("DEC-104-07") && decDoc.includes("6.1.3"), "05-未决项文档缺少主稿 §2.2 vs 附册 3 §6.1.3 澄清项");
 });
