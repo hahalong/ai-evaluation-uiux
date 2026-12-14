@@ -1,8 +1,8 @@
 {
-  "verifiedAt": "2026-12-14T06:02:25.194Z",
-  "round": "R6",
-  "totalChecks": 24,
-  "passed": 24,
+  "verifiedAt": "2026-12-14T08:35:51.858Z",
+  "round": "R7",
+  "totalChecks": 27,
+  "passed": 27,
   "failed": 0,
   "results": [
     {
@@ -114,6 +114,21 @@
       "id": "R6-H2-AU12-PUBLISHED-003",
       "status": "PASS",
       "detail": "同会话内 003 出报（SNAP-TASK-2026-003-r1）且 001 仲裁（r2）后刷新 90 天趋势：绝不再称 003 为未发布草稿，如实列示「已发布·未入选」及统计口径原因，图表与明细一致"
+    },
+    {
+      "id": "R7-B1-REVOKE-FILTER",
+      "status": "PASS",
+      "detail": "撤销 003 与 001 后回传台账与 P11 趋势图/明细/复算统一过滤受限对象与快照，无可见任务清空选择，恢复权限后原快照与统计完整还原"
+    },
+    {
+      "id": "R7-H1-CLONE-REV-SUSPEND",
+      "status": "PASS",
+      "detail": "已发布用例集被抽检退回后，克隆 006 与新建修订 005-R2 均在写入前清空暂停引用、引用反查仅保留冻结 005；林工复核恢复后再建草稿正常登记合法引用"
+    },
+    {
+      "id": "R7-H2-PLAIN-EXPORT",
+      "status": "PASS",
+      "detail": "取消运行、P12-05 私有拦截、004 缺证据与重评、001/004/000 业务导出均为清晰中文原因与下一步（无 RECONCILING/PRIVATE/UNKNOWN/reason_codes），授权接口 P08-07 与审计日志仍保留原始字段"
     },
     {
       "id": "AU14-320PX",

@@ -150,6 +150,58 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
   const p04DepHtml = extCheck.renderPage("P04-UI-02", ctxCheck).replace(/data-error-code="[^"]*"/g, "");
   assert.ok(!/CAN 总线独立回读探针|\bUNKNOWN\b/.test(p04DepHtml), "P04-UI-02 依赖异常可见文案不应直接暴露技术探针或 UNKNOWN");
   extCheck.getState().uiStateByPage["P04-UI-02"] = "normal";
+  assert.ok(
+    appSrc.includes("getImportLedgerSelection") &&
+    appSrc.includes("sanitizeDraftAssetRefs") &&
+    appSrc.includes("displayRunStatus") &&
+    appSrc.includes("displaySampleScore") &&
+    appSrc.includes("displaySampleValidity") &&
+    !appSrc.includes('"reason_codes: " + (snap.reasonCodes') &&
+    rmSrc.includes("isRevokedTaskInState") &&
+    rmSrc.includes("hasRestrictedTasksInObject"),
+    "R7 缺少撤权统一过滤、克隆/修订前复检清空暂停引用或业务白话化/业务导出规范"
+  );
+  // P12-UI-05 private/unshared alert must use plain Chinese without exposing PRIVATE / 非共享成员
+  extCheck.getState().p12PrivacyMode = "PRIVATE";
+  const p12PrivHtml = extCheck.renderPage("P12-UI-05", {
+    ...ctxCheck,
+    role: { id: "reviewer2", name: "李工", title: "二评评审员" },
+  }).replace(/data-error-code="[^"]*"/g, "");
+  assert.ok(
+    p12PrivHtml.includes("仅本人可见") &&
+    p12PrivHtml.includes("联系创建人") &&
+    !/\bPRIVATE\b|非共享成员/.test(p12PrivHtml),
+    "P12-UI-05 私有访问拦截文案不应暴露 PRIVATE 或 非共享成员"
+  );
+  // P11-UI-05 / P11-UI-06 must hide revoked tasks and their snapshots/totals
+  const revCtx = {
+    state: {
+      aiEnabled: true,
+      tasks: [
+        { id: "TASK-2026-001", objectId: "OBJ-OFFICE-01", tier: "formal", runStatus: "已完成", verdict: "暂不能判定", snapshots: [{ id: "SNAP-TASK-2026-001-r1", blockFailCount: 1, missingCount: 1, reasonCodes: [] }] },
+        { id: "TASK-2026-003", objectId: "OBJ-OFFICE-01", tier: "formal", runStatus: "已完成", verdict: "通过", snapshots: [{ id: "SNAP-TASK-2026-003-r1", blockFailCount: 0, missingCount: 0, reasonCodes: [] }] },
+      ],
+      caseSets: [],
+      auditLogs: [],
+    },
+    role: { id: "eval_owner", name: "林工", title: "评测负责人" },
+    isTaskRevoked: (id) => id === "TASK-2026-001" || id === "TASK-2026-003",
+  };
+  extCheck.getState().p11TrendObject = "OBJ-OFFICE-01";
+  extCheck.getState().p11TrendWindow = "90d";
+  const p11RevChart = extCheck.renderPage("P11-UI-05", revCtx);
+  const p11RevDetail = extCheck.renderPage("P11-UI-06", revCtx);
+  assert.ok(
+    !p11RevChart.includes("115/120") &&
+    !p11RevChart.includes("12-M2") &&
+    p11RevChart.includes("525 / 600") &&
+    !p11RevDetail.includes("SNAP-TASK-2026-001-r1") &&
+    !p11RevDetail.includes("SNAP-TASK-2026-003-r1") &&
+    !p11RevDetail.includes("TASK-2026-001") &&
+    !p11RevDetail.includes("TASK-2026-003") &&
+    p11RevDetail.includes("可见范围"),
+    "P11-UI-05/06 撤权后仍泄露受限任务的快照、成绩或编号"
+  );
   assert.ok(!rmSrc.includes("D-04 独立"), "roadmap-data.js 不应混淆 D-04 与 RUL-04");
   assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测") && p02Doc.includes("跨环境联合验收"), "P02 规格文档缺少裁定、分期或专项验收约束");
   assert.ok(

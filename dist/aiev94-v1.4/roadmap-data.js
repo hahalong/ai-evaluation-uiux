@@ -499,15 +499,44 @@
     return { code: "PASS", label: "通过" };
   }
 
-  function getTrendPoints(win, objId, liveState) {
+  function isRevokedTaskInState(taskId, liveState, isTaskRevokedFn) {
+    if (!taskId) return false;
+    if (typeof isTaskRevokedFn === "function") return Boolean(isTaskRevokedFn(taskId));
+    const b = (liveState?.taskBindings || []).find((x) => x.taskId === taskId);
+    return b ? !b.active : false;
+  }
+
+  function hasRestrictedTasksInObject(objId, liveState, isTaskRevokedFn) {
     const targetObj = objId || ext.p11TrendObject || "OBJ-OFFICE-01";
+    const tasks = liveState?.tasks || [];
+    return tasks.some((t) => t.objectId === targetObj && isRevokedTaskInState(t.id, liveState, isTaskRevokedFn));
+  }
+
+  function getTrendPoints(win, objId, liveState, isTaskRevokedFn) {
+    const targetObj = objId || ext.p11TrendObject || "OBJ-OFFICE-01";
+    const revokedSnapIds = new Set();
+    if (liveState && Array.isArray(liveState.tasks)) {
+      liveState.tasks.forEach((tk) => {
+        if (isRevokedTaskInState(tk.id, liveState, isTaskRevokedFn)) {
+          (tk.snapshots || []).forEach((s) => { if (s?.id) revokedSnapIds.add(s.id); });
+          (tk.historySnapshots || []).forEach((s) => { if (s?.id) revokedSnapIds.add(s.id); });
+          if (tk.snapshotId) revokedSnapIds.add(tk.snapshotId);
+        }
+      });
+    }
+    const filterAuthorized = (pts) => pts.filter((p) =>
+      !(p.sourceTaskId && isRevokedTaskInState(p.sourceTaskId, liveState, isTaskRevokedFn)) &&
+      !(p.snapId && revokedSnapIds.has(p.snapId))
+    );
     const applyLivePublishedOffice = (pts) => {
-      if (!ext.p11LiveSynced || !liveState || !Array.isArray(liveState.tasks)) return pts;
+      const visiblePts = filterAuthorized(pts);
+      if (!ext.p11LiveSynced || !liveState || !Array.isArray(liveState.tasks)) return visiblePts;
       const t001 = liveState.tasks.find((x) => x.id === "TASK-2026-001");
-      const latestSnap = t001 && Array.isArray(t001.snapshots) && t001.snapshots.length ? t001.snapshots.at(-1) : null;
-      if (!latestSnap || latestSnap.id === "SNAP-TASK-2026-001-r1") return pts;
+      if (!t001 || isRevokedTaskInState(t001.id, liveState, isTaskRevokedFn)) return visiblePts;
+      const latestSnap = Array.isArray(t001.snapshots) && t001.snapshots.length ? t001.snapshots.at(-1) : null;
+      if (!latestSnap || latestSnap.id === "SNAP-TASK-2026-001-r1") return visiblePts;
       const { code: vCode, label: vLabel } = resolveSnapshotVerdictEnum(latestSnap, t001);
-      return pts.map((p) => p.snapId === "SNAP-TASK-2026-001-r1" ? {
+      return visiblePts.map((p) => p.snapId === "SNAP-TASK-2026-001-r1" ? {
         ...p,
         sourceTaskId: t001.id,
         snapId: latestSnap.id,
@@ -571,7 +600,7 @@
       return applyLivePublishedOffice([
         { label: "12-08", snapId: "SNAP-REG-1208-r1", num: 112, den: 120, verdict: "PASS", verdictLabel: "通过", note: "近 7 日窗内已发布正式快照" },
         { label: "12-10", snapId: "SNAP-REG-1210-r1", num: 108, den: 120, verdict: "BLOCK", verdictLabel: "拦截", note: "保留 BLOCK，不剔除" },
-        { label: "12-13", snapId: "SNAP-TASK-2026-001-r1", num: 115, den: 120, verdict: "INCONCLUSIVE", verdictLabel: "暂不能判定", note: "截至 2026-12-13 14:00 已发布正式快照（保留 INCONCLUSIVE）" },
+        { label: "12-13", sourceTaskId: "TASK-2026-001", snapId: "SNAP-TASK-2026-001-r1", num: 115, den: 120, verdict: "INCONCLUSIVE", verdictLabel: "暂不能判定", note: "截至 2026-12-13 14:00 已发布正式快照（来源 TASK-2026-001，保留暂不能判定）" },
       ]);
     }
     if (win === "90d") {
@@ -1523,45 +1552,51 @@
           </div>
         `);
 
-      case "P11-UI-04":
+      case "P11-UI-04": {
+        const visibleRegTasks = (state.tasks || []).filter((x) => x.tier !== "explore" && !isRevokedTaskInState(x.id, state, ctx.isTaskRevoked));
+        const hasHiddenReg = (state.tasks || []).some((x) => x.tier !== "explore" && isRevokedTaskInState(x.id, state, ctx.isTaskRevoked));
+        const fmtRunSt = (st) => st === "异常核查（RECONCILING）" ? "异常待核对" : (st === "已暂停（PAUSED）" ? "已暂停" : st);
         return wrapSixState("P11-UI-04", "回归运行列表", "B2", "FR-P11-03", {}, `
           <div class="card">
-            <div class="card-header"><div><h2 class="card-title">固定套件回归运行台账（完整保留 BLOCK 与 INCONCLUSIVE，禁挑选最佳）</h2></div></div>
+            <div class="card-header"><div><h2 class="card-title">固定套件回归运行台账（完整保留拦截与暂不能判定，禁挑选最佳）</h2>${hasHiddenReg ? `<div class="muted">当前按您具备访问权限的可见范围展示，未授权任务已自动过滤。</div>` : ""}</div></div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>任务编号</th><th>固定套件</th><th>运行状态</th><th>质量结论</th><th>操作</th></tr></thead>
-              <tbody>${state.tasks.filter((x) => x.tier !== "explore").map((x) => `<tr>
+              <tbody>${visibleRegTasks.length ? visibleRegTasks.map((x) => `<tr>
                 <td class="mono">${esc(x.id)} (${esc(x.revision)})</td><td class="mono">${esc(x.suiteId || "手动装配")}</td>
-                <td>${badge(x.runStatus, "info")}</td><td>${badge(x.verdict, x.verdict === "通过" ? "success" : (x.verdict.includes("拦截") || x.verdict.includes("不通过") ? "danger" : "warning"))}</td>
+                <td>${badge(fmtRunSt(x.runStatus), "info")}</td><td>${badge(x.verdict, x.verdict === "通过" ? "success" : (x.verdict.includes("拦截") || x.verdict.includes("不通过") ? "danger" : "warning"))}</td>
                 <td><button class="text-btn" data-open-task="${esc(x.id)}" data-open-step="6">查看快照</button></td>
-              </tr>`).join("")}</tbody>
+              </tr>`).join("") : `<tr><td colspan="5" class="muted">当前可见权限范围内暂无可查看的正式或专项回归任务。</td></tr>`}</tbody>
             </table></div>
           </div>
         `);
+      }
 
       case "P11-UI-05": {
-        const pts = getTrendPoints(ext.p11TrendWindow, ext.p11TrendObject, state);
+        const pts = getTrendPoints(ext.p11TrendWindow, ext.p11TrendObject, state, ctx.isTaskRevoked);
         const curObjMeta = TREND_OBJECTS.find((o) => o.id === ext.p11TrendObject) || TREND_OBJECTS[0];
+        const scopeRestricted = hasRestrictedTasksInObject(ext.p11TrendObject, state, ctx.isTaskRevoked);
         const sumN = pts.reduce((a, b) => a + b.num, 0);
         const sumD = pts.reduce((a, b) => a + b.den, 0);
-        const aggRate = sumD ? ((sumN / sumD) * 100).toFixed(2) + "%" : "null";
+        const aggRate = sumD ? ((sumN / sumD) * 100).toFixed(2) + "%" : "暂无可统计快照";
         return wrapSixState("P11-UI-05", "质量趋势", "B2", "FR-P11-04", {}, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">质量趋势 · ${esc(curObjMeta.label)}（严格按先加总分子分母计算：${sumN} / ${sumD} = ${aggRate}）</h2><div class="muted">统计截止：${esc(ext.p11CutoffTime)}${ext.p11LiveSynced ? "（已按最新已发布快照刷新）" : "（保存统计基线）"} ｜ 仅计入已发布正式快照，严禁纳入未发布草稿或探索结果；与 P11-UI-06 共用同一精确快照清单（${pts.length} 个比较单位）</div></div>
+              <div><h2 class="card-title">质量趋势 · ${esc(curObjMeta.label)}（严格按先加总分子分母计算：${sumN} / ${sumD} = ${aggRate}）</h2><div class="muted">统计截止：${esc(ext.p11CutoffTime)}${ext.p11LiveSynced ? "（已按最新已发布快照刷新）" : "（保存统计基线）"} ｜ 仅计入您有权查看的已发布正式快照，严禁纳入未发布草稿或探索结果；与 P11-UI-06 共用同一可见快照清单（${pts.length} 个比较单位）</div></div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                 <select id="ext-p11-obj" style="padding:5px 10px;border:1px solid var(--border-strong);border-radius:6px;">
                   ${TREND_OBJECTS.map((o) => `<option value="${esc(o.id)}" ${ext.p11TrendObject === o.id ? "selected" : ""}>对象：${esc(o.label)}</option>`).join("")}
                 </select>
                 <select id="ext-p11-win" style="padding:5px 10px;border:1px solid var(--border-strong);border-radius:6px;">
-                  <option value="7d" ${ext.p11TrendWindow === "7d" ? "selected" : ""}>近 7 天（按日比较单位 · 3 日）</option>
-                  <option value="30d" ${ext.p11TrendWindow === "30d" ? "selected" : ""}>近 30 天（按周比较单位 · 4 周）</option>
-                  <option value="90d" ${ext.p11TrendWindow === "90d" ? "selected" : ""}>近 90 天（按半月比较单位 · 6 期）</option>
+                  <option value="7d" ${ext.p11TrendWindow === "7d" ? "selected" : ""}>近 7 天（按日比较单位）</option>
+                  <option value="30d" ${ext.p11TrendWindow === "30d" ? "selected" : ""}>近 30 天（按周比较单位）</option>
+                  <option value="90d" ${ext.p11TrendWindow === "90d" ? "selected" : ""}>近 90 天（按半月比较单位）</option>
                 </select>
                 <button class="btn btn-secondary btn-sm" id="ext-p11-refresh-latest">按最新已发布快照刷新统计</button>
               </div>
             </div>
+            ${scopeRestricted ? `<div class="alert alert-info" id="p11-scope-notice" style="margin-bottom:10px;"><div><strong>可见范围口径说明：</strong>当前仅按您具备访问权限的已发布正式快照绘制趋势与合计（未授权任务与快照已自动过滤，不纳入图表与统计，本页结果可能非全量口径）。</div></div>` : ""}
             <div class="trend-bars">
-              ${pts.map((p) => {
+              ${pts.length ? pts.map((p) => {
                 const pct = Math.round((p.num / p.den) * 100);
                 return `<div class="trend-col">
                   <span class="mono" style="font-size:11px;">${pct}%</span>
@@ -1569,32 +1604,40 @@
                   <span style="font-size:11.5px;font-weight:600;">${esc(p.label)}</span>
                   <span class="muted" style="font-size:10.5px;">${p.num}/${p.den} · ${p.verdict}</span>
                 </div>`;
-              }).join("")}
+              }).join("") : `<div class="muted" style="padding:18px;">当前对象在该时间窗内暂无您有权限查看的已发布正式快照。</div>`}
             </div>
           </div>
         `);
       }
 
       case "P11-UI-06": {
-        const fullPts = getTrendPoints(ext.p11TrendWindow, ext.p11TrendObject, state);
+        const fullPts = getTrendPoints(ext.p11TrendWindow, ext.p11TrendObject, state, ctx.isTaskRevoked);
         const curObjMeta = TREND_OBJECTS.find((o) => o.id === ext.p11TrendObject) || TREND_OBJECTS[0];
+        const scopeRestricted = hasRestrictedTasksInObject(ext.p11TrendObject, state, ctx.isTaskRevoked);
         const shownPts = ext.p11SimMissingSnap ? fullPts.slice(1) : fullPts;
+        const scopeSig = `${ext.p11TrendObject}|${ext.p11TrendWindow}|${ext.p11LiveSynced}|${ext.p11SimMissingSnap}|${scopeRestricted}|${fullPts.map((p) => `${p.snapId}:${p.num}/${p.den}`).join(",")}`;
+        if (ext.p11RecalcScopeSig && ext.p11RecalcScopeSig !== scopeSig) {
+          ext.p11RecalcMsg = "";
+        }
         const expN = fullPts.reduce((a, b) => a + b.num, 0);
         const expD = fullPts.reduce((a, b) => a + b.den, 0);
         const actN = shownPts.reduce((a, b) => a + b.num, 0);
         const actD = shownPts.reduce((a, b) => a + b.den, 0);
         const includedTaskIds = new Set(shownPts.map((p) => p.sourceTaskId).filter(Boolean));
         const includedSnapIds = new Set(shownPts.map((p) => p.snapId).filter(Boolean));
-        const unpublishedFormalTasks = (state.tasks || []).filter((x) =>
-          x.objectId === ext.p11TrendObject && x.tier !== "explore" && !(Array.isArray(x.snapshots) && x.snapshots.length > 0)
+        const visibleObjTasks = (state.tasks || []).filter((x) =>
+          x.objectId === ext.p11TrendObject && !isRevokedTaskInState(x.id, state, ctx.isTaskRevoked)
         );
-        const publishedNotSelectedTasks = (state.tasks || []).filter((x) =>
-          x.objectId === ext.p11TrendObject &&
+        const unpublishedFormalTasks = visibleObjTasks.filter((x) =>
+          x.tier !== "explore" && !(Array.isArray(x.snapshots) && x.snapshots.length > 0)
+        );
+        const publishedNotSelectedTasks = visibleObjTasks.filter((x) =>
           x.tier !== "explore" &&
           Array.isArray(x.snapshots) && x.snapshots.length > 0 &&
           !includedTaskIds.has(x.id) &&
           !includedSnapIds.has(x.snapshots.at(-1)?.id)
         );
+        const exploreTasksInObj = visibleObjTasks.filter((x) => x.tier === "explore");
         const latestPeriodPt = shownPts.at(-1);
         return wrapSixState("P11-UI-06", "趋势数据集详情", "B2", "FR-P11-04", {}, `
           <div class="card">
@@ -1614,6 +1657,7 @@
                 <button class="btn btn-primary btn-sm" id="ext-p11-recalc">按保存规则复算校验</button>
               </div>
             </div>
+            ${scopeRestricted ? `<div class="alert alert-info" id="p11-detail-scope-notice" style="margin-bottom:10px;"><div><strong>可见范围口径说明：</strong>当前仅展示并合计您有访问权限的任务与已发布快照；未授权任务与快照已从图表、明细、未入选说明和统计中统一过滤，当前合计仅代表您可见范围。</div></div>` : ""}
             ${ext.p11RecalcMsg ? `<div class="alert ${ext.p11RecalcMsg.includes("不一致") ? "alert-danger" : "alert-success"}" data-error-code="${ext.p11RecalcMsg.includes("不一致") ? "RECALC_MISMATCH" : "OK"}"><div>${esc(ext.p11RecalcMsg)}</div></div>` : ""}
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>比较单位</th><th>入选精确快照 ID 与来源任务</th><th>分子 / 分母</th><th>总体结论</th><th>纳入／剔除依据</th></tr></thead>
@@ -1633,12 +1677,16 @@
                     ? `已发布历史归档快照（${uSnap.id} · 规则 V1.3），超出当前固定套件趋势比较口径不重复计入`
                     : (!ext.p11LiveSynced
                       ? `已发布正式快照（${uSnap.id} · ${u.verdict}），发布时间晚于当前保存统计截止点（${ext.p11CutoffTime}），按基线规则未计入本窗`
-                      : `已发布正式快照（${uSnap.id} · ${u.verdict}），当前比较单位已按固定套件回归规则采信代表快照 ${latestPeriodPt?.snapId || "—"}，非同套件或同周期非代表运行按规则未入选`);
+                      : (latestPeriodPt
+                        ? `已发布正式快照（${uSnap.id} · ${u.verdict}），当前比较单位已按固定套件回归规则采信代表快照 ${latestPeriodPt.snapId}，非同套件或同周期非代表运行按规则未入选`
+                        : `已发布正式快照（${uSnap.id} · ${u.verdict}），不在当前可见固定套件回归口径内，按规则未入选`));
                   return `<tr>
                     <td>—（未入选）</td><td class="mono">${esc(uSnap.id)}<div class="muted">来源：${esc(u.id)}（已发布）</div></td><td class="mono">—</td><td>${badge("已发布·未入选", "info")}</td><td>${esc(reason)}</td>
                   </tr>`;
                 }).join("")}
-                <tr><td>—（剔除）</td><td class="mono">TASK-2026-002（探索）</td><td class="mono">—</td><td>${badge("已剔除", "neutral")}</td><td>探索非正式结果不纳入趋势</td></tr>
+                ${exploreTasksInObj.map((u) => `<tr>
+                  <td>—（剔除）</td><td class="mono">${esc(u.id)}（探索）</td><td class="mono">—</td><td>${badge("已剔除", "neutral")}</td><td>探索非正式结果不纳入趋势</td>
+                </tr>`).join("")}
               </tbody>
             </table></div>
           </div>
@@ -1717,13 +1765,13 @@
             <div class="card">
               <div class="card-header">
                 <h2 class="card-title">事项讨论（可见 ${visibleMsgs.length} 条 · 仅保存意见不替代正式批准）</h2>
-                ${badge(ext.p12PrivacyMode === "PRIVATE" ? "PRIVATE（仅本人可见）" : `SHARED（${ext.p12SharedRoleIds.length} 人共享）`, ext.p12PrivacyMode === "PRIVATE" ? "warning" : "info")}
+                ${badge(ext.p12PrivacyMode === "PRIVATE" ? "仅本人可见" : `团队共享（${ext.p12SharedRoleIds.length} 人）`, ext.p12PrivacyMode === "PRIVATE" ? "warning" : "info")}
               </div>
               ${!canSeeMatter ? `
-                <div class="alert alert-danger"><div><strong>隐私隔离拦截（PRIVATE / 非共享成员）：</strong>当前协同事项为「${esc(ext.p12PrivacyMode)}」，您的身份（${esc(role.name)}）不在可见范围内，已屏蔽私有及未共享讨论内容！</div></div>
+                <div class="alert alert-danger" data-error-code="PRIVATE_ACCESS_DENIED"><div><strong>隐私隔离拦截 · ${ext.p12PrivacyMode === "PRIVATE" ? "此讨论仅本人可见" : "暂未对您共享"}：</strong>${ext.p12PrivacyMode === "PRIVATE" ? `此讨论当前仅创建人本人可见，您的身份（${esc(role.name)}）暂时无法查看。需要查看时，请联系创建人（林工）申请共享。` : `您的身份（${esc(role.name)}）不在当前共享名单中，已隐藏未共享的讨论内容。需要查看时，请联系创建人（林工）申请共享。`}</div></div>
               ` : `
-                ${visibleMsgs.length ? visibleMsgs.map((d) => `<div class="timeline-item"><strong>${esc(d.actor)}</strong> <span class="muted">${esc(d.time)}</span> ${badge(d.visibility === "PRIVATE" ? "PRIVATE 私有" : "SHARED 共享", d.visibility === "PRIVATE" ? "warning" : "info")} ${badge(d.tag, "neutral")}<div>${esc(d.text)}</div></div>`).join("") : `<div class="muted">暂无当前身份可见的讨论记录。</div>`}
-                <div class="form-field" style="margin-top:8px;"><input type="text" id="ext-p12-msg" value="${esc(draftMsg)}" placeholder="输入协同讨论意见（按当前 ${ext.p12PrivacyMode} 可见范围保存）…" /></div>
+                ${visibleMsgs.length ? visibleMsgs.map((d) => `<div class="timeline-item"><strong>${esc(d.actor)}</strong> <span class="muted">${esc(d.time)}</span> ${badge(d.visibility === "PRIVATE" ? "仅本人可见" : "团队共享", d.visibility === "PRIVATE" ? "warning" : "info")} ${badge(d.tag, "neutral")}<div>${esc(d.text)}</div></div>`).join("") : `<div class="muted">暂无当前身份可见的讨论记录。</div>`}
+                <div class="form-field" style="margin-top:8px;"><input type="text" id="ext-p12-msg" value="${esc(draftMsg)}" placeholder="输入协同讨论意见（按当前「${ext.p12PrivacyMode === "PRIVATE" ? "仅本人可见" : "团队共享"}」范围保存）…" /></div>
                 <button class="btn btn-secondary btn-sm" id="ext-p12-post-msg">发布意见</button>
               `}
             </div>
@@ -1731,9 +1779,9 @@
               <div class="card-header"><h2 class="card-title">合规流程引导与下一轮约束（可见 ${visibleConstraints.length} 条）</h2></div>
               <div class="alert alert-info"><div>正式批准、发布或验收均先写入对应业务模块，协作页仅反射权威同步状态。</div></div>
               ${!canSeeMatter ? `
-                <div class="alert alert-danger"><div><strong>隐私隔离拦截（PRIVATE / 非共享成员）：</strong>当前协同事项为「${esc(ext.p12PrivacyMode)}」，您的身份（${esc(role.name)}）不在可见范围内，已屏蔽私有及未共享的下一轮约束正文！</div></div>
+                <div class="alert alert-danger" data-error-code="PRIVATE_ACCESS_DENIED"><div><strong>隐私隔离拦截 · ${ext.p12PrivacyMode === "PRIVATE" ? "此项下一轮约束仅本人可见" : "暂未对您共享"}：</strong>${ext.p12PrivacyMode === "PRIVATE" ? `此协同事项的下一轮约束当前仅创建人本人可见，您的身份（${esc(role.name)}）暂时无法查看。需要查看时，请联系创建人（林工）申请共享。` : `您的身份（${esc(role.name)}）不在当前共享名单中，已隐藏未共享的下一轮约束内容。需要查看时，请联系创建人（林工）申请共享。`}</div></div>
               ` : `
-                ${visibleConstraints.length ? visibleConstraints.map((nc) => `<div class="timeline-item tl-warn"><strong>${esc(nc.id)}</strong> ${badge(nc.visibility === "PRIVATE" ? "PRIVATE 私有" : "SHARED 共享", nc.visibility === "PRIVATE" ? "warning" : "info")} ${badge(nc.status, "warning")}<div>${esc(nc.text)}</div></div>`).join("") : `<div class="muted" style="margin-bottom:8px;">暂无当前身份可见的下一轮约束。</div>`}
+                ${visibleConstraints.length ? visibleConstraints.map((nc) => `<div class="timeline-item tl-warn"><strong>${esc(nc.id)}</strong> ${badge(nc.visibility === "PRIVATE" ? "仅本人可见" : "团队共享", nc.visibility === "PRIVATE" ? "warning" : "info")} ${badge(nc.status, "warning")}<div>${esc(nc.text)}</div></div>`).join("") : `<div class="muted" style="margin-bottom:8px;">暂无当前身份可见的下一轮约束。</div>`}
                 <div class="form-field"><input type="text" id="ext-p12-nc" value="${esc(draftNc)}" placeholder="登记本轮不支持中途生效的约束（标为下一轮生效）" /></div>
                 <button class="btn btn-primary btn-sm" id="ext-p12-add-nc">登记下一轮生效约束</button>
               `}
@@ -1753,15 +1801,15 @@
         return wrapSixState("P12-UI-06", "隐私与共享", "B2", "FR-P12-04 / FR-P13-05", {}, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">协同事项可见性控制（PRIVATE 仅发起人林工可见 · 私有讨论与约束绝不外泄）</h2><div class="muted">封存参考绝不随协同共享外泄；设为 PRIVATE 或移除共享成员后切换至 P12-UI-05 立即屏蔽发言与约束；仅事项创建人（林工）、业务负责人（赵经理）或管理员（张工）可管理</div></div>
-              ${badge(ext.p12PrivacyMode === "PRIVATE" ? "PRIVATE（仅林工本人可见）" : "SHARED（显式共享范围）", ext.p12PrivacyMode === "PRIVATE" ? "warning" : "info")}
+              <div><h2 class="card-title">协同事项可见性控制（仅本人可见时，私有讨论与约束绝不外泄）</h2><div class="muted">封存参考绝不随协同共享外泄；设为仅本人可见或移除共享成员后，切换至 P12-UI-05 立即屏蔽发言与约束；仅事项创建人（林工）、业务负责人（赵经理）或管理员（张工）可管理</div></div>
+              ${badge(ext.p12PrivacyMode === "PRIVATE" ? "仅本人可见（林工）" : "团队共享（按名单可见）", ext.p12PrivacyMode === "PRIVATE" ? "warning" : "info")}
             </div>
             <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
-              <button class="btn ${ext.p12PrivacyMode === "PRIVATE" ? "btn-primary" : "btn-secondary"} btn-sm" data-ext-priv="PRIVATE" ${!canEditPriv ? "disabled" : ""}>设为 PRIVATE（私有）</button>
-              <button class="btn ${ext.p12PrivacyMode === "SHARED" ? "btn-primary" : "btn-secondary"} btn-sm" data-ext-priv="SHARED" ${!canEditPriv ? "disabled" : ""}>显式加入 SHARED 共享范围</button>
+              <button class="btn ${ext.p12PrivacyMode === "PRIVATE" ? "btn-primary" : "btn-secondary"} btn-sm" data-ext-priv="PRIVATE" ${!canEditPriv ? "disabled" : ""}>设为仅本人可见</button>
+              <button class="btn ${ext.p12PrivacyMode === "SHARED" ? "btn-primary" : "btn-secondary"} btn-sm" data-ext-priv="SHARED" ${!canEditPriv ? "disabled" : ""}>设为团队共享</button>
               ${!canEditPriv ? `<span class="muted">仅事项创建人（林工）、业务负责人（赵经理）或管理员（张工）可调整可见范围</span>` : ""}
             </div>
-            <div class="fieldset-box"><div class="fieldset-title">当前共享成员（${ext.p12SharedRoleIds.length} · 仅 SHARED 模式生效，支持单独移除）</div>
+            <div class="fieldset-box"><div class="fieldset-title">当前共享成员（${ext.p12SharedRoleIds.length} · 仅团队共享模式生效，支持单独移除）</div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                 ${ext.p12SharedRoleIds.map((rid) => `
                   <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface-subtle);font-size:12px;">
@@ -2635,21 +2683,25 @@
     };
     const p11rc = document.getElementById("ext-p11-recalc");
     if (p11rc) p11rc.onclick = () => {
-      const fullPts = getTrendPoints(ext.p11TrendWindow, ext.p11TrendObject, state);
+      const fullPts = getTrendPoints(ext.p11TrendWindow, ext.p11TrendObject, state, ctx.isTaskRevoked);
+      const scopeRestricted = hasRestrictedTasksInObject(ext.p11TrendObject, state, ctx.isTaskRevoked);
       const shownPts = ext.p11SimMissingSnap ? fullPts.slice(1) : fullPts;
+      ext.p11RecalcScopeSig = `${ext.p11TrendObject}|${ext.p11TrendWindow}|${ext.p11LiveSynced}|${ext.p11SimMissingSnap}|${scopeRestricted}|${fullPts.map((p) => `${p.snapId}:${p.num}/${p.den}`).join(",")}`;
       const expN = fullPts.reduce((a, b) => a + b.num, 0);
       const expD = fullPts.reduce((a, b) => a + b.den, 0);
       const actN = shownPts.reduce((a, b) => a + b.num, 0);
       const actD = shownPts.reduce((a, b) => a + b.den, 0);
+      const scopeSuffix = scopeRestricted ? "（当前按您的可见权限范围复算，未授权任务与快照已过滤）" : "";
       if (expN !== actN || expD !== actD) {
         ext.p11RecalcVerified = false;
         audit(`趋势复算校验不一致（${ext.p11TrendObject} / ${ext.p11TrendWindow}）`, `RECALC_MISMATCH · 期望 ${expN}/${expD} 实际 ${actN}/${actD}`);
-        ext.p11RecalcMsg = `趋势数据复算不一致：当前对象（${ext.p11TrendObject} · ${ext.p11TrendWindow}）汇总应为 ${expN}/${expD}，但明细合计为 ${actN}/${actD}（缺少 1 份快照记录）。请补齐缺失快照后再刷新统计。`;
+        ext.p11RecalcMsg = `趋势数据复算不一致：当前对象（${ext.p11TrendObject} · ${ext.p11TrendWindow}）汇总应为 ${expN}/${expD}，但明细合计为 ${actN}/${actD}（缺少 1 份快照记录）。请补齐缺失快照后再刷新统计。${scopeSuffix}`;
         audit("P11-UI-06 趋势复算检测到缺失快照不一致", `${ext.p11TrendObject} ${ext.p11TrendWindow}：${actN}/${actD} vs ${expN}/${expD}`);
         render(); toast("复算校验发现快照缺失，已标红告警！");
       } else {
         ext.p11RecalcVerified = true;
-        ext.p11RecalcMsg = `复算 100% 一致 ✓：对象 ${ext.p11TrendObject} 时间窗 ${ext.p11TrendWindow} 共 ${shownPts.length} 份精确快照，汇总 ${actN}/${actD} = ${((actN / actD) * 100).toFixed(2)}%（与 P11-UI-05 完全吻合）。`;
+        const pctText = actD ? `${((actN / actD) * 100).toFixed(2)}%` : "暂无可统计快照";
+        ext.p11RecalcMsg = `复算 100% 一致 ✓：对象 ${ext.p11TrendObject} 时间窗 ${ext.p11TrendWindow} 共 ${shownPts.length} 份可见精确快照，汇总 ${actN}/${actD} = ${pctText}（与 P11-UI-05 完全吻合）。${scopeSuffix}`;
         audit("P11-UI-06 按 rule-trend-v1.4 复算一致", `${ext.p11TrendObject} ${ext.p11TrendWindow}：${actN}/${actD}`);
         render(); toast("按保存的选择规则复算校验 100% 一致！");
       }

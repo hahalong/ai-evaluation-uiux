@@ -21,15 +21,29 @@ function fail(id, detail) {
   throw new Error(`✘ [${id}] ${detail}`);
 }
 
-const browser = await launch({ port: 9344, width: 1440, height: 960 });
+let browser;
+for (let attempt = 0; attempt < 3; attempt++) {
+  try {
+    browser = await launch({ port: 9400 + ((process.pid + attempt * 17) % 400), width: 1440, height: 960 });
+    break;
+  } catch (err) {
+    if (attempt === 2) throw err;
+    await sleep(1000);
+  }
+}
 
 async function click(sel) {
-  const ok = await browser.eval(`(() => {
-    const el = document.querySelector(${JSON.stringify(sel)});
-    if (!el || el.disabled) return false;
-    el.click();
-    return true;
-  })()`);
+  let ok = false;
+  for (let i = 0; i < 12; i++) {
+    ok = await browser.eval(`(() => {
+      const el = document.querySelector(${JSON.stringify(sel)});
+      if (!el || el.disabled) return false;
+      el.click();
+      return true;
+    })()`);
+    if (ok) break;
+    await sleep(120);
+  }
   if (!ok) throw new Error(`Click failed or disabled: ${sel}`);
   await sleep(130);
 }
@@ -77,9 +91,17 @@ async function toastText() {
 async function setRole(r) {
   await setVal("#role-select", r);
 }
+let resetSeq = 0;
 async function resetApp() {
-  await browser.goto(ENTRY, { wait: 500 });
-  await sleep(220);
+  const prevToken = `prev-${++resetSeq}`;
+  try { await browser.eval(`window.__aievVerifyToken = ${JSON.stringify(prevToken)}`); } catch {}
+  await browser.goto(`${ENTRY}?r=${resetSeq}`, { wait: 350 });
+  for (let i = 0; i < 60; i++) {
+    const ready = await browser.eval(`window.__aievVerifyToken !== ${JSON.stringify(prevToken)} && Boolean(document.getElementById("btn-nav-roadmap")) && Boolean(document.querySelector('[data-nav-mod="eval"]'))`);
+    if (ready) break;
+    await sleep(150);
+  }
+  await sleep(120);
 }
 
 try {
@@ -1617,7 +1639,462 @@ try {
   }
   pass("R6-H2-AU12-PUBLISHED-003", "同会话内 003 出报（SNAP-TASK-2026-003-r1）且 001 仲裁（r2）后刷新 90 天趋势：绝不再称 003 为未发布草稿，如实列示「已发布·未入选」及统计口径原因，图表与明细一致");
 
-  // ==================== 21. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
+  // ==================== 21. R7-BLOCKER-1 (AU06/AU02/AU12): Unified Revocation Filtering Across Import Ledger & Trends (Unselected 003 + Selected 001 + All-Revoked + Restore) ====================
+  // Case A: Publish 003, revoke 003 -> check P08 403, Import Ledger (no 003 flow/version/asset leak, no 林工找林工, 001 still operable), P11-06/05 (no 003-r1 leak) -> restore 003 -> verify recovery
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="2"]');
+  await setVal("#wiz-exec-mode", "外部已有记录回传（op011 POST /api/v1/record-imports）");
+  await setVal("#wiz-dataset", "DS-OFFICE-PDF");
+  await setVal("#wiz-caseset", "CS-OFFICE-01");
+  await click("#btn-wiz-save");
+  await click('[data-goto-step="3"]');
+  await click("#btn-go-import-for-task");
+  await click("#btn-sim-import");
+  await click('[data-verify-import="IMP-ZX-20261213-02"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run");
+  // Confirm 003-r1 PASS in P08-UI-07
+  await click("#btn-goto-ci-gate");
+  const ci003Before = await mainText();
+  if (!ci003Before.includes('"snapshot_id": "SNAP-TASK-2026-003-r1"') || !ci003Before.includes('"verdict": "通过"')) {
+    fail("R7-B1-003-PUB", "003 补交出报前基准快照异常");
+  }
+  // Admin revokes 003 in P13-UI-04
+  await setRole("admin");
+  const openAdminSub = async (sub) => {
+    await browser.eval(`if (!document.querySelector('[data-nav-sub="${sub}"]')) document.getElementById("btn-toggle-admin")?.click();`);
+    await sleep(100);
+    await click(`[data-nav-sub="${sub}"]`);
+  };
+  await openAdminSub("permissions");
+  const rev003Btn = await browser.eval(`(() => {
+    const rows = Array.from(document.querySelectorAll('tr'));
+    const r = rows.find(tr => tr.textContent.includes('TASK-2026-003'));
+    return r?.querySelector('[data-toggle-bind]')?.getAttribute('data-toggle-bind') ?? null;
+  })()`);
+  if (rev003Btn === null) fail("R7-B1-FIND003", "P13-UI-04 未找到 TASK-2026-003 绑定行");
+  await click(`[data-toggle-bind="${rev003Btn}"]`);
+  await setVal("#rv-reason", "R7 撤权隔离测试：撤销 003 权限");
+  await click("#m-rv-confirm");
+  // Switch back to 林工
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-003");
+  const ci003Denied = await mainText();
+  if (!ci003Denied.includes('"status": 403') || !ci003Denied.includes("PERMISSION_DENIED")) {
+    fail("R7-B1-003-403", "撤销 003 后 P08-UI-07 未返回 403");
+  }
+  // Check import ledger: MUST NOT show 003 target/flows/assets or 林工找林工, MUST switch to visible 001 & allow 林工 to operate on 001!
+  await click('[data-runs-sub="ledger"]');
+  const ledger003Rev = await browser.eval(`({
+    taskVal: document.getElementById('import-task')?.value || '',
+    taskOpts: Array.from(document.querySelectorAll('#import-task option')).map(o => o.value + '::' + o.textContent),
+    flowVal: document.getElementById('import-flow')?.value || '',
+    flowOpts: Array.from(document.querySelectorAll('#import-flow option')).map(o => o.value + '::' + o.textContent),
+    btnDisabled: Boolean(document.getElementById('btn-sim-import')?.disabled),
+    mainText: document.getElementById('main-content')?.innerText || ''
+  })`);
+  const flowJoined = ledger003Rev.flowOpts.join(" | ");
+  if (
+    ledger003Rev.taskVal !== "TASK-2026-001" ||
+    ledger003Rev.flowVal !== "FLOW-TASK-2026-001-01" ||
+    ledger003Rev.taskOpts.some((x) => x.includes("TASK-2026-003")) ||
+    flowJoined.includes("TASK-2026-003") ||
+    flowJoined.includes("FLOW-2026-003") ||
+    flowJoined.includes("FLOW-TASK-2026-003") ||
+    flowJoined.includes("DS-OFFICE-GEN") ||
+    flowJoined.includes("CS-OFFICE-GEN-PUB") ||
+    ledger003Rev.mainText.includes("TASK-2026-003") ||
+    ledger003Rev.mainText.includes("无权为任务") ||
+    ledger003Rev.btnDisabled
+  ) {
+    fail("R7-B1-LEDGER-003", `撤销 003 后回传台账仍泄露 003 选项/资产或误禁林工操作其他授权任务：${JSON.stringify(ledger003Rev).slice(0, 800)}`);
+  }
+  // Check P11-UI-06 Office 90d refresh & recalc: MUST NOT show SNAP-TASK-2026-003-r1 or TASK-2026-003!
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="continuous"]');
+  await click('[data-quality-sub="P11-UI-06"]');
+  await setVal("#ext-p11-obj", "OBJ-OFFICE-01");
+  await setVal("#ext-p11-win", "90d");
+  await click("#ext-p11-refresh-latest");
+  await click("#ext-p11-recalc");
+  const p11Rev003 = await mainText();
+  if (p11Rev003.includes("SNAP-TASK-2026-003-r1") || p11Rev003.includes("TASK-2026-003") || !p11Rev003.includes("可见范围")) {
+    fail("R7-B1-P11-003", `撤销 003 后 P11-UI-06 刷新复算仍泄露 003-r1 或缺少可见范围说明：${p11Rev003.slice(0, 700)}`);
+  }
+  // Restore 003 -> P08 & P11-UI-06 recover SNAP-TASK-2026-003-r1
+  await setRole("admin");
+  await openAdminSub("permissions");
+  await click(`[data-toggle-bind="${rev003Btn}"]`);
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-003");
+  if (!(await mainText()).includes('"snapshot_id": "SNAP-TASK-2026-003-r1"')) {
+    fail("R7-B1-RESTORE-003-CI", "恢复 003 后 P08-UI-07 未恢复原快照");
+  }
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="continuous"]');
+  await click('[data-quality-sub="P11-UI-06"]');
+  await setVal("#ext-p11-win", "90d");
+  if (!(await mainText()).includes("SNAP-TASK-2026-003-r1")) {
+    fail("R7-B1-RESTORE-003-P11", "恢复 003 后 P11-UI-06 未恢复 003-r1 明细");
+  }
+
+  // Case B: Separate clean session -> revoke selected trend task 001 -> check P08 403, P11-UI-05/06 hide 12-M2 & 115/120 & 001-r1 -> restore 001 -> verify recovery; also verify all-revoked empties import ledger!
+  await resetApp();
+  await setRole("admin");
+  await openAdminSub("permissions");
+  const rev001Btn = await browser.eval(`(() => {
+    const rows = Array.from(document.querySelectorAll('tr'));
+    const r = rows.find(tr => tr.textContent.includes('TASK-2026-001'));
+    return r?.querySelector('[data-toggle-bind]')?.getAttribute('data-toggle-bind') ?? null;
+  })()`);
+  await click(`[data-toggle-bind="${rev001Btn}"]`);
+  await setVal("#rv-reason", "R7 撤权隔离测试：撤销 001 权限");
+  await click("#m-rv-confirm");
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-001");
+  if (!(await mainText()).includes('"status": 403')) fail("R7-B1-001-403", "撤销 001 后 P08-UI-07 未返回 403");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="continuous"]');
+  await click('[data-quality-sub="P11-UI-06"]');
+  await setVal("#ext-p11-obj", "OBJ-OFFICE-01");
+  await setVal("#ext-p11-win", "90d");
+  await click("#ext-p11-refresh-latest");
+  await click("#ext-p11-recalc");
+  const p11Rev001Detail = await mainText();
+  if (
+    p11Rev001Detail.includes("SNAP-TASK-2026-001-r1") ||
+    p11Rev001Detail.includes("TASK-2026-001") ||
+    p11Rev001Detail.includes("115 / 120") ||
+    p11Rev001Detail.includes("12-M2") ||
+    !p11Rev001Detail.includes("525/600") ||
+    !p11Rev001Detail.includes("可见范围")
+  ) {
+    fail("R7-B1-001-DETAIL", `撤销 001 后 P11-UI-06 仍泄露 12-M2/001-r1/115/120 或未按可见范围复算 525/600：${p11Rev001Detail.slice(0, 700)}`);
+  }
+  await click('[data-quality-sub="P11-UI-05"]');
+  const p11Rev001Chart = await mainText();
+  if (
+    p11Rev001Chart.includes("115/120") ||
+    p11Rev001Chart.includes("12-M2") ||
+    !p11Rev001Chart.includes("525 / 600") ||
+    !p11Rev001Chart.includes("可见范围")
+  ) {
+    fail("R7-B1-001-CHART", `撤销 001 后 P11-UI-05 图表仍泄露 115/120 或 12-M2：${p11Rev001Chart.slice(0, 600)}`);
+  }
+  // Restore 001 -> verify P08 & P11 restore 001-r1 & 640/720
+  await setRole("admin");
+  await openAdminSub("permissions");
+  await click(`[data-toggle-bind="${rev001Btn}"]`);
+  await setRole("eval_owner");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="continuous"]');
+  await click('[data-quality-sub="P11-UI-05"]');
+  await setVal("#ext-p11-win", "90d");
+  if (!(await mainText()).includes("115/120") || !(await mainText()).includes("640 / 720")) {
+    fail("R7-B1-RESTORE-001", "恢复 001 后 P11-UI-05 未恢复 12-M2 与 640/720 统计");
+  }
+  // Case C: Revoke all formal tasks -> import ledger clears selection & disables submit!
+  await setRole("admin");
+  await openAdminSub("permissions");
+  const allActiveBinds = await browser.eval(`Array.from(document.querySelectorAll('[data-toggle-bind]')).filter(b => b.textContent.includes('立即撤权')).map(b => b.getAttribute('data-toggle-bind'))`);
+  for (const idx of allActiveBinds) {
+    await click(`[data-toggle-bind="${idx}"]`);
+    await setVal("#rv-reason", "全撤空态验证");
+    await click("#m-rv-confirm");
+  }
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ledger"]');
+  const emptyLedger = await browser.eval(`({
+    taskDisabled: Boolean(document.getElementById('import-task')?.disabled),
+    taskVal: document.getElementById('import-task')?.value || '',
+    flowDisabled: Boolean(document.getElementById('import-flow')?.disabled),
+    flowVal: document.getElementById('import-flow')?.value || '',
+    btnDisabled: Boolean(document.getElementById('btn-sim-import')?.disabled),
+    txt: document.getElementById('main-content')?.innerText || ''
+  })`);
+  if (!emptyLedger.taskDisabled || emptyLedger.taskVal !== "" || !emptyLedger.flowDisabled || emptyLedger.flowVal !== "" || !emptyLedger.btnDisabled || !emptyLedger.txt.includes("暂无可访问")) {
+    fail("R7-B1-EMPTY-LEDGER", `无可见任务时回传台账未清空选择并禁用提交：${JSON.stringify(emptyLedger).slice(0, 600)}`);
+  }
+  pass("R7-B1-REVOKE-FILTER", "撤销 003 与 001 后回传台账与 P11 趋势图/明细/复算统一过滤受限对象与快照，无可见任务清空选择，恢复权限后原快照与统计完整还原");
+
+  // ==================== 22. R7-HIGH-1 (AU15/AU04/AU11): Pre-Write Ref Check on Clone & New Revision for QA-Suspended Case Set ====================
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="cases"]');
+  await click("#btn-new-caseset");
+  await click("#btn-add-member");
+  await setVal("#mc-title", "普通样本A");
+  await setVal("#mc-exp", "符合预期");
+  await click("#m-save");
+  const r7CsId = "CS-DRAFT-5";
+  // Dual-sign (王工 disclosure + 赵经理 biz) -> publish v1 -> freeze TASK-2026-005
+  await setRole("sys_tech");
+  await click("#btn-open-cs-confirm");
+  await click("#m-cs-tech");
+  await click("#m-close");
+  await setRole("biz_owner");
+  await click("#btn-open-cs-confirm");
+  await click("#m-cs-biz");
+  await click("#m-close");
+  await setRole("eval_owner");
+  await click("#btn-open-cs-confirm");
+  await click("#m-cs-publish");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click("#btn-new-formal");
+  await click("#btn-manual-assemble");
+  await setVal("#wiz-dataset", "DS-OFFICE-PDF");
+  await setVal("#wiz-caseset", r7CsId);
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  // 周经理 rejects QASC-001
+  await setRole("qa_auditor");
+  await click('[data-nav-mod="overview"]');
+  const r7ClickedQa = await browser.eval(`(() => {
+    const item = Array.from(document.querySelectorAll('main .notif-item')).find(el => el.textContent.includes('QASC-001'));
+    const btn = item?.querySelector('button');
+    if (!btn) return false;
+    btn.click();
+    return true;
+  })()`);
+  if (!r7ClickedQa) fail("R7-H1-QA-OPEN", "周经理概览未找到 QASC-001 抽检待办");
+  await sleep(150);
+  await click("#m-cs-qa-spot-flag");
+  await click("#m-close");
+  // Verify impact list shows ONLY TASK-2026-005 before clone/rev
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="cases"]');
+  await click(`[data-select-cs="${r7CsId}"]`);
+  await click(`[data-impact="${r7CsId}"]`);
+  const impactBefore = await browser.eval(`document.getElementById('modal-root')?.innerText || ''`);
+  await click("#review-close");
+  if (!impactBefore.includes("TASK-2026-005") || impactBefore.includes("TASK-2026-006")) {
+    fail("R7-H1-IMPACT-BEFORE", `退回后初始引用反查异常：${impactBefore}`);
+  }
+  // Clone 005 -> 006: MUST clear suspended CS-DRAFT-5 before write, NOT register 006 in impact!
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('[data-clone-task="TASK-2026-005"]');
+  const cloneStep2 = await browser.eval(`({
+    csVal: document.getElementById('wiz-caseset')?.value || '',
+    notice: document.getElementById('cleared-refs-notice')?.innerText || ''
+  })`);
+  if (cloneStep2.csVal !== "" || !cloneStep2.notice.includes(r7CsId)) {
+    fail("R7-H1-CLONE-CLEAR", `克隆冻结任务 005 未清空暂停引用的用例集或未提示：${JSON.stringify(cloneStep2)}`);
+  }
+  await click("#btn-wiz-save");
+  await click("#btn-back-task-list");
+  await click('strong[data-open-task="TASK-2026-006"]');
+  await click('[data-goto-step="2"]');
+  if ((await getVal("#wiz-caseset")) !== "") fail("R7-H1-CLONE-REOPEN", "保存重开 006 后仍绑定已暂停用例集");
+  await click('[data-goto-step="3"]');
+  if (!(await isDisabledOrMissing("#btn-run-trial"))) fail("R7-H1-CLONE-TRIAL", "006 缺可用用例集仍可试评");
+  // New revision on 005 -> 005-R2: MUST ALSO clear suspended CS-DRAFT-5 before write!
+  await click("#btn-back-task-list");
+  await click('strong[data-open-task="TASK-2026-005"]');
+  await click('[data-goto-step="4"]');
+  await click("#btn-new-plan-rev");
+  const revStep2 = await browser.eval(`({
+    csVal: document.getElementById('wiz-caseset')?.value || '',
+    notice: document.getElementById('cleared-refs-notice')?.innerText || ''
+  })`);
+  if (revStep2.csVal !== "" || !revStep2.notice.includes(r7CsId)) {
+    fail("R7-H1-REV-CLEAR", `冻结任务 005 新建修订 005-R2 未清空暂停引用用例集：${JSON.stringify(revStep2)}`);
+  }
+  // Check impact list for CS-DRAFT-5: MUST ONLY contain frozen 005 (NO 006, NO 005-R2)!
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="cases"]');
+  await click(`[data-select-cs="${r7CsId}"]`);
+  await click(`[data-impact="${r7CsId}"]`);
+  const impactAfter = await browser.eval(`document.getElementById('modal-root')?.innerText || ''`);
+  await click("#review-close");
+  if (!impactAfter.includes("TASK-2026-005") || impactAfter.includes("TASK-2026-006") || impactAfter.includes("TASK-2026-005-R2")) {
+    fail("R7-H1-IMPACT-AFTER", `暂停引用后克隆/新建修订仍写入引用反查清单：${impactAfter}`);
+  }
+  // Restore via 林工 independent review -> new clone (007) & revision (005-R3) DO legitimately preserve and register CS-DRAFT-5!
+  await click('[data-nav-mod="overview"]');
+  const r7ClickedRem = await browser.eval(`(() => {
+    const item = Array.from(document.querySelectorAll('main .notif-item')).find(el => el.textContent.includes('QASC-001'));
+    const btn = item?.querySelector('button');
+    if (!btn) return false;
+    btn.click();
+    return true;
+  })()`);
+  if (!r7ClickedRem) fail("R7-H1-LIN-OPEN-REM", "林工概览未找到 QASC-001 整改待办");
+  await sleep(150);
+  await click("#m-cs-tech");
+  await click("#m-close");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('[data-clone-task="TASK-2026-005"]');
+  await click('[data-goto-step="2"]');
+  if ((await getVal("#wiz-caseset")) !== r7CsId) fail("R7-H1-RESTORED-CLONE", "林工复核恢复后克隆 005 未正常保留合法用例集引用");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="cases"]');
+  await click(`[data-select-cs="${r7CsId}"]`);
+  await click(`[data-impact="${r7CsId}"]`);
+  const impactRestored = await browser.eval(`document.getElementById('modal-root')?.innerText || ''`);
+  await click("#review-close");
+  if (!impactRestored.includes("TASK-2026-005") || !impactRestored.includes("TASK-2026-007") || impactRestored.includes("TASK-2026-006")) {
+    fail("R7-H1-IMPACT-RESTORED", `恢复后合法克隆 007 未登记为新引用或误含旧 006：${impactRestored}`);
+  }
+  pass("R7-H1-CLONE-REV-SUSPEND", "已发布用例集被抽检退回后，克隆 006 与新建修订 005-R2 均在写入前清空暂停引用、引用反查仅保留冻结 005；林工复核恢复后再建草稿正常登记合法引用");
+
+  // ==================== 23. R7-HIGH-2 (AU13/AU02): Plain Chinese for Cancel/RECONCILING, P12-UI-05 Private, 004 OBS-004 UNKNOWN/Rescore, and Business Export (Retaining Structured Codes in P08/Audit) ====================
+  await resetApp();
+  await setRole("eval_owner");
+  // 23A. 004 Step 6 OBS-004 missing evidence & rescore -> NO UNKNOWN, plain Chinese before & after; export 004 (missing-only & fail-only), 001 (V1.4 coexist), 000 (V1.3 historical)
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-004"]');
+  await click('[data-goto-step="6"]');
+  const obs004Before = await mainText();
+  if (
+    /\bUNKNOWN\b/.test(obs004Before) ||
+    !obs004Before.includes("缺少独立证据") ||
+    !obs004Before.includes("暂不能判定")
+  ) {
+    fail("R7-H2-004-BEFORE", `004 第⑥步缺独立证据仍显示 UNKNOWN 或缺少中文说明：${obs004Before.slice(0, 700)}`);
+  }
+  await browser.eval(`(() => {
+    window.__capturedExports = [];
+    const orig = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (blob) => {
+      if (blob && typeof blob.text === 'function') {
+        blob.text().then((t) => window.__capturedExports.push(t));
+      }
+      return orig(blob);
+    };
+  })()`);
+  // Export 004 (missing-only)
+  await click("#snapshot-export");
+  await click("#review-submit");
+  await sleep(80);
+  // Supplement OBS-004 as broken -> rescore fail-only
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "ARCH-READ-20261214-01");
+  await setVal("#obs-result", "broken");
+  await setVal("#obs-note", "归档服务回读确认文件损坏不可打开");
+  await setChecked("#obs-verified", true);
+  await click("#review-submit");
+  const obs004After = await mainText();
+  if (/\bUNKNOWN\b/.test(obs004After) || !obs004After.includes("由暂不能判定变为不通过")) {
+    fail("R7-H2-004-AFTER", `004 补证重评后仍含 UNKNOWN 或未显示「由暂不能判定变为不通过」：${obs004After.slice(0, 700)}`);
+  }
+  // Export 004 (fail-only)
+  await click("#snapshot-export");
+  await click("#review-submit");
+  await sleep(80);
+  // Export 001 (V1.4 fail+missing coexist)
+  await click("#btn-back-task-list");
+  await click('strong[data-open-task="TASK-2026-001"]');
+  await click('[data-goto-step="6"]');
+  await click("#snapshot-export");
+  await click("#review-submit");
+  await sleep(80);
+  // Export 000 (V1.3 historical frozen fail+missing -> preserves V1.3 拦截)
+  await click("#btn-back-task-list");
+  await click('strong[data-open-task="TASK-2026-000"]');
+  await click('[data-goto-step="6"]');
+  await click("#snapshot-export");
+  await click("#review-submit");
+  await sleep(100);
+  const exportsList = await browser.eval(`window.__capturedExports || []`);
+  if (exportsList.length < 4) fail("R7-H2-EXP-COUNT", `应捕获 4 份业务报告导出，实际 ${exportsList.length}`);
+  for (let i = 0; i < exportsList.length; i++) {
+    const expTxt = exportsList[i];
+    if (/reason_codes|MISSING_REQUIRED_RESULT|MANDATORY_FAILURE_PRESENT|\bUNKNOWN\b/.test(expTxt)) {
+      fail("R7-H2-EXP-RAW", `第 ${i + 1} 份业务导出报告仍暴露技术字段或 UNKNOWN：${expTxt}`);
+    }
+  }
+  const exp001 = exportsList[2];
+  const exp000 = exportsList[3];
+  if (!exp001.includes("1 项未通过 / 1 项缺测或待锁定") || !exp001.includes("暂不能判定") || !exp000.includes("V1.3") || !exp000.includes("拦截（不通过）")) {
+    fail("R7-H2-EXP-CONTENT", `001/000 业务导出未保留业务失败数/缺项数/历史 V1.3 规则结论：\n001:\n${exp001}\n000:\n${exp000}`);
+  }
+  // Verify P08-UI-07 STILL preserves structured reason_codes!
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-001");
+  const ci001Retain = await mainText();
+  if (!ci001Retain.includes('"reason_codes"') || !ci001Retain.includes("MISSING_REQUIRED_RESULT") || !ci001Retain.includes("MANDATORY_FAILURE_PRESENT")) {
+    fail("R7-H2-CI-RETAIN", "P08-UI-07 CI/API 契约未保留原始 reason_codes");
+  }
+  // 23B. Cancel running formal task -> Step 5 plain Chinese (NO RECONCILING / 红线 7 / 核实外部终态 / PAUSED / RUNNING), audit keeps RECONCILING
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-001"]');
+  await click('[data-goto-step="5"]');
+  await click("#btn-enter-running");
+  await click("#btn-cancel-run");
+  const cancelStep5Html = await browser.eval(`(document.getElementById('main-content')?.innerText || '')`);
+  if (
+    !cancelStep5Html.includes("已停止安排新任务") ||
+    !cancelStep5Html.includes("异常对账台") ||
+    !cancelStep5Html.includes("核对完成前不能重跑") ||
+    /RECONCILING|红线 7|核实外部终态|\bPAUSED\b|\bRUNNING\b/.test(cancelStep5Html)
+  ) {
+    fail("R7-H2-CANCEL", `取消运行第⑤步仍暴露技术状态或缺少下一步指引：${cancelStep5Html.slice(0, 700)}`);
+  }
+  // 23C. P12-UI-05 add & remove 李工 + set PRIVATE -> 李工 sees plain Chinese (NO PRIVATE / SHARED / 非共享成员)
+  await click('[data-nav-mod="overview"]');
+  await click('[data-ov-tab="collab"]');
+  await click('[data-p12-sub="P12-UI-06"]');
+  await click('[data-ext-priv="SHARED"]');
+  await click("#ext-p12-add-r2");
+  await click('[data-ext-p12-rm-mem="reviewer2"]');
+  await click('[data-ext-priv="PRIVATE"]');
+  await setRole("reviewer2");
+  await click('[data-p12-sub="P12-UI-05"]');
+  const privMsgTxt = await mainText();
+  if (!privMsgTxt.includes("仅本人可见") || !privMsgTxt.includes("联系创建人") || /\bPRIVATE\b|\bSHARED\b|非共享成员/.test(privMsgTxt)) {
+    fail("R7-H2-P12-PRIV", `P12-UI-05 私有拦截仍含 PRIVATE 或 非共享成员：${privMsgTxt.slice(0, 600)}`);
+  }
+  // Verify Audit Logs STILL preserve structured RECONCILING & reason_codes!
+  await setRole("admin");
+  await openAdminSub("ops");
+  const auditTxt = await mainText();
+  if (!auditTxt.includes("RECONCILING") || !auditTxt.includes("reason_codes=")) {
+    fail("R7-H2-AUDIT-RETAIN", "审计日志未保留结构化 RECONCILING 或 reason_codes 记录");
+  }
+  pass("R7-H2-PLAIN-EXPORT", "取消运行、P12-05 私有拦截、004 缺证据与重评、001/004/000 业务导出均为清晰中文原因与下一步（无 RECONCILING/PRIVATE/UNKNOWN/reason_codes），授权接口 P08-07 与审计日志仍保留原始字段");
+
+  // ==================== 24. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
   await resetApp();
   await browser.viewport(320, 740);
   const all89Refs = await browser.eval(`(window.AI_EVAL_ALL_89 || []).map(x => x.ref)`);
@@ -1645,7 +2122,7 @@ try {
 
   fs.writeFileSync(
     path.join(OUT_DIR, "walkthrough-results.json"),
-    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R6", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
+    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R7", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
   );
   console.log(`\nALL ${results.length} END-TO-END CHECKS PASSED!`);
 } finally {
