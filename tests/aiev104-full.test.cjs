@@ -202,6 +202,36 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
     p11RevDetail.includes("可见范围"),
     "P11-UI-05/06 撤权后仍泄露受限任务的快照、成绩或编号"
   );
+  // R8: Cross-page revocation filtering (P06/P09/P10/P11-03/P12-04/P14/P15-02), 004 sync/idempotency, zero UNKNOWN on P04-02/P05-01/P06-04
+  assert.ok(
+    appSrc.includes("isBatchTaskRevoked") &&
+    appSrc.includes("openSupplementEvidence") &&
+    rmSrc.includes("isSnapshotOfRevokedTask") &&
+    rmSrc.includes("syncJobFromLinkedTask") &&
+    rmSrc.includes("IDEMPOTENT_NOOP"),
+    "R8 缺少跨页面撤权过滤守卫、004 补证重评同步或幂等重评逻辑"
+  );
+  const p06RevHtml = extCheck.renderPage("P06-UI-04", revCtx);
+  const p10ListRevHtml = extCheck.renderPage("P10-UI-01", revCtx);
+  const p10DetRevHtml = extCheck.renderPage("P10-UI-02", revCtx);
+  assert.ok(
+    !p06RevHtml.includes("JOB-SCR-001") &&
+    !p06RevHtml.includes("TASK-2026-001") &&
+    !p10ListRevHtml.includes("DIAG-2026-001") &&
+    !p10ListRevHtml.includes("总布置 PPTX 导出存在未替换占位符") &&
+    !p10DetRevHtml.includes("DIAG-2026-001") &&
+    !p10DetRevHtml.includes("总布置 PPTX 导出存在未替换占位符"),
+    "R8 撤权 001 后 P06-UI-04 或 P10-UI-01/02 仍泄露受限作业或原始失败依据"
+  );
+  const p04NormalHtml = extCheck.renderPage("P04-UI-02", ctxCheck).replace(/data-error-code="[^"]*"/g, "");
+  const p05NormalHtml = extCheck.renderPage("P05-UI-01", ctxCheck).replace(/data-error-code="[^"]*"/g, "");
+  const p06NormalHtml = extCheck.renderPage("P06-UI-04", ctxCheck).replace(/data-error-code="[^"]*"/g, "");
+  assert.ok(
+    !/\bUNKNOWN\b/.test(p04NormalHtml) && p04NormalHtml.includes("尚未取得车辆回读结果，暂不能判定") &&
+    !/\bUNKNOWN\b/.test(p05NormalHtml) && p05NormalHtml.includes("暂未取得重排分数") &&
+    !/\bUNKNOWN\b|\bRESCORE\b/.test(p06NormalHtml) && p06NormalHtml.includes("仅看暂不能判定") && p06NormalHtml.includes("重新评分"),
+    "R8 P04-02 / P05-01 / P06-04 前端可见文案不应再直接显示 UNKNOWN 或 RESCORE"
+  );
   assert.ok(!rmSrc.includes("D-04 独立"), "roadmap-data.js 不应混淆 D-04 与 RUL-04");
   assert.ok(p02Doc.includes("RUL-12") && p02Doc.includes("RUL-13") && p02Doc.includes("不把 B2 批量多对象评测") && p02Doc.includes("跨环境联合验收"), "P02 规格文档缺少裁定、分期或专项验收约束");
   assert.ok(

@@ -1,8 +1,8 @@
 {
-  "verifiedAt": "2026-12-14T08:35:51.858Z",
-  "round": "R7",
-  "totalChecks": 27,
-  "passed": 27,
+  "verifiedAt": "2026-12-14T09:27:05.834Z",
+  "round": "R8",
+  "totalChecks": 30,
+  "passed": 30,
   "failed": 0,
   "results": [
     {
@@ -129,6 +129,21 @@
       "id": "R7-H2-PLAIN-EXPORT",
       "status": "PASS",
       "detail": "取消运行、P12-05 私有拦截、004 缺证据与重评、001/004/000 业务导出均为清晰中文原因与下一步（无 RECONCILING/PRIVATE/UNKNOWN/reason_codes），授权接口 P08-07 与审计日志仍保留原始字段"
+    },
+    {
+      "id": "R8-B1-CROSS-PAGE-REVOKE",
+      "status": "PASS",
+      "detail": "二评前与双评后锁定前撤权均全链路阻断 P07/P06/P10/任务列表读写，仅撤权再恢复快照保持 r1，恢复后正常授权锁定生成 r2 且授权任务 004 不受影响"
+    },
+    {
+      "id": "R8-H1-004-SYNC-IDEMPOTENT",
+      "status": "PASS",
+      "detail": "004 两个入口（P06-04 与第⑥步）统一补证/重评/快照数据源：缺证阻断并引导补证、判负/判通过均同步 r2 与 P08-07、重复重评幂等不超样本总数"
+    },
+    {
+      "id": "R8-H2-NO-UNKNOWN-COPY",
+      "status": "PASS",
+      "detail": "P04-02 车辆回读、P05-01 重排器与 P06-04 评分作业筛选/表头/状态/按钮均已改为业务中文原因与下一步（零 UNKNOWN / RESCORE）"
     },
     {
       "id": "AU14-320PX",

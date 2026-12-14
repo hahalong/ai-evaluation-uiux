@@ -53,6 +53,9 @@ async function isDisabledOrMissing(sel) {
     return !el || Boolean(el.disabled);
   })()`);
 }
+async function exists(sel) {
+  return browser.eval(`Boolean(document.querySelector(${JSON.stringify(sel)}))`);
+}
 async function setVal(sel, val) {
   const ok = await browser.eval(`(() => {
     const el = document.querySelector(${JSON.stringify(sel)});
@@ -876,7 +879,7 @@ try {
   await click('[data-asset-cat="scoring"]');
   await click('[data-asset-sub="scorejobs"]');
   await click('[data-ext-rescore-job="JOB-SCR-004"]');
-  if (!(await mainText()).includes("RESCORE #2")) fail("AU09-RESCORE-JOB", "林工追加重评分 JOB-SCR-004 未生成 RESCORE #2");
+  if (!(await mainText()).includes("重评分完成（第 2 轮）")) fail("AU09-RESCORE-JOB", "林工追加重评分 JOB-SCR-004 未生成第 2 轮重评分结果");
   await click('[data-nav-mod="quality"]');
   await click('[data-quality-tab="diagnosis"]');
   await click('[data-quality-sub="P10-UI-02"]');
@@ -973,7 +976,7 @@ try {
   await setVal("#ext-p04-vslice", "方言多音区");
   await click('[data-ext-can-fix="CAR-E-02"]');
   await setVal("#ext-p04-vslice", "ALL");
-  if (!(await mainText()).includes("CAN 独立回读已补录")) fail("REG-AU08", "AU08 回归失败");
+  if (!(await mainText()).includes("已核验通过（已补录车辆回读）")) fail("REG-AU08", "AU08 回归失败");
   await browser.shot(path.join(OUT_DIR, "08-p04-car-layered-voice-safety.png"));
   pass("REG-AU03/07/08", "AU03 仲裁回写、AU12 图/明细/CI 三方一致与 W49 归属统一、RUL-13 V1.3 不回算、AU07 单次结算、AU08 稳定 ID 全回归零退化");
 
@@ -2094,7 +2097,256 @@ try {
   }
   pass("R7-H2-PLAIN-EXPORT", "取消运行、P12-05 私有拦截、004 缺证据与重评、001/004/000 业务导出均为清晰中文原因与下一步（无 RECONCILING/PRIVATE/UNKNOWN/reason_codes），授权接口 P08-07 与审计日志仍保留原始字段");
 
-  // ==================== 24. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
+  // ==================== 24. R8-B1 (AU06/AU03/AU02/AU09): Cross-Page Revocation Enforcement (P07/P06/P10/P09/P11-03/P12-04/P14/P15-02 + Restore Controls) ====================
+  // 24A. Revoke 001 BEFORE 2nd rating -> P07/P06/P10/P09/P11-03/P12-04/P14/P15-02 hide & block 001; restore-only control stays SNAP-TASK-2026-001-r1
+  await resetApp();
+  await setRole("admin");
+  await openAdminSub("permissions");
+  const r8Rev001Btn = await browser.eval(`(() => {
+    const r = Array.from(document.querySelectorAll('tr')).find(tr => tr.textContent.includes('TASK-2026-001'));
+    return r?.querySelector('[data-toggle-bind]')?.getAttribute('data-toggle-bind') ?? null;
+  })()`);
+  await click(`[data-toggle-bind="${r8Rev001Btn}"]`);
+  await setVal("#rv-reason", "R8 撤权跨页面复检：二评前撤销 001");
+  await click("#m-rv-confirm");
+  // 李工 cannot see or score HB-2026-001 in P07, P08-07 returns 403
+  await setRole("reviewer2");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-001");
+  if (!(await mainText()).includes('"status": 403')) fail("R8-B1-R2-P08", "二评前撤销 001 后李工查 P08-07 未返回 403");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="human_eval"]');
+  const r2P07Txt = await mainText();
+  const r2HasScoreBtn = await exists('[data-open-hb-score="HB-2026-001"]');
+  if (r2P07Txt.includes("HB-2026-001") || r2P07Txt.includes("TASK-2026-001") || r2HasScoreBtn) {
+    fail("R8-B1-R2-P07", `二评前撤销 001 后李工在 P07 仍可见或可提交 HB-2026-001：${r2P07Txt.slice(0, 500)}`);
+  }
+  // 周经理 cannot see or lock HB-2026-001 in P07, P08-07 returns 403
+  await setRole("qa_auditor");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-001");
+  if (!(await mainText()).includes('"status": 403')) fail("R8-B1-QA-P08", "二评前撤销 001 后周经理查 P08-07 未返回 403");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="human_eval"]');
+  const qaP07Txt = await mainText();
+  if (qaP07Txt.includes("HB-2026-001") || await exists('[data-lock-hb="HB-2026-001"]')) {
+    fail("R8-B1-QA-P07", `撤销 001 后周经理在 P07 仍可见或可锁定 HB-2026-001：${qaP07Txt.slice(0, 500)}`);
+  }
+  // 林工 cannot see/rescore JOB-SCR-001 in P06-04, cannot see DIAG-2026-001 failure evidence in P10-01/02, cannot see 001 in tasks/P09/P11-03/P12-04/P14/P15-02, while authorized 004 stays usable
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  const linP06Txt = await mainText();
+  if (linP06Txt.includes("JOB-SCR-001") || linP06Txt.includes("TASK-2026-001") || !linP06Txt.includes("JOB-SCR-002")) {
+    fail("R8-B1-LIN-P06", `撤销 001 后林工在 P06-04 仍可见 JOB-SCR-001 或误隐藏授权作业 JOB-SCR-002：${linP06Txt.slice(0, 500)}`);
+  }
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  const linP10List = await mainText();
+  if (linP10List.includes("DIAG-2026-001") || linP10List.includes("总布置 PPTX 导出存在未替换占位符")) {
+    fail("R8-B1-LIN-P10-01", `撤销 001 后 P10-01 仍可见 DIAG-2026-001：${linP10List.slice(0, 500)}`);
+  }
+  await click('[data-quality-sub="P10-UI-02"]');
+  const linP10Det = await mainText();
+  if (linP10Det.includes("DIAG-2026-001") || linP10Det.includes("TASK-2026-001") || linP10Det.includes("总布置 PPTX 导出存在未替换占位符")) {
+    fail("R8-B1-LIN-P10-02", `撤销 001 后 P10-02 仍泄露 DIAG-2026-001 原始失败依据：${linP10Det.slice(0, 500)}`);
+  }
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  const linTasksTxt = await mainText();
+  if (linTasksTxt.includes("TASK-2026-001") || !linTasksTxt.includes("TASK-2026-004")) {
+    fail("R8-B1-LIN-TASKS", `撤销 001 后任务列表仍含 TASK-2026-001 或误隐藏 TASK-2026-004：${linTasksTxt.slice(0, 500)}`);
+  }
+  // Control: Restore 001 without any mutation -> verify P08-07 STILL r1 & missing_count=1, P06/P10/P07 restore
+  await setRole("admin");
+  await openAdminSub("permissions");
+  await click(`[data-toggle-bind="${r8Rev001Btn}"]`);
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-001");
+  const ctrlRestoreP08 = await mainText();
+  if (!ctrlRestoreP08.includes('"snapshot_id": "SNAP-TASK-2026-001-r1"') || !ctrlRestoreP08.includes('"missing_count": 1')) {
+    fail("R8-B1-CTRL-RESTORE", `仅撤权再恢复对照快照变化（应仍为 r1 缺测 1）：${ctrlRestoreP08.slice(0, 600)}`);
+  }
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  if (!(await mainText()).includes("JOB-SCR-001")) fail("R8-B1-RESTORE-P06", "恢复 001 后 P06-04 未恢复 JOB-SCR-001");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  if (!(await mainText()).includes("DIAG-2026-001")) fail("R8-B1-RESTORE-P10", "恢复 001 后 P10-01 未恢复 DIAG-2026-001");
+
+  // 24B. Revoke 001 AFTER 2nd rating & BEFORE lock -> 周经理 blocked -> restore 001 stays r1 -> authorized lock produces r2!
+  await resetApp();
+  await setRole("reviewer2");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="human_eval"]');
+  await click('[data-open-hb-score="HB-2026-001"]');
+  await setVal("#hs-verdict", "通过");
+  await setVal("#hs-reason", "R8 双评一致对照：确认条款引用一致");
+  await click("#m-hs-submit");
+  // Now revoke 001 before 周经理 locks
+  await setRole("admin");
+  await openAdminSub("permissions");
+  const r8Rev001BtnB = await browser.eval(`(() => {
+    const r = Array.from(document.querySelectorAll('tr')).find(tr => tr.textContent.includes('TASK-2026-001'));
+    return r?.querySelector('[data-toggle-bind]')?.getAttribute('data-toggle-bind') ?? null;
+  })()`);
+  await click(`[data-toggle-bind="${r8Rev001BtnB}"]`);
+  await setVal("#rv-reason", "R8 双评后锁定前撤销 001");
+  await click("#m-rv-confirm");
+  await setRole("qa_auditor");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="human_eval"]');
+  if ((await mainText()).includes("HB-2026-001") || await exists('[data-lock-hb="HB-2026-001"]')) {
+    fail("R8-B1-AFTER-R2-LOCK-BLOCK", "双评后锁定前撤销 001，周经理在 P07 仍可见或可锁定 HB-2026-001");
+  }
+  // Restore 001 -> verify STILL r1 before lock -> then 周经理 locks cleanly -> advances to r2!
+  await setRole("admin");
+  await openAdminSub("permissions");
+  await click(`[data-toggle-bind="${r8Rev001BtnB}"]`);
+  await setRole("qa_auditor");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-001");
+  const preLockP08 = await mainText();
+  if (!preLockP08.includes('"snapshot_id": "SNAP-TASK-2026-001-r1"') || !preLockP08.includes('"missing_count": 1')) {
+    fail("R8-B1-PRELOCK-R1", `双评后撤权再恢复、锁定前快照应仍为 r1 缺测 1：${preLockP08.slice(0, 600)}`);
+  }
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="human_eval"]');
+  await click('[data-lock-hb="HB-2026-001"]');
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-001");
+  const postLockP08 = await mainText();
+  if (!postLockP08.includes('"snapshot_id": "SNAP-TASK-2026-001-r2"') || !postLockP08.includes('"missing_count": 0') || !postLockP08.includes('"verdict": "拦截（不通过）"')) {
+    fail("R8-B1-AUTH-LOCK-R2", `恢复授权后周经理正常锁定未生成 SNAP-TASK-2026-001-r2：${postLockP08.slice(0, 600)}`);
+  }
+  pass("R8-B1-CROSS-PAGE-REVOKE", "二评前与双评后锁定前撤权均全链路阻断 P07/P06/P10/任务列表读写，仅撤权再恢复快照保持 r1，恢复后正常授权锁定生成 r2 且授权任务 004 不受影响");
+
+  // ==================== 25. R8-H1 (AU09/AU02): 004 JOB-SCR-002 Unified Supplement/Rescore/Snapshot & Idempotency ====================
+  // 25A. Click P06-UI-04 rescore without evidence -> blocked & opens supplement modal -> cancel keeps r1 1/1 -> supplement broken -> syncs r2 2/0 across P06/Step6/P08 -> repeat clicks stay 2/0 #2
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  const p06InitTxt = await mainText();
+  if (!p06InitTxt.includes("JOB-SCR-002") || !p06InitTxt.includes("SNAP-TASK-2026-004-r1") || !p06InitTxt.includes("暂不能判定（缺独立证据，不折算 0）") || !p06InitTxt.includes("补录证据并重评分")) {
+    fail("R8-H1-INIT", `P06-04 初始 JOB-SCR-002 展示不正确：${p06InitTxt.slice(0, 600)}`);
+  }
+  await click('[data-ext-rescore-job="JOB-SCR-002"]');
+  if (!(await exists("#obs-source")) || !(await exists("#obs-result"))) {
+    fail("R8-H1-GUARD-MODAL", "004 未补证点 P06-04 重评分未拦截并引导打开补证弹窗");
+  }
+  await click("#review-close");
+  const p06AfterCancel = await mainText();
+  if (!p06AfterCancel.includes("SNAP-TASK-2026-004-r1") || p06AfterCancel.includes("SNAP-TASK-2026-004-r2") || p06AfterCancel.includes("r1-r2")) {
+    fail("R8-H1-CANCEL-UNCHANGED", "取消补证弹窗后 JOB-SCR-002 不应新增快照或变化");
+  }
+  // Now supplement with broken result from P06-04 entry
+  await click('[data-ext-rescore-job="JOB-SCR-002"]');
+  await setVal("#obs-source", "ARC-READBACK-R8-BROKEN");
+  await setVal("#obs-result", "broken");
+  await setVal("#obs-note", "归档服务回读确认产物文件损坏不可读");
+  await click("#obs-verified");
+  await click("#review-submit");
+  const p06AfterBroken = await mainText();
+  if (!p06AfterBroken.includes("SNAP-TASK-2026-004-r2") || !p06AfterBroken.includes("2 / 0") || !p06AfterBroken.includes("#2") || !p06AfterBroken.includes("拦截（不通过）") || p06AfterBroken.includes("r1-r2")) {
+    fail("R8-H1-BROKEN-P06", `P06-04 补证判负后未同步为 2/0 #2 SNAP-TASK-2026-004-r2：${p06AfterBroken.slice(0, 650)}`);
+  }
+  // Repeat rescore clicks twice -> MUST remain 2 / 0 and #2 (never 3 / 0!)
+  await click('[data-ext-rescore-job="JOB-SCR-002"]');
+  await click('[data-ext-rescore-job="JOB-SCR-002"]');
+  const p06AfterRepeat = await mainText();
+  if (!p06AfterRepeat.includes("2 / 0") || p06AfterRepeat.includes("3 / 0") || p06AfterRepeat.includes("#3") || p06AfterRepeat.includes("SNAP-TASK-2026-004-r3")) {
+    fail("R8-H1-IDEMPOTENT-004", `重复点击 JOB-SCR-002 重评分导致多计或伪造轮次：${p06AfterRepeat.slice(0, 650)}`);
+  }
+  // Verify Step 6 & P08-07 match SNAP-TASK-2026-004-r2 & 拦截（不通过）
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-004");
+  const p08Broken004 = await mainText();
+  if (!p08Broken004.includes('"snapshot_id": "SNAP-TASK-2026-004-r2"') || !p08Broken004.includes('"missing_count": 0') || !p08Broken004.includes('"verdict": "拦截（不通过）"') || !p08Broken004.includes('"gate_pass": false')) {
+    fail("R8-H1-BROKEN-P08", `P06-04 补证判负后 P08-07 未同步为 SNAP-TASK-2026-004-r2：${p08Broken004.slice(0, 600)}`);
+  }
+  // 25B. Separate clean session: supplement intact from TASK-2026-004 Step 6 -> verify P06-04 & P08-07 BOTH sync to SNAP-TASK-2026-004-r2, 2/0, 通过!
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-004"]');
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "ARC-READBACK-R8-INTACT");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "归档服务回读确认输出完整可读");
+  await click("#obs-verified");
+  await click("#review-submit");
+  const step6Intact004 = await mainText();
+  if (!step6Intact004.includes("SNAP-TASK-2026-004-r2") || !step6Intact004.includes("通过")) {
+    fail("R8-H1-INTACT-STEP6", `004 第⑥步补证判通过后未生成 SNAP-TASK-2026-004-r2：${step6Intact004.slice(0, 600)}`);
+  }
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  const p06Intact004 = await mainText();
+  if (!p06Intact004.includes("SNAP-TASK-2026-004-r2") || !p06Intact004.includes("2 / 0") || !p06Intact004.includes("#2") || !p06Intact004.includes("重评分完成（第 2 轮 · 通过）")) {
+    fail("R8-H1-INTACT-P06", `004 第⑥步补证判通过后 P06-04 未同步为 2/0 #2 通过：${p06Intact004.slice(0, 650)}`);
+  }
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-004");
+  const p08Intact004 = await mainText();
+  if (!p08Intact004.includes('"snapshot_id": "SNAP-TASK-2026-004-r2"') || !p08Intact004.includes('"missing_count": 0') || !p08Intact004.includes('"verdict": "通过"') || !p08Intact004.includes('"gate_pass": true')) {
+    fail("R8-H1-INTACT-P08", `004 第⑥步补证判通过后 P08-07 未同步为 r2 通过：${p08Intact004.slice(0, 600)}`);
+  }
+  pass("R8-H1-004-SYNC-IDEMPOTENT", "004 两个入口（P06-04 与第⑥步）统一补证/重评/快照数据源：缺证阻断并引导补证、判负/判通过均同步 r2 与 P08-07、重复重评幂等不超样本总数");
+
+  // ==================== 26. R8-H2 (AU13/AU02): Zero Raw UNKNOWN / RESCORE on P04-02, P05-01, P06-04 ====================
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="specialists"]');
+  await click('[data-spec-group="p04"]');
+  await click('[data-spec-sub="P04-UI-02"]');
+  const r8P04Txt = await mainText();
+  if (/\bUNKNOWN\b/.test(r8P04Txt) || !r8P04Txt.includes("尚未取得车辆回读结果，暂不能判定。请补录回读记录。")) {
+    fail("R8-H2-P04", `P04-02 仍含 UNKNOWN 或缺少原因与下一步提示：${r8P04Txt.slice(0, 600)}`);
+  }
+  await click('[data-ext-can-fix="CAR-E-02"]');
+  if (!(await mainText()).includes("已核验通过（已补录车辆回读）")) {
+    fail("R8-H2-P04-FIX", "P04-02 补录回读记录后未更新为已核验通过");
+  }
+  await click('[data-spec-group="p05"]');
+  await click('[data-spec-sub="P05-UI-01"]');
+  const r8P05Txt = await mainText();
+  if (/\bUNKNOWN\b/.test(r8P05Txt) || !r8P05Txt.includes("记录缺失（暂不能判定）") || !r8P05Txt.includes("暂未取得重排分数，无法核实该环节。请补齐记录后重新验证。")) {
+    fail("R8-H2-P05", `P05-01 重排器仍含 UNKNOWN 或缺少原因与下一步提示：${r8P05Txt.slice(0, 600)}`);
+  }
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  const r8P06Txt = await mainText();
+  if (/\bUNKNOWN\b|\bRESCORE\b/.test(r8P06Txt) || !r8P06Txt.includes("仅看暂不能判定") || !r8P06Txt.includes("已评 / 暂不能判定") || !r8P06Txt.includes("重新评分")) {
+    fail("R8-H2-P06", `P06-04 仍含 UNKNOWN/RESCORE 或缺少白话筛选/表头/按钮：${r8P06Txt.slice(0, 600)}`);
+  }
+  pass("R8-H2-NO-UNKNOWN-COPY", "P04-02 车辆回读、P05-01 重排器与 P06-04 评分作业筛选/表头/状态/按钮均已改为业务中文原因与下一步（零 UNKNOWN / RESCORE）");
+
+  // ==================== 27. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
   await resetApp();
   await browser.viewport(320, 740);
   const all89Refs = await browser.eval(`(window.AI_EVAL_ALL_89 || []).map(x => x.ref)`);
@@ -2122,7 +2374,7 @@ try {
 
   fs.writeFileSync(
     path.join(OUT_DIR, "walkthrough-results.json"),
-    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R7", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
+    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R8", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
   );
   console.log(`\nALL ${results.length} END-TO-END CHECKS PASSED!`);
 } finally {

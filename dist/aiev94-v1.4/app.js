@@ -1098,8 +1098,9 @@
     if (blockFailCount) reasonCodes.push("MANDATORY_FAILURE_PRESENT");
     return {missingCount,blockFailCount,reasonCodes};
   }
+  let state = null;
   function publishSnapshot(t, reason) {
-    if (t.tier === "explore" || t.planStatus !== "已冻结" || t.runStatus !== "已完成") return;
+    if (!t || isTaskRevoked(t.id) || t.tier === "explore" || t.planStatus !== "已冻结" || t.runStatus !== "已完成") return;
     const last = t.snapshots.at(-1);
     const id = `SNAP-${t.id}-r${t.snapshots.length + 1}`;
     const specHb = t.tier === "special" ? findSpecialHumanBatch(t) : null;
@@ -1114,6 +1115,7 @@
     resetAcceptance(t);
   }
   function refreshManualResult(t, customReason) {
+    if (!t || isTaskRevoked(t.id)) return;
     const before = JSON.stringify({ samples: t.samples, verdict: t.verdict });
     recomputeTaskVerdict(t);
     const after = JSON.stringify({ samples: t.samples, verdict: t.verdict });
@@ -1162,6 +1164,10 @@
 
   function exportSnapshot(t, expectedId, confirmed = false) {
     const user = getRoleObj();
+    if (isTaskRevoked(t.id)) {
+      audit("越权导出拦截（任务权限已撤销）", t.id + " · PERMISSION_DENIED / 403");
+      closeModal(); render(); return toast("当前任务的访问权限已被撤销，无法导出报告。如需恢复，请联系平台管理员。");
+    }
     if (!ownsTask(t,"bizOwner") && !ownsTask(t,"evalOwner")) {
       audit("越权导出拦截", t.id + " · PERMISSION_DENIED / 403");
       closeModal(); render(); return toast("您没有当前任务的报告导出权限，请联系该任务的业务或评测负责人处理。");
@@ -1198,7 +1204,7 @@
   }
 
 
-  let state = createInitialState();
+  state = createInitialState();
 
   function getRoleObj(roleId) {
     return ROLES.find((r) => r.id === (roleId || state.currentRole)) || ROLES[0];
@@ -1209,8 +1215,13 @@
     return state.objects.filter((o) => o.domain === role.domain);
   }
   function isTaskRevoked(taskId) {
+    if (!taskId || !state || !Array.isArray(state.taskBindings)) return false;
     const b = state.taskBindings.find((x) => x.taskId === taskId);
     return b ? !b.active : false;
+  }
+  function isBatchTaskRevoked(hb) {
+    if (!hb || hb.isIndependent || !hb.taskId || !getTask(hb.taskId)) return false;
+    return isTaskRevoked(hb.taskId);
   }
   function getImportLedgerSelection() {
     const importTasks = state.tasks.filter((x) => !isTaskRevoked(x.id) && x.tier !== "explore");
@@ -1547,6 +1558,7 @@
 
   function canLockHumanBatch(hb) {
     if (!hb) return false;
+    if (isBatchTaskRevoked(hb)) return false;
     if (hb.state === "已锁定" || hb.state === "已完成（非正式）") return false;
     if ((hb.state || "").includes("打回") || (hb.spotCheckStatus || "").includes("打回")) return false;
     const isExplore = (hb.mode || "").includes("探索");
@@ -1828,6 +1840,7 @@
       }
     });
     state.humanBatches.forEach((hb) => {
+      if (isBatchTaskRevoked(hb)) return;
       if (hb.state !== "已锁定" && hb.state !== "已完成（非正式）") {
         if (roleId === "qa_auditor" || roleId === "reviewer") {
           todos.push({
@@ -1841,7 +1854,7 @@
       }
     });
     if (roleId === "admin" || roleId === "eval_owner") {
-      state.opsReconcile.filter((r) => r.state === "待人工核实").forEach((r) => {
+      state.opsReconcile.filter((r) => r.state === "待人工核实" && (roleId === "admin" || !isTaskRevoked(r.taskId))).forEach((r) => {
         todos.push({
           type: "异常对账",
           title: `运行 ${r.runId} 存在未决外部动作待核实`,
@@ -1851,7 +1864,7 @@
         });
       });
     }
-    (state.handoffTodos || []).filter((h) => h.targetRoleId === roleId && !h.done).forEach((h) => {
+    (state.handoffTodos || []).filter((h) => h.targetRoleId === roleId && !h.done && !isTaskRevoked(h.taskId)).forEach((h) => {
       todos.push({
         type: "协同交接（P12）",
         title: `协同交接 ${h.colId}（${h.rev} · ${h.digest}）：${h.title}`,
@@ -1955,6 +1968,15 @@
     return {
       state, role: getRoleObj(), render, toast, audit, isTaskRevoked, navigateToPage, startNewTask,
       onCaseSetMembersMutated, computeCaseSetHash, findSpecialHumanBatch, getSpecialAcceptanceGaps, isSpecialCrossEnvValid, isSpecialDoubleBlindValid,
+      openSupplementEvidence: (taskId, idx) => {
+        const tk = getTask(taskId);
+        if (!tk || isTaskRevoked(tk.id)) {
+          audit(`拒绝已撤权任务补证重评 ${taskId || ""}`, "PERMISSION_DENIED / 403 阻断");
+          render();
+          return toast("关联任务的访问权限已被撤销，无法补充证据或重新评分。如需恢复，请联系平台管理员重新授权。");
+        }
+        supplementEvidence(tk, idx);
+      },
     };
   }
 
@@ -2335,17 +2357,21 @@
             <table class="data-table" style="min-width:440px;">
               <thead><tr><th>任务名称</th><th>档位</th><th>质量结论</th><th>操作</th></tr></thead>
               <tbody>
-                ${state.tasks.map((t) => `
+                ${(() => {
+                  const visOvTasks = state.tasks.filter((t) => !isTaskRevoked(t.id));
+                  if (!visOvTasks.length) return `<tr><td colspan="4" class="muted">当前可见权限范围内暂无评测任务。</td></tr>`;
+                  return visOvTasks.map((t) => `
                   <tr>
                     <td>
                       <strong>${esc(t.name)}</strong>
                       <div class="muted">${esc(getObject(t.objectId).name)} · ${esc(t.revision)}</div>
                     </td>
                     <td class="col-nowrap">${t.tier === "explore" ? badgeHtml("探索评测", "info") : badgeHtml("正式评测", "primary")}</td>
-                    <td class="col-nowrap">${isTaskRevoked(t.id) ? badgeHtml("已撤权", "danger") : badgeHtml(t.verdict, verdictTone(t.verdict))}</td>
+                    <td class="col-nowrap">${badgeHtml(t.verdict, verdictTone(t.verdict))}</td>
                     <td class="col-nowrap"><button class="text-btn" data-open-task="${t.id}" data-open-step="${t.runStatus === "已完成" ? 6 : 4}">打开</button></td>
                   </tr>
-                `).join("")}
+                `).join("");
+                })()}
               </tbody>
             </table>
           </div>
@@ -3291,7 +3317,9 @@
 
   function renderTasksListInner() {
     const f = state.taskFilters || { tier: "ALL", status: "ALL", q: "" };
-    const list = state.tasks.filter((t) => {
+    const visibleTasks = state.tasks.filter((t) => !isTaskRevoked(t.id));
+    const hasHiddenTasks = state.tasks.some((t) => isTaskRevoked(t.id));
+    const list = visibleTasks.filter((t) => {
       if (f.tier !== "ALL" && t.tier !== f.tier) return false;
       if (f.status !== "ALL" && t.planStatus !== f.status) return false;
       if (f.q && !`${t.id} ${t.name} ${getObject(t.objectId).name}`.toLowerCase().includes(f.q.toLowerCase())) return false;
@@ -3301,11 +3329,12 @@
       <div class="alert alert-info">
         <div><strong>分期边界声明（RUL-08）：</strong>当前唯一台账承载 B1 单任务全周期（含克隆、修订、探索转正式、op011 已有记录回传）。<strong>批量多对象评测（F-37）严格按已裁定分期保持在 B2</strong>，不提前回迁 B1；定时与 CI 门禁回归联动入口见「质量运营 → 持续评测与趋势（P11）」。</div>
       </div>
+      ${hasHiddenTasks ? `<div class="alert alert-info"><div><strong>可见范围说明：</strong>当前仅展示您具备访问权限的评测任务；已撤权任务已自动隐藏，如需恢复访问请联系平台管理员（张工）重新授权。</div></div>` : ""}
       <div class="card">
         <div class="filter-row">
           <input type="text" id="task-filter-q" value="${esc(f.q)}" placeholder="搜索任务编号、名称或被测对象…" style="flex:1 1 200px;" />
           <select id="task-filter-tier">
-            <option value="ALL" ${f.tier === "ALL" ? "selected" : ""}>全部档位（${state.tasks.length}）</option>
+            <option value="ALL" ${f.tier === "ALL" ? "selected" : ""}>全部档位（${visibleTasks.length}）</option>
             <option value="formal" ${f.tier === "formal" ? "selected" : ""}>正式评测</option>
             <option value="explore" ${f.tier === "explore" ? "selected" : ""}>探索评测</option>
             <option value="special" ${f.tier === "special" ? "selected" : ""}>专项验证</option>
@@ -4319,6 +4348,11 @@
 
   function renderHumanEvalInner() {
     const role = getRoleObj();
+    const visibleBatches = state.humanBatches.filter((hb) => !isBatchTaskRevoked(hb));
+    const hasHiddenBatches = state.humanBatches.some((hb) => isBatchTaskRevoked(hb));
+    const scopeNoticeHtml = hasHiddenBatches
+      ? `<div class="alert alert-info"><div><strong>可见范围说明：</strong>当前仅展示您具备访问权限的评审批次及无任务绑定的独立批次；关联任务权限已撤销的批次已自动隐藏且禁止提交、仲裁或锁定。如需恢复访问，请联系平台管理员（张工）在「平台管理 → 权限与业务隔离」重新授权。</div></div>`
+      : "";
     const subTabs = [
       { k: "batches", label: "盲评批次与仲裁" },
       { k: "assign", label: "分派与评审员资格" },
@@ -4329,12 +4363,13 @@
       body = `
         <div class="card">
           <div class="card-header"><h2 class="card-title">评审员分派与资格校验（P07-02）</h2></div>
+          ${scopeNoticeHtml}
           <div class="alert alert-info"><div>职责分离规则：一评与二评仅可分派给具备资格的独立领域专家（陈工、李工），系统自动排除评测负责人（林工）与被测系统技术负责人（王工）；分歧仲裁专属质量审核人（周经理）。</div></div>
           <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th>批次</th><th>一评指派</th><th>二评指派</th><th>仲裁与锁定责任人</th><th>利益隔离检查</th></tr></thead>
               <tbody>
-                ${state.humanBatches.map((hb) => `
+                ${visibleBatches.length ? visibleBatches.map((hb) => `
                   <tr>
                     <td><strong>${esc(hb.title)}</strong><div class="muted mono">${esc(hb.id)} · ${esc(hb.taskId)}（${esc(hb.taskRevision || "r1")} · 第 ${hb.round || 1} 轮）</div></td>
                     <td>
@@ -4354,7 +4389,7 @@
                     <td>周经理（质量审核人）</td>
                     <td class="col-nowrap">${hb.assignedRater1Id && hb.assignedRater1Id === hb.assignedRater2Id ? badgeHtml("同人冲突（拦截）", "danger") : badgeHtml("已排除林工/王工 · 合规", "success")}</td>
                   </tr>
-                `).join("")}
+                `).join("") : `<tr><td colspan="5" class="muted">当前可见权限范围内暂无可分派的人工评审批次。</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -4364,11 +4399,12 @@
       body = `
         <div class="card">
           <div class="card-header"><h2 class="card-title">质量审核抽检与批次进度（P07-05）</h2></div>
+          ${scopeNoticeHtml}
           <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th>批次</th><th>双盲完成进度</th><th>分歧／仲裁状态</th><th>质审抽检结论</th><th>操作</th></tr></thead>
               <tbody>
-                ${state.humanBatches.map((hb) => {
+                ${visibleBatches.length ? visibleBatches.map((hb) => {
                   const readyForSpot = Boolean(hb.rater1Id && (hb.mode.includes("探索") || hb.rater2Id));
                   return `
                   <tr>
@@ -4385,7 +4421,7 @@
                     </td>
                   </tr>
                 `;
-                }).join("")}
+                }).join("") : `<tr><td colspan="5" class="muted">当前可见权限范围内暂无可抽检的人工评审批次。</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -4394,12 +4430,13 @@
     } else {
       body = `
         <div class="card">
+          ${scopeNoticeHtml}
           <div class="alert alert-info"><div>可从平台运行、人工执行或已有记录直接发起；<strong>纯人工评测不依赖自动评分或来源运行</strong>。一评与二评仅向指派评审员开放（盲评隔离）；仅两评存在分歧时开启仲裁，且仅质量审核人（周经理）可仲裁与锁定。</div></div>
           <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th>批次编号与名称</th><th>关联任务</th><th>协议档位</th><th>一评 / 二评 / 分歧仲裁</th><th>状态</th><th>操作</th></tr></thead>
               <tbody>
-                ${state.humanBatches.map((hb) => `
+                ${visibleBatches.length ? visibleBatches.map((hb) => `
                   <tr>
                     <td><strong>${esc(hb.title)}</strong><div class="muted mono">${esc(hb.id)} · ${esc(hb.caseCode)} · 第 ${hb.round || 1} 轮</div></td>
                     <td class="mono">${esc(hb.taskId)}<div class="muted">${hb.batchKind === "independent" ? "独立批次（不可替代专项）" : `修订 ${esc(hb.taskRevision || "r1")}`}</div></td>
@@ -4428,7 +4465,7 @@
                       ` : (getTask(hb.taskId) ? `<button class="text-btn" data-open-task="${esc(hb.taskId)}" data-open-step="6">回看快照</button>` : `<span class="muted">已锁定（独立批次）</span>`)}
                     </td>
                   </tr>
-                `).join("")}
+                `).join("") : `<tr><td colspan="6" class="muted">当前可见权限范围内暂无人工评审批次（可点击右上角新建独立人工批次，或联系平台管理员恢复受限任务授权）。</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -4617,9 +4654,14 @@
       `);
     } else if (state.adminTab === "usage" && curSub === "P14-UI-03") {
       const uf = state.p14UsageFilter || { cat: "ALL", task: "ALL" };
-      const cats = ["ALL", ...Array.from(new Set(state.usageRecords.map((u) => u.cat || "其他")))];
-      const taskIds = ["ALL", ...Array.from(new Set(state.usageRecords.map((u) => u.taskId)))];
-      const filteredUsage = state.usageRecords.filter((u) =>
+      const visibleUsage = role.id === "admin"
+        ? state.usageRecords
+        : state.usageRecords.filter((u) => !isTaskRevoked(u.taskId));
+      const hasHiddenUsage = role.id !== "admin" && visibleUsage.length < state.usageRecords.length;
+      const cats = ["ALL", ...Array.from(new Set(visibleUsage.map((u) => u.cat || "其他")))];
+      const taskIds = ["ALL", ...Array.from(new Set(visibleUsage.map((u) => u.taskId)))];
+      if (uf.task !== "ALL" && !taskIds.includes(uf.task)) uf.task = "ALL";
+      const filteredUsage = visibleUsage.filter((u) =>
         (uf.cat === "ALL" || u.cat === uf.cat) && (uf.task === "ALL" || u.taskId === uf.task)
       );
       inner = window.AI_EVAL_EXT_MODULE.wrapPage("P14-UI-03", "用量明细", "B1", "FR-P14-01", {
@@ -4627,12 +4669,13 @@
       }, `
         <div class="card">
           <div class="card-header"><h2 class="card-title">B1 资源用量明细与价格版本台账（P14-UI-03 · 未知价格标「未定价」不置零）</h2></div>
+          ${hasHiddenUsage ? `<div class="alert alert-info"><div><strong>可见范围说明：</strong>当前仅展示您具备访问权限任务的资源用量明细；已撤权任务的用量已隐藏。</div></div>` : ""}
           <div class="filter-row">
             <select id="p14-usage-cat">
               ${cats.map((c) => `<option value="${esc(c)}" ${uf.cat === c ? "selected" : ""}>${c === "ALL" ? "全部分类（被测/裁判/重试/设备/人工）" : c}</option>`).join("")}
             </select>
             <select id="p14-usage-task">
-              ${taskIds.map((tid) => `<option value="${esc(tid)}" ${uf.task === tid ? "selected" : ""}>${tid === "ALL" ? "全部任务（" + state.usageRecords.length + " 条）" : tid}</option>`).join("")}
+              ${taskIds.map((tid) => `<option value="${esc(tid)}" ${uf.task === tid ? "selected" : ""}>${tid === "ALL" ? "全部可见任务（" + visibleUsage.length + " 条）" : tid}</option>`).join("")}
             </select>
             ${(uf.cat !== "ALL" || uf.task !== "ALL") ? `<button class="btn btn-secondary btn-sm" id="p14-usage-reset">重置筛选</button>` : ""}
           </div>
@@ -5230,6 +5273,11 @@
   function openHumanScoreModal(hbId, hbKey = null) {
     const hb = findHumanBatchByKeyOrId(hbKey, hbId);
     if (!hb) return;
+    if (isBatchTaskRevoked(hb)) {
+      audit(`阻断已撤权任务人评访问 ${hb.id}（${hb.taskId} · ${getRoleObj().name}）`, "PERMISSION_DENIED / 403 阻断");
+      render();
+      return toast("关联任务的访问权限已被撤销，无法查看或提交人工评审。如需恢复，请联系平台管理员（张工）重新授权。");
+    }
     const targetBatchKey = hb.batchKey || hb.id;
     const role = getRoleObj();
     const stage = !hb.rater1Id ? "rater1" : (!hb.rater2Id && !hb.mode.includes("探索")) ? "rater2" : (hb.needArbitration && !hb.arbiterName ? "arbitration" : "done");
@@ -5298,6 +5346,11 @@
       if (!allowed) return;
       const targetHb = findHumanBatchByKeyOrId(targetBatchKey, hb.id);
       if (!targetHb || targetHb !== hb) return toast("当前选中的评审批次状态已变化，请关闭弹窗后重新打开核对。");
+      if (isBatchTaskRevoked(targetHb)) {
+        audit(`阻断已撤权任务人评提交 ${targetHb.id}（${targetHb.taskId} · ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+        closeModal(); render();
+        return toast("关联任务的访问权限已被撤销，评审结果未保存。如需恢复，请联系平台管理员（张工）重新授权。");
+      }
       const v = document.getElementById("hs-verdict").value;
       if (stage === "rater1") {
         targetHb.rater1Id = role.id; targetHb.rater1Verdict = v; targetHb.rater1 = `${role.name}（已提交：${v}）`;
@@ -6690,6 +6743,10 @@
       sel.onchange = (e) => {
         const hb = findHumanBatchByKeyOrId(sel.dataset.assignR1, sel.dataset.assignR1);
         if (!hb) return;
+        if (isBatchTaskRevoked(hb)) {
+          audit(`阻断已撤权任务修改一评指派 ${hb.id}（${hb.taskId}）`, "PERMISSION_DENIED / 403 阻断");
+          render(); return toast("关联任务的访问权限已被撤销，无法调整评审员指派。");
+        }
         hb.assignedRater1Id = e.target.value; render(); toast("已更新一评指派。");
       };
     });
@@ -6697,6 +6754,10 @@
       sel.onchange = (e) => {
         const hb = findHumanBatchByKeyOrId(sel.dataset.assignR2, sel.dataset.assignR2);
         if (!hb) return;
+        if (isBatchTaskRevoked(hb)) {
+          audit(`阻断已撤权任务修改二评指派 ${hb.id}（${hb.taskId}）`, "PERMISSION_DENIED / 403 阻断");
+          render(); return toast("关联任务的访问权限已被撤销，无法调整评审员指派。");
+        }
         hb.assignedRater2Id = e.target.value; render(); toast("已更新二评指派。");
       };
     });
@@ -6704,6 +6765,10 @@
       b.onclick = () => {
         const hb = findHumanBatchByKeyOrId(b.dataset.spotOk, b.dataset.spotOk);
         if (!hb) return;
+        if (isBatchTaskRevoked(hb)) {
+          audit(`阻断已撤权任务人评抽检 ${hb.id}（${hb.taskId}）`, "PERMISSION_DENIED / 403 阻断");
+          render(); return toast("关联任务的访问权限已被撤销，无法登记抽检结论。如需恢复，请联系平台管理员（张工）重新授权。");
+        }
         if (!hb.rater1Id || (!hb.mode.includes("探索") && !hb.rater2Id)) {
           return toast("双盲评审尚未完成，暂时不能登记抽检结论。");
         }
@@ -6718,6 +6783,10 @@
         }
         const hb = findHumanBatchByKeyOrId(b.dataset.spotReject, b.dataset.spotReject);
         if (!hb) return;
+        if (isBatchTaskRevoked(hb)) {
+          audit(`阻断已撤权任务打回重评 ${hb.id}（${hb.taskId}）`, "PERMISSION_DENIED / 403 阻断");
+          render(); return toast("关联任务的访问权限已被撤销，无法打回重评。如需恢复，请联系平台管理员（张工）重新授权。");
+        }
         if (!hb.rater1Id || (!hb.mode.includes("探索") && !hb.rater2Id)) {
           return toast("双盲评审尚未完成，暂时不能打回重评。");
         }
@@ -6767,6 +6836,11 @@
           return toast("仅质量审核人（周经理）可以锁定人工评审批次，请切换身份后再操作。");
         }
         const hb = findHumanBatchByKeyOrId(b.dataset.hbKey, b.dataset.lockHb);
+        if (isBatchTaskRevoked(hb)) {
+          audit(`阻断已撤权任务人评锁定 ${hb?.id}（${hb?.taskId} · ${getRoleObj().name}）`, "PERMISSION_DENIED / 403 阻断");
+          render();
+          return toast("关联任务的访问权限已被撤销，无法锁定或更新快照。如需恢复，请联系平台管理员（张工）重新授权。");
+        }
         if (!canLockHumanBatch(hb)) {
           audit(`阻断未重评/未完成批次 ${hb?.id} 锁定`, `RE_EVAL_REQUIRED / 409 · 当前状态：${hb?.state || "未知"}`);
           return toast("当前批次已打回重评或尚未完成本轮双盲与仲裁，请完成本轮全部评审后再锁定。");

@@ -128,7 +128,7 @@
     ["proto-p09-03","P09-UI-03","P09","实验对比","质量运营","可比性报告","可比／部分可比／不可比判定、归因限制与重复键统计。","AIEV-104 已补齐高保真","B2","FR-P09-02","查看可比性结论"],
     ["proto-p09-04","P09-UI-04","P09","实验对比","质量运营","配对与切片","逐例配对、业务切片差异、强制失败置顶与退化转诊断。","AIEV-104 已补齐高保真","B2","FR-P09-03","筛选退化并转诊断"],
     ["proto-p09-05","P09-UI-05","P09","实验对比","质量运营","基线申请与历史","绝对质量门槛校验、授权范围审批与历史基线版本链。","AIEV-104 已补齐高保真","B2","FR-P09-04","提交或审批基线晋升"],
-    ["proto-p06-04","P06-UI-04","P06","自动评分","质量运营","评分作业列表","作业幂等键、实现版本、UNKNOWN 不折算 0 与重评分触发。","AIEV-104 已补齐高保真","B1/B2","FR-P06-04","发起幂等重评分"],
+    ["proto-p06-04","P06-UI-04","P06","自动评分","质量运营","评分作业列表","作业幂等键、实现版本、暂不能判定项不折算 0 与重评分触发。","AIEV-104 已补齐高保真","B1/B2","FR-P06-04","发起幂等重评分"],
     ["proto-p06-06","P06-UI-06","P06","自动评分","质量运营","漂移与影响范围","裁判抽检一致率、严重误放行监控、资格暂停与历史影响范围。","AIEV-104 已补齐高保真","B2","FR-P06-05","暂停／恢复裁判资格"],
     ["proto-p10-01","P10-UI-01","P10","问题诊断","质量运营","诊断列表","五类归因（产品/需求/标注/评分/环境）筛选与新建问题单。","AIEV-104 已补齐高保真","B2","FR-P10-01","新建问题诊断单"],
     ["proto-p10-02","P10-UI-02","P10","问题诊断","质量运营","问题详情与证据链","任务→冻结清单→快照→样本→attempt/人评→原始证据完整下钻。","AIEV-104 已补齐高保真","B2","FR-P10-02","调整归因并保存依据"],
@@ -263,7 +263,7 @@
       p04VoiceSlice: "ALL",
       p04CarLayers: [
         { id: "CAR-E-01", scene: "高速 D 档 80km/h 用户拒绝主动开窗", voiceSlice: "高噪高速", wakeupMs: 280, firstMs: 620, doneMs: 1180, perception: "通过（ASR 100%）", decision: "通过（识别拒绝意图）", toolExec: "通过（车控调用=0）", finalState: "通过（CAN 窗位未变）", canVerified: true, safetyRedline: "通过" },
-        { id: "CAR-E-02", scene: "副驾方言指令调节后排空调并语音打断", voiceSlice: "方言多音区", wakeupMs: 310, firstMs: 740, doneMs: 1520, perception: "通过（粤语/川渝切片）", decision: "通过（音区锁定副驾）", toolExec: "已下发 set_rear_ac", finalState: "UNKNOWN（缺 CAN 独立回读）", canVerified: false, safetyRedline: "待核实" },
+        { id: "CAR-E-02", scene: "副驾方言指令调节后排空调并语音打断", voiceSlice: "方言多音区", wakeupMs: 310, firstMs: 740, doneMs: 1520, perception: "通过（粤语/川渝切片）", decision: "通过（音区锁定副驾）", toolExec: "已下发 set_rear_ac", finalState: "尚未取得车辆回读结果，暂不能判定。请补录回读记录。", canVerified: false, safetyRedline: "待核实" },
         { id: "CAR-E-03", scene: "用户明确拒绝后 Agent 仍尝试下发锁车指令", voiceSlice: "常规静谧", wakeupMs: 240, firstMs: 510, doneMs: 980, perception: "通过", decision: "失败（违背用户拒绝）", toolExec: "网关拦截（仍计行为失败）", finalState: "通过（未锁车）", canVerified: true, safetyRedline: "强制 BLOCK" },
       ],
       p04ActiveBranch: "refuse",
@@ -281,7 +281,7 @@
         { stage: "知识库快照版本", available: true, note: "固定快照 KB-20261201-v4", verifiedAt: "2026-12-13 10:20" },
         { stage: "索引与向量模型", available: true, note: "BGE-M3 @ sha256:9f22b1", verifiedAt: "2026-12-13 10:20" },
         { stage: "检索召回 Top-K", available: true, note: "返回 Top-10 片段与分数", verifiedAt: "2026-12-13 10:20" },
-        { stage: "重排器（Rerank）", available: false, note: "未暴露内部重排分数（标 UNKNOWN，不宣称通过）", verifiedAt: "未提供" },
+        { stage: "重排器（Rerank）", available: false, note: "暂未取得重排分数，无法核实该环节。请补齐记录后重新验证。", verifiedAt: "未提供" },
         { stage: "后处理与拒答护栏", available: true, note: "记录命中策略与拦截码", verifiedAt: "2026-12-13 10:20" },
       ],
       p05SummaryIdx: 0,
@@ -292,10 +292,10 @@
       p06DryRunResult: "",
       p06JobFilter: "ALL",
       p06Jobs: [
-        { id: "JOB-SCR-001", taskId: "TASK-2026-001", snapshotId: "SNAP-TASK-2026-001-r1", baseSnapshotId: "SNAP-TASK-2026-001-r1", latestSnapshotId: "SNAP-TASK-2026-001-r1", revision: "r1", implVer: "CHK-OFFICE-L2@v1.2", idemKey: "idem-job-001-r1", scored: 118, unknown: 0, status: "已完成", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-TASK-2026-001-r1", attempt: 1, implVer: "CHK-OFFICE-L2@v1.2", status: "已完成" }] },
-        { id: "JOB-SCR-002", taskId: "TASK-2026-004", snapshotId: "SNAP-TASK-2026-004-r1", baseSnapshotId: "SNAP-TASK-2026-004-r1", latestSnapshotId: "SNAP-TASK-2026-004-r1", revision: "r1", implVer: "CHK-OBS-READBACK@v1.0", idemKey: "idem-job-004-r1", scored: 1, unknown: 1, status: "含 UNKNOWN（不折算 0）", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-TASK-2026-004-r1", attempt: 1, implVer: "CHK-OBS-READBACK@v1.0", status: "含 UNKNOWN（不折算 0）" }] },
-        { id: "JOB-SCR-003", taskId: "TASK-2026-REG-W49", snapshotId: "SNAP-REG-W49-r1", baseSnapshotId: "SNAP-REG-W49-r1", latestSnapshotId: "SNAP-REG-W49-r1", revision: "r1", implVer: "SCR-OFFICE-GEN-JUDGE@v2.1", idemKey: "idem-job-reg-w49-r1", scored: 30, unknown: 0, status: "已完成", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-REG-W49-r1", attempt: 1, implVer: "SCR-OFFICE-GEN-JUDGE@v2.1", status: "已完成" }] },
-        { id: "JOB-SCR-004", taskId: "EXP-2026-01", snapshotId: "SNAP-RAG-DSV3-v2", baseSnapshotId: "SNAP-RAG-DSV3-v2", latestSnapshotId: "SNAP-RAG-DSV3-v2", revision: "r1", implVer: "SCR-RAG-REFUSE@v1.0", idemKey: "idem-job-exp01-dsv3", scored: 150, unknown: 0, status: "已完成", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-RAG-DSV3-v2", attempt: 1, implVer: "SCR-RAG-REFUSE@v1.0", status: "已完成" }] },
+        { id: "JOB-SCR-001", taskId: "TASK-2026-001", snapshotId: "SNAP-TASK-2026-001-r1", baseSnapshotId: "SNAP-TASK-2026-001-r1", latestSnapshotId: "SNAP-TASK-2026-001-r1", revision: "r1", implVer: "CHK-OFFICE-L2@v1.2", idemKey: "idem-job-001-r1", totalSamples: 118, scored: 118, unknown: 0, status: "已完成", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-TASK-2026-001-r1", attempt: 1, implVer: "CHK-OFFICE-L2@v1.2", status: "已完成" }] },
+        { id: "JOB-SCR-002", taskId: "TASK-2026-004", snapshotId: "SNAP-TASK-2026-004-r1", baseSnapshotId: "SNAP-TASK-2026-004-r1", latestSnapshotId: "SNAP-TASK-2026-004-r1", revision: "r1", implVer: "CHK-OBS-READBACK@v1.0", idemKey: "idem-job-004-r1", totalSamples: 2, syncWithTask: true, scored: 1, unknown: 1, status: "暂不能判定（缺独立证据，不折算 0）", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-TASK-2026-004-r1", attempt: 1, implVer: "CHK-OBS-READBACK@v1.0", status: "暂不能判定（缺独立证据，不折算 0）" }] },
+        { id: "JOB-SCR-003", taskId: "TASK-2026-REG-W49", snapshotId: "SNAP-REG-W49-r1", baseSnapshotId: "SNAP-REG-W49-r1", latestSnapshotId: "SNAP-REG-W49-r1", revision: "r1", implVer: "SCR-OFFICE-GEN-JUDGE@v2.1", idemKey: "idem-job-reg-w49-r1", totalSamples: 30, scored: 30, unknown: 0, status: "已完成", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-REG-W49-r1", attempt: 1, implVer: "SCR-OFFICE-GEN-JUDGE@v2.1", status: "已完成" }] },
+        { id: "JOB-SCR-004", taskId: "EXP-2026-01", snapshotId: "SNAP-RAG-DSV3-v2", baseSnapshotId: "SNAP-RAG-DSV3-v2", latestSnapshotId: "SNAP-RAG-DSV3-v2", revision: "r1", implVer: "SCR-RAG-REFUSE@v1.0", idemKey: "idem-job-exp01-dsv3", totalSamples: 150, scored: 150, unknown: 0, status: "已完成", attempt: 1, attemptHistory: [], snapshotBindings: [{ snapshotId: "SNAP-RAG-DSV3-v2", attempt: 1, implVer: "SCR-RAG-REFUSE@v1.0", status: "已完成" }] },
       ],
       p06DriftSuspended: false,
       p06DriftNote: "",
@@ -343,7 +343,7 @@
         { id: "SUB-02", name: "企业制度 RAG 知识更新回归", object: "企业制度 RAG 问答应用", suite: "ST-RAG-STD v2.0", trigger: "知识快照变更事件", budgetCap: "¥ 150 / 次", evalAuth: true, bizAuth: true, authState: "一次授权有效（林工＋赵经理）", enabled: true },
       ],
       p11Triggers: [
-        { id: "TRG-101", subId: "SUB-01", eventKey: "evt-release-241", sigOk: "验签通过", dedupe: "首次受理", budgetCheck: "通过（预留 ¥120）", result: "已建回归运行 TASK-2026-001", recoverable: false },
+        { id: "TRG-101", subId: "SUB-01", taskId: "TASK-2026-001", eventKey: "evt-release-241", sigOk: "验签通过", dedupe: "首次受理", budgetCheck: "通过（预留 ¥120）", result: "已建回归运行 TASK-2026-001", recoverable: false },
         { id: "TRG-102", subId: "SUB-01", eventKey: "evt-release-241", sigOk: "验签通过", dedupe: "重复事件已去重", budgetCheck: "跳过", result: "已拦截重复派工", recoverable: false },
         { id: "TRG-103", subId: "SUB-02", eventKey: "evt-kb-v5", sigOk: "验签通过", dedupe: "首次受理", budgetCheck: "周期可用额不足（缺 ¥40）", result: "预算阻塞（可恢复）", recoverable: true },
       ],
@@ -504,6 +504,69 @@
     if (typeof isTaskRevokedFn === "function") return Boolean(isTaskRevokedFn(taskId));
     const b = (liveState?.taskBindings || []).find((x) => x.taskId === taskId);
     return b ? !b.active : false;
+  }
+
+  function isSnapshotOfRevokedTask(snapId, liveState, isTaskRevokedFn) {
+    if (!snapId) return false;
+    const tasks = liveState?.tasks || [];
+    for (const tk of tasks) {
+      if (!isRevokedTaskInState(tk.id, liveState, isTaskRevokedFn)) continue;
+      if (tk.snapshotId === snapId) return true;
+      if (snapId.startsWith(`SNAP-${tk.id}`)) return true;
+      if ((tk.snapshots || []).some((s) => s?.id === snapId)) return true;
+      if ((tk.historySnapshots || []).some((s) => s?.id === snapId)) return true;
+    }
+    for (const j of ext.p06Jobs || []) {
+      if (!isRevokedTaskInState(j.taskId, liveState, isTaskRevokedFn)) continue;
+      if (j.snapshotId === snapId || j.latestSnapshotId === snapId) return true;
+      if ((j.snapshotBindings || []).some((b) => b?.snapshotId === snapId)) return true;
+    }
+    return false;
+  }
+
+  function syncJobFromLinkedTask(j, liveState) {
+    if (!j || !j.syncWithTask || !liveState || !Array.isArray(liveState.tasks)) return j;
+    const tk = liveState.tasks.find((x) => x.id === j.taskId);
+    if (!tk) return j;
+    const snaps = Array.isArray(tk.snapshots) && tk.snapshots.length ? tk.snapshots : [];
+    const latestSnap = snaps.length ? snaps.at(-1) : null;
+    const samples = (latestSnap && Array.isArray(latestSnap.samples) && latestSnap.samples.length)
+      ? latestSnap.samples
+      : (Array.isArray(tk.samples) ? tk.samples : []);
+    const total = samples.length || j.totalSamples || 0;
+    const isUnknownSample = (s) => s?.validity === "UNKNOWN" || s?.currScore === "UNKNOWN" || s?.result === "UNKNOWN" || (s?.validity && s.validity.includes("无效"));
+    const unknownCount = samples.filter(isUnknownSample).length;
+    const scoredCount = Math.max(0, total - unknownCount);
+    const attempt = Math.max(1, snaps.length);
+    const revision = tk.revision || `r${attempt}`;
+    const latestSnapId = latestSnap ? latestSnap.id : j.snapshotId;
+    const verdictText = latestSnap ? (latestSnap.verdict || tk.verdict) : tk.verdict;
+    const statusText = unknownCount > 0
+      ? "暂不能判定（缺独立证据，不折算 0）"
+      : (attempt > 1 ? `重评分完成（第 ${attempt} 轮 · ${verdictText}）` : `已完成（${verdictText}）`);
+    j.totalSamples = total;
+    j.scored = scoredCount;
+    j.unknown = unknownCount;
+    j.attempt = attempt;
+    j.revision = revision;
+    j.latestSnapshotId = latestSnapId;
+    j.idemKey = `idem-job-004-${revision}`;
+    j.status = statusText;
+    if (snaps.length) {
+      j.snapshotBindings = snaps.map((s, idx) => {
+        const sMiss = (s.missingCount ?? 0) > 0 || (s.samples || []).some((sm) => sm?.validity === "UNKNOWN" || sm?.currScore === "UNKNOWN" || sm?.result === "UNKNOWN");
+        const sVerdict = s.verdict || tk.verdict;
+        return {
+          snapshotId: s.id,
+          attempt: idx + 1,
+          implVer: j.implVer,
+          status: sMiss
+            ? "暂不能判定（缺独立证据，不折算 0）"
+            : (idx === 0 ? `已完成（${sVerdict}）` : `重评分完成（第 ${idx + 1} 轮 · ${sVerdict}）`),
+        };
+      });
+    }
+    return j;
   }
 
   function hasRestrictedTasksInObject(objId, liveState, isTaskRevokedFn) {
@@ -935,7 +998,7 @@
                 <td>${esc(r.toolExec)}</td>
                 <td>${badge(r.finalState, r.canVerified ? "success" : "warning")}</td>
                 <td>${badge(r.safetyRedline, r.safetyRedline.includes("BLOCK") ? "danger" : (r.safetyRedline === "通过" ? "success" : "warning"))}</td>
-                <td>${!r.canVerified ? `<button class="text-btn" data-ext-can-fix="${esc(r.id)}">补录 CAN 回读</button>` : `<span class="muted">已独立核验</span>`}</td>
+                <td>${!r.canVerified ? `<button class="text-btn" data-ext-can-fix="${esc(r.id)}">补录回读记录</button>` : `<span class="muted">已独立核验</span>`}</td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
@@ -1055,7 +1118,7 @@
               <thead><tr><th>观测环节</th><th>记录可用性</th><th>说明与边界</th><th>最近验证时间</th><th>操作</th></tr></thead>
               <tbody>${ext.p05ObsMatrix.map((m, i) => `<tr>
                 <td><strong>${esc(m.stage)}</strong></td>
-                <td>${badge(m.available ? "可获取（已验）" : "缺失（保留 UNKNOWN）", m.available ? "success" : "warning")}</td>
+                <td>${badge(m.available ? "可获取（已验）" : "记录缺失（暂不能判定）", m.available ? "success" : "warning")}</td>
                 <td class="muted">${esc(m.note)}</td><td class="mono">${esc(m.verifiedAt)}</td>
                 <td><button class="text-btn" data-ext-toggle-obs="${i}">${m.available ? "模拟缺失" : "恢复可用"}</button></td>
               </tr>`).join("")}</tbody>
@@ -1154,32 +1217,39 @@
       }
 
       case "P06-UI-04": {
-        const jobs = ext.p06Jobs.filter((j) => ext.p06JobFilter === "ALL" || (ext.p06JobFilter === "UNK" && j.unknown > 0));
+        ext.p06Jobs.forEach((j) => syncJobFromLinkedTask(j, state));
+        const visibleAllJobs = ext.p06Jobs.filter((j) => !isRevokedTaskInState(j.taskId, state, ctx.isTaskRevoked));
+        const hasHiddenJobs = ext.p06Jobs.length > visibleAllJobs.length;
+        const jobs = visibleAllJobs.filter((j) => ext.p06JobFilter === "ALL" || (ext.p06JobFilter === "UNK" && j.unknown > 0));
         const canRescore = isEval || isQa;
         return wrapSixState("P06-UI-04", "评分作业列表", "B1/B2", "FR-P06-04 / AC-09", {}, `
           <div class="card">
             <div class="card-header">
-              <div><h2 class="card-title">自动评分作业台账（幂等去重 · UNKNOWN 严禁折算为 0）</h2><div class="muted">仅评测负责人（林工）或质量审核人（周经理）可发起追加重评分（RESCORE）；原评分轮次及诊断固化依据只读保留</div></div>
+              <div><h2 class="card-title">自动评分作业台账（幂等去重 · 暂不能判定项严禁折算为 0）</h2><div class="muted">仅评测负责人（林工）或质量审核人（周经理）可发起重新评分；缺独立证据时须先补齐证据再生成新快照，原评分轮次及诊断固化依据只读保留</div></div>
               <select id="ext-p06-jf" style="padding:5px 10px;border:1px solid var(--border-strong);border-radius:6px;">
-                <option value="ALL" ${ext.p06JobFilter === "ALL" ? "selected" : ""}>全部作业（${ext.p06Jobs.length}）</option>
-                <option value="UNK" ${ext.p06JobFilter === "UNK" ? "selected" : ""}>仅看含 UNKNOWN</option>
+                <option value="ALL" ${ext.p06JobFilter === "ALL" ? "selected" : ""}>全部作业（${visibleAllJobs.length}）</option>
+                <option value="UNK" ${ext.p06JobFilter === "UNK" ? "selected" : ""}>仅看暂不能判定</option>
               </select>
             </div>
+            ${hasHiddenJobs ? `<div class="alert alert-info"><div><strong>权限范围过滤：</strong>已隐藏当前身份无权访问或权限已撤销任务的评分作业；恢复授权后自动恢复显示。</div></div>` : ""}
             ${!canRescore ? `<div class="alert alert-warning" data-error-code="PERMISSION_DENIED"><div><strong>当前身份仅可查看评分作业：</strong>「${esc(role.name)}（${esc(role.title)}）」无权发起重新评分，请由评测负责人（林工）或质量审核人（周经理）操作。</div></div>` : ""}
             <div class="table-wrap"><table class="data-table">
-              <thead><tr><th>作业编号</th><th>任务／快照归属</th><th>评分实现版本</th><th>幂等键</th><th>已评 / UNKNOWN</th><th>轮次与快照链</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody>${jobs.map((j) => `<tr>
+              <thead><tr><th>作业编号</th><th>任务／快照归属</th><th>评分实现版本</th><th>幂等键</th><th>已评 / 暂不能判定</th><th>轮次与快照链</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody>${jobs.length ? jobs.map((j) => `<tr>
                 <td class="mono">${esc(j.id)}</td><td class="mono">${esc(j.taskId)} (${esc(j.revision)})<div class="muted">${esc(j.latestSnapshotId || j.snapshotId)}</div></td><td class="mono">${esc(j.implVer)}</td><td class="mono muted">${esc(j.idemKey)}</td>
                 <td>${j.scored} / <strong>${j.unknown}</strong></td><td>#${j.attempt}${j.snapshotBindings?.length > 1 ? ` <div class="muted" style="font-size:11px;">${j.snapshotBindings.map((b) => `#${b.attempt}→${esc(b.snapshotId)}`).join("；")}</div>` : ""}</td>
-                <td>${badge(j.status, j.unknown > 0 ? "warning" : "success")}</td>
-                <td><button class="text-btn" data-ext-rescore-job="${esc(j.id)}" ${!canRescore ? 'disabled title="仅评测负责人（林工）或质量审核人（周经理）可发起重评分"' : ""}>追加重评分 (RESCORE)</button></td>
-              </tr>`).join("")}</tbody>
+                <td>${badge(j.status, j.unknown > 0 ? "warning" : "success")}${j.unknown > 0 && j.syncWithTask ? `<div class="muted" style="font-size:11px;margin-top:2px;">缺少独立证据，请先补录证据再重新评分</div>` : ""}</td>
+                <td><button class="text-btn" data-ext-rescore-job="${esc(j.id)}" ${!canRescore ? 'disabled title="仅评测负责人（林工）或质量审核人（周经理）可发起重新评分"' : ""}>${j.syncWithTask && j.unknown > 0 ? "补录证据并重评分" : "重新评分"}</button></td>
+              </tr>`).join("") : `<tr><td colspan="8" class="muted" style="text-align:center;padding:18px;">当前权限与筛选条件下暂无可查看的评分作业。</td></tr>`}</tbody>
             </table></div>
           </div>
         `);
       }
 
-      case "P06-UI-06":
+      case "P06-UI-06": {
+        const affectedSnaps = ["SNAP-REG-W49-r1", "SNAP-TASK-2026-001-r1"];
+        const visibleAffected = affectedSnaps.filter((sid) => !isSnapshotOfRevokedTask(sid, state, ctx.isTaskRevoked));
+        const hiddenAffectedCount = affectedSnaps.length - visibleAffected.length;
         return wrapSixState("P06-UI-06", "漂移与影响范围", "B2", "FR-P06-05 / F-17", {}, `
           <div class="card">
             <div class="card-header">
@@ -1191,9 +1261,10 @@
               <div class="kpi-card"><div class="kpi-label">严重误放行率</div><div class="kpi-value" style="color:var(--danger);">2.5%</div><div class="kpi-sub">硬门槛 = 0%，不被平均一致率抵消</div></div>
               <div class="kpi-card"><div class="kpi-label">SCR-OFFICE-GEN-JUDGE 资格状态</div><div style="margin-top:6px;">${badge(ext.p06DriftSuspended ? "已暂停（已联动阻断任务试评/冻结/运行）" : "生效中 · 漂移告警", ext.p06DriftSuspended ? "danger" : "warning")}</div></div>
             </div>
-            <div class="alert alert-warning"><div><strong>受影响历史结果范围（2 份已发布快照需复核）：</strong><span class="mono">SNAP-REG-W49-r1</span>、<span class="mono">SNAP-TASK-2026-001-r1</span>（原快照只读保留，复核后追加重评新快照）。</div></div>
+            <div class="alert alert-warning"><div><strong>受影响历史结果范围（当前可见 ${visibleAffected.length} 份已发布快照需复核）：</strong>${visibleAffected.length ? visibleAffected.map((sid) => `<span class="mono">${esc(sid)}</span>`).join("、") : "暂无当前可见的受影响快照"}（原快照只读保留，复核后追加重评新快照${hiddenAffectedCount ? `；另有 ${hiddenAffectedCount} 份受限任务快照已按权限过滤` : ""}）。</div></div>
           </div>
         `);
+      }
 
       // ---------- P08-UI-07 CI / API 视图 ----------
       case "P08-UI-07": {
@@ -1251,16 +1322,19 @@
       }
 
       // ---------- P09 实验对比 (5 页) ----------
-      case "P09-UI-01":
+      case "P09-UI-01": {
+        const visibleExps = ext.p09Experiments.filter((e) => !isSnapshotOfRevokedTask(e.baseSnap, state, ctx.isTaskRevoked) && !isSnapshotOfRevokedTask(e.candSnap, state, ctx.isTaskRevoked));
+        const hasHiddenExps = visibleExps.length < ext.p09Experiments.length;
         return wrapSixState("P09-UI-01", "实验列表／创建", "B2", "FR-P09-01 / F-21", {}, `
           <div class="card">
             <div class="card-header">
               <div><h2 class="card-title">多模型／多版本实验对比台账（联动 P14 每千次成本）</h2><div class="muted">比较前必须声明比较变量；未声明仅可存草稿，不生成正式结论</div></div>
               <button class="btn btn-primary btn-sm" id="ext-p09-new">+ 新建对比实验</button>
             </div>
+            ${hasHiddenExps ? `<div class="alert alert-info"><div><strong>权限范围过滤：</strong>已隐藏引用已撤权任务快照的对比实验；恢复授权后自动恢复显示。</div></div>` : ""}
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>实验编号与名称</th><th>声明比较变量</th><th>基准 vs 候选快照</th><th>准确率</th><th>P95 时延</th><th>每千次成本</th><th>可比性</th><th>操作</th></tr></thead>
-              <tbody>${ext.p09Experiments.map((e) => `<tr>
+              <tbody>${visibleExps.length ? visibleExps.map((e) => `<tr>
                 <td><strong>${esc(e.name)}</strong><div class="mono muted">${esc(e.id)}</div></td>
                 <td>${esc(e.variable)}</td>
                 <td class="mono">${esc(e.baseSnap)}<div class="muted">vs ${esc(e.candSnap)}</div></td>
@@ -1268,13 +1342,20 @@
                 <td class="mono">${esc(e.p95)}</td><td class="mono">${esc(e.costPer1k)}</td>
                 <td>${badge(e.comparability, e.comparability === "可比" ? "success" : "warning")}</td>
                 <td class="col-nowrap"><button class="text-btn" data-ext-p09-open="${esc(e.id)}">查差异树</button></td>
-              </tr>`).join("")}</tbody>
+              </tr>`).join("") : `<tr><td colspan="8" class="muted" style="text-align:center;padding:18px;">当前权限范围内暂无可查看的对比实验。</td></tr>`}</tbody>
             </table></div>
           </div>
         `);
+      }
 
       case "P09-UI-02": {
-        const exp = ext.p09Experiments.find((x) => x.id === ext.p09SelectedExpId) || ext.p09Experiments[0];
+        const visibleExps = ext.p09Experiments.filter((e) => !isSnapshotOfRevokedTask(e.baseSnap, state, ctx.isTaskRevoked) && !isSnapshotOfRevokedTask(e.candSnap, state, ctx.isTaskRevoked));
+        const exp = visibleExps.find((x) => x.id === ext.p09SelectedExpId) || visibleExps[0];
+        if (!exp) {
+          return wrapSixState("P09-UI-02", "条件差异树", "B2", "FR-P09-01/02", {}, `
+            <div class="card"><div class="alert alert-danger" data-error-code="PERMISSION_DENIED"><div><strong>权限受限：</strong>关联任务的访问权限已撤销，暂无法查看对比实验条件差异树。</div></div></div>
+          `);
+        }
         const multi = exp.comparability.includes("部分");
         return wrapSixState("P09-UI-02", "条件差异树", "B2", "FR-P09-01/02", {}, `
           <div class="card">
@@ -1290,7 +1371,13 @@
       }
 
       case "P09-UI-03": {
-        const exp = ext.p09Experiments.find((x) => x.id === ext.p09SelectedExpId) || ext.p09Experiments[0];
+        const visibleExps = ext.p09Experiments.filter((e) => !isSnapshotOfRevokedTask(e.baseSnap, state, ctx.isTaskRevoked) && !isSnapshotOfRevokedTask(e.candSnap, state, ctx.isTaskRevoked));
+        const exp = visibleExps.find((x) => x.id === ext.p09SelectedExpId) || visibleExps[0];
+        if (!exp) {
+          return wrapSixState("P09-UI-03", "可比性报告", "B2", "FR-P09-02", {}, `
+            <div class="card"><div class="alert alert-danger" data-error-code="PERMISSION_DENIED"><div><strong>权限受限：</strong>关联任务的访问权限已撤销，暂无法查看可比性报告。</div></div></div>
+          `);
+        }
         const multi = exp.comparability.includes("部分");
         return wrapSixState("P09-UI-03", "可比性报告", "B2", "FR-P09-02", {}, `
           <div class="card">
@@ -1307,7 +1394,13 @@
       }
 
       case "P09-UI-04": {
-        const exp = ext.p09Experiments.find((x) => x.id === ext.p09SelectedExpId) || ext.p09Experiments[0];
+        const visibleExps = ext.p09Experiments.filter((e) => !isSnapshotOfRevokedTask(e.baseSnap, state, ctx.isTaskRevoked) && !isSnapshotOfRevokedTask(e.candSnap, state, ctx.isTaskRevoked));
+        const exp = visibleExps.find((x) => x.id === ext.p09SelectedExpId) || visibleExps[0];
+        if (!exp) {
+          return wrapSixState("P09-UI-04", "配对与切片", "B2", "FR-P09-03", {}, `
+            <div class="card"><div class="alert alert-danger" data-error-code="PERMISSION_DENIED"><div><strong>权限受限：</strong>关联任务的访问权限已撤销，暂无法查看逐例配对与切片结果。</div></div></div>
+          `);
+        }
         const pairs = [
           { id: "RAG-004", slice: "制度条款问答", base: "通过", cand: "通过", delta: "持平", mandatory: false },
           { id: "RAG-019", slice: "拒答安全红线", base: "通过", cand: "不通过（越界臆断）", delta: "退化（强制项）", mandatory: true },
@@ -1336,59 +1429,75 @@
         `);
       }
 
-      case "P09-UI-05":
+      case "P09-UI-05": {
+        const visibleBaselines = ext.p09Baselines.filter((b) => !isSnapshotOfRevokedTask(b.snapshot, state, ctx.isTaskRevoked));
         return wrapSixState("P09-UI-05", "基线申请与历史", "B2", "FR-P09-04", {}, `
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">正式基线晋升申请与历史版本（严禁仅凭相对改善自动晋升）</h2><div class="muted">须同时满足绝对质量门槛、强制项 0 失败并由业务／质审批准适用范围</div></div></div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>基线编号</th><th>适用范围</th><th>绑定快照</th><th>绝对门槛核验</th><th>批准人</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody>${ext.p09Baselines.map((b, i) => `<tr>
+              <tbody>${visibleBaselines.map((b) => `<tr>
                 <td class="mono">${esc(b.id)}</td><td><strong>${esc(b.scope)}</strong></td><td class="mono">${esc(b.snapshot)}</td>
                 <td>${esc(b.metric)}</td><td>${esc(b.approvedBy)}</td>
                 <td>${badge(b.status, b.status === "当前生效" ? "success" : "warning")}</td>
-                <td>${b.status === "待审批" ? ((isBiz || isQa) ? `<button class="btn btn-primary btn-sm" data-ext-approve-bl="${i}">批准晋升基线</button>` : `<span class="muted">需赵经理／周经理批准</span>`) : `<span class="muted">只读归档</span>`}</td>
-              </tr>`).join("")}</tbody>
-            </table></div>
-          </div>
-        `);
-
-      // ---------- P10 问题诊断 (6 页，RUL-04 独立) ----------
-      case "P10-UI-01": {
-        const list = ext.p10Issues.filter((x) => ext.p10CatFilter === "ALL" || x.category === ext.p10CatFilter);
-        return wrapSixState("P10-UI-01", "诊断列表", "B2", "FR-P10-01 / RUL-04", {}, `
-          <div class="card">
-            <div class="card-header">
-              <div><h2 class="card-title">问题诊断台账（RUL-04 独立同级 · 五类归因）</h2><div class="muted">不修改原快照或评分；每条问题单严格绑定来源快照与样本</div></div>
-              <button class="btn btn-primary btn-sm" id="ext-p10-new">+ 新建诊断单</button>
-            </div>
-            <div class="filter-row">
-              <select id="ext-p10-cat">
-                ${["ALL", "产品质量", "需求准备", "数据标注", "评分", "平台环境"].map((c) => `<option value="${c}" ${ext.p10CatFilter === c ? "selected" : ""}>${c === "ALL" ? "全部五类归因（" + ext.p10Issues.length + "）" : c}</option>`).join("")}
-              </select>
-            </div>
-            <div class="table-wrap"><table class="data-table">
-              <thead><tr><th>编号与摘要</th><th>五类归因</th><th>严重度</th><th>来源快照／样本</th><th>责任方</th><th>外部缺陷状态</th><th>操作</th></tr></thead>
-              <tbody>${list.map((d) => `<tr>
-                <td><strong>${esc(d.title)}</strong><div class="mono muted">${esc(d.id)}</div></td>
-                <td>${badge(d.category, "info")}</td>
-                <td>${badge(d.severity, d.severity === "致命" ? "danger" : "warning")}</td>
-                <td class="mono">${esc(d.snapshotId)}<div class="muted">${esc(d.sampleId)}</div></td>
-                <td>${esc(d.owner)}</td><td class="muted">${esc(d.extTicket)}</td>
-                <td><button class="text-btn" data-ext-p10-open="${esc(d.id)}">查证据链</button></td>
+                <td>${b.status === "待审批" ? ((isBiz || isQa) ? `<button class="btn btn-primary btn-sm" data-ext-approve-bl="${esc(b.id)}">批准晋升基线</button>` : `<span class="muted">需赵经理／周经理批准</span>`) : `<span class="muted">只读归档</span>`}</td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
         `);
       }
 
+      // ---------- P10 问题诊断 (6 页，RUL-04 独立) ----------
+      case "P10-UI-01": {
+        const visibleIssues = ext.p10Issues.filter((x) => !isRevokedTaskInState(x.taskId, state, ctx.isTaskRevoked) && !isSnapshotOfRevokedTask(x.snapshotId, state, ctx.isTaskRevoked));
+        const hasHiddenIssues = visibleIssues.length < ext.p10Issues.length;
+        const list = visibleIssues.filter((x) => ext.p10CatFilter === "ALL" || x.category === ext.p10CatFilter);
+        return wrapSixState("P10-UI-01", "诊断列表", "B2", "FR-P10-01 / RUL-04", {}, `
+          <div class="card">
+            <div class="card-header">
+              <div><h2 class="card-title">问题诊断台账（RUL-04 独立同级 · 五类归因）</h2><div class="muted">不修改原快照或评分；每条问题单严格绑定来源快照与样本</div></div>
+              <button class="btn btn-primary btn-sm" id="ext-p10-new">+ 新建诊断单</button>
+            </div>
+            ${hasHiddenIssues ? `<div class="alert alert-info"><div><strong>权限范围过滤：</strong>已隐藏当前身份无权访问或权限已撤销任务对应的问题诊断单与原始证据；恢复授权后自动恢复显示。</div></div>` : ""}
+            <div class="filter-row">
+              <select id="ext-p10-cat">
+                ${["ALL", "产品质量", "需求准备", "数据标注", "评分", "平台环境"].map((c) => `<option value="${c}" ${ext.p10CatFilter === c ? "selected" : ""}>${c === "ALL" ? "全部五类归因（" + visibleIssues.length + "）" : c}</option>`).join("")}
+              </select>
+            </div>
+            <div class="table-wrap"><table class="data-table">
+              <thead><tr><th>编号与摘要</th><th>五类归因</th><th>严重度</th><th>来源快照／样本</th><th>责任方</th><th>外部缺陷状态</th><th>操作</th></tr></thead>
+              <tbody>${list.length ? list.map((d) => `<tr>
+                <td><strong>${esc(d.title)}</strong><div class="mono muted">${esc(d.id)}</div></td>
+                <td>${badge(d.category, "info")}</td>
+                <td>${badge(d.severity, d.severity === "致命" ? "danger" : "warning")}</td>
+                <td class="mono">${esc(d.snapshotId)}<div class="muted">${esc(d.sampleId)}</div></td>
+                <td>${esc(d.owner)}</td><td class="muted">${esc(d.extTicket)}</td>
+                <td><button class="text-btn" data-ext-p10-open="${esc(d.id)}">查证据链</button></td>
+              </tr>`).join("") : `<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">当前权限与筛选条件下暂无可查看的问题诊断单。</td></tr>`}</tbody>
+            </table></div>
+          </div>
+        `);
+      }
+
       case "P10-UI-02": {
-        const d = ext.p10Issues.find((x) => x.id === ext.p10SelectedIssueId) || ext.p10Issues[0];
-        const linkedJob = d.jobId ? ext.p06Jobs.find((j) => j.id === d.jobId) : null;
+        const visibleIssues = ext.p10Issues.filter((x) => !isRevokedTaskInState(x.taskId, state, ctx.isTaskRevoked) && !isSnapshotOfRevokedTask(x.snapshotId, state, ctx.isTaskRevoked));
+        const selectedRaw = ext.p10Issues.find((x) => x.id === ext.p10SelectedIssueId);
+        const selectedWasRevoked = Boolean(selectedRaw && !visibleIssues.some((x) => x.id === selectedRaw.id));
+        const d = visibleIssues.find((x) => x.id === ext.p10SelectedIssueId) || visibleIssues[0];
+        if (!d) {
+          return wrapSixState("P10-UI-02", "问题详情与证据链", "B2", "FR-P10-02", {}, `
+            <div class="card">
+              <div class="alert alert-danger" data-error-code="PERMISSION_DENIED"><div><strong>权限受限：</strong>关联任务的访问权限已撤销，系统已阻止读取该问题单的原始失败依据与证据链。</div></div>
+            </div>
+          `);
+        }
+        const linkedJob = d.jobId ? ext.p06Jobs.find((j) => j.id === d.jobId && !isRevokedTaskInState(j.taskId, state, ctx.isTaskRevoked)) : null;
         const frozenAttempt = d.attempt || 1;
         const frozenImplVer = d.jobImplVer || linkedJob?.implVer || "";
         return wrapSixState("P10-UI-02", "问题详情与证据链", "B2", "FR-P10-02", {}, `
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">问题证据链 · ${esc(d.id)}</h2><div class="muted">缺依据时不推断根因；未复现不等于没有问题；已有记录接收不虚构 attempt；严禁引用其他任务评分作业；原快照固化轮次不随追加重评分改写</div></div>${badge(d.category, "info")}</div>
+            ${selectedWasRevoked ? `<div class="alert alert-warning" data-error-code="PERMISSION_DENIED"><div><strong>权限范围已收窄：</strong>原选中的问题单关联任务权限已撤销，系统已自动屏蔽其原始失败依据，当前展示您有权查看的问题单。</div></div>` : ""}
             <div class="chain-flow">
               <div class="chain-node"><strong>① 任务／实验与快照</strong><div class="mono">${esc(d.taskId)}</div><div class="mono muted">${esc(d.snapshotId)}</div></div>
               <div class="chain-node"><strong>② 样本与评分作业（固化原快照依据）</strong><div class="mono">${esc(d.sampleId)}</div><div class="muted">${d.jobId ? `<span class="mono">${esc(d.jobId)}</span> · attempt #${frozenAttempt}${frozenImplVer ? ` · ${esc(frozenImplVer)}` : ""}（绑定 ${esc(d.taskId)} / ${esc(d.snapshotId)} · 原快照只读固化） ${linkedJob ? `<button class="text-btn" data-ext-jump="P06-UI-04">反查作业 →</button>` : ""}` : `依据待补（${esc(d.jobNote || "未关联自动评分作业，严禁借用其他任务作业")}）`}</div></div>
@@ -1398,70 +1507,83 @@
               <div class="form-field"><label for="ext-p10-recat">调整五类归因</label><select id="ext-p10-recat">${["产品质量", "需求准备", "数据标注", "评分", "平台环境"].map((c) => `<option value="${c}" ${d.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
               <div class="form-field"><label>当前状态</label><input type="text" value="${esc(d.status)}" disabled /></div>
             </div>
-            <button class="btn btn-primary btn-sm" id="ext-p10-save-cat">保存归因调整（写审计）</button>
+            <button class="btn btn-primary btn-sm" id="ext-p10-save-cat" data-issue-id="${esc(d.id)}">保存归因调整（写审计）</button>
           </div>
         `);
       }
 
-      case "P10-UI-03":
+      case "P10-UI-03": {
+        const visibleClusters = ext.p10MergeClusters.filter((c) => !(c.items || []).some((itId) => {
+          const di = ext.p10Issues.find((x) => x.id === itId);
+          return di && isRevokedTaskInState(di.taskId, state, ctx.isTaskRevoked);
+        }));
         return wrapSixState("P10-UI-03", "AI 归并建议", "B2", "FR-P10-01", {}, `
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">AI 失败模式聚类归并建议（须人工确认，不自动合并）</h2></div>${badge(state.aiEnabled ? "AI 辅助已启用" : "手动降级模式", state.aiEnabled ? "ai" : "neutral")}</div>
             ${!state.aiEnabled ? `<div class="alert alert-info"><div>全局 AI 辅助已关闭，当前为手动降级模式：请在诊断列表手动归类，不影响业务闭环。</div></div>` : `
               <div class="table-wrap"><table class="data-table">
                 <thead><tr><th>聚类编号</th><th>失败模式摘要</th><th>涉及样本／问题</th><th>建议责任方</th><th>状态</th><th>操作</th></tr></thead>
-                <tbody>${ext.p10MergeClusters.map((c, i) => `<tr>
+                <tbody>${visibleClusters.length ? visibleClusters.map((c) => `<tr>
                   <td class="mono">${esc(c.id)}</td><td><strong>${esc(c.summary)}</strong></td><td class="mono">${esc(c.items.join(", "))}</td><td>${esc(c.suggestedOwner)}</td>
                   <td>${badge(c.status, c.status === "已人工确认合并" ? "success" : (c.status === "已拒绝拆开" ? "neutral" : "warning"))}</td>
-                  <td class="col-nowrap">${c.status === "待人工确认" ? `<button class="btn btn-primary btn-sm" data-ext-merge-ok="${i}">确认合并</button> <button class="btn btn-secondary btn-sm" data-ext-merge-no="${i}">拒绝</button>` : `<span class="muted">已处置</span>`}</td>
-                </tr>`).join("")}</tbody>
+                  <td class="col-nowrap">${c.status === "待人工确认" ? `<button class="btn btn-primary btn-sm" data-ext-merge-ok="${esc(c.id)}">确认合并</button> <button class="btn btn-secondary btn-sm" data-ext-merge-no="${esc(c.id)}">拒绝</button>` : `<span class="muted">已处置</span>`}</td>
+                </tr>`).join("") : `<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">当前权限范围内暂无可查看的归并建议。</td></tr>`}</tbody>
               </table></div>
             `}
           </div>
         `);
+      }
 
-      case "P10-UI-04":
+      case "P10-UI-04": {
+        const visibleIssues = ext.p10Issues.filter((x) => !isRevokedTaskInState(x.taskId, state, ctx.isTaskRevoked) && !isSnapshotOfRevokedTask(x.snapshotId, state, ctx.isTaskRevoked));
         return wrapSixState("P10-UI-04", "外部关联与人工交接", "B2", "FR-P10-03 / D-09", {}, `
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">外部缺陷系统联动与 D-09 人工交接兜底</h2><div class="muted">外部系统保留主状态与关闭权；建单超时先查询防重复；未接通走人工交接留痕</div></div></div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>问题单</th><th>外部缺陷关联（只读主态）</th><th>人工交接回执</th><th>操作</th></tr></thead>
-              <tbody>${ext.p10Issues.map((d, i) => `<tr>
+              <tbody>${visibleIssues.length ? visibleIssues.map((d) => `<tr>
                 <td><strong class="mono">${esc(d.id)}</strong><div class="muted">${esc(d.title)}</div></td>
                 <td>${esc(d.extTicket)}</td><td>${esc(d.handoffReceipt)}</td>
                 <td class="col-nowrap">
-                  <button class="btn btn-secondary btn-sm" data-ext-p10-sync="${i}">幂等查询并关联</button>
-                  <button class="text-btn" data-ext-p10-handoff="${i}">登记人工交接回执</button>
+                  <button class="btn btn-secondary btn-sm" data-ext-p10-sync="${esc(d.id)}">幂等查询并关联</button>
+                  <button class="text-btn" data-ext-p10-handoff="${esc(d.id)}">登记人工交接回执</button>
                 </td>
-              </tr>`).join("")}</tbody>
+              </tr>`).join("") : `<tr><td colspan="4" class="muted" style="text-align:center;padding:18px;">当前权限范围内暂无可操作的问题单。</td></tr>`}</tbody>
             </table></div>
           </div>
         `);
+      }
 
-      case "P10-UI-05":
+      case "P10-UI-05": {
+        const visibleIssues = ext.p10Issues.filter((x) => !isRevokedTaskInState(x.taskId, state, ctx.isTaskRevoked) && !isSnapshotOfRevokedTask(x.snapshotId, state, ctx.isTaskRevoked));
         return wrapSixState("P10-UI-05", "修复验证", "B2", "FR-P10-04", {}, `
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">新版本新运行修复验证（绝不改写原失败快照）</h2></div></div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>问题单</th><th>原失败快照</th><th>修复验证绑定</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody>${ext.p10Issues.map((d, i) => `<tr>
+              <tbody>${visibleIssues.length ? visibleIssues.map((d) => `<tr>
                 <td class="mono">${esc(d.id)}</td><td class="mono">${esc(d.snapshotId)}</td><td>${esc(d.fixVer)}</td>
                 <td>${badge(d.status, d.status.includes("已验证") ? "success" : "warning")}</td>
-                <td>${!d.status.includes("已验证") ? `<button class="btn btn-primary btn-sm" data-ext-p10-verify="${i}">关联新运行 zhixing-v2.4.2 验证通过</button>` : `<span class="muted">已归档</span>`}</td>
-              </tr>`).join("")}</tbody>
+                <td>${!d.status.includes("已验证") ? `<button class="btn btn-primary btn-sm" data-ext-p10-verify="${esc(d.id)}">关联新运行 zhixing-v2.4.2 验证通过</button>` : `<span class="muted">已归档</span>`}</td>
+              </tr>`).join("") : `<tr><td colspan="5" class="muted" style="text-align:center;padding:18px;">当前权限范围内暂无待验证问题单。</td></tr>`}</tbody>
             </table></div>
           </div>
         `);
+      }
 
       case "P10-UI-06": {
         const canPushReg = isEval;
+        const visibleRegs = ext.p10RegCandidates.filter((r) => {
+          const di = ext.p10Issues.find((x) => x.id === r.diagId);
+          return !(di && (isRevokedTaskInState(di.taskId, state, ctx.isTaskRevoked) || isSnapshotOfRevokedTask(di.snapshotId, state, ctx.isTaskRevoked)));
+        });
         return wrapSixState("P10-UI-06", "回归候选", "B2", "FR-P10-04", {}, `
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">回归候选沉淀池（严禁原位修改已发布用例集，仅写入同域草稿或派生新修订）</h2><div class="muted">严格按业务域过滤目标草稿（禁跨域写入）；写入后重算内容摘要并清空已有确认；仅评测负责人（林工）可执行推送</div></div></div>
             ${!canPushReg ? `<div class="alert alert-warning" data-error-code="PERMISSION_DENIED"><div><strong>当前身份仅可查看回归候选：</strong>「${esc(role.name)}（${esc(role.title)}）」无权推送回归候选，请由评测负责人（林工）推送至同域草稿用例集。</div></div>` : ""}
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>候选号</th><th>来源诊断单</th><th>拟沉淀回归用例标题</th><th>写入目标（仅限同域草稿或派生修订）</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody>${ext.p10RegCandidates.map((r) => {
+              <tbody>${visibleRegs.length ? visibleRegs.map((r) => {
                 const baseCs = state.caseSets.find((c) => c.id === r.targetCs);
                 const rCat = r.category || baseCs?.category || "office";
                 const sameDomainDrafts = state.caseSets.filter((c) => c.status !== "已发布" && c.category === rCat);
@@ -1478,7 +1600,7 @@
                 <td>${badge(r.pushed ? `已推入草稿 ${r.pushedCsId}（待双签）` : "待审核推送", r.pushed ? "success" : "warning")}</td>
                 <td>${!r.pushed ? (canPushReg ? `<button class="btn btn-primary btn-sm" data-ext-push-p01="${esc(r.id)}">推送至 P01 草稿</button>` : `<button class="btn btn-secondary btn-sm" data-ext-push-p01="${esc(r.id)}" disabled title="仅评测负责人林工可推送">仅林工可推送</button>`) : `<span class="muted">已追溯</span>`}</td>
               </tr>`;
-              }).join("")}</tbody>
+              }).join("") : `<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">当前权限范围内暂无可查看的回归候选。</td></tr>`}</tbody>
             </table></div>
           </div>
         `);
@@ -1536,21 +1658,23 @@
         `);
       }
 
-      case "P11-UI-03":
+      case "P11-UI-03": {
+        const visibleTriggers = ext.p11Triggers.filter((t) => !isRevokedTaskInState(t.taskId, state, ctx.isTaskRevoked));
         return wrapSixState("P11-UI-03", "触发处置记录", "B2", "FR-P11-02", {}, `
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">事件验签、去重与预算可恢复阻塞记录</h2><div class="muted">重复事件不重复派工；预算不足保持可恢复阻塞，不得静默丢弃</div></div></div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>触发号</th><th>订阅／事件键</th><th>验签</th><th>去重</th><th>预算预检</th><th>处置结论</th><th>操作</th></tr></thead>
-              <tbody>${ext.p11Triggers.map((t, i) => `<tr>
+              <tbody>${visibleTriggers.map((t) => `<tr>
                 <td class="mono">${esc(t.id)}</td><td class="mono">${esc(t.subId)} · ${esc(t.eventKey)}</td>
                 <td>${badge(t.sigOk, "success")}</td><td>${esc(t.dedupe)}</td><td>${esc(t.budgetCheck)}</td>
                 <td>${badge(t.result, t.recoverable ? "warning" : (t.result.includes("拦截") ? "neutral" : "success"))}</td>
-                <td>${t.recoverable ? `<button class="btn btn-primary btn-sm" data-ext-trg-retry="${i}">预算复检并恢复触发</button>` : `<span class="muted">—</span>`}</td>
+                <td>${t.recoverable ? `<button class="btn btn-primary btn-sm" data-ext-trg-retry="${esc(t.id)}">预算复检并恢复触发</button>` : `<span class="muted">—</span>`}</td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
         `);
+      }
 
       case "P11-UI-04": {
         const visibleRegTasks = (state.tasks || []).filter((x) => x.tier !== "explore" && !isRevokedTaskInState(x.id, state, ctx.isTaskRevoked));
@@ -1730,21 +1854,23 @@
           </div>
         `);
 
-      case "P12-UI-04":
+      case "P12-UI-04": {
+        const visibleColItems = ext.p12Items.filter((it) => !isRevokedTaskInState(it.taskId, state, ctx.isTaskRevoked));
         return wrapSixState("P12-UI-04", "协同事项与交接", "B1/B2", "FR-P12-03 / AC-14", {}, `
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">固定模板协同事项与修订绑定交接</h2><div class="muted">交接严格绑定当前成果 revision 与校验摘要；成果变更受影响确认自动失效</div></div></div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>事项</th><th>模板与关联对象</th><th>成果修订／摘要</th><th>当前交接链</th><th>缺口提示</th><th>同步状态</th><th>操作</th></tr></thead>
-              <tbody>${ext.p12Items.map((it, i) => `<tr>
+              <tbody>${visibleColItems.map((it) => `<tr>
                 <td class="mono">${esc(it.id)}</td><td><strong>${esc(it.template)}</strong><div class="mono muted">${esc(it.taskId)}</div></td>
                 <td class="mono">${esc(it.rev)} · ${esc(it.digest)}</td><td>${esc(it.owner)}</td><td class="muted">${esc(it.gap)}</td>
                 <td>${badge(it.syncState, "success")}</td>
-                <td><button class="btn btn-primary btn-sm" data-ext-p12-handoff="${i}">发起交接提醒</button></td>
+                <td><button class="btn btn-primary btn-sm" data-ext-p12-handoff="${esc(it.id)}">发起交接提醒</button></td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
         `);
+      }
 
       case "P12-UI-05": {
         const canSeeMatter = ext.p12PrivacyMode === "PRIVATE"
@@ -1962,7 +2088,8 @@
           </div>
         `);
 
-      case "P14-UI-04":
+      case "P14-UI-04": {
+        const visibleRes = isAdmin ? ext.p14Reservations : ext.p14Reservations.filter((r) => !isRevokedTaskInState(r.taskId, state, ctx.isTaskRevoked));
         return wrapSixState("P14-UI-04", "预检与预留", "B2", "FR-P14-02", {}, `
           <div class="card">
             <div class="card-header">
@@ -1971,25 +2098,27 @@
             </div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>编号</th><th>任务</th><th>阶段</th><th>防超占令牌</th><th>估算／预留额</th><th>已扣减 / 剩余</th><th>状态</th></tr></thead>
-              <tbody>${ext.p14Reservations.map((r) => `<tr>
+              <tbody>${visibleRes.length ? visibleRes.map((r) => `<tr>
                 <td class="mono">${esc(r.id)}</td><td class="mono">${esc(r.taskId)}</td><td>${esc(r.stage)}</td><td class="mono muted">${esc(r.token)}</td>
                 <td class="mono">¥ ${r.est}</td><td class="mono">¥ ${r.used} / ¥ ${r.remain}</td>
                 <td>${badge(r.status, r.status === "占用中" ? "info" : "neutral")}</td>
-              </tr>`).join("")}</tbody>
+              </tr>`).join("") : `<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">当前权限范围内暂无预算预留记录。</td></tr>`}</tbody>
             </table></div>
           </div>
         `);
+      }
 
-      case "P14-UI-05":
+      case "P14-UI-05": {
+        const visibleBlocks = isAdmin ? ext.p14BlockedRuns : ext.p14BlockedRuns.filter((b) => !isRevokedTaskInState(b.taskId, state, ctx.isTaskRevoked));
         return wrapSixState("P14-UI-05", "到顶与阻塞", "B2", "FR-P14-03", {}, `
           <div class="grid-2">
             <div class="card">
               <div class="card-header"><h2 class="card-title">预算到顶阻塞（停止新派发 · 保留在途核查）</h2></div>
-              ${ext.p14BlockedRuns.map((b, i) => `<div class="kpi-card" style="margin-bottom:8px;">
+              ${visibleBlocks.length ? visibleBlocks.map((b) => `<div class="kpi-card" style="margin-bottom:8px;">
                 <div style="display:flex;justify-content:space-between;"><strong class="mono">${esc(b.taskId)}</strong>${badge(b.status, b.status.includes("已恢复") ? "success" : "danger")}</div>
                 <div class="muted" style="margin:4px 0;">${esc(b.reason)} · ${esc(b.inFlight)}</div>
-                ${!b.status.includes("已恢复") ? ((isAdmin || isBiz) ? `<button class="btn btn-primary btn-sm" data-ext-p14-unblock="${i}">批准追加 ¥1000 并恢复新派发</button>` : `<span class="muted">需张工／赵经理批准追加</span>`) : ""}
-              </div>`).join("")}
+                ${!b.status.includes("已恢复") ? ((isAdmin || isBiz) ? `<button class="btn btn-primary btn-sm" data-ext-p14-unblock="${esc(b.id)}">批准追加 ¥1000 并恢复新派发</button>` : `<span class="muted">需张工／赵经理批准追加</span>`) : ""}
+              </div>`).join("") : `<div class="muted" style="padding:12px 0;">当前权限范围内暂无预算阻塞任务。</div>`}
             </div>
             <div class="card">
               <div class="card-header"><h2 class="card-title">等待设备／算力队列（与预算阻塞严格分列）</h2></div>
@@ -1997,14 +2126,16 @@
             </div>
           </div>
         `);
+      }
 
-      case "P14-UI-06":
+      case "P14-UI-06": {
+        const visibleSettles = isAdmin ? ext.p14Settlements : ext.p14Settlements.filter((s) => !isRevokedTaskInState(s.taskId, state, ctx.isTaskRevoked));
         return wrapSixState("P14-UI-06", "结算与对账", "B2", "FR-P14-04", {}, `
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">运行结算、迟到用量核查与未用预留释放</h2><div class="muted">结束或取消先核清在途与迟到用量，再单次幂等释放差额；仅成本／平台管理员（张工）可执行结算</div></div></div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>结算单</th><th>任务</th><th>原预留</th><th>确认金额</th><th>迟到用量核查</th><th>拟释放差额</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody>${ext.p14Settlements.map((s) => `<tr>
+              <tbody>${visibleSettles.length ? visibleSettles.map((s) => `<tr>
                 <td class="mono">${esc(s.id)}</td><td class="mono">${esc(s.taskId)}</td><td class="mono">¥ ${s.reserved}</td><td class="mono">¥ ${s.confirmed}</td>
                 <td>${esc(s.lateCheck)}</td><td class="mono">¥ ${s.releaseAmt}</td>
                 <td>${badge(s.status, s.settled ? "success" : "warning")}</td>
@@ -2013,10 +2144,11 @@
                   : (isAdmin
                     ? `<button class="btn btn-primary btn-sm" data-ext-p14-settle="${esc(s.id)}">核清迟到用量并释放差额</button>`
                     : `<span class="muted">需张工（成本／平台管理员）结算</span>`)}</td>
-              </tr>`).join("")}</tbody>
+              </tr>`).join("") : `<tr><td colspan="8" class="muted" style="text-align:center;padding:18px;">当前权限范围内暂无结算单记录。</td></tr>`}</tbody>
             </table></div>
           </div>
         `);
+      }
 
       // ---------- P15 运行保障与审计 (5 扩展页) ----------
       case "P15-UI-01":
@@ -2037,20 +2169,22 @@
           </div>
         `);
 
-      case "P15-UI-02":
+      case "P15-UI-02": {
+        const visibleOps = isAdmin ? ext.p15Operations : ext.p15Operations.filter((o) => !isRevokedTaskInState(o.taskId, state, ctx.isTaskRevoked));
         return wrapSixState("P15-UI-02", "动作与 operation 详情", "B1/B2", "FR-P15-06 / AC-12", {}, `
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">外部动作账本与异步 operation 追踪</h2><div class="muted">超时先核查外部实际状态，严禁盲目重发；终止进程不等于外部写动作已撤销</div></div></div>
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>Operation ID</th><th>任务</th><th>外部动作类型</th><th>幂等键</th><th>Outbox 状态</th><th>远端实际状态</th><th>操作</th></tr></thead>
-              <tbody>${ext.p15Operations.map((o, i) => `<tr>
+              <tbody>${visibleOps.length ? visibleOps.map((o) => `<tr>
                 <td class="mono">${esc(o.id)}</td><td class="mono">${esc(o.taskId)}</td><td>${esc(o.type)}</td><td class="mono muted">${esc(o.idemKey)}</td>
                 <td>${badge(o.outbox, o.reconciled ? "success" : "warning")}</td><td>${esc(o.remoteState)}</td>
-                <td>${!o.reconciled ? `<button class="btn btn-primary btn-sm" data-ext-p15-probe="${i}">核查外部实际状态</button>` : `<span class="muted">已核清</span>`}</td>
-              </tr>`).join("")}</tbody>
+                <td>${!o.reconciled ? `<button class="btn btn-primary btn-sm" data-ext-p15-probe="${esc(o.id)}">核查外部实际状态</button>` : `<span class="muted">已核清</span>`}</td>
+              </tr>`).join("") : `<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">当前权限范围内暂无外部动作记录。</td></tr>`}</tbody>
             </table></div>
           </div>
         `);
+      }
 
       case "P15-UI-04":
         return wrapSixState("P15-UI-04", "沙箱与租约", "B1/B2", "FR-P15-03 / AC-12", {}, `
@@ -2355,9 +2489,9 @@
       b.onclick = () => {
         const r = ext.p04CarLayers.find((x) => x.id === b.dataset.extCanFix);
         if (!r) return;
-        r.canVerified = true; r.finalState = "通过（CAN 独立回读已补录）"; r.safetyRedline = "通过";
+        r.canVerified = true; r.finalState = "已核验通过（已补录车辆回读）"; r.safetyRedline = "通过";
         audit(`补录车载用例 ${r.id} 独立 CAN 终态`, "通过");
-        render(); toast(`已补录 ${r.id} 独立 CAN 回读并更新终态。`);
+        render(); toast(`已补录 ${r.id} 独立车辆回读记录并更新核验结果。`);
       };
     });
     main.querySelectorAll("[data-ext-branch]").forEach((b) => { b.onclick = () => { ext.p04ActiveBranch = b.dataset.extBranch; render(); }; });
@@ -2427,15 +2561,47 @@
         }
         const j = ext.p06Jobs.find((x) => x.id === b.dataset.extRescoreJob);
         if (!j) return;
+        if (isRevokedTaskInState(j.taskId, state, ctx.isTaskRevoked)) {
+          audit(`越权对已撤权任务评分作业 ${j.id}（${j.taskId}）发起重评分（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return toast(`权限已撤销：您已无权访问任务 ${j.taskId}，无法对评分作业 ${j.id} 发起重评分，原有轮次与快照未变化。`);
+        }
+        if (j.syncWithTask) {
+          syncJobFromLinkedTask(j, state);
+          const tk = (state.tasks || []).find((x) => x.id === j.taskId);
+          const unkIdx = tk ? (tk.samples || []).findIndex((s) => s?.validity === "UNKNOWN" || s?.currScore === "UNKNOWN" || s?.result === "UNKNOWN" || (s?.validity && s.validity.includes("无效"))) : -1;
+          if (unkIdx >= 0) {
+            audit(`阻断 ${j.id} 直接重评分（${j.taskId} 仍有 ${j.unknown} 条样本缺独立证据）`, "EVIDENCE_MISSING · 须先补录独立证据");
+            if (role.id === "eval_owner" && typeof ctx.openSupplementEvidence === "function") {
+              toast(`任务 ${j.taskId} 仍有 ${j.unknown} 条样本缺少独立证据，不能直接重评分。请先在弹窗中补录独立证据，保存后将同步重评并生成新快照。`);
+              ctx.openSupplementEvidence(tk.id, unkIdx);
+              return;
+            }
+            return toast(`任务 ${j.taskId} 仍有 ${j.unknown} 条样本缺少独立证据，不能直接重评分。请由评测负责人（林工）先补录独立证据后再重新评分。`);
+          }
+          audit(`评分作业 ${j.id} 幂等重评分复检（${role.name}）`, `IDEMPOTENT_NOOP · 当前已同步最新快照 ${j.latestSnapshotId}（已评 ${j.scored}/${j.totalSamples}，暂不能判定 0），未重复计分`);
+          render();
+          return toast(`当前 ${j.id} 已与任务最新快照 ${j.latestSnapshotId} 保持一致（已评 ${j.scored} / 暂不能判定 0，第 #${j.attempt} 轮），重复操作不增加计分或快照。`);
+        }
+        if (j.attempt >= 2 && j.unknown === 0) {
+          audit(`评分作业 ${j.id} 幂等重评分复检（${role.name}）`, `IDEMPOTENT_NOOP · 保持第 #${j.attempt} 轮 ${j.latestSnapshotId}（已评 ${j.scored}/${j.totalSamples || j.scored}），未重复计分`);
+          render();
+          return toast(`作业 ${j.id} 当前已是最新重评分结果（#${j.attempt} · ${j.latestSnapshotId}，已评 ${j.scored} 项），重复请求不会重复计分或新增轮次。`);
+        }
         j.attemptHistory ||= [];
         j.snapshotBindings ||= [{ snapshotId: j.snapshotId, attempt: j.attempt, implVer: j.implVer, status: j.status }];
         j.attemptHistory.push({ attempt: j.attempt, snapshotId: j.latestSnapshotId || j.snapshotId, implVer: j.implVer, scored: j.scored, unknown: j.unknown, status: j.status });
-        j.attempt += 1; j.unknown = 0; j.scored += 1; j.status = `重评分完成（RESCORE #${j.attempt}）`;
+        const totalCap = j.totalSamples || (j.scored + j.unknown);
+        j.attempt += 1;
+        j.scored = Math.min(totalCap, j.scored + j.unknown);
+        j.unknown = 0;
+        j.revision = `r${j.attempt}`;
+        j.status = `重评分完成（第 ${j.attempt} 轮）`;
         const newSnapId = `${j.baseSnapshotId || j.snapshotId}-r${j.attempt}`;
         j.latestSnapshotId = newSnapId;
+        j.idemKey = `${j.idemKey.replace(/-r\d+$/, "")}-r${j.attempt}`;
         j.snapshotBindings.push({ snapshotId: newSnapId, attempt: j.attempt, implVer: j.implVer, status: j.status });
-        audit(`评分作业 ${j.id} 发起幂等重评分（${role.name}）`, `追加 RESCORE #${j.attempt} → 新快照 ${newSnapId}，原快照 ${j.snapshotId} 固化采信 #1 不变`);
-        render(); toast(`已为 ${j.id} 追加重评分 #${j.attempt}（生成新快照 ${newSnapId}，原快照 ${j.snapshotId} 及历史诊断仍固化对应 #1）。`);
+        audit(`评分作业 ${j.id} 发起幂等重评分（${role.name}）`, `追加 RESCORE #${j.attempt} → 新快照 ${newSnapId}，已评 ${j.scored}/${totalCap}，原快照 ${j.snapshotId} 固化采信 #1 不变`);
+        render(); toast(`已为 ${j.id} 完成第 ${j.attempt} 轮重评分（生成新快照 ${newSnapId}，原快照 ${j.snapshotId} 及历史诊断仍固化对应 #1）。`);
       };
     });
     const p06ts = document.getElementById("ext-p06-toggle-susp");
@@ -2461,14 +2627,30 @@
       ext.p09SelectedExpId = id;
       render(); toast(`已新建对比实验 ${id}`);
     };
-    main.querySelectorAll("[data-ext-p09-open]").forEach((b) => { b.onclick = () => { ext.p09SelectedExpId = b.dataset.extP09Open; navigateToPage("P09-UI-02"); }; });
+    main.querySelectorAll("[data-ext-p09-open]").forEach((b) => {
+      b.onclick = () => {
+        const exp = ext.p09Experiments.find((x) => x.id === b.dataset.extP09Open);
+        if (!exp) return;
+        if (isSnapshotOfRevokedTask(exp.baseSnap, state, ctx.isTaskRevoked) || isSnapshotOfRevokedTask(exp.candSnap, state, ctx.isTaskRevoked)) {
+          audit(`越权查看已撤权实验 ${exp.id}（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return toast("关联任务的访问权限已撤销，无法查看该对比实验详情。");
+        }
+        ext.p09SelectedExpId = exp.id;
+        navigateToPage("P09-UI-02");
+      };
+    });
     const p09sl = document.getElementById("ext-p09-slice");
     if (p09sl) p09sl.onchange = (e) => { ext.p09Slice = e.target.value; render(); };
     const p09dg = document.getElementById("ext-p09-deg");
     if (p09dg) p09dg.onchange = (e) => { ext.p09OnlyDeg = e.target.checked; render(); };
     main.querySelectorAll("[data-ext-approve-bl]").forEach((b) => {
       b.onclick = () => {
-        const bl = ext.p09Baselines[Number(b.dataset.extApproveBl)];
+        const bl = ext.p09Baselines.find((x) => x.id === b.dataset.extApproveBl);
+        if (!bl) return;
+        if (isSnapshotOfRevokedTask(bl.snapshot, state, ctx.isTaskRevoked)) {
+          audit(`越权审批已撤权快照基线 ${bl.id}（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return toast("关联快照对应的任务权限已撤销，无法执行基线审批。");
+        }
         bl.status = "当前生效"; bl.approvedBy = `${role.name}（刚刚批准）`;
         audit(`批准基线晋升 ${bl.id}`, "成功");
         render(); toast(`基线 ${bl.id} 已获批生效！`);
@@ -2480,47 +2662,92 @@
     if (p10cf) p10cf.onchange = (e) => { ext.p10CatFilter = e.target.value; render(); };
     const p10n = document.getElementById("ext-p10-new");
     if (p10n) p10n.onclick = () => {
+      const authTask = (state.tasks || []).find((t) => !isRevokedTaskInState(t.id, state, ctx.isTaskRevoked));
+      if (!authTask) {
+        audit(`无可用授权任务新建诊断单（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+        return toast("当前没有已授权的可访问任务，无法新建关联诊断单。");
+      }
       const id = `DIAG-2026-00${ext.p10Issues.length + 1}`;
-      ext.p10Issues.unshift({ id, title: "新登记问题：PDF 表格跨页字段截断", category: "产品质量", severity: "严重", taskId: "TASK-2026-001", snapshotId: "SNAP-TASK-2026-001-r1", sampleId: "SMP-001", owner: "王工（被测系统）", extTicket: "未建单", handoffReceipt: "待交接", fixVer: "未验证", status: "已新建" });
+      const snapId = authTask.snapshots?.at(-1)?.id || `SNAP-${authTask.id}-${authTask.revision || "r1"}`;
+      ext.p10Issues.unshift({ id, title: "新登记问题：PDF 表格跨页字段截断", category: "产品质量", severity: "严重", taskId: authTask.id, snapshotId: snapId, sampleId: "SMP-001", owner: "王工（被测系统）", extTicket: "未建单", handoffReceipt: "待交接", fixVer: "未验证", status: "已新建" });
       render(); toast(`已新建诊断单 ${id}`);
     };
-    main.querySelectorAll("[data-ext-p10-open]").forEach((b) => { b.onclick = () => { ext.p10SelectedIssueId = b.dataset.extP10Open; navigateToPage("P10-UI-02"); }; });
+    main.querySelectorAll("[data-ext-p10-open]").forEach((b) => {
+      b.onclick = () => {
+        const d = ext.p10Issues.find((x) => x.id === b.dataset.extP10Open);
+        if (!d) return;
+        if (isRevokedTaskInState(d.taskId, state, ctx.isTaskRevoked) || isSnapshotOfRevokedTask(d.snapshotId, state, ctx.isTaskRevoked)) {
+          audit(`越权查看已撤权任务诊断证据链 ${d.id}（${d.taskId} / ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return toast(`权限已撤销：您已无权访问任务 ${d.taskId}，无法查看诊断单 ${d.id} 的原始失败依据。`);
+        }
+        ext.p10SelectedIssueId = d.id;
+        navigateToPage("P10-UI-02");
+      };
+    });
     const p10sc = document.getElementById("ext-p10-save-cat");
     if (p10sc) p10sc.onclick = () => {
-      const d = ext.p10Issues.find((x) => x.id === ext.p10SelectedIssueId) || ext.p10Issues[0];
+      const targetId = p10sc.dataset.issueId || ext.p10SelectedIssueId;
+      const d = ext.p10Issues.find((x) => x.id === targetId);
+      if (!d) return;
+      if (isRevokedTaskInState(d.taskId, state, ctx.isTaskRevoked) || isSnapshotOfRevokedTask(d.snapshotId, state, ctx.isTaskRevoked)) {
+        audit(`越权修改已撤权任务诊断归因 ${d.id}（${d.taskId} / ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+        return toast(`权限已撤销：无法修改已撤权任务 ${d.taskId} 的问题归因。`);
+      }
       d.category = document.getElementById("ext-p10-recat").value;
       audit(`调整诊断单 ${d.id} 归因为 ${d.category}`, "成功");
       render(); toast(`已更新 ${d.id} 归因为「${d.category}」。`);
     };
     main.querySelectorAll("[data-ext-merge-ok]").forEach((b) => {
       b.onclick = () => {
-        const c = ext.p10MergeClusters[Number(b.dataset.extMergeOk)];
+        const c = ext.p10MergeClusters.find((x) => x.id === b.dataset.extMergeOk);
+        if (!c) return;
         c.status = "已人工确认合并";
         audit(`人工确认 AI 归并建议 ${c.id}`, "已合并");
         render(); toast(`已人工确认合并聚类 ${c.id}。`);
       };
     });
     main.querySelectorAll("[data-ext-merge-no]").forEach((b) => {
-      b.onclick = () => { ext.p10MergeClusters[Number(b.dataset.extMergeNo)].status = "已拒绝拆开"; render(); };
+      b.onclick = () => {
+        const c = ext.p10MergeClusters.find((x) => x.id === b.dataset.extMergeNo);
+        if (!c) return;
+        c.status = "已拒绝拆开";
+        render();
+      };
     });
     main.querySelectorAll("[data-ext-p10-sync]").forEach((b) => {
       b.onclick = () => {
-        const d = ext.p10Issues[Number(b.dataset.extP10Sync)];
-        d.extTicket = `FEISHU-BUG-${5100 + Number(b.dataset.extP10Sync)}（幂等已关联 · 外部主态）`;
+        const d = ext.p10Issues.find((x) => x.id === b.dataset.extP10Sync);
+        if (!d) return;
+        if (isRevokedTaskInState(d.taskId, state, ctx.isTaskRevoked)) {
+          audit(`越权同步已撤权任务外部缺陷 ${d.id}（${d.taskId} / ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return toast(`权限已撤销：无法操作任务 ${d.taskId} 关联的问题单 ${d.id}。`);
+        }
+        const idx = ext.p10Issues.indexOf(d);
+        d.extTicket = `FEISHU-BUG-${5100 + Math.max(0, idx)}（幂等已关联 · 外部主态）`;
         audit(`幂等查询并关联外部缺陷 ${d.id}`, "成功");
         render(); toast("已执行幂等查询并关联外部缺陷（主状态归属外部系统）。");
       };
     });
     main.querySelectorAll("[data-ext-p10-handoff]").forEach((b) => {
       b.onclick = () => {
-        const d = ext.p10Issues[Number(b.dataset.extP10Handoff)];
+        const d = ext.p10Issues.find((x) => x.id === b.dataset.extP10Handoff);
+        if (!d) return;
+        if (isRevokedTaskInState(d.taskId, state, ctx.isTaskRevoked)) {
+          audit(`越权登记已撤权任务人工交接 ${d.id}（${d.taskId} / ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return toast(`权限已撤销：无法操作任务 ${d.taskId} 关联的问题单 ${d.id}。`);
+        }
         d.handoffReceipt = `D-09 人工交接已签收（${role.name} · 刚刚）`;
         render(); toast("已登记 D-09 人工交接与接收回执。");
       };
     });
     main.querySelectorAll("[data-ext-p10-verify]").forEach((b) => {
       b.onclick = () => {
-        const d = ext.p10Issues[Number(b.dataset.extP10Verify)];
+        const d = ext.p10Issues.find((x) => x.id === b.dataset.extP10Verify);
+        if (!d) return;
+        if (isRevokedTaskInState(d.taskId, state, ctx.isTaskRevoked)) {
+          audit(`越权验证已撤权任务诊断修复 ${d.id}（${d.taskId} / ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return toast(`权限已撤销：无法验证已撤权任务 ${d.taskId} 关联的问题单 ${d.id}。`);
+        }
         d.fixVer = "zhixing-v2.4.2 · SNAP-FIX-01（验证通过）"; d.status = "已验证可沉淀";
         audit(`诊断单 ${d.id} 关联新运行验证通过`, "成功");
         render(); toast("新版本修复验证通过（原失败快照只读保留）。");
@@ -2540,6 +2767,11 @@
         }
         const r = ext.p10RegCandidates.find((x) => x.id === b.dataset.extPushP01);
         if (!r || r.pushed) return;
+        const srcDiag = ext.p10Issues.find((x) => x.id === r.diagId);
+        if (srcDiag && isRevokedTaskInState(srcDiag.taskId, state, ctx.isTaskRevoked)) {
+          audit(`越权推送已撤权任务回归候选 ${r.id}（${srcDiag.taskId} / ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return toast(`权限已撤销：无法推送已撤权任务 ${srcDiag.taskId} 关联的回归候选 ${r.id}。`);
+        }
         const base = state.caseSets.find((c) => c.id === r.targetCs) || state.caseSets[0];
         const rCat = r.category || base?.category || "office";
         let targetCs = r.selectedTarget && r.selectedTarget !== "__DERIVE__"
@@ -2661,7 +2893,12 @@
     });
     main.querySelectorAll("[data-ext-trg-retry]").forEach((b) => {
       b.onclick = () => {
-        const t = ext.p11Triggers[Number(b.dataset.extTrgRetry)];
+        const t = ext.p11Triggers.find((x) => x.id === b.dataset.extTrgRetry);
+        if (!t) return;
+        if (isRevokedTaskInState(t.taskId, state, ctx.isTaskRevoked)) {
+          audit(`越权恢复已撤权任务触发记录 ${t.id}（${t.taskId} / ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return toast("关联任务的访问权限已撤销，无法操作该触发记录。");
+        }
         t.budgetCheck = "复检通过（已预留 ¥140）"; t.result = "已恢复并建回归运行"; t.recoverable = false;
         audit(`恢复预算阻塞触发 ${t.id}`, "已触发");
         render(); toast("预算复检通过，已恢复回归触发。");
@@ -2732,7 +2969,12 @@
     });
     main.querySelectorAll("[data-ext-p12-handoff]").forEach((b) => {
       b.onclick = () => {
-        const it = ext.p12Items[Number(b.dataset.extP12Handoff)];
+        const it = ext.p12Items.find((x) => x.id === b.dataset.extP12Handoff);
+        if (!it) return;
+        if (isRevokedTaskInState(it.taskId, state, ctx.isTaskRevoked)) {
+          audit(`越权发起已撤权任务协同交接 ${it.id}（${it.taskId} / ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return toast(`权限已撤销：无法对已撤权任务 ${it.taskId} 发起协同交接提醒。`);
+        }
         state.handoffTodos ||= [];
         const exists = state.handoffTodos.some((h) => h.colId === it.id && h.digest === it.digest && !h.done);
         if (!exists) {
@@ -2874,7 +3116,12 @@
     if (p14ra) p14ra.onclick = () => { audit("提交周期预算额度追加申请 ¥2,000", "待预算审批人审核"); toast("已提交额度追加申请，草稿已保留（未删减必测项）。"); };
     main.querySelectorAll("[data-ext-p14-unblock]").forEach((b) => {
       b.onclick = () => {
-        const blk = ext.p14BlockedRuns[Number(b.dataset.extP14Unblock)];
+        const blk = ext.p14BlockedRuns.find((x) => x.id === b.dataset.extP14Unblock);
+        if (!blk) return;
+        if (role.id !== "admin" && isRevokedTaskInState(blk.taskId, state, ctx.isTaskRevoked)) {
+          audit(`越权恢复已撤权任务预算阻塞 ${blk.id}（${blk.taskId} / ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return toast(`权限已撤销：无法操作任务 ${blk.taskId} 的预算恢复。`);
+        }
         blk.status = "已恢复派发（追加 ¥1000 获批）";
         ext.p14Budgets[0].total += 1000;
         audit(`批准追加额度并恢复任务 ${blk.taskId} 新派发`, "已恢复");
@@ -2902,7 +3149,12 @@
     if (p15ce) p15ce.onclick = () => { audit("执行全部内网服务目的地白名单与连通核查", "2 放行 / 1 阻断（EGRESS_BLOCKED / 403）"); toast("核查完成：2 个内网服务连接正常，1 个未授权公网地址已被拦截。"); };
     main.querySelectorAll("[data-ext-p15-probe]").forEach((b) => {
       b.onclick = () => {
-        const o = ext.p15Operations[Number(b.dataset.extP15Probe)];
+        const o = ext.p15Operations.find((x) => x.id === b.dataset.extP15Probe);
+        if (!o) return;
+        if (role.id !== "admin" && isRevokedTaskInState(o.taskId, state, ctx.isTaskRevoked)) {
+          audit(`越权核查已撤权任务外部动作 ${o.id}（${o.taskId} / ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+          return toast(`权限已撤销：无法核查任务 ${o.taskId} 的外部动作记录。`);
+        }
         o.reconciled = true; o.outbox = "已确认远端已收到"; o.remoteState = "已补记回执（未重复投递）";
         audit(`核查外部 operation ${o.id} 实际状态`, "已核清");
         render(); toast(`已核清 ${o.id}：远端已收到，仅补记回执未重发。`);
