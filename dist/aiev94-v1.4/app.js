@@ -2278,11 +2278,13 @@
         all("input,select,textarea,[data-pick-suite],#btn-manual-assemble,#btn-step2-pick-suite,#btn-step1-ai-apply,#btn-wiz-save",main).forEach(x=>x.disabled=true);
         all("[data-set-tier]",main).forEach(x=>x.onclick=null);
       }
-      function remember(e){if(canEdit&&e.target.closest("input,textarea,select,[data-pick-suite],[data-set-tier],#btn-manual-assemble,#btn-step1-ai-apply"))dirty(t);}
+      function remember(e){if(canEdit&&t===getActiveTaskObj()&&state.topModule==="eval"&&state.evalTab==="tasks"&&e.target.closest("input,textarea,select,[data-pick-suite],[data-set-tier],#btn-manual-assemble,#btn-step1-ai-apply"))dirty(t);}
       main.oninput=main.onchange=main.onclick=null;
       main.onbeforeinput=remember;
       all("input,textarea,select,[data-pick-suite],[data-set-tier],#btn-manual-assemble,#btn-step1-ai-apply",main).forEach(x=>{
-        for(const evt of ["input","change","click"])x.addEventListener(evt,e=>{if(evt!=="click"||!x.matches("input,textarea,select"))remember(e)},true);
+        // Text controls emit a late change on blur when the wizard is torn down.
+        // Snapshot their initial edit only, never the teardown of a saved form.
+        x.addEventListener(x.matches("input,textarea,select")?"input":"click",remember,true);
       });
     }
     on("path",()=>{if(canEdit){t.path=t.executionMode=val("path");t.preparation="";clearConfirmations(t);render();}},"onchange");

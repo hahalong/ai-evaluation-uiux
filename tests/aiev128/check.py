@@ -668,6 +668,7 @@ def w15():
     btn("btn-back-task-list")
     submit()
     assertText("正式候选", "main")
+    assert p.evaluate("window.dispatchEvent(new Event('beforeunload',{cancelable:true}))")
     asset("scoring", "judge")
     f("prompt", "保存任务后编辑裁判提示词")
     role("qa_auditor")
