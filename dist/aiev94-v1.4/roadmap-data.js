@@ -567,7 +567,7 @@ window.AI_EVAL_ROADMAP = [
     "domain": "质量运营",
     "entry": "问题诊断",
     "title": "回归候选",
-    "info": "来源、用途、P01 审核状态、资产版本。",
+    "info": "来源、用途、资产审核状态、资产版本。",
     "origType": "wire",
     "batch": "B2（问题诊断与外部缺陷联动）",
     "gateDate": "2027-01-18",
@@ -619,7 +619,7 @@ window.AI_EVAL_ROADMAP = [
     "origType": "wire",
     "batch": "B2（持续评测与回归趋势）",
     "gateDate": "2027-01-18",
-    "primaryAction": "查看处置记录 / 按订阅重新触发（进入 P02 预检）",
+    "primaryAction": "查看处置记录 / 按订阅重新触发（进入任务预检）",
     "opsCount": 0,
     "status": "pending"
   },

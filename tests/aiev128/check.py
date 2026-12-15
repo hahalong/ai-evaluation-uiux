@@ -286,7 +286,11 @@ def w2():
     prepare()
     step(2)
     opt = L(f'#wiz-dataset option[value="{draft["id"]}"]')
-    assert opt.is_disabled() and "发布" in opt.inner_text()
+    assert opt.is_disabled() and "草稿" in opt.inner_text()
+    step(1)
+    c("[data-set-tier=special]")
+    step(2)
+    assert opt.is_disabled() and "草稿" in opt.inner_text()
     selected = L("#wiz-dataset").input_value()
     assert selected and selected != draft["id"]
     L("#wiz-dataset").evaluate("""(el, id) => {
@@ -328,8 +332,10 @@ def w2():
     step(3)
     btn("btn-run-trial")
     assertText("本地试评通过", "#toast-root")
+    step(4)
+    freeze()
     shot("02-published")
-    return "四种来源各 2 有效 1 隔离、金标与回滚，草稿禁选、拒绝改绑、旧草稿试评拦截、双签发布后绑定并试评通过"
+    return "四种来源各 2 有效 1 隔离、金标与回滚，正式/专项与套件禁选草稿、拒绝改绑、旧草稿试评拦截、双签发布后绑定试评并冻结"
 
 
 def w3():
@@ -551,12 +557,38 @@ def w10():
     btn("btn-enter-running")
     btn("btn-cancel-run")
     assertText("RECONCILING", "main")
+
+    def locked(id):
+        control = L("#" + id)
+        assert control.is_disabled()
+        reason = L("#" + id + " + .reason")
+        assert reason.is_visible() and reason.get_attribute("id") == control.get_attribute("aria-describedby")
+        reason.focus()
+        expect(reason).to_be_focused()
+        message = reason.inner_text()
+        assert "异常核查未核清" in message and "异常对账台" in message
+        assert "管理员" not in message and "申请权限" not in message
+
     for id in ["btn-enter-running", "btn-start-run"]:
-        assert L("#" + id).is_disabled()
+        locked(id)
     shot("reconciling")
+    for i in (1, 2, 4):
+        step(i)
+        locked("btn-new-plan-rev")
+    step(5)
+    btn("btn-goto-reconcile")
+    role("admin")
+    c('[data-resolve-rec="0"]')
+    role("eval_owner")
+    ev("tasks")
+    c("button[data-open-task=TASK-2026-001]")
+    step(5)
+    for id in ["btn-enter-running", "btn-start-run"]:
+        assert L("#" + id).is_enabled() and not L("#" + id + " + .reason").count()
+    shot("reconciled")
     step(2)
-    assert L("#btn-new-plan-rev").is_disabled()
-    return "撤销进入异常核查，禁新运行。三档 × 三路径，专项同人和关联方阻断，无质审不得冻结，冻结只读"
+    assert L("#btn-new-plan-rev").is_enabled()
+    return "取消后锁运行与修订，禁用原因可聚焦并指向异常对账台，核清后解锁。三档 × 三路径，专项同人和关联方阻断，无质审不得冻结，冻结只读"
 
 
 def w11():
@@ -876,6 +908,11 @@ def w21():
     for status, n in [("ALL", 58), ("completed", 6), ("pending", 52), ("ALL", 58)]:
         choose("rm-status", status)
         assert p.locator("main tbody tr").count() == n
+    choose("rm-mod", "P03")
+    assertText("模型评测", "#rm-mod option:checked")
+    assert p.locator("main tbody tr").count() == 6
+    choose("rm-mod", "ALL")
+    assert p.locator("main tbody tr").count() == 58
     d = fig.parent
     doc = next(d.glob("子文档3*.md")).read_text().splitlines()
     index = list(csv.reader((d / "index.csv").open(encoding="utf-8-sig")))[1:]
@@ -964,7 +1001,7 @@ def w18():
             }
             const check=name=>{
                 const measured=document.documentElement.scrollWidth
-                const noise=document.body.innerText.match(/AIEV-\d+|§\d+|\/api\/|RUL-\d+|FR-P\d+|F-17|（P1[345]）|\bA[1-6]\b|PRECHECK_STALE|复杂 Agent 用例新建|\bB[123]\b|op011/g)
+                const noise=document.body.innerText.match(/AIEV-\d+|§\d+|\/api\/|RUL-\d+|FR-P\d+|F-17|\b(?:A[1-6]|M1|P0[1-9]|P1[0-5])\b|PRECHECK_STALE|复杂 Agent 用例新建|\bB[123]\b|op011/g)
                 results[name]=measured
                 if(measured>innerWidth || noise)problems.push([name, measured, noise])
             }
@@ -1003,6 +1040,12 @@ def w18():
             for(const k of ["tasks","runs","human_eval"]){
                 click('[data-eval-tab="'+k+'"]');check(k)
                 if(k==="runs")modal("#btn-sim-import","return")
+                if(k==="human_eval"){
+                    click("#btn-new-hb");check("newHumanBatch")
+                    click("#m-save")
+                    if(!document.querySelector("#toast-root").innerText.includes("已创建独立人工批次"))throw Error("未见创建结果")
+                    check("humanBatchToast")
+                }
             }
             tab("quality")
             for(const k of ["compare","diagnosis","continuous"]){click('[data-quality-tab="'+k+'"]');check(k)}
@@ -1011,7 +1054,17 @@ def w18():
             navigate("#btn-nav-roadmap");check("roadmap")
             tab("eval");click("[data-eval-tab=tasks]");click("button[data-open-task=TASK-2026-001]")
             for(let i=1;i<=6;i++){click('[data-goto-step="'+i+'"]');check("step"+i)}
-            click('[data-goto-step="2"]')
+            click('[data-goto-step="4"]')
+            click("#btn-demo-drawer");click("#flag-versionChanged");click(".drawer-footer [data-close]")
+            if(!document.querySelector("main").innerText.includes("依赖资产版本变化"))throw Error("未见版本提示")
+            check("freezeWarning")
+            click("#btn-demo-drawer");click("#flag-versionChanged");click(".drawer-footer [data-close]")
+            click('[data-goto-step="5"]')
+            click("#btn-enter-running");click("#btn-cancel-run");check("reconciling")
+            for(const id of ["btn-enter-running","btn-start-run"]){
+                const note=document.querySelector("#"+id+" + .reason")
+                if(!note?.offsetWidth || !note.innerText.includes("异常对账台") || note.innerText.includes("管理员"))throw Error("缺少核查指引")
+            }
             return {results,problems}
         }""")
         widths[width] = result
@@ -1019,6 +1072,26 @@ def w18():
             json.dumps(widths, ensure_ascii=False, indent=2)
         )
         print("width", width, result["problems"], flush=True)
+        expect(p.locator("#toast-root .toast")).to_have_count(0, timeout=7000)
+        p.screenshot(path=str(out / f"reconciling-{width}.png"), full_page=True)
+        # Exercise the actual pointer path with a wrapped sticky toolbar.
+        fresh()
+        btn("btn-ai-toggle")
+        close_ai = L("#btn-close-ai")
+        assert L("#ai-sidebar").bounding_box()["x"] >= 0
+        if width == 320:
+            shot("assistant-mobile")
+        close_ai.click()
+        fresh()
+        if width == 320:
+            btn("btn-mobile-nav")
+            expect(L("#sidebar")).to_have_class(re.compile(r"\bopen\b"))
+            assert L("#sidebar").bounding_box()["y"] >= L(".topbar").bounding_box()["height"]
+            L("[data-nav-mod=eval]").hover()
+            shot("navigation-mobile")
+        ev("tasks")
+        c("button[data-open-task=TASK-2026-001]")
+        step(2)
         p.screenshot(
             path=str(out / ("width-" + str(width) + ".png")),
             full_page=True,
@@ -1035,7 +1108,7 @@ def w18():
             btn("btn-add-member")
             photo(6)
     assert all(not x["problems"] for x in widths.values()), str(widths)[:300]
-    return "五档全站页面、向导与主要弹窗横溢及噪音检查"
+    return "五档页面、侧栏、人工批次提示、版本告警、异常核查与弹窗横溢及噪音检查"
 
 
 def run(indices=range(1, 24)):

@@ -117,7 +117,7 @@
           modelVersion: "BAIC-7B-W4A16-v3",
           bizOwnerId: "biz_owner",
           bizOwnerName: "赵经理",
-          status: "B2/B3 规划",
+          status: "待接入验证",
           batch: "B2/B3",
         },
       ],
@@ -837,7 +837,7 @@
     return retired(item) ? "（已停用，不可新绑定）" : "";
   }
   function datasetOption(d, selectedId) {
-    const reason = published(d) ? availabilityLabel(d) : `（${esc(d.status)}，须先验证、确认并发布）`;
+    const reason = published(d) ? (availabilityLabel(d) || "（已发布）") : `（${esc(d.status)}，须先验证、确认并发布）`;
     return `<option value="${esc(d.id)}" ${selectedId === d.id ? "selected" : ""} ${selectable(d) ? "" : "disabled"}>${esc(d.name)}${reason}（${d.samples} 样本 · ${esc(d.govTag)} · ${esc(d.category.toUpperCase())}）</option>`;
   }
   function versionButton(item) {
@@ -954,6 +954,10 @@
         closeModal(); render(); toast("已追加新快照，原快照仍可回看");
       });
   }
+  // Keep the original rule identifier on the frozen snapshot for audit.
+  function ruleLabel(version) {
+    return version?.split(" §")[0] || "未记录";
+  }
   function exportSnapshot(t, expectedId, confirmed = false) {
     const user = getRoleObj();
     if (!ownsTask(t,"bizOwner") && !ownsTask(t,"evalOwner")) {
@@ -968,9 +972,9 @@
     }
     const snap = t.snapshots.at(-1);
     const report = ["AI 评测平台 · 离线模拟报告", "水印：" + mark, "任务：" + t.id, "结论：" + snap.verdict,
-      "冻结规则：" + (snap.verdictRuleVersion || "历史快照"),
+      "冻结规则：" + ruleLabel(snap.verdictRuleVersion),
       "强制失败 / 缺项：" + (snap.blockFailCount ?? "未记录") + " / " + (snap.missingCount ?? "未记录"),
-      "reason_codes: " + (snap.reasonCodes?.join(", ") || "无记录"),
+      "判定原因码：" + (snap.reasonCodes?.join(", ") || "无记录"),
       "不含封存参考或原始材料", ...snap.samples.map(s => [s.id,s.currScore,s.validity,mark].join(" | "))];
     const url = URL.createObjectURL(new Blob([report.join("\n")], {type:"text/plain;charset=utf-8"}));
     const link = document.createElement("a");
@@ -988,7 +992,9 @@
   const readable=()=>!state.demoFlags.noRead;
   const writer=()=>readable()&&roleIs("eval_owner")&&!state.demoFlags.noWrite;
   const clock=()=>new Date().toLocaleString("zh-CN");
-  const button=(label,id,reason="",primary=false)=>`<button id="${id}" type="button" class="btn ${primary?'btn-primary':'btn-secondary'} btn-sm" ${reason?'disabled':''}>${esc(label)}</button>${reason?`<small class="reason" tabindex="0">${esc(reason)} · 可向平台管理员申请相应职责</small>`:''}`;
+  const permissionReasons = new Set(["需评测负责人", "需写权限", "需质量审核人", "需质审", "需登记职责",
+    "需独立于签发人的评测负责人", "需独立质审", "需运维职责", "需可用版本及写权限", "需评测负责人和可用版本"]);
+  const button=(label,id,reason="",primary=false)=>`<button id="${id}" type="button" class="btn ${primary?'btn-primary':'btn-secondary'} btn-sm" ${reason?'disabled':''}>${esc(label)}</button>${reason?`<small class="reason" tabindex="0">${esc(reason)}${permissionReasons.has(reason)?" · 可向平台管理员申请相应职责":""}</small>`:''}`;
   const input=(id,label,value="",type="text")=>`<label class="field">${esc(label)}<input id="${id}" type="${type}" value="${esc(value)}"></label>`;
   function select(id,label,options,value=""){
     return `<label class="field">${esc(label)}<select id="${id}">${options.map(o=>{
@@ -1197,7 +1203,10 @@
     all("#main-content button:disabled").forEach(b=>{
       if(!b.nextElementSibling?.classList.contains("reason")&&!b.closest(".wizard-footer")){
         const reason=document.createElement("small");reason.className="reason";reason.tabIndex=0;
-        reason.textContent=b.title||"请核对前置状态和绑定职责，向平台管理员申请权限";b.after(reason);
+        reason.id="disabled-reason-"+(b.id||uid("action"));
+        reason.textContent=b.title||"请先核对当前状态和操作条件";
+        b.setAttribute("aria-describedby",reason.id);
+        b.after(reason);
       }
     });
   }
@@ -2324,6 +2333,14 @@
     on("newRecord",()=>openManifest(t));
     on("editData",()=>leave(()=>{state.topModule="assets";state.assetCat="data";state.assetSub="datasets";render();}));
     if(t.path===paths[2])for(const k of ["btn-start-run","btn-enter-running","btn-finish-run"])by(k)?.remove();
+    if(t.runStatus.includes("RECONCILING")){
+      for(const id of ["btn-enter-running","btn-start-run","btn-new-plan-rev"]){
+        const action=by(id);
+        if(action?.disabled)action.title="异常核查未核清，请先到异常对账台核实外部动作结果";
+      }
+    }else if(by("btn-new-plan-rev")?.disabled){
+      by("btn-new-plan-rev").title="仅绑定的评测负责人可新建修订，请联系平台管理员核对职责";
+    }
   }
   function openManifest(bound){
     const parser="zhixing-record-parser@v1.0",mapping="zhixing-office-mapping@v1.0";
@@ -3071,14 +3088,18 @@
                 </div>
               ` : `<div class="kpi-card"><div class="kpi-label">AI 检查</div><div class="muted">已关闭（手动降级）</div></div>`}
             </div>
-            <button class="btn btn-primary" id="btn-run-trial" ${state.demoFlags.qualExpired || isFrozen ? "disabled" : ""}>执行本地试评（抽取首条验证）</button>
+            <button class="btn btn-primary" id="btn-run-trial" ${isFrozen ? 'disabled title="方案已冻结，请新建修订后试评"' : state.demoFlags.qualExpired ? 'disabled title="评分器资格已过期，请重新校准"' : ""}>执行本地试评（抽取首条验证）</button>
           `}
         </div>
       `;
     } else if (step === 4) {
       const canBiz = ownsTask(t,"bizOwner");
       const canTech = ownsTask(t,"evalOwner");
-      const freezeBlocked = state.demoFlags.versionChanged || !trialValidForCurrent || !t.bizConfirmed || !t.techConfirmed || special(t)&&(!t.qaConfirmed||!independent(t)) || !!planProblem(t);
+      const freezeReason = isFrozen ? "方案已冻结，修改配置请新建修订"
+        : !canTech ? "仅绑定的评测负责人可冻结，请联系平台管理员核对职责"
+        : problem || (!trialValidForCurrent ? "请返回第③步完成有效试评"
+        : !t.bizConfirmed || !t.techConfirmed ? "请先完成业务和技术确认"
+        : special(t) && !t.qaConfirmed ? "请由独立质量审核人确认" : "");
       stepBody = `
         <div class="card">
           <div class="card-header">
@@ -3103,7 +3124,7 @@
             </div>
             ${special(t)?panel("质量审核 · 须三人独立，回避被测方",t.qaConfirmed?"周经理已确认":button("质量审核人确认","confirmQA",qualityRole()&&independent(t)&&trialValidForCurrent&&!isFrozen?"":"需独立质量审核人、有效试评且无利益冲突")):""}
             <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-              <button class="btn btn-primary" id="btn-freeze-plan" ${freezeBlocked || isFrozen || !canTech ? "disabled" : ""}>${isFrozen ? "方案已冻结（只读）" : "确认并冻结方案（不直接启动运行）"}</button>
+              <button class="btn btn-primary" id="btn-freeze-plan" ${freezeReason ? `disabled title="${esc(freezeReason)}"` : ""}>${isFrozen ? "方案已冻结（只读）" : "确认并冻结方案（不直接启动运行）"}</button>
               ${isFrozen ? `<button class="btn btn-secondary" id="btn-new-plan-rev">新建方案修订</button>` : ""}
             </div>
           `}
@@ -3135,7 +3156,6 @@
               ` : `
                 <button class="btn btn-secondary" id="btn-enter-running" ${t.runStatus === "异常核查（RECONCILING）" ? "disabled" : ""}>启动正式运行</button>
                 <button class="btn btn-primary" id="btn-start-run" ${t.runStatus === "异常核查（RECONCILING）" ? "disabled" : ""}>运行完成并生成评分快照</button>
-                ${t.runStatus === "异常核查（RECONCILING）" ? `<span class="muted" style="color:var(--danger);font-weight:600;">RECONCILING 核查未完成，已锁定禁止发起新运行</span>` : ""}
               `}
             </div>
           `}
@@ -3185,7 +3205,7 @@
           <div class="card-header">
             <div>
               <h2 class="card-title">⑥ 复核、报告快照与业务验收</h2><p id="coverage">必测有效覆盖 ${t.samples.length-missingCount}/${t.samples.length} · ${blockFailCount} 项强制失败 · ${missingCount} 项缺失或待锁</p>
-              <div class="muted">快照 <span class="mono">${esc(t.snapshotId || "探索结果，不生成正式快照")}</span> · 规则 ${esc(snap?.verdictRuleVersion?.split(" §")[0] || "未记录")} · 数据集与用例集分项覆盖统计${reasonCodes.length ? ` · 原因码 <span class="mono">${esc(reasonCodes.join(" / "))}</span>` : ""}</div>
+              <div class="muted">快照 <span class="mono">${esc(t.snapshotId || "探索结果，不生成正式快照")}</span> · 规则 ${esc(ruleLabel(snap?.verdictRuleVersion))} · 数据集与用例集分项覆盖统计${reasonCodes.length ? ` · 原因码 <span class="mono">${esc(reasonCodes.join(" / "))}</span>` : ""}</div>
             </div>
             ${badgeHtml("总体结论：" + t.verdict, verdictTone(t.verdict))}
           </div>
@@ -3458,7 +3478,8 @@
   }
   function renderRoadmap() {
     const items = window.AI_EVAL_ROADMAP || [];
-    const mods = ["ALL", ...Array.from(new Set(items.map((i) => i.mod))).sort()];
+    const moduleNames = new Map(items.map(i => [i.mod, i.modName]));
+    const mods = ["ALL", ...Array.from(moduleNames.keys()).sort()];
     const filtered = items.filter((it) => {
       if (state.roadmapFilterMod !== "ALL" && it.mod !== state.roadmapFilterMod) return false;
       if (state.roadmapFilterStatus !== "ALL" && it.status !== state.roadmapFilterStatus) return false;
@@ -3476,7 +3497,7 @@
       <div class="card">
         <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
           <select id="rm-mod" style="padding:6px 10px;border:1px solid var(--border-strong);border-radius:6px;">
-            ${mods.map((m) => `<option value="${m}" ${state.roadmapFilterMod === m ? "selected" : ""}>${m === "ALL" ? "全部模块（" + items.length + "）" : m}</option>`).join("")}
+            ${mods.map((m) => `<option value="${m}" ${state.roadmapFilterMod === m ? "selected" : ""}>${m === "ALL" ? "全部模块（" + items.length + "）" : esc(moduleNames.get(m))}</option>`).join("")}
           </select>
           <select id="rm-status" style="padding:6px 10px;border:1px solid var(--border-strong);border-radius:6px;">
             <option value="ALL" ${state.roadmapFilterStatus === "ALL" ? "selected" : ""}>全部状态</option>
@@ -4279,6 +4300,14 @@
   }
   function init() {
     protect();
+    // The version tabs scroll away while the toolbar sticks and can wrap.
+    const toolbar=document.querySelector(".topbar");
+    const positionDrawers=()=>{
+      by("app").style.setProperty("--toolbar-bottom",Math.ceil(toolbar.getBoundingClientRect().bottom)+"px");
+    };
+    new ResizeObserver(positionDrawers).observe(toolbar);
+    window.addEventListener("scroll",positionDrawers,{passive:true});
+    positionDrawers();
     document.getElementById("btn-notifs").addEventListener("click", () => { document.getElementById("notif-panel").classList.toggle("hidden"); });
     document.getElementById("btn-ai-toggle").addEventListener("click", () => { state.aiSidebarOpen = !state.aiSidebarOpen; render(); });
     document.getElementById("btn-close-ai").addEventListener("click", () => { state.aiSidebarOpen = false; render(); });

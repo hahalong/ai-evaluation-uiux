@@ -3,6 +3,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import os
+import re
 import sys
 
 root = Path(sys.argv[1]).resolve()
@@ -236,6 +237,8 @@ def test():
         x in report for x in ["SNAP-TASK-2026-004-r2", "林工", "机密", "OBS-004"]
     )
     assert "独立归档台账" not in report and "经核对" not in report
+    assert "冻结规则：V1.4" in report
+    assert not re.search(r"§\d+|PRECHECK_STALE|\b(?:A[1-6]|M1|P0[1-9]|P1[0-5]|B[123])\b", report)
     (ev / "synthetic-report.txt").write_text(report)
     role("sys_tech")
     c("#snapshot-export")
