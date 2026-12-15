@@ -46,14 +46,14 @@
       "title": "技术栈与开发规范",
       "version": "V1.4",
       "source_file": "docs/engineering-baseline/技术栈基线与开发规范.md",
-      "source_sha256": "2066a2aca5959c6f0078002895519efe998e12e70387d513905827d42b09ce41",
+      "source_sha256": "7d62faee7861d4272bcb3dd87acc8c6ddb3e0a0613746674de573df3633350b0",
       "supplemental_sources": [
         {
           "path": "docs/engineering-baseline/开发环境清单与搭建.md",
           "sha256": "7163379fcb809ae40357d49acaa78883ac66c14c9965e81d7feebbbbfe562645"
         }
       ],
-      "generated_sha256": "64fa100d5759c7b0f40a3c3c17322e348ec3e50e4be4d9e07519df743ec825bd"
+      "generated_sha256": "1a1ea24076436a06606d0e226d9646f8a59cdefa309fb0397854accee7587a24"
     }
   ],
   "checks": [
@@ -73,7 +73,7 @@
     },
     {
       "page": "engineering.html",
-      "bytes": 86600,
+      "bytes": 96863,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"

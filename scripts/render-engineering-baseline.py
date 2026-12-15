@@ -4,6 +4,7 @@ import html
 import re
 import json
 import hashlib
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "docs/engineering-baseline"
@@ -11,6 +12,7 @@ OUT = ROOT / "dist/design"
 source = BASE / "技术栈基线与开发规范.md"
 environment_source = BASE / "开发环境清单与搭建.md"
 md = source.read_text().replace('<!-- environment:source -->', environment_source.read_text().rstrip())
+engineering_version = source.read_text().splitlines()[2].split(' · ')[0]
 
 def inline(s):
     tokens = []
@@ -71,6 +73,31 @@ reading_guide='<div aria-label="阅读导航" class="reading-guide" id="reading-
 pos=body.index('<h2 ')
 intro=body[:pos].replace('</h1>','</h1>'+reading_guide,1)
 page='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI评测平台 · 技术栈基线与开发规范 V1.4</title><style>'+css+'</style>'+reading_css+'</head><body><main>'+nav+intro+contents+body[pos:]+'</main></body></html>'
+page = page.replace('<title>AI评测平台 · 技术栈基线与开发规范 V1.4</title>', '<title>AI评测平台 · 技术栈基线与开发规范 '+engineering_version+'</title>')
+if '--engineering-only' in sys.argv:
+    # Update this page alone and keep the reader script the reading pass attaches to every page.
+    from bs4 import BeautifulSoup
+    current = BeautifulSoup(page, 'html.parser')
+    if current.find(id='doc-reader-script') is None:
+        for candidate in [(OUT/'engineering.html'), *(OUT.glob('*.html'))]:
+            node = BeautifulSoup(candidate.read_text(), 'html.parser').find(id='doc-reader-script')
+            if node is not None:
+                current.body.append(node.extract())
+                break
+    (OUT/'engineering.html').write_text(str(current))
+    manifest = ROOT/'docs/design-publication.json'
+    data = json.loads(manifest.read_text())
+    for item in data['sources']:
+        if item['page'] == 'engineering.html':
+            item.update(version=engineering_version,
+                        source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+                        generated_sha256=hashlib.sha256((OUT/'engineering.html').read_bytes()).hexdigest())
+    for item in data['checks']:
+        if item['page'] == 'engineering.html':
+            item['bytes'] = (OUT/'engineering.html').stat().st_size
+    manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
+    print('Rendered engineering '+engineering_version+' only; linked design baselines retained.')
+    sys.exit(0)
 (OUT/'engineering.html').write_text(page)
 
 # Extract literal configuration templates from the same source.
