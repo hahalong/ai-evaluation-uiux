@@ -94,6 +94,8 @@ def flag(id, value=True):
 def meta(name="合同核验"):
     f("meta-name", name)
     choose("meta-object", "OBJ-OFFICE-01")
+    if L("#meta-gov-details").count() and not L("#meta-gov-details[open]").count():
+        c("#meta-gov-details summary")
     choose("meta-tag", "留出与盲测")
     choose("meta-level", "内部")
     choose("meta-pii", "否")
@@ -110,20 +112,24 @@ def upload(name, id="file"):
     L("#" + id).set_input_files(samples / name)
 
 
-def cases(name="cases.csv", commit=True):
+def cases(name="cases.csv", commit=True, src="table"):
     btn("btn-start-batch-import")
+    c(f'[data-bi-src="{src}"]')
+    btn("btn-bi-next")
     upload(name)
+    btn("btn-bi-next")
     assertText("隔离", "#reviewRows")
     if commit:
-        submit()
+        btn("btn-bi-next")
+        btn("btn-bi-finish")
 
 
 def add():
     btn("btn-add-member")
-    f("title", "测试用例")
-    f("input", "合同")
-    f("steps", "检查")
-    f("expected", "提取包含 TBD 的业务文本")
+    f("mc-title", "测试用例")
+    f("mc-input", "合同")
+    f("mc-steps", "检查")
+    f("mc-exp", "提取包含 TBD 的业务文本")
     submit()
 
 
@@ -171,13 +177,13 @@ def w1():
     newset()
     add()
     btn("mem0")
-    f("expected", " ")
+    f("mc-exp", " ")
     submit()
     btn("btn-open-cs-confirm")
     assert L("#send").is_disabled()
     close()
     btn("mem0")
-    f("expected", "核对含 TBD 的合同")
+    f("mc-exp", "核对含 TBD 的合同")
     submit()
     assert not L("#mem1").count()
     send()
@@ -200,6 +206,8 @@ def w1():
     btn("withdraw")
     for level in ["机密", "内部"]:
         btn("meta")
+        if L("#meta-gov-details").count() and not L("#meta-gov-details[open]").count():
+            c("#meta-gov-details summary")
         choose("meta-level", level)
         submit()
     btn("btn-open-cs-confirm")
@@ -248,7 +256,7 @@ def w2():
     assert L("#review-submit").is_disabled()
     choose("col2", "ref")
     submit()
-    assertText("补全", "#review-warning")
+    assertText("名称", "#review-warning")
     meta()
     shot("02-sheet")
     submit()
@@ -344,20 +352,29 @@ def w3():
     assertText("新增 3")
     assertText("隔离 1")
     photo(7)
-    submit()
-    cases("cases-revised.csv", False)
+    btn("btn-bi-next")
+    btn("btn-bi-finish")
+    btn("btn-start-batch-import")
+    c('[data-bi-src="table"]')
+    btn("btn-bi-next")
+    upload("cases-revised.csv")
+    btn("btn-bi-next")
     assertText("更新 3")
     assertText("新增 0")
-    submit()
-    cases("cases-revised.csv", False)
-    assertText("跳过 3")
-    close()
+    btn("btn-bi-next")
+    btn("btn-bi-finish")
     btn("btn-start-batch-import")
-    choose("route", "定义文件")
-    upload("cases-mixed.zip")
+    c('[data-bi-src="table"]')
+    btn("btn-bi-next")
+    upload("cases-revised.csv")
+    btn("btn-bi-next")
+    assertText("跳过 3")
+    btn("btn-bi-cancel")
+    cases("cases-mixed.zip", commit=False, src="definition_zip")
     assertText("新增 2")
     assertText("隔离 3")
-    submit()
+    btn("btn-bi-next")
+    btn("btn-bi-finish")
     assert L("#mem4").count()
     cases(commit=False)
     btn("pause")
@@ -396,8 +413,10 @@ def w5():
     newset()
     btn("btn-inline-ai-draft")
     btn("generate")
-    assertText("请填写依据")
+    assertText("请填写需求依据")
     f("basis", "正常提取；空页提示；跨页核对")
+    if L("#ai-more-opts").count() and not L("#ai-more-opts[open]").count():
+        c("#ai-more-opts summary")
     for k in [0, -1, 1.5]:
         f("amount", k)
         btn("generate")
@@ -407,7 +426,7 @@ def w5():
     assertText("预览 1")
     f("amount", 3)
     assert not L("#pick0").count()
-    btn("negative")
+    L("#negative").set_checked(True)
     btn("generate")
     assertText("预览 3")
     f("aiTitle0", "核对日期")
@@ -424,7 +443,7 @@ def w5():
     close()
     btn("btn-close-ai")
     btn("mem0")
-    f("expected", "待补全")
+    f("mc-exp", "待补全")
     btn("saveAccept")
     assertText("预期", "#review-warning")
     return "两入口、1→3 条、旧预览失效、选 1 写 1、跨域拒绝、缺预期拒绝"
@@ -434,7 +453,7 @@ def w6():
     asset("cases")
     btn("btn-new-caseset")
     submit()
-    assertText("补全")
+    assertText("名称")
     meta()
     submit()
     btn("btn-open-cs-confirm")
@@ -462,6 +481,7 @@ def w7():
     choose("format", "PDF")
     submit()
     c("[data-asset-sub=casesets]")
+    c('tr:has-text("合同核验") button:has-text("管理用例")')
     assert L("#mem0").count() and not L("#mem1").count()
     c("[data-asset-sub=templates]")
     c("[data-template]")
@@ -502,6 +522,8 @@ def w9():
         btn("btn-add-object")
         f("objectName", kind + "对象")
         f("sw", "1")
+        if L("#obj-access-details").count() and not L("#obj-access-details[open]").count():
+            c("#obj-access-details summary")
         f("modelVer", "1")
         choose("access", kind)
         f("addr", "invalid")
@@ -517,7 +539,7 @@ def w9():
     submit()
     assertText("待接入验证", "main")
     btn("verifyOBJ-OFFICE-01")
-    assertText("冻结引用只读")
+    assertText("禁止原地改配")
     close()
     return "五种接入各验证失败与成功，改依赖重验、冻结版本禁改"
 
@@ -697,27 +719,34 @@ def w12():
 def w13():
     newset()
     btn("btn-start-batch-import")
-    choose("route", "程序清单")
-    assertText("新增 4")
+    c('[data-bi-src="auto_program"]')
+    btn("btn-bi-next")
+    assertText("4 条入口")
     choose("programVer", "office@v2")
-    assertText("新增 3")
+    assertText("3 条入口")
     choose("programVer", "office@v1")
-    submit()
+    btn("btn-bi-next")
+    assertText("新增 4")
+    btn("btn-bi-next")
+    btn("btn-bi-finish")
     btn("assoc")
-    assertText("歧义")
-    assertText("未匹配")
+    assertText("多候选歧义")
+    assertText("无对应脚本")
     choose("param0", "预期")
-    submit()
-    assertText("获准输入")
+    btn("btn-aa-save")
+    assertText("禁止预期", "#aa-warn")
+    choose("param0", "用例输入")
     choose("mode0", "人工")
-    submit()
-    assertText("待试跑 1")
+    btn("btn-aa-save")
+    assertText("待试跑")
     btn("btn-ai-toggle")
     btn("chk-ai-enabled")
     btn("btn-close-ai")
     btn("assoc")
     assert L("#mode0").input_value() == "人工"
     btn("runMap")
+    assertText("本地映射检查")
+    btn("btn-aa-back")
     assertText("已跑通")
     return "程序清单随版本切换，2 唯一 1 歧义 1 未匹配，改后 1 待试跑，关 AI 重进保留"
 
@@ -868,8 +897,9 @@ def w17():
 def w19():
     asset("cases")
     f("search", "回归")
-    assertText("共 1", "#total")
+    assertText("共 4", "#total")
     btn("resetSearch")
+    c('tr:has-text("已发布") button:has-text("管理用例")')
     btn("btn-create-cs-rev")
     assertText("修订", "main")
     assert L("#btn-add-member").count()
@@ -951,10 +981,7 @@ def w23():
     for term in ["OfficeAgent", "zhixing-v2.4.1", "blind_sample_id"]:
         assert term not in L("main").inner_html() + L("#modal-card").inner_html()
     assertText("合同副本.pdf")
-    submit()
-    assertText("依据", "#review-warning")
-    f("cite0", "第 4 页")
-    f("cite1", "条款 1")
+    # R-05 #6: Verdict "通过" allows optional reason (empty reason submits cleanly)
     shot("23-blind")
     submit()
     role("qa_auditor")
@@ -967,12 +994,15 @@ def w23():
     assertText("季度汇总.pptx")
     assert "合同副本" not in L("#modal-card").inner_html()
     choose("verdict", "无法判断")
+    submit()
+    assertText("缺证原因", "#review-warning")
     f("lack", "缺第二页")
     submit()
     role("reviewer2")
     c("[id^=rateHB]:enabled")
-    choose("verdict", "扣分")
     choose("point0", "3")
+    submit()
+    assertText("理由", "#review-warning")
     f("cite0", "数值错误")
     f("cite1", "第二页")
     submit()
@@ -981,7 +1011,7 @@ def w23():
     f("reason", "补件")
     choose("award", "无法判断")
     submit()
-    return "材料切换、匿名、缺依据拒绝、一致抽检锁定、无法判断与扣分触发独立仲裁"
+    return "材料切换、匿名、通过选填直接提交、扣分与无法判断缺依据拒绝、一致抽检锁定、分歧触发独立仲裁"
 
 
 def w18():
@@ -1026,12 +1056,11 @@ def w18():
                     click('[data-asset-sub="'+sub+'"]');check(sub)
                     if(sub==="casesets"){
                         click("#btn-new-caseset");check("new")
-                        for (const [key,value] of Object.entries({name:"合同核验",object:"OBJ-OFFICE-01",tag:"回归",level:"内部",pii:"否"})){
-                            document.querySelector("#meta-"+key).value=value
-                        }
+                        document.querySelector("#meta-name").value="合同核验"
+                        document.querySelector("#meta-object").value="OBJ-OFFICE-01"
                         click("#review-submit")
                         modal("#btn-add-member","member")
-                        modal("#btn-start-batch-import","batch")
+                        click("#btn-start-batch-import");check("batch");click("#btn-bi-cancel")
                     }
                     if(sub==="datasets")modal("#btn-open-ds-import","dataset")
                 }

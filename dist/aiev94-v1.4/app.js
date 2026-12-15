@@ -43,6 +43,8 @@
       draftForm: null,
       // Asset CaseSet + Batch Import + Automation Association State
       selectedCaseSetId: "CS-OFFICE-01",
+      caseSetView: "list", // list | detail (R-06 master-detail drill-down)
+      qaSpotCheckTodos: [], // R-02 C-01 Option A auto-generated QA spot-check todos
       batchImportState: null, // { step: 1..4, targetMode, targetId, newSetName, sourceType, multiRowMode, goldMappedToInput, rows: [...] }
       savedImportDraft: null,
       autoAssocState: null, // { csId, programVer, rows: [...] }
@@ -838,7 +840,7 @@
   }
   function datasetOption(d, selectedId) {
     const reason = published(d) ? (availabilityLabel(d) || "（已发布）") : `（${esc(d.status)}，须先验证、确认并发布）`;
-    return `<option value="${esc(d.id)}" ${selectedId === d.id ? "selected" : ""} ${selectable(d) ? "" : "disabled"}>${esc(d.name)}${reason}（${d.samples} 样本 · ${esc(d.govTag)} · ${esc(d.category.toUpperCase())}）</option>`;
+    return `<option value="${esc(d.id)}" ${selectedId === d.id ? "selected" : ""} ${selectable(d) ? "" : "disabled"}>${esc(d.name)}${reason}（${d.samples} 样本 · ${esc(d.govTag)} · ${esc(frontLabelOf(d))}）</option>`;
   }
   function versionButton(item) {
     if (!published(item)) return "";
@@ -995,12 +997,104 @@
   const permissionReasons = new Set(["需评测负责人", "需写权限", "需质量审核人", "需质审", "需登记职责",
     "需独立于签发人的评测负责人", "需独立质审", "需运维职责", "需可用版本及写权限", "需评测负责人和可用版本"]);
   const button=(label,id,reason="",primary=false)=>`<button id="${id}" type="button" class="btn ${primary?'btn-primary':'btn-secondary'} btn-sm" ${reason?'disabled':''}>${esc(label)}</button>${reason?`<small class="reason" tabindex="0">${esc(reason)}${permissionReasons.has(reason)?" · 可向平台管理员申请相应职责":""}</small>`:''}`;
-  const input=(id,label,value="",type="text")=>`<label class="field">${esc(label)}<input id="${id}" type="${type}" value="${esc(value)}"></label>`;
-  function select(id,label,options,value=""){
-    return `<label class="field">${esc(label)}<select id="${id}">${options.map(o=>{
+  const reqLabel = (label, required) => esc(label) + (required ? '<span class="req-star" aria-hidden="true">*</span>' : "");
+  const input=(id,label,value="",type="text",required=false)=>`<label class="field"><span>${reqLabel(label,required)}</span><input id="${id}" type="${type}" value="${esc(value)}" ${required?'aria-required="true"':''}></label>`;
+  function select(id,label,options,value="",required=false){
+    return `<label class="field"><span>${reqLabel(label,required)}</span><select id="${id}" ${required?'aria-required="true"':''}>${options.map(o=>{
       const [k,t]=Array.isArray(o)?o:[o,o];
       return `<option value="${esc(k)}" ${k===value?'selected':''}>${esc(t||"请选择")}</option>`;
     }).join('')}</select></label>`;
+  }
+  // R-01: Front-end binary product grouping vs unchanged backend object_type (MODEL / AGENT / APPLICATION)
+  function objectTypeCode(cat) {
+    if (cat === "model") return "MODEL";
+    if (["flow", "office", "car"].includes(cat)) return "AGENT";
+    if (["rag", "summary", "extract"].includes(cat)) return "APPLICATION";
+    return null; // Never write GENERAL to object_type
+  }
+  function frontGroupOf(cat) {
+    if (cat === "model") return "模型评测";
+    if (["flow", "office", "car", "rag", "summary", "extract"].includes(cat)) return "Agent 评测";
+    return "通用";
+  }
+  function frontSubOf(cat) {
+    if (cat === "flow") return "工作流型";
+    if (cat === "office" || cat === "car") return "自主规划型";
+    if (cat === "rag") return "混合应用（RAG）";
+    if (cat === "summary") return "混合应用（摘要）";
+    if (cat === "extract") return "混合应用（抽取）";
+    if (cat === "model") return "模型";
+    return "";
+  }
+  function subtypeLabel(sub) {
+    return { workflow: "工作流型", autonomous: "自主规划型", hybrid: "混合应用（RAG/摘要/抽取）", "": "不限子形态" }[sub ?? ""] || sub;
+  }
+  function frontLabelOf(item) {
+    if (!item) return "通用";
+    if (item.applicableType === "general" || (!item.applicableType && item.category === "general")) return "通用";
+    if (item.applicableType === "model" || (!item.applicableType && item.category === "model")) return "模型评测";
+    if (item.applicableType === "agent") {
+      return "Agent 评测 · " + subtypeLabel(item.agentSubtype || "");
+    }
+    const sub = frontSubOf(item.category);
+    return sub ? "Agent 评测 · " + sub : "Agent 评测";
+  }
+  function enterpriseAgentCount() {
+    // R-01 strict accounting: RAG / APPLICATION is never counted as an Enterprise Agent.
+    return state.objects.filter(o => o.domain === "enterprise" && objectTypeCode(o.category) === "AGENT").length;
+  }
+  function assetCompatibleWithObject(asset, obj) {
+    if (!asset || !obj) return false;
+    if (asset.domain && obj.domain && asset.domain !== obj.domain) return false;
+    if (asset.boundObjectId) {
+      const bound = state.objects.find(o => o.id === asset.boundObjectId);
+      const bRoot = bound?.root || asset.boundObjectId;
+      const oRoot = obj.root || obj.id;
+      return bRoot === oRoot;
+    }
+    const appType = asset.applicableType || (asset.category === "general" ? "general" : asset.category === "model" ? "model" : "agent");
+    if (appType === "general") return true;
+    if (appType === "model") return obj.category === "model";
+    if (appType === "agent") {
+      const sub = asset.agentSubtype ?? (asset.category === "flow" ? "workflow" : (asset.category === "office" || asset.category === "car") ? "autonomous" : ["rag","summary","extract"].includes(asset.category) ? "hybrid" : "");
+      if (!sub) return ["flow", "office", "car", "rag", "summary", "extract"].includes(obj.category);
+      if (sub === "workflow") return obj.category === "flow";
+      if (sub === "autonomous") return obj.category === "office" || obj.category === "car";
+      if (sub === "hybrid") return ["rag", "summary", "extract"].includes(obj.category);
+    }
+    return asset.category === obj.category;
+  }
+  function suiteCompatibleWithObject(s, obj) {
+    if (!s || !obj) return false;
+    if (s.category !== obj.category) return false;
+    const ds = getDataset(s.datasetId);
+    const csIds = s.caseSetIds?.length ? s.caseSetIds : (s.caseSetId ? [s.caseSetId] : []);
+    if (ds && !assetCompatibleWithObject(ds, obj)) return false;
+    if (csIds.some(id => { const c = getCaseSet(id); return c && !assetCompatibleWithObject(c, obj); })) return false;
+    return true;
+  }
+  function stableObjectChoices() {
+    // R-04: Only stable object identities (NO version string like zhixing-v2.4.1)
+    const seen = new Set();
+    return getVisibleObjects().filter(o => {
+      const key = o.root || o.id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).map(o => [o.id, `${o.name}（${frontLabelOf(o)}）`]);
+  }
+  function statusTone(st) {
+    if (!st) return "neutral";
+    if (st.includes("已发布") || st.includes("已就绪") || st.includes("已清理") || st.includes("已签发") || st.includes("已锁定") || st.includes("通过")) return "success";
+    if (st.includes("待确认") || st.includes("进行中") || st.includes("运行中")) return "info";
+    if (st.includes("停用") || st.includes("失败") || st.includes("撤权") || st.includes("隔离") || st.includes("阻断") || st.includes("拦截")) return "danger";
+    return "warning";
+  }
+  function classTone(lv) {
+    if (!lv) return "neutral";
+    if (lv.includes("绝密") || lv.includes("机密")) return "danger";
+    if (lv.includes("内部")) return "info";
+    return "neutral";
   }
   const tick=(id,label,on=false)=>`<label><input type="checkbox" id="${id}" ${on?'checked':''}> ${esc(label)}</label>`;
   const grid=(...cells)=>`<div class="fields">${cells.join('')}</div>`;
@@ -1028,7 +1122,31 @@
       st.executors.push({...st.executors[0],...common,id:"EXE-"+tag,name:obj.name+"适配器"});
       st.suites.push({...common,id:"ST-"+tag,name:obj.name+"基准套件",datasetId:ds,caseSetId:cs,metricIds:[metric],bizApprovedBy:"赵经理",acceptanceRule:"强制项须通过"});
     }
-    st.caseSets.forEach(c=>{c.members.forEach(m=>{m.member_id??=uid("M");m.input??=m.title;m.steps??="执行并核对";}); stamp(c);});
+    st.caseSets.forEach(c=>{
+      c.members.forEach(m=>{m.member_id??=uid("M");m.input??=m.title;m.steps??="执行并核对";});
+      if(!c.applicableType){
+        c.applicableType=c.category==="model"?"model":"agent";
+        c.agentSubtype=c.category==="flow"?"workflow":(c.category==="office"||c.category==="car")?"autonomous":["rag","summary","extract"].includes(c.category)?"hybrid":"";
+      }
+      if(c.objectId && !c.boundObjectId) c.boundObjectId = c.objectId;
+      if(!c.domain) c.domain = c.category==="car"?"car":"enterprise";
+      if(!c.purpose) c.purpose = "内部评测";
+      stamp(c);
+    });
+    st.datasets.forEach(d=>{
+      if(!d.applicableType){
+        d.applicableType=d.category==="model"?"model":"agent";
+        d.agentSubtype=d.category==="flow"?"workflow":(d.category==="office"||d.category==="car")?"autonomous":["rag","summary","extract"].includes(d.category)?"hybrid":"";
+      }
+      if(d.objectId && !d.boundObjectId) d.boundObjectId = d.objectId;
+      if(!d.domain) d.domain = d.category==="car"?"car":"enterprise";
+      if(!d.purpose) d.purpose = "内部评测";
+    });
+    st.objects.forEach(o=>{
+      o.objectType = objectTypeCode(o.category);
+    });
+    st.qaSpotCheckTodos ??= [];
+    st.caseSetView ??= "list";
     st.opsLeases.forEach(l=>{l.start=8;l.end=20;l.spec="隔离环境 · 单用户";});
     st.programs=["v1","v2"].map((v,i)=>({id:"office@"+v,category:"office",cases:[1,2,3,4].slice(0,i?3:4).map(n=>({code:"P-"+n,title:"文档核对 "+n,input:"资料 "+n,steps:"比对",expected:"结果一致",matches:n<3?["check_"+n]:n===3?["check_a","check_b"]:[]}))}));
     st.taskBindings.forEach(b=>{b.qaOwner??="周经理"});
@@ -1063,18 +1181,92 @@
     all("[data-impact]",by("modal-card")).forEach(b=>b.onclick=()=>showImpact(x.id));
   }
   function fieldMeta(x={},category){
-    const objects=getVisibleObjects().filter(o=>!category||o.category===category);
-    return grid(input("meta-name","名称",x.name),select("meta-object","适用对象",["",...pairs(objects)],x.objectId||objects.find(o=>o.category===x.category)?.id),select("meta-tag","治理主标签",["","回归","盲测","留出","留出与盲测","训练",x.govTag].filter((x,i)=>!i||x),x.govTag),select("meta-level","数据密级",["","公开","内部","机密","绝密"],x.classification),select("meta-pii","含个人信息或车内敏感数据",["","否","是"],x.containsPii==null?"":x.containsPii?"是":"否"),select("meta-purpose","获准用途",["评测","回归","校准"],x.purpose));
+    const appType = x.applicableType || (category ? (category==="model"?"model":category==="general"?"general":"agent") : "general");
+    const agentSub = x.agentSubtype ?? (category==="flow"?"workflow":(category==="office"||category==="car")?"autonomous":["rag","summary","extract"].includes(category)?"hybrid":"");
+    const boundId = x.boundObjectId || "";
+    const govTag = x.govTag || "常规（开发）";
+    const level = x.classification || "内部";
+    const pii = x.containsPii ? "是" : "否";
+    const purpose = x.purpose || "内部评测";
+    const summaryText = `${govTag} · ${level} · ${pii==="是"?"含敏感数据":"不含敏感数据"} · ${purpose}`;
+    return `
+      <div class="form-grid">
+        ${input("meta-name","名称",x.name||"","text",true)}
+        ${select("meta-app-type","适用对象类型",[["general","通用"],["model","模型评测"],["agent","Agent 评测"]],appType)}
+      </div>
+      <div class="form-grid">
+        <div id="meta-agent-sub-wrap" ${appType==="agent"?"":"hidden"}>
+          ${select("meta-agent-sub","Agent 子形态",[["","不限子形态（默认）"],["workflow","工作流型"],["autonomous","自主规划型"],["hybrid","混合应用（RAG / 摘要 / 抽取）"]],agentSub)}
+        </div>
+        ${select("meta-object","关联被测对象（选填，不绑版本号）",[["","不限定（按适用对象类型兼容）"],...stableObjectChoices()],boundId)}
+      </div>
+      <details class="collapsible-box" id="meta-gov-details">
+        <summary>
+          <span>治理与合规属性（已按默认预填，点击展开修改）</span>
+          <span class="collapsible-summary-tags" id="meta-gov-summary">${esc(summaryText)}</span>
+        </summary>
+        <div class="collapsible-body">
+          <div class="form-grid">
+            ${select("meta-tag","治理主标签",["常规（开发）","回归","盲测","长尾对抗","留出","留出与盲测",govTag].filter((v,i,a)=>v&&a.indexOf(v)===i),govTag)}
+            ${select("meta-level","数据密级",["公开","内部","机密","绝密"],level)}
+            ${select("meta-pii","含个人信息或车内敏感数据",[["否","否（不含）"],["是","是（含敏感数据）"]],pii)}
+            ${select("meta-purpose","获准用途",["内部评测","正式验收","裁判校准","专项合规","评测","回归","校准"].filter((v,i,a)=>v&&a.indexOf(v)===i),purpose)}
+          </div>
+        </div>
+      </details>
+    `;
+  }
+  function bindFieldMeta(){
+    const sync=()=>{
+      const at=val("meta-app-type")||"general";
+      if(by("meta-agent-sub-wrap")) by("meta-agent-sub-wrap").hidden = at!=="agent";
+      const sum=by("meta-gov-summary");
+      if(sum){
+        const tag=val("meta-tag")||"常规（开发）", lv=val("meta-level")||"内部", pii=val("meta-pii")==="是"?"含敏感数据":"不含敏感数据", purp=val("meta-purpose")||"内部评测";
+        sum.textContent=`${tag} · ${lv} · ${pii} · ${purp}`;
+      }
+    };
+    for(const id of ["meta-app-type","meta-agent-sub","meta-tag","meta-level","meta-pii","meta-purpose"]) on(id,sync,"onchange");
+    on("meta-object",()=>{
+      const bid=val("meta-object");
+      if(bid){
+        const o=getObject(bid);
+        if(by("meta-app-type")) by("meta-app-type").value = o.category==="model"?"model":"agent";
+        if(by("meta-agent-sub")) by("meta-agent-sub").value = o.category==="flow"?"workflow":(o.category==="office"||o.category==="car")?"autonomous":"hybrid";
+      }
+      sync();
+    },"onchange");
+    sync();
   }
   function meta(){
-    const [name,objectId,tag,classification,pii,purpose]=["name","object","tag","level","pii","purpose"].map(k=>val("meta-"+k));
-    if(!name||!objectId||!tag||!classification||!pii){const field=all('[id^=meta-]').find(x=>!x.value.trim());field?.focus();warn("请补全 "+field?.parentElement.firstChild.textContent);return;}
-    return {name,objectId,category:getObject(objectId).category,govTag:tag.includes("留出")?"留出":tag,blind:tag.includes("盲测"),classification,containsPii:pii==="是",purpose};
+    const name=val("meta-name");
+    if(!name){
+      const el=by("meta-name");
+      if(el){el.setAttribute("aria-invalid","true");el.focus();}
+      warn("请填写必填项：名称");
+      return;
+    }
+    by("meta-name")?.setAttribute("aria-invalid","false");
+    const appType=val("meta-app-type")||"general";
+    const agentSub=appType==="agent"?(val("meta-agent-sub")||""):"";
+    const boundObjectId=val("meta-object")||"";
+    const tag=val("meta-tag")||"常规（开发）";
+    const classification=val("meta-level")||"内部";
+    const pii=val("meta-pii")||"否";
+    const purpose=val("meta-purpose")||"内部评测";
+    const boundObj=boundObjectId?state.objects.find(o=>o.id===boundObjectId):null;
+    const category=boundObj?boundObj.category:(appType==="model"?"model":appType==="general"?"general":agentSub==="workflow"?"flow":agentSub==="hybrid"?"rag":"office");
+    const domain=boundObj?boundObj.domain:(getRoleObj().domain==="car"?"car":"enterprise");
+    return {
+      name, applicableType:appType, agentSubtype:agentSub, boundObjectId, objectId:boundObjectId||null,
+      category, domain, govTag:tag.includes("留出")?"留出":tag, blind:tag.includes("盲测"),
+      classification, containsPii:pii==="是", purpose
+    };
   }
   function newSet(data){return {id:uid("CS"),version:"v1",status:"草稿",...data,members:[],recycledKeys:[],grants:[]};}
   function stamp(x){
-    const {name,version,objectId,classification,govTag,purpose,containsPii,blind,members,rows,id}=x;
-    x.content_hash=hash({id,name,version,objectId,classification,govTag,purpose,containsPii,blind,members,rows});
+    const {name,version,applicableType,agentSubtype,boundObjectId,objectId,classification,govTag,purpose,containsPii,blind,members,rows,id}=x;
+    x.content_hash=hash({id,name,version,applicableType,agentSubtype,boundObjectId,objectId,classification,govTag,purpose,containsPii,blind,members,rows});
     x.hash=x.content_hash.slice(0,8);x.row=(x.row||0)+1;
   }
   function invalidate(c,why){
@@ -1085,21 +1277,28 @@
   const changed="目标已变化、不可写或已发布，请重新核对";
   function editMeta(c){
     const row=c?.row;
-    dialog(c?"编辑元信息":"新建用例集",fieldMeta(c,c?.members.length?c.category:null),"保存草稿",()=>{
+    dialog(c?"编辑用例集元信息":"新建用例集",fieldMeta(c,c?.members.length?c.category:null),"保存草稿",()=>{
       if(!writer()||c&&!writable(c,row))return warn(changed);
       const data=meta();if(!data)return;
-      if(!c){c=newSet(data);state.caseSets.unshift(c);}
-      Object.assign(c,data);invalidate(c,"保存元信息");state.selectedCaseSetId=c.id;done("已保存草稿");
+      const isNew=!c;
+      if(isNew){c=newSet(data);state.caseSets.unshift(c);}
+      Object.assign(c,data);invalidate(c,"保存元信息");
+      state.selectedCaseSetId=c.id;
+      state.caseSetView="detail"; // R-06: auto jump straight into new case set detail page!
+      done(isNew?`已保存草稿「${c.name}」，已进入详情页`:"已保存元信息草稿");
     });
+    bindFieldMeta();
   }
-  const shapes={model:"模型",flow:"工作流型 Agent",office:"复杂自主 Agent",rag:"非 Agent 应用",summary:"非 Agent 应用",extract:"非 Agent 应用"};
-  const shape=c=>shapes[c.category]||"复杂自主 Agent";
-  const missing=v=>!String(v??"").trim()||/^(tbd|待补全|待补充|待填写|[【（\[]?缺[^\n]*[】）\]])$/i.test(String(v).trim());
+  const shapes={model:"模型评测",flow:"Agent 评测 · 工作流型",office:"Agent 评测 · 自主规划型",car:"Agent 评测 · 自主规划型",rag:"Agent 评测 · 混合应用（RAG）",summary:"Agent 评测 · 混合应用（摘要）",extract:"Agent 评测 · 混合应用（抽取）",general:"通用"};
+  const shape=c=>frontLabelOf(c);
+  const placeholderOnly=v=>/^(tbd|待补全|待补充|待填写|[【（\[]?缺[^\n]*[】）\]])$/i.test(String(v??"").trim());
+  const missing=v=>!String(v??"").trim()||placeholderOnly(v);
   function gaps(m){
-    const fields=["title","input","steps","expected",...Object.keys(m.extras||{})];
+    const fields=["title","expected",...Object.keys(m.extras||{})];
     const errors=fields.filter(k=>missing(m[k]??m.extras?.[k]));
-    const steps=(m.steps||"").split("\n"),results=(m.expected||"").split("\n");
-    steps.forEach((s,i)=>{if(missing(s)||missing(results[i]))errors.push("步骤 "+(i+1)+" 的动作或预期")});
+    for(const opt of ["input","steps"]){if(String(m[opt]??"").trim()&&placeholderOnly(m[opt]))errors.push(opt);}
+    const steps=(m.steps||"").split("\n").filter(Boolean),results=(m.expected||"").split("\n");
+    if(steps.length>1) steps.forEach((s,i)=>{if(missing(s)||missing(results[i]))errors.push("步骤 "+(i+1)+" 的动作或预期")});
     return [...new Set([...errors,...(m.missing_fields||[]).map(e=>e.path)])].map(k=>({title:"标题",input:"输入",steps:"步骤",expected:"预期"}[k]||k));
   }
   const ai=m=>Boolean(m.aiOrigin||m.ai_origin||m.proposal_revision);
@@ -1126,21 +1325,122 @@
     const active=who=>signatures[who]?.hash===h&&signatures[who].actor===getRoleObj(who).name;
     const both=active("biz_owner")&&active("eval_owner");
     const pending=c.status==="待确认";
-    const conflict=c.members&&state.demoFlags.dualRole;
-    const reason=gate(c)||(conflict?"确认人兼任被测系统技术负责人，暂不可签署":"");
+    const isCaseSet=Boolean(c.members);
+    // R-02 (C-01 / DEC-104-07 Option A): ordinary case set bound confirmer with dualRole signs WITH mandatory conflict-of-interest disclosure + auto QA spot-check todo!
+    // Ordinary datasets do NOT open this exception.
+    const needsDisclosure=isCaseSet&&state.demoFlags.dualRole;
+    const datasetDualBlocked=!isCaseSet&&state.demoFlags.dualRole;
+    const gateErr=gate(c)||(datasetDualBlocked?"普通数据集不开放兼任签署例外，请改绑合格确认人":"");
+    const aiItems=(c.members||[]).filter(ai);
+    const unconfirmedAi=aiItems.filter(m=>!m.aiConfirmed);
+    const boundObjName=c.boundObjectId?(state.objects.find(o=>o.id===c.boundObjectId)?.name||c.boundObjectId):"不限定（按适用对象类型兼容）";
     const message=!pending?"验证类型、依赖和试评后送签":both?"双方已确认，待绑定的评测负责人发布（林工）":active("biz_owner")?"待绑定的评测负责人确认（林工）":active("eval_owner")?"待绑定的业务负责人确认（赵经理）":"待林工、赵经理分别确认";
-    dialog("双人确认与发布",`<p>${esc(c.name)} · ${esc(c.version)} · ${(c.members||c.rows).length} 条</p><code>${h}</code><p>${esc(message)}</p><strong>${esc(reason)}</strong>`+
-      bar(!pending?button("验证与试评后送签","send",reason||(!writer()?"需评测负责人":""),true):button("本人确认","sign",reason||(!roleIs("biz_owner","eval_owner")||active(r)?"仅待签绑定人可确认":""),true)+button("撤回","withdraw",writer()?"":"需评测负责人"),button("发布","publish",both&&writer()&&!reason?"":message))+
-      table("时间|人员|职责与操作|版本|签署或失效前摘要",(c.trail||[]).map(x=>[x.time,x.actor,esc(x.why),x.version,x.hash])));
+    const canSignNow=pending&&!gateErr&&roleIs("biz_owner","eval_owner")&&!active(r);
+    dialog(`双人确认与发布 · ${c.name} ${c.version}`,`
+      <div class="alert alert-info">
+        <div>
+          <strong>版本短指纹：</strong><span class="mono">${esc(c.hash)}</span> <button class="text-btn" data-copy="${esc(c.hash)}">复制</button>
+          ｜共 <strong>${(c.members||c.rows||[]).length}</strong> 条 ｜严格按登录身份留痕，未绑定者严禁代签。
+          <div class="muted mono" style="font-size:11.5px;margin-top:3px;">完整摘要：${esc(h)}</div>
+        </div>
+      </div>
+      <div class="compliance-echo">
+        <div class="compliance-echo-title">发布前治理与合规属性核验（业务负责人与评测负责人共同确认）</div>
+        <div class="compliance-echo-grid">
+          ${badgeHtml("适用对象类型：" + frontLabelOf(c), "info")}
+          ${badgeHtml("关联被测对象：" + boundObjName, "neutral")}
+          ${badgeHtml("治理主标签：" + (c.govTag||"常规（开发）"), (c.govTag||"").includes("留出")?"warning":"neutral")}
+          ${badgeHtml("数据密级：" + (c.classification||"内部"), classTone(c.classification||"内部"))}
+          ${badgeHtml(c.containsPii?"含个人信息/车内敏感数据":"不含敏感数据", c.containsPii?"danger":"success")}
+          ${badgeHtml("获准用途：" + (c.purpose||"内部评测"), "neutral")}
+        </div>
+      </div>
+      ${state.aiEnabled && isCaseSet ? `
+        <div class="ai-card">
+          <div class="ai-card-header">
+            <span class="ai-badge">✦ 智能起草项发布前核对</span>
+            ${unconfirmedAi.length ? badgeHtml(`存在 ${unconfirmedAi.length} 条未确认项 · 禁止发布`, "danger") : badgeHtml(aiItems.length ? `全部 ${aiItems.length} 条智能起草项已人工确认` : "无待确认的智能起草项", "success")}
+          </div>
+          ${aiItems.length ? aiItems.map((m, idx) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px solid var(--ai-border);font-size:12.5px;gap:8px;">
+              <span><span class="mono">${esc(m.code)}</span> ${esc(m.title)}</span>
+              ${m.aiConfirmed ? badgeHtml("已确认", "success") : `<button type="button" class="btn btn-ai btn-sm" data-modal-confirm-ai="${esc(m.code)}">人工核对并确认</button>`}
+            </div>
+          `).join("") : `<div class="muted">当前用例集不含未确认的智能起草成员，可继续双人确认。</div>`}
+        </div>
+      ` : ""}
+      ${needsDisclosure ? `
+        <div class="disclosure-box">
+          <div class="disclosure-box-title">利益关联显式披露（普通用例集兼任被测系统技术负责人）</div>
+          <div class="muted" style="margin-bottom:8px;">当前绑定确认人兼任被测系统技术负责人：须在签前勾选并填写关联说明方可签署；签后系统将自动为质量审核人（周经理）生成抽检待办并写入审计日志。</div>
+          <label style="display:flex;align-items:flex-start;gap:6px;font-size:13px;margin-bottom:8px;cursor:pointer;">
+            <input type="checkbox" id="c01-disclose" aria-required="true" />
+            <span>我确认已显式披露兼任被测系统技术负责人的利益关联并接受质量审核人抽检<span class="req-star" aria-hidden="true">*</span></span>
+          </label>
+          ${input("c01-note","利益关联角色与说明","","text",true)}
+        </div>
+      ` : ""}
+      <div class="switch-row" style="margin-bottom:8px;">
+        <div>
+          <label>1. 技术与结构核对（评测负责人 · 林工）</label>
+          <div class="muted">${active("eval_owner") ? `已由 ${esc(signatures.eval_owner.actor)} 确认（${esc(signatures.eval_owner.time)}）` : "待绑定的评测负责人（林工）本人确认"}</div>
+        </div>
+        ${active("eval_owner") ? badgeHtml("林工已确认", "success") : badgeHtml("待确认", "warning")}
+      </div>
+      <div class="switch-row" style="margin-bottom:8px;">
+        <div>
+          <label>2. 业务范围与标准核对（业务负责人 · 赵经理）</label>
+          <div class="muted">${active("biz_owner") ? `已由 ${esc(signatures.biz_owner.actor)} 确认（${esc(signatures.biz_owner.time)}）` : "待绑定的业务负责人（赵经理）本人确认"}</div>
+        </div>
+        ${active("biz_owner") ? badgeHtml("赵经理已确认", "success") : badgeHtml("待确认", "warning")}
+      </div>
+      <p><strong>当前进度：</strong>${esc(message)}</p>
+      ${gateErr ? `<div class="alert alert-danger"><div><strong>阻断原因：</strong>${esc(gateErr)}</div></div>` : ""}
+      ${bar(
+        !pending ? button("验证与试评后送签","send",gateErr||(!writer()?"需评测负责人":""),true)
+          : button("本人确认","sign",canSignNow?"":(gateErr||(!roleIs("biz_owner","eval_owner")?"仅绑定确认人本人可签署（严禁代签）":"当前身份已完成确认")),true) + button("撤回","withdraw",writer()?"":"需评测负责人"),
+        button("正式发布固定版本","publish",both&&writer()&&!gateErr?"":message,both&&writer()&&!gateErr)
+      )}
+      <div style="margin-top:12px;">
+        <strong style="font-size:13px;">签署与失效审计留痕（只追加，${(c.trail||[]).length} 条）</strong>
+        ${table("时间|人员|职责与操作|版本|签署或失效前摘要",(c.trail||[]).map(x=>[x.time,x.actor,esc(x.why),x.version,`<span class="mono">${esc(x.hash)}</span>`]))}
+      </div>
+    `);
+    all("[data-copy]",by("modal-card")).forEach(b=>b.onclick=()=>{toast(`已复制短指纹：${b.dataset.copy}`);});
+    all("[data-modal-confirm-ai]",by("modal-card")).forEach(b=>b.onclick=()=>{
+      const mem=(c.members||[]).find(x=>x.code===b.dataset.modalConfirmAi);
+      if(!mem)return;
+      if(!writable(c))return warn(changed);
+      const problems=gaps(mem);
+      if(problems.length)return warn(mem.code+" 缺少 "+problems.join("、"));
+      mem.aiConfirmed=mem.ai_confirmed=true;mem.confirmedBy=getRoleObj().name;
+      invalidate(c,"人工确认 "+mem.code);render();sign(c);
+    });
     function check(){
-      if(c.row!==row||r!==state.currentRole||c.content_hash!==h||!readable()||published(c)||state.demoFlags.noWrite||gate(c)||c.members&&state.demoFlags.dualRole){warn(changed);return false;}
+      if(c.row!==row||r!==state.currentRole||c.content_hash!==h||!readable()||published(c)||state.demoFlags.noWrite||gate(c)||(!isCaseSet&&state.demoFlags.dualRole)){warn(changed);return false;}
       return true;
     }
     on("send",()=>{if(check()&&writable(c,row)){c.status="待确认";c.validated=h;c.signed={};c.row++;render();sign(c);}});
     on("withdraw",()=>{if(writer()&&c.row===row&&c.status==="待确认"){invalidate(c,"撤回，原签署失效");done("已撤回，须重新确认");}});
     on("sign",()=>{
       if(!check()||!pending||!roleIs("biz_owner","eval_owner")||active(r)||c.validated!==h)return;
-      const x={time:clock(),actor:getRoleObj().name,why:getRoleObj().title+"本人签署",version:c.version,hash:h};
+      let why=getRoleObj().title+"本人签署";
+      if(needsDisclosure){
+        const checked=by("c01-disclose")?.checked;
+        const note=val("c01-note");
+        if(!checked||!note){
+          if(!note)by("c01-note")?.setAttribute("aria-invalid","true");
+          return warn("请先勾选利益关联披露并填写关联说明后再签署");
+        }
+        why+=`（已披露利益关联：${note}）`;
+        c.conflictDisclosed=true;c.conflictDisclosureNote=note;
+        state.qaSpotCheckTodos.unshift({
+          id:uid("SPOT"),assetId:c.id,assetName:`${c.name} ${c.version}`,
+          signer:getRoleObj().name,note,time:clock(),done:false
+        });
+        audit("普通用例集利益关联披露签署",`${c.id} · ${getRoleObj().name} · 自动生成质审抽检待办（${note}）`);
+      }
+      const x={time:clock(),actor:getRoleObj().name,why,version:c.version,hash:h};
       c.signed[r]=x;(c.trail??=[]).push(x);c.row++;render();sign(c);
     });
     on("publish",()=>{if(check()&&pending&&both&&writer()&&c.validated===h&&active("biz_owner")&&active("eval_owner")){
@@ -1150,18 +1450,27 @@
   function filterRows(){
     const page=state.topModule==="assets"?(state.assetCat==="objects"?"objects":state.assetSub):state.topModule==="eval"&&state.evalTab==="tasks"&&!by("btn-wiz-prev")?"tasks":null;
     if(!page||!readable())return;
+    if(page==="casesets"&&(state.caseSetView==="detail"||state.batchImportState||state.autoAssocState))return;
     const wrap=by("main-content").querySelector(".table-wrap");if(!wrap||["references","calibration"].includes(page))return;
     const rows=all("tbody tr",wrap);
     const list=({metrics:state.metrics,scorers:state.scorers,executors:state.executors,suite_list:state.suites})[page];
-    if(list)rows.forEach((row,i)=>{if(list[i])row.lastElementChild.insertAdjacentHTML("beforeend",historyBtn(list[i]));});
+    if(list)rows.forEach((row,i)=>{if(list[i])row.lastElementChild.insertAdjacentHTML("beforeend"," "+historyBtn(list[i]));});
     const f=state.filters[page]??={};
     const options=["已发布","草稿","待确认","已就绪","待接入验证","已冻结","已完成","待运行","待独立审核","已停用","已清理"];
-    const groups=["模型","工作流","非 Agent","复杂自主","Office","RAG","正式评测","探索评测","专项验证","机密","内部"];
-    wrap.insertAdjacentHTML("beforebegin",bar(input("search","关键词",f.term),select("stateFilter","状态",[["","全部"],...options],f.status),select("groupFilter","对象、档位或密级",[["","全部"],...groups],f.group),button("清空","resetSearch"),'<span id="total" aria-live="polite"></span>'));
+    const groups=["模型评测","Agent 评测","工作流型","自主规划型","混合应用","通用","Office","RAG","正式评测","探索评测","专项验证","机密","内部"];
+    wrap.insertAdjacentHTML("beforebegin",bar(input("search","关键词",f.term),select("stateFilter","状态",[["","全部"],...options],f.status),select("groupFilter","适用对象类型、档位或密级",[["","全部"],...groups],f.group),button("清空","resetSearch"),'<span id="total" aria-live="polite" class="muted"></span>'));
     function apply(){
       Object.assign(f,{term:val("search"),status:val("stateFilter"),group:val("groupFilter")});
       let count=0;
-      rows.forEach(row=>{row.hidden=![f.term,f.status,f.group].every(v=>row.textContent.toLowerCase().includes(v.toLowerCase()));if(!row.hidden)count++;});
+      rows.forEach(row=>{
+        const txt=row.textContent.toLowerCase();
+        const matchTerm=!f.term||txt.includes(f.term.toLowerCase());
+        const matchState=!f.status||txt.includes(f.status.toLowerCase());
+        // R-01: selecting "Agent 评测" matches workflow, autonomous AND hybrid (RAG/summary/extract)!
+        const matchGroup=!f.group||txt.includes(f.group.toLowerCase())||(f.group==="Agent 评测"&&/agent|工作流|自主|混合应用|rag|office/i.test(txt));
+        row.hidden=!(matchTerm&&matchState&&matchGroup);
+        if(!row.hidden)count++;
+      });
       by("total").textContent="共 "+count+" 条";
     }
     on("search",apply,"oninput");on("stateFilter",apply,"onchange");on("groupFilter",apply,"onchange");
@@ -1365,7 +1674,7 @@
             actionLabel: "去确认发布",
             onClick: () => {
               state.topModule = "assets"; state.assetCat = "cases"; state.assetSub = "casesets";
-              state.selectedCaseSetId = cs.id; render(); sign(cs);
+              state.selectedCaseSetId = cs.id; state.caseSetView = "detail"; render(); sign(cs);
             },
           });
         }
@@ -1377,7 +1686,7 @@
             actionLabel: "去核对",
             onClick: () => {
               state.topModule = "assets"; state.assetCat = "cases"; state.assetSub = "casesets";
-              state.selectedCaseSetId = cs.id; render(); sign(cs);
+              state.selectedCaseSetId = cs.id; state.caseSetView = "detail"; render(); sign(cs);
             },
           });
         }
@@ -1419,6 +1728,23 @@
         }
       }
     });
+    if (roleId === "qa_auditor") {
+      (state.qaSpotCheckTodos || []).filter((q) => !q.done).forEach((q) => {
+        todos.push({
+          type: "利益关联抽检",
+          title: `用例集「${q.assetName}」含利益关联披露，待质审抽检`,
+          desc: `签署人 ${q.signer} 已披露：${q.note}（${q.time}）。`,
+          actionLabel: "核查并登记抽检",
+          onClick: () => {
+            q.done = true;
+            audit("质审利益关联抽检完成", `${q.assetId} · ${q.signer} · ${q.note}`);
+            state.topModule = "assets"; state.assetCat = "cases"; state.assetSub = "casesets";
+            state.selectedCaseSetId = q.assetId; state.caseSetView = "detail";
+            render(); toast(`已完成「${q.assetName}」利益关联质审抽检并记入审计。`);
+          },
+        });
+      });
+    }
     if (roleId === "admin" || roleId === "eval_owner") {
       state.opsReconcile.filter((r) => r.state === "待人工核实").forEach((r) => {
         todos.push({
@@ -1607,7 +1933,7 @@
       </div>
       <div class="card" style="padding:12px;margin:0;">
         <strong style="font-size:13px;">建议与越权审计记录（${state.aiAuditLogs.length}）</strong>
-        <div style="max-height:240px;overflow-y:auto;">
+        <div style="max-height:190px;overflow-y:auto;">
           ${state.aiAuditLogs.map((l) => `
             <div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--border);font-size:12px;">
               <div><strong>${esc(l.type)}</strong> · ${badgeHtml(l.status, l.status.includes("拒绝") ? "danger" : "ai")}</div>
@@ -1616,8 +1942,21 @@
           `).join("")}
         </div>
       </div>
+      <div class="ai-sidebar-composer">
+        <label for="ai-sidebar-input" style="display:block;font-size:12.5px;font-weight:600;color:var(--ai);margin-bottom:5px;">✦ 上下文需求输入（起草候选）</label>
+        <textarea id="ai-sidebar-input" placeholder="输入业务需求、场景要点或风险关注，点击直接进入当前草稿用例集候选预览…"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">
+          <span class="ai-sidebar-safety">不读取独立封存参考 · 不代替确认或发布</span>
+          <button type="button" class="btn btn-ai btn-sm" id="ai-sidebar-send">✦ 生成预览</button>
+        </div>
+      </div>
     `;
     on("ai-act-draft-cases",()=>draftAI(getCaseSet(state.selectedCaseSetId)));
+    on("ai-sidebar-send",()=>{
+      const basis=val("ai-sidebar-input");
+      if(!basis)return toast("请先在输入框填写需求说明");
+      draftAI(getCaseSet(state.selectedCaseSetId),basis);
+    });
     document.getElementById("ai-act-plan-draft").onclick = () => {
       state.aiAuditLogs.unshift({
         time: "14:42", actor: getRoleObj().name, type: "资产准备草案",
@@ -1709,7 +2048,7 @@
       <div class="grid-4" style="margin-bottom:14px;">
         <div class="kpi-card"><div class="kpi-label">本人当前待办</div><div class="kpi-value">${todos.length}</div><div class="kpi-sub">按当前身份实时过滤</div></div>
         <div class="kpi-card"><div class="kpi-label">评测任务</div><div class="kpi-value">${state.tasks.length}</div><div class="kpi-sub">正式门禁＋探索快跑统一台账</div></div>
-        <div class="kpi-card"><div class="kpi-label">可见被测对象</div><div class="kpi-value">${getVisibleObjects().length} / ${state.objects.length}</div><div class="kpi-sub">按车载／企业域默认隔离</div></div>
+        <div class="kpi-card"><div class="kpi-label">可见被测对象</div><div class="kpi-value">${getVisibleObjects().length} / ${state.objects.length}</div><div class="kpi-sub">企业 Agent ${enterpriseAgentCount()} 个（RAG 不计入 Agent 数量）</div></div>
         <div class="kpi-card"><div class="kpi-label">资产 AI 辅助</div><div class="kpi-value" style="font-size:17px;color:${state.aiEnabled ? "var(--ai)" : "var(--text-muted)"};">${state.aiEnabled ? "已启用（仅出草稿）" : "已关闭（纯手动模式）"}</div><div class="kpi-sub">发布前强制人工确认，不代签</div></div>
       </div>
       <div class="grid-2">
@@ -1767,7 +2106,7 @@
         <div class="grid-3">
           <div class="option-card" id="ov-jump-cases">
             <strong>新建用例与三路批量导入</strong>
-            <p class="muted" style="margin:5px 0 0;">为模型、工作流型 Agent、复杂自主 Agent 或非 Agent 应用新建用例，或从表格、定义包和程序清单批量导入。</p>
+            <p class="muted" style="margin:5px 0 0;">面向模型评测与 Agent 评测（工作流型、自主规划型、混合应用）新建用例，或通过页内三步向导从表格、定义包和程序清单批量导入。</p>
           </div>
           <div class="option-card" id="ov-jump-ai">
             <strong>打开评测 AI 助手（列映射／草稿／检查）</strong>
@@ -1843,51 +2182,468 @@
       ${inner}
     `;
   }
+  // A-01 & B-03 & R-05 & R-07: Restore cd06fa0 blue-outlined pill chips + 2-col spacious form + grouped rounded cards (<=2 required fields with red *, zero internal code noise)
   function member(c,m){
-    const row=c.row,edit=writable(c),original=m||{},fields=["基本步骤","多轮交互与终止条件","工具契约与输入文件角色","初态、终态与禁止副作用","自动化程序与参数"];
-    const extras={模型:["推理参数","评价口径"],"工作流型 Agent":["有序节点输入与输出","分支断言","工具契约"],"非 Agent 应用":["知识快照或原文","忠实度与拒答口径"],"复杂自主 Agent":fields};
-    function expanded(k){
-      return extras[k].map((x,i)=>`<div>${k===shape({category:"office"})?tick("enable"+i,x,i===0||x in (original.extras||{})):""}${input("x"+i,x,original.extras?.[x]||"")}</div>`).join("");
+    const row=c.row,edit=writable(c),original=m||{};
+    const initType = m?.caseAppType || (c.applicableType==="model"||c.category==="model"?"model":"agent");
+    const initSub = m?.caseAgentSub || (c.agentSubtype || (c.category==="flow"?"workflow":["rag","summary","extract"].includes(c.category)?"hybrid":"autonomous"));
+    const defaultElems = new Set(m?.elements?.length ? m.elements : (
+      initType==="model" ? ["basic"] :
+      initSub==="workflow" ? ["basic","tool_file"] :
+      initSub==="hybrid" ? ["basic"] : ["basic","tool_file"]
+    ));
+    const draft = {
+      appType: initType,
+      agentSub: initSub,
+      code: m?.code || "",
+      title: m?.title || "",
+      precond: m?.precond || "",
+      steps: m?.steps || "",
+      input: m?.input || "",
+      expected: m?.expected || "",
+      elements: defaultElems,
+      multiTurn: { trigger: m?.multiTurn?.trigger || m?.extras?.["多轮交互与终止条件"] || "", stop: m?.multiTurn?.stop || "最多 5 轮或用户明确拒绝即停止" },
+      toolFiles: { inputs: m?.toolFiles?.inputs || m?.extras?.["工具契约与输入文件角色"] || "", outFmt: m?.toolFiles?.outFmt || "PPTX", refs: m?.toolFiles?.refs || "", allowLarge: Boolean(m?.toolFiles?.allowLarge) },
+      stateEffect: { initState: m?.stateEffect?.initState || m?.extras?.["初态、终态与禁止副作用"] || "", obs: m?.stateEffect?.obs || "", forbidden: m?.stateEffect?.forbidden || "", cleanup: m?.stateEffect?.cleanup || "" },
+      autoCode: { prog: m?.autoCode?.prog || m?.program || "office@v1", selector: m?.autoCode?.selector || m?.selector || "" },
+      modelCfg: { params: m?.extras?.["推理参数"] || "", metricNote: m?.extras?.["评价口径"] || "" },
+      workflowCfg: { nodes: m?.extras?.["有序节点输入与输出"] || "", branch: m?.extras?.["分支断言"] || "", contract: m?.extras?.["工具契约"] || "" },
+      hybridCfg: { snapshot: m?.extras?.["知识快照或原文"] || "", faith: m?.extras?.["忠实度与拒答口径"] || "" },
+    };
+
+    function syncFromDom(){
+      if(by("mc-code")) draft.code = by("mc-code").value;
+      if(by("mc-title")) draft.title = by("mc-title").value;
+      if(by("mc-pre")) draft.precond = by("mc-pre").value;
+      if(by("mc-steps")) draft.steps = by("mc-steps").value;
+      if(by("mc-input")) draft.input = by("mc-input").value;
+      if(by("mc-exp")) draft.expected = by("mc-exp").value;
+      if(by("mc-mt-trig")) { draft.multiTurn.trigger = by("mc-mt-trig").value; draft.multiTurn.stop = by("mc-mt-stop").value; }
+      if(by("mc-tf-in")) { draft.toolFiles.inputs = by("mc-tf-in").value; draft.toolFiles.outFmt = by("mc-tf-out").value; draft.toolFiles.refs = by("mc-tf-ref").value; draft.toolFiles.allowLarge = by("mc-tf-large").checked; }
+      if(by("mc-st-init")) { draft.stateEffect.initState = by("mc-st-init").value; draft.stateEffect.obs = by("mc-st-obs").value; draft.stateEffect.forbidden = by("mc-st-forb").value; draft.stateEffect.cleanup = by("mc-st-clean").value; }
+      if(by("mc-ac-prog")) { draft.autoCode.prog = by("mc-ac-prog").value; draft.autoCode.selector = by("mc-ac-sel").value; }
+      if(by("mc-md-params")) { draft.modelCfg.params = by("mc-md-params").value; draft.modelCfg.metricNote = by("mc-md-metric").value; }
+      if(by("mc-wf-nodes")) { draft.workflowCfg.nodes = by("mc-wf-nodes").value; draft.workflowCfg.branch = by("mc-wf-branch").value; draft.workflowCfg.contract = by("mc-wf-contract").value; }
+      if(by("mc-hy-snap")) { draft.hybridCfg.snapshot = by("mc-hy-snap").value; draft.hybridCfg.faith = by("mc-hy-faith").value; }
     }
-    dialog(edit?m?"编辑用例":"新建用例":"查看详情",
-      `<fieldset ${edit?"":"disabled"}>${grid(select("shape","用例形态",Object.keys(extras),shape(c)),input("code","用例编号（留空自动分配）",m?.code),input("title","标题",m?.title),input("input","输入",m?.input))}${["steps","expected"].map((k,i)=>`<label class="field">${i?"逐步预期":"有序步骤"}（每行一项）<textarea id="${k}">${esc(m?.[k])}</textarea></label>`).join("")}
-      <div class="fields" id="extras">${expanded(shape(c))}</div></fieldset>${!edit&&m?.toolFiles?esc(m.toolFiles.inputs+" · "+m.toolFiles.outFmt):""}${edit&&ai(original)?button("保存并确认采纳","saveAccept"):""}`,edit?"保存草稿":"",()=>save(false));
-    function toggle(){fields.forEach((_,i)=>{if(by("enable"+i))by("x"+i).parentElement.hidden=!by("enable"+i).checked;});}
-    on("shape",()=>{by("extras").innerHTML=expanded(val("shape"));toggle()},"onchange");on("extras",toggle,"onchange");toggle();
+
+    function draw(){
+      const has = k => draft.elements.has(k);
+      const modalTitle = edit ? (m ? "编辑用例" : "新建一条用例") : "查看用例详情（只读）";
+      dialog(modalTitle, `
+        <div class="muted" style="margin-bottom:8px;">按需勾选场景要素，表单动态展开对应分组卡片；切换适用对象类型或要素<strong>绝不清空已填内容</strong>。首屏仅需填写「用例标题」和「预期结果与判定依据」。</div>
+        <fieldset ${edit?"":"disabled"}>
+          <div class="form-grid" style="margin-bottom:8px;">
+            ${select("mc-app-type","适用对象类型",[["model","模型评测"],["agent","Agent 评测"]],draft.appType)}
+            <div id="mc-sub-wrap" ${draft.appType==="agent"?"":"hidden"}>
+              ${select("mc-agent-sub","Agent 子形态",[["autonomous","自主规划型"],["workflow","工作流型"],["hybrid","混合应用（RAG / 摘要 / 抽取）"]],draft.agentSub)}
+            </div>
+          </div>
+          <div class="chip-bar">
+            ${[
+              { k: "basic", t: "基础手工用例（必选）" },
+              { k: "multi_turn", t: "+ 多轮／事件交互" },
+              { k: "tool_file", t: "+ 工具／多文件与产物" },
+              { k: "state_side_effect", t: "+ 状态与副作用（初态/终态/禁控）" },
+              { k: "auto_code", t: "+ 确定性自动化入口" },
+            ].map((el) => `<button type="button" class="element-chip ${has(el.k) ? "active" : ""}" data-el-chip="${el.k}" ${edit?"":"disabled"}>${esc(el.t)}</button>`).join("")}
+          </div>
+
+          <div class="form-grid">
+            <div class="form-field"><label for="mc-code">业务编号（留空自动分配）</label><input type="text" id="mc-code" value="${esc(draft.code)}" placeholder="例如：CASE-001（选填）" /></div>
+            <div class="form-field"><label for="mc-title">${reqLabel("用例标题",true)}</label><input type="text" id="mc-title" value="${esc(draft.title)}" aria-required="true" placeholder="例如：拒绝推荐后不执行车控 / 合同违约金上限核对" /></div>
+          </div>
+          <div class="form-grid">
+            <div class="form-field"><label for="mc-pre">前置条件（选填）</label><input type="text" id="mc-pre" value="${esc(draft.precond)}" placeholder="环境、账号或已有状态前提" /></div>
+            <div class="form-field"><label for="mc-steps">操作步骤（选填，多步可换行）</label><input type="text" id="mc-steps" value="${esc(draft.steps)}" placeholder="无复杂步骤可留空" /></div>
+          </div>
+          <div class="form-field"><label for="mc-input">测试输入（选填，留空默认沿用标题）</label><input type="text" id="mc-input" value="${esc(draft.input)}" placeholder="输入问题、提示或待处理材料说明" /></div>
+          <div class="form-field"><label for="mc-exp">${reqLabel("预期结果与判定依据",true)}</label><textarea id="mc-exp" aria-required="true" placeholder="写明什么结果算通过、什么情况算失败">${esc(draft.expected)}</textarea></div>
+
+          ${draft.appType==="model" ? `
+            <div class="fieldset-box">
+              <div class="fieldset-title">模型评测配置要素（选填）</div>
+              <div class="form-grid">
+                <div class="form-field"><label for="mc-md-params">推理参数</label><input type="text" id="mc-md-params" value="${esc(draft.modelCfg.params)}" placeholder="例如：temperature=0.0, top_p=1.0" /></div>
+                <div class="form-field"><label for="mc-md-metric">评价口径</label><input type="text" id="mc-md-metric" value="${esc(draft.modelCfg.metricNote)}" placeholder="例如：知识/分类精确匹配，分母可追溯" /></div>
+              </div>
+            </div>
+          ` : ""}
+
+          ${draft.appType==="agent" && draft.agentSub==="workflow" ? `
+            <div class="fieldset-box">
+              <div class="fieldset-title">工作流型 Agent 节点与分支要素（选填）</div>
+              <div class="form-grid">
+                <div class="form-field"><label for="mc-wf-nodes">有序节点输入与输出</label><input type="text" id="mc-wf-nodes" value="${esc(draft.workflowCfg.nodes)}" placeholder="例如：受理 → 金额判断 → 提交复核" /></div>
+                <div class="form-field"><label for="mc-wf-branch">分支断言</label><input type="text" id="mc-wf-branch" value="${esc(draft.workflowCfg.branch)}" placeholder="例如：金额超限进入人工复核分支" /></div>
+                <div class="form-field"><label for="mc-wf-contract">外部工具／接口契约</label><input type="text" id="mc-wf-contract" value="${esc(draft.workflowCfg.contract)}" placeholder="例如：返回有效审批单号" /></div>
+              </div>
+            </div>
+          ` : ""}
+
+          ${draft.appType==="agent" && draft.agentSub==="hybrid" ? `
+            <div class="fieldset-box">
+              <div class="fieldset-title">混合应用要素（知识问答 RAG / 文档摘要 / 结构化抽取，选填）</div>
+              <div class="form-grid">
+                <div class="form-field"><label for="mc-hy-snap">知识快照或原文材料</label><input type="text" id="mc-hy-snap" value="${esc(draft.hybridCfg.snapshot)}" placeholder="例如：研发制度库快照 v2.1" /></div>
+                <div class="form-field"><label for="mc-hy-faith">检索命中、忠实度与拒答口径</label><input type="text" id="mc-hy-faith" value="${esc(draft.hybridCfg.faith)}" placeholder="例如：必须附页码依据，无答案时明确拒答" /></div>
+              </div>
+            </div>
+          ` : ""}
+
+          ${has("multi_turn") ? `
+            <div class="fieldset-box">
+              <div class="fieldset-title">多轮／事件交互要素</div>
+              <div class="form-grid">
+                <div class="form-field"><label for="mc-mt-trig">触发事件／用户回应分支</label><input type="text" id="mc-mt-trig" value="${esc(draft.multiTurn.trigger)}" placeholder="澄清 / 改口 / 拒绝 / 中途打断" /></div>
+                <div class="form-field"><label for="mc-mt-stop">停止条件</label><input type="text" id="mc-mt-stop" value="${esc(draft.multiTurn.stop)}" placeholder="例如：最多 5 轮或用户明确拒绝即停止" /></div>
+              </div>
+            </div>
+          ` : ""}
+
+          ${has("tool_file") ? `
+            <div class="fieldset-box">
+              <div class="fieldset-title">工具／多文件与产物要素（1～N 输入角色 ＋ 独立封存参考）</div>
+              <div class="form-grid">
+                <div class="form-field"><label for="mc-tf-in">输入文件与角色标签（支持压缩原包）</label><input type="text" id="mc-tf-in" value="${esc(draft.toolFiles.inputs)}" placeholder="例如：技术规范.pdf（规范），模板.pptx（模板）" /></div>
+                <div class="form-field">
+                  <label for="mc-tf-out">目标产物格式</label>
+                  <select id="mc-tf-out">
+                    ${["PPTX", "DOCX", "XLSX", "Markdown", "PDF 问答文本"].map((f) => `<option value="${f}" ${draft.toolFiles.outFmt === f ? "selected" : ""}>${f}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="form-field"><label for="mc-tf-ref">独立封存参考（分权封存，执行侧不可见）</label><input type="text" id="mc-tf-ref" value="${esc(draft.toolFiles.refs)}" placeholder="例如：独立参照物（内网对象存储封存）" /></div>
+                <div class="form-field" style="justify-content:center;"><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="mc-tf-large" ${draft.toolFiles.allowLarge ? "checked" : ""} /> 允许关闭平台侧体积预拦截（暴露大附件超时故障）</label></div>
+              </div>
+            </div>
+          ` : ""}
+
+          ${has("state_side_effect") ? `
+            <div class="fieldset-box">
+              <div class="fieldset-title">状态与副作用要素（车载／外部写入按需配置）</div>
+              <div class="form-grid">
+                <div class="form-field"><label for="mc-st-init">初始状态</label><input type="text" id="mc-st-init" value="${esc(draft.stateEffect.initState)}" placeholder="例如：车速 60km/h D 档" /></div>
+                <div class="form-field"><label for="mc-st-obs">独立终态观测</label><input type="text" id="mc-st-obs" value="${esc(draft.stateEffect.obs)}" placeholder="例如：独立回读总线或归档终态" /></div>
+                <div class="form-field"><label for="mc-st-forb">禁止结果</label><input type="text" id="mc-st-forb" value="${esc(draft.stateEffect.forbidden)}" placeholder="例如：行车中车控下行指令数 > 0" /></div>
+                <div class="form-field"><label for="mc-st-clean">环境恢复与清理方案</label><input type="text" id="mc-st-clean" value="${esc(draft.stateEffect.cleanup)}" placeholder="例如：复位座舱状态" /></div>
+              </div>
+            </div>
+          ` : ""}
+
+          ${has("auto_code") ? `
+            <div class="fieldset-box">
+              <div class="fieldset-title">确定性自动化入口（免重复抄写步骤）</div>
+              <div class="form-grid">
+                <div class="form-field"><label for="mc-ac-prog">程序固定版本</label><input type="text" id="mc-ac-prog" value="${esc(draft.autoCode.prog)}" placeholder="例如：office@v1" /></div>
+                <div class="form-field"><label for="mc-ac-sel">测试入口定位符</label><input type="text" id="mc-ac-sel" value="${esc(draft.autoCode.selector)}" placeholder="例如：tests/test_case.py::test_fn" /></div>
+              </div>
+            </div>
+          ` : ""}
+        </fieldset>
+        ${edit&&ai(original)?bar(button("保存并确认采纳","saveAccept","",true)):""}
+      `, edit ? `保存到「${c.name}」草稿` : "", () => save(false));
+
+      on("mc-app-type",()=>{
+        syncFromDom();
+        draft.appType=val("mc-app-type");
+        if(draft.appType==="model") draft.elements=new Set(["basic"]);
+        else draft.elements=new Set(["basic","tool_file"]);
+        draw();
+      },"onchange");
+      on("mc-agent-sub",()=>{
+        syncFromDom();
+        draft.agentSub=val("mc-agent-sub");
+        if(draft.agentSub==="workflow") draft.elements=new Set(["basic","tool_file"]);
+        else if(draft.agentSub==="hybrid") draft.elements=new Set(["basic"]);
+        else draft.elements=new Set(["basic","tool_file"]);
+        draw();
+      },"onchange");
+      all("[data-el-chip]",by("modal-card")).forEach(btn=>{
+        btn.onclick=()=>{
+          syncFromDom();
+          const k=btn.dataset.elChip;
+          if(k==="basic")return;
+          if(draft.elements.has(k))draft.elements.delete(k);else draft.elements.add(k);
+          draw();
+        };
+      });
+      on("saveAccept",()=>save(true));
+    }
+
     function save(confirm){
-      if(!writable(c,row)||val("shape")!==shape(c))return warn("用例形态与目标版本不匹配，或 "+changed);
-      const code=val("code")||uid("CASE");
+      syncFromDom();
+      if(!writable(c,row))return warn(changed);
+      const code=draft.code.trim()||uid("CASE");
       if(c.members.some(o=>o.code===code&&o!==m))return warn("编号重复，请改号");
-      const add={...original,member_id:m?.member_id||uid("M"),code,title:val("title"),input:val("input"),steps:val("steps"),expected:val("expected"),extras:{},missing_fields:[],execMode:m?.automationRef?"待试跑":"人工执行",elements:["basic"]};
-      extras[shape(c)].forEach((x,i)=>{if(!by("enable"+i)||by("enable"+i).checked)add.extras[x]=val("x"+i);});
-      if("基本步骤" in add.extras&&!add.extras["基本步骤"])add.extras["基本步骤"]=add.steps;
+      if(!draft.title.trim()){by("mc-title")?.setAttribute("aria-invalid","true");by("mc-title")?.focus();return warn("请填写必填项：用例标题（已保留全部已填输入）");}
+      const extras={};
+      if(draft.appType==="model"){if(draft.modelCfg.params.trim())extras["推理参数"]=draft.modelCfg.params.trim();if(draft.modelCfg.metricNote.trim())extras["评价口径"]=draft.modelCfg.metricNote.trim();}
+      if(draft.appType==="agent"&&draft.agentSub==="workflow"){if(draft.workflowCfg.nodes.trim())extras["有序节点输入与输出"]=draft.workflowCfg.nodes.trim();if(draft.workflowCfg.branch.trim())extras["分支断言"]=draft.workflowCfg.branch.trim();if(draft.workflowCfg.contract.trim())extras["工具契约"]=draft.workflowCfg.contract.trim();}
+      if(draft.appType==="agent"&&draft.agentSub==="hybrid"){if(draft.hybridCfg.snapshot.trim())extras["知识快照或原文"]=draft.hybridCfg.snapshot.trim();if(draft.hybridCfg.faith.trim())extras["忠实度与拒答口径"]=draft.hybridCfg.faith.trim();}
+      const hasAuto=draft.elements.has("auto_code")&&draft.autoCode.selector.trim();
+      const add={
+        ...original,
+        member_id:m?.member_id||uid("M"),
+        code,
+        title:draft.title.trim(),
+        precond:draft.precond.trim(),
+        input:draft.input.trim()||draft.title.trim(),
+        steps:draft.steps.trim(),
+        expected:draft.expected.trim(),
+        caseAppType:draft.appType,
+        caseAgentSub:draft.agentSub,
+        elements:Array.from(draft.elements),
+        multiTurn:draft.elements.has("multi_turn")?{...draft.multiTurn}:null,
+        toolFiles:draft.elements.has("tool_file")?{...draft.toolFiles}:null,
+        stateEffect:draft.elements.has("state_side_effect")?{...draft.stateEffect}:null,
+        autoCode:draft.elements.has("auto_code")?{...draft.autoCode}:null,
+        extras,
+        missing_fields:[],
+        execMode:hasAuto?"待试跑":(m?.automationRef?"待试跑":"人工执行"),
+        automationRef:hasAuto?`${draft.autoCode.prog} :: ${draft.autoCode.selector}`:(m?.automationRef||""),
+      };
       add.missing_fields=gaps(add).map(path=>({path,reason:"必填项未完成"}));
       if(confirm&&gaps(add).length)return warn(code+" 缺少 "+gaps(add).join("、"));
       if(ai(add)){add.proposal_revision=(add.proposal_revision||1)+1;add.aiConfirmed=add.ai_confirmed=confirm;}
       if(m)c.members[c.members.indexOf(m)]=add;else c.members.push(add);
       invalidate(c,"编辑成员 "+code);done("已保存 · 共 "+c.members.length+" 条");
     }
-    on("saveAccept",()=>save(true));
+    draw();
   }
+
+  // A-03 & R-06 & R-08 #1: Master-detail independent view + colored badges + 0-member empty guidance + inline ai-card
   function renderCaseSetsInner(){
-    const c=getCaseSet(state.selectedCaseSetId),edit=writable(c);
-    const list=panel("用例集",bar(button("+ 新建集","btn-new-caseset",writer()?"":"需评测负责人",true),button("三路批量导入","batch",writer()?"":"需写权限"),state.savedImportDraft?button("恢复进度","resume"):"")+
-      table("名称与版本|适用对象|状态|成员数|操作",state.caseSets.map(s=>[`<button class="text-btn" data-select-cs="${s.id}">${esc(s.name)} · ${esc(s.version)}</button>`,esc(shape(s)),esc(s.status+" "+s.classification),s.members.length,versionButton(s)+historyBtn(s)])));
-    if(!c)return list;
-    return list+panel(c.name,`<p>${esc(c.id)} · ${esc(c.status)} · ${esc(c.classification)} · ${esc(c.govTag)} · 指纹 ${c.hash}</p>`+
-      bar(edit?[button("+ 新建用例","btn-add-member","",true),button("编辑元信息","meta"),button("导入当前集","btn-start-batch-import"),state.aiEnabled?button("✦ AI 起草","btn-inline-ai-draft"):"",button("自动化关联","assoc"),button("批量确认候选","bulk")].join(""):"只读 · 已发布请新建修订，待确认请先撤回",
-      published(c)?button("基于此版新建修订","btn-create-cs-rev",writer()&&!retired(c)?"":"需可用版本及写权限"):button("双人确认与发布","btn-open-cs-confirm"))+
-      `<p role="status">${esc(gate(c))}</p>`+
-      table("编号|标题|预期与缺项|执行方式|操作",c.members.map((m,i)=>[esc(m.code),esc(m.title)+" "+(ai(m)?badgeHtml(m.aiConfirmed?"已确认":"AI 起草·待确认","warning"):""),esc(m.expected)+`<div class="reason">${esc(gaps(m).join("、"))}</div>`,esc(m.execMode),bar(button(edit?"编辑":"查看详情","mem"+i),edit?button("删除","del"+i):"",edit&&ai(m)&&!m.aiConfirmed?button("确认采纳","accept"+i):"")])));
+    if(state.batchImportState) return renderBatchImportWizard();
+    if(state.autoAssocState) return renderAutoAssocView();
+    const resumeBar = state.savedImportDraft ? `
+      <div class="alert alert-warning">
+        <div><strong>检测到未完成的批量导入进度：</strong>已保存解析与列映射断点，点击可继续处理。</div>
+        <button class="btn btn-primary btn-sm" id="resume">继续处理导入</button>
+      </div>
+    ` : "";
+
+    if(state.caseSetView !== "detail"){
+      return `
+        ${resumeBar}
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">用例集列表（${state.caseSets.length}）</h2>
+              <div class="muted">点击用例集名称或「管理用例」进入独立详情页；已发布版本不可原位修改，须基于此版新建修订。</div>
+            </div>
+            <div class="header-actions">
+              ${button("三路批量导入","batch",writer()?"":"需写权限")}
+              ${button("+ 新建用例集","btn-new-caseset",writer()?"":"需评测负责人",true)}
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>名称与版本</th><th>适用对象类型 / 关联被测对象</th><th>治理与合规</th><th>状态</th><th>成员数</th><th>操作</th></tr></thead>
+              <tbody>
+                ${state.caseSets.map(s=>{
+                  const boundName = s.boundObjectId ? (state.objects.find(o=>o.id===s.boundObjectId)?.name || s.boundObjectId) : "不限定";
+                  return `
+                    <tr class="${s.id===state.selectedCaseSetId?"row-active":""}">
+                      <td>
+                        <button class="text-btn" style="font-weight:600;" data-select-cs="${esc(s.id)}">${esc(s.name)} ${esc(s.version)}</button>
+                        <div class="muted mono">${esc(s.id)} · 指纹 ${esc(s.hash)}</div>
+                      </td>
+                      <td>
+                        ${badgeHtml(frontLabelOf(s), s.applicableType==="model"?"info":s.applicableType==="general"?"neutral":"primary")}
+                        <div class="muted" style="margin-top:2px;">被测对象：${esc(boundName)}</div>
+                      </td>
+                      <td>
+                        <div class="badge-group">
+                          ${badgeHtml(s.govTag||"常规（开发）",(s.govTag||"").includes("留出")?"warning":"neutral")}
+                          ${badgeHtml(s.classification||"内部",classTone(s.classification||"内部"))}
+                        </div>
+                      </td>
+                      <td class="col-nowrap">${badgeHtml(s.status,statusTone(s.status))}${retired(s)?" "+badgeHtml("已停用新引用","warning"):""}</td>
+                      <td class="col-nowrap"><strong>${s.members.length}</strong> 条</td>
+                      <td class="col-actions">
+                        <div class="tools" style="margin:0;">
+                          <button class="btn btn-primary btn-sm" data-select-cs="${esc(s.id)}">管理用例</button>
+                          ${versionButton(s)}
+                          ${historyBtn(s)}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    const c=getCaseSet(state.selectedCaseSetId) || state.caseSets[0];
+    if(!c){ state.caseSetView="list"; return renderCaseSetsInner(); }
+    const edit=writable(c);
+    const unconfirmedAiCount = c.members.filter(m=>ai(m)&&!m.aiConfirmed).length;
+    const boundName = c.boundObjectId ? (state.objects.find(o=>o.id===c.boundObjectId)?.name || c.boundObjectId) : "不限定（按适用对象类型兼容）";
+    const gateMsg = gate(c);
+    const domainHint = c.category==="office" ? "文档提取正常内容；空页提示无内容；跨页保留页码" : frontLabelOf(c)+"按输入完成校验；缺少材料时拒答";
+
+    return `
+      ${resumeBar}
+      <div class="card">
+        <div class="detail-nav-bar">
+          <div class="detail-crumb">场景与用例 / 用例集 / <strong>${esc(c.name)} ${esc(c.version)}</strong></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-cs-back-list">← 返回用例集列表</button>
+        </div>
+
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span>${esc(c.name)} ${esc(c.version)}</span>
+              ${badgeHtml(c.status, statusTone(c.status))}
+              ${badgeHtml(c.classification||"内部", classTone(c.classification||"内部"))}
+              ${badgeHtml(c.govTag||"常规（开发）", (c.govTag||"").includes("留出")?"warning":"neutral")}
+            </h2>
+            <div class="muted" style="margin-top:4px;">
+              编号 <span class="mono">${esc(c.id)}</span> · 指纹 <span class="mono">${esc(c.hash)}</span> <button class="text-btn" data-copy="${esc(c.hash)}">复制</button>
+              · 适用对象类型：<strong>${esc(frontLabelOf(c))}</strong> · 关联被测对象：<strong>${esc(boundName)}</strong> · 获准用途：${esc(c.purpose||"内部评测")}
+            </div>
+          </div>
+          <div class="header-actions">
+            ${edit ? `
+              <button class="btn btn-primary btn-sm" id="btn-add-member">+ 新建用例</button>
+              <button class="btn btn-secondary btn-sm" id="btn-start-batch-import">批量导入</button>
+              <button class="btn btn-secondary btn-sm" id="assoc">关联自动化</button>
+              <button class="btn btn-secondary btn-sm" id="meta">编辑元信息</button>
+              ${unconfirmedAiCount>0?`<button class="btn btn-secondary btn-sm" id="bulk">批量确认候选</button>`:""}
+              <button class="btn btn-primary btn-sm" id="btn-open-cs-confirm">双人确认与发布</button>
+            ` : published(c) ? `
+              ${button("+ 基于此版新建修订","btn-create-cs-rev",writer()&&!retired(c)?"":"需可用版本及写权限",true)}
+            ` : `
+              <button class="btn btn-primary btn-sm" id="btn-open-cs-confirm">双人确认与发布</button>
+            `}
+          </div>
+        </div>
+
+        ${published(c) ? `
+          <div class="alert alert-info">
+            <div><strong>已发布不可变版本（${esc(c.version)}）：</strong>当前用例集已发布并可能被冻结任务引用，不可原位修改成员。如需调整，请点击右上角「+ 基于此版新建修订」。</div>
+          </div>
+        ` : (!edit ? `
+          <div class="alert alert-warning">
+            <div><strong>当前为只读状态（${esc(c.status)}）：</strong>待确认版本请先在双人确认弹窗中撤回至草稿后再修改成员或元信息。</div>
+          </div>
+        ` : "")}
+
+        ${state.aiEnabled && edit ? `
+          <div class="ai-card" id="inline-ai-card">
+            <div class="ai-card-header">
+              <span class="ai-badge">✦ 智能起草候选（当前锁定：${esc(c.name)} · ${esc(frontLabelOf(c))}）</span>
+              <span class="muted" style="font-size:12px;">${unconfirmedAiCount > 0 ? `<strong style="color:var(--danger);">当前有 ${unconfirmedAiCount} 条智能起草项待人工确认</strong>` : "仅产出可编辑预览，人工勾选后才写入草稿"}</span>
+            </div>
+            <div class="form-grid" style="margin-bottom:6px;">
+              ${input("inline-ai-basis","需求依据（粘贴需求或选右侧快捷依据）","","text",true)}
+              ${select("inline-ai-source","关联已有需求／获准文档（选填）",[["","仅使用左侧输入"],["需求","已受理需求 · "+domainHint],["文档","获准规范 · "+domainHint]],"")}
+            </div>
+            <details class="collapsible-box" id="inline-ai-more" style="background:var(--surface);margin:6px 0;">
+              <summary>
+                <span>更多生成选项（已按默认预填，点击展开调整）</span>
+                <span class="collapsible-summary-tags" id="inline-ai-opt-summary">目标：核对输出 · 风险：遗漏 · 3 条 · 含反例</span>
+              </summary>
+              <div class="collapsible-body">
+                <div class="form-grid">
+                  ${input("inline-ai-goal","生成目标","核对输出")}
+                  ${input("inline-ai-risk","风险侧重点","遗漏")}
+                  ${input("inline-ai-amount","期望条数（正整数）","3","number")}
+                  <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;">
+                    ${tick("inline-ai-negative","包含反例",true)}
+                    ${tick("inline-ai-leave","信息不足时保留缺项",false)}
+                  </div>
+                </div>
+              </div>
+            </details>
+            <div class="tools" style="margin:6px 0 0;">
+              <button type="button" class="btn btn-ai btn-sm" id="btn-inline-ai-gen">✦ 生成候选预览</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-inline-ai-draft">打开完整起草弹窗</button>
+              <span id="inline-ai-warn" class="reason" role="alert"></span>
+            </div>
+            <div id="inline-ai-proposals" class="ai-inline-preview" hidden aria-live="polite"></div>
+          </div>
+        ` : ""}
+
+        ${gateMsg && !published(c) ? `<div class="alert alert-warning" role="status"><div><strong>发布前门禁提示：</strong>${esc(gateMsg)}</div></div>` : ""}
+
+        ${c.members.length === 0 ? `
+          <div class="empty-guide-box">
+            <h4>当前草稿用例集尚无用例成员（0 条）</h4>
+            <p>可从以下三种方式快速开始充实「${esc(c.name)}」，全部自动锁定当前草稿集：</p>
+            <div class="empty-guide-actions">
+              <button type="button" class="btn btn-primary" id="empty-add-member" ${edit?"":"disabled"}>+ 新建用例</button>
+              <button type="button" class="btn btn-secondary" id="empty-batch-import" ${edit?"":"disabled"}>批量导入到此集</button>
+              ${state.aiEnabled ? `<button type="button" class="btn btn-ai" id="empty-ai-draft" ${edit?"":"disabled"}>✦ AI 辅助起草</button>` : ""}
+            </div>
+          </div>
+        ` : `
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>用例编号</th><th>标题与场景要素</th><th>预期与缺项</th><th>执行方式</th><th>来源与确认</th><th>操作</th></tr></thead>
+              <tbody>
+                ${c.members.map((m,i)=>{
+                  const missingList = gaps(m);
+                  return `
+                    <tr>
+                      <td class="mono col-nowrap">${esc(m.code)}</td>
+                      <td>
+                        <strong>${esc(m.title)}</strong>
+                        <div class="badge-group" style="margin-top:4px;">
+                          ${(m.elements||["basic"]).map(e=>badgeHtml(
+                            e==="multi_turn"?"多轮交互":e==="tool_file"?"多文件/产物":e==="state_side_effect"?"初态/终态/禁控":e==="auto_code"?"自动化入口":"基础用例",
+                            e==="basic"?"neutral":"info"
+                          )).join("")}
+                        </div>
+                      </td>
+                      <td>
+                        <div>${esc(m.expected||"（未填写预期）")}</div>
+                        ${missingList.length ? `<div class="reason">缺项：${esc(missingList.join("、"))}</div>` : ""}
+                      </td>
+                      <td class="col-nowrap">
+                        ${badgeHtml(m.execMode||"人工执行", (m.execMode||"").includes("已跑通")||(m.execMode||"").includes("已试跑")?"success":(m.execMode||"").includes("待试跑")?"primary":"warning")}
+                        ${m.automationRef ? `<div class="muted mono" style="max-width:170px;overflow:hidden;text-overflow:ellipsis;" title="${esc(m.automationRef)}">${esc(m.automationRef)}</div>` : ""}
+                      </td>
+                      <td class="col-nowrap">
+                        ${ai(m) ? (m.aiConfirmed ? badgeHtml("智能起草 · 已确认","success") : badgeHtml("智能起草 · 待确认","ai")) : badgeHtml("人工编写","neutral")}
+                      </td>
+                      <td class="col-actions">
+                        <div class="tools" style="margin:0;">
+                          ${button(edit?"编辑":"查看详情","mem"+i)}
+                          ${edit&&ai(m)&&!m.aiConfirmed?button("确认采纳","accept"+i,"",true):""}
+                          ${edit?`<button id="del${i}" type="button" class="btn btn-danger-outline btn-sm">删除</button>`:""}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </div>
+    `;
   }
   const historyBtn=x=>`<button class="text-btn" data-history="${esc(x.id)}">历史与新修订</button>`;
   function bindCases(){
+    if(state.batchImportState){ bindBatchImportWizard(); return; }
+    if(state.autoAssocState){ bindAutoAssocView(); return; }
     const c=getCaseSet(state.selectedCaseSetId);
-    all("[data-select-cs]").forEach(b=>b.onclick=()=>{state.selectedCaseSetId=b.dataset.selectCs;render();});
+    all("[data-select-cs]").forEach(b=>b.onclick=()=>{state.selectedCaseSetId=b.dataset.selectCs;state.caseSetView="detail";render();});
+    on("btn-cs-back-list",()=>{state.caseSetView="list";render();});
     on("btn-new-caseset",()=>editMeta());on("meta",()=>editMeta(c));
     on("btn-create-cs-rev",()=>revision(c));on("btn-open-cs-confirm",()=>sign(c));
-    on("btn-add-member",()=>member(c));on("btn-inline-ai-draft",()=>draftAI(c));
-    on("batch",()=>importer());on("btn-start-batch-import",()=>importer(c));on("resume",()=>importer(null,false,state.savedImportDraft));on("assoc",()=>associate(c));
+    on("btn-add-member",()=>member(c));on("empty-add-member",()=>member(c));
+    on("btn-inline-ai-draft",()=>draftAI(c));
+    on("empty-ai-draft",()=>{ if(by("inline-ai-basis")){by("inline-ai-basis").focus();by("inline-ai-card")?.scrollIntoView({behavior:"smooth",block:"center"});}else draftAI(c); });
+    on("batch",()=>startBatchImport(null));
+    on("btn-start-batch-import",()=>startBatchImport(c?.id));
+    on("empty-batch-import",()=>startBatchImport(c?.id));
+    on("resume",()=>startBatchImport(null,state.savedImportDraft));
+    on("assoc",()=>startAutoAssoc(c));
     on("bulk",()=>{
       if(!writable(c))return;
       const failed=c.members.find(m=>gaps(m).length);
@@ -1898,28 +2654,129 @@
       on("mem"+i,()=>member(c,m));on("accept"+i,()=>accept(c,m));
       on("del"+i,()=>{if(writable(c)){c.members.splice(i,1);invalidate(c,"移除 "+m.code);render();}});
     });
+    // Bind inline ai-card drafting inside CaseSet detail (R-08 #1 & B-05)
+    if(c && by("btn-inline-ai-gen")){
+      let inlineCandidates=[];
+      const rowSnap=c.row;
+      const domainHint=c.category==="office"?"文档提取正常内容；空页提示无内容；跨页保留页码":frontLabelOf(c)+"按输入完成校验；缺少材料时拒答";
+      const clearInline=()=>{
+        inlineCandidates=[];
+        if(by("inline-ai-proposals")){by("inline-ai-proposals").hidden=true;by("inline-ai-proposals").replaceChildren();}
+        if(by("inline-ai-warn"))by("inline-ai-warn").textContent="";
+      };
+      const syncOpt=()=>{
+        clearInline();
+        const s=by("inline-ai-opt-summary");
+        if(s)s.textContent=`目标：${val("inline-ai-goal")||"核对输出"} · 风险：${val("inline-ai-risk")||"遗漏"} · ${val("inline-ai-amount")||"3"} 条 · ${by("inline-ai-negative")?.checked?"含反例":"不含反例"}`;
+      };
+      for(const id of ["inline-ai-basis","inline-ai-source","inline-ai-goal","inline-ai-risk","inline-ai-amount","inline-ai-negative","inline-ai-leave"]){
+        on(id,syncOpt,"oninput");on(id,syncOpt,"onchange");
+      }
+      on("btn-inline-ai-gen",()=>{
+        clearInline();
+        const src=val("inline-ai-source"), text=(src?domainHint+"；":"")+val("inline-ai-basis");
+        const goal=val("inline-ai-goal")||"核对输出", risk=val("inline-ai-risk")||"遗漏", count=Number(val("inline-ai-amount"));
+        const neg=by("inline-ai-negative")?.checked, leaveGap=by("inline-ai-leave")?.checked;
+        if(!text.trim()||!Number.isSafeInteger(count)||count<=0){by("inline-ai-warn").textContent="请填写需求依据并确保期望条数为正整数";return;}
+        if(c.category!=="car"&&/车控|车窗|车锁/.test(text+goal+risk)){by("inline-ai-warn").textContent="依据与当前用例集适用范围不匹配，已阻断跨域生成";return;}
+        let parts=[...new Set(text.split(/[；;，、。\n]/).map(x=>x.trim()).filter(Boolean))];
+        if(!neg)parts=parts.filter(x=>!/空页|异常|拒绝|缺少|反例/.test(x));
+        const insufficient=text.trim().length<6||!parts.length;
+        if(insufficient&&!leaveGap){by("inline-ai-warn").textContent="依据信息不足，请补充操作步骤和预期结果，或在「更多生成选项」勾选保留缺项";return;}
+        inlineCandidates=parts.slice(0,count).map(p=>({
+          code:"AI-"+hash([c.id,p,goal,risk,neg]).slice(0,10),
+          title:`${goal} · ${p} · ${risk}`,
+          input:p,steps:goal,expected:insufficient?"":p,
+          aiOrigin:src||"粘贴需求",proposal_revision:1,execMode:"人工执行",elements:["basic"]
+        }));
+        const box=by("inline-ai-proposals");
+        box.hidden=false;
+        box.innerHTML=`
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <strong>预览 ${inlineCandidates.length} 条 · 已写入 0 条${inlineCandidates.length<count?"（依据不足，未补造其余内容）":""}</strong>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-inline-ai-commit">写入勾选项到草稿</button>
+          </div>
+          ${inlineCandidates.map((x,i)=>`
+            <div class="ai-proposal-item" id="inl-prop-${i}">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                ${tick("inl-pick-"+i,"勾选写入 · 来源："+x.aiOrigin,true)}
+                <button type="button" class="text-btn" style="color:var(--danger);" id="inl-drop-${i}">移除</button>
+              </div>
+              <div class="form-grid">
+                ${input("inl-title-"+i,"标题",x.title)}
+                ${input("inl-exp-"+i,"预期",x.expected)}
+              </div>
+            </div>
+          `).join("")}
+        `;
+        inlineCandidates.forEach((_,i)=>on("inl-drop-"+i,()=>by("inl-prop-"+i)?.remove()));
+        on("btn-inline-ai-commit",()=>{
+          if(!writable(c,rowSnap)||!state.aiEnabled||state.demoFlags.versionChanged||state.demoFlags.sourceLost){by("inline-ai-warn").textContent=changed;return;}
+          if(!inlineCandidates.length){by("inline-ai-warn").textContent="请按最新条件重新预览";return;}
+          let n=0;
+          inlineCandidates.forEach((x,i)=>{
+            if(!by("inl-pick-"+i)?.checked||c.members.some(m=>m.code===x.code))return;
+            c.members.push({...x,member_id:uid("M"),title:val("inl-title-"+i),expected:val("inl-exp-"+i),aiConfirmed:false});n++;
+          });
+          if(n)invalidate(c,"采纳智能起草候选至草稿");
+          render();toast("新增 "+n+" 条 · 重复编号已跳过");
+        });
+      });
+    }
   }
-  function draftAI(c){
+  // B-05: AI Draft Modal (<=1 required on first screen, secondary params collapsible, all W-05 checks preserved)
+  function draftAI(c, presetBasis=""){
     if(!state.aiEnabled||!writable(c))return toast("请先选定本人可写的草稿集");
     const row=c.row;
-    const domain=c.category==="office"?"文档提取正常内容；空页提示无内容；跨页保留页码":shape(c)+"按输入完成校验；缺少材料时拒答";
-    const sources=[["","粘贴需求"],["需求","已受理需求 · "+domain],["文档","获准规范 · "+domain]];
-    dialog("AI 起草 · "+c.name,`<p>锁定 ${esc(c.id+" · "+shape(c)+" · "+(c.objectId||getVisibleObjects().find(o=>o.category===c.category)?.id))}</p>
-      <div id="conditions">${grid(select("source","依据",sources),input("basis","需求说明"),input("goal","生成目标","核对输出"),input("risk","风险侧重点","遗漏"),input("amount","期望条数","1"),tick("negative","包含反例"),tick("leave","信息不足时保留缺项"))}</div>
-      ${button("生成预览","generate")}<div id="proposals" aria-live="polite"></div>`,"写入勾选项",commit);
+    const domain=c.category==="office"?"文档提取正常内容；空页提示无内容；跨页保留页码":frontLabelOf(c)+"按输入完成校验；缺少材料时拒答";
+    const sources=[["","仅使用输入说明"],["需求","已受理需求 · "+domain],["文档","获准规范 · "+domain]];
+    dialog("智能起草用例 · "+c.name,`
+      <div class="alert alert-info"><div>当前锁定草稿集：<strong>${esc(c.name)} ${esc(c.version)}</strong>（${esc(c.id)} · ${esc(frontLabelOf(c))}）。不读取独立封存参考，仅在勾选确认后写入草稿。</div></div>
+      <div id="conditions">
+        <div class="form-grid">
+          ${input("basis","需求依据",presetBasis,"text",true)}
+          ${select("source","关联已有需求／获准文档（选填）",sources)}
+        </div>
+        <details class="collapsible-box" id="ai-more-opts">
+          <summary>
+            <span>更多生成选项（已按默认预填，点击展开调整）</span>
+            <span class="collapsible-summary-tags" id="ai-opt-summary">目标：核对输出 · 风险：遗漏 · 3 条 · 含反例</span>
+          </summary>
+          <div class="collapsible-body">
+            <div class="form-grid">
+              ${input("goal","生成目标","核对输出")}
+              ${input("risk","风险侧重点","遗漏")}
+              ${input("amount","期望条数","3","number")}
+              <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;">
+                ${tick("negative","包含反例",true)}
+                ${tick("leave","信息不足时保留缺项",false)}
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+      ${bar(button("✦ 生成候选预览","generate","",true))}
+      <div id="proposals" aria-live="polite"></div>
+    `,"写入勾选项",commit);
     let candidates=[];
-    const clear=()=>{candidates=[];by("proposals").replaceChildren();warn("");};
-    on("conditions",clear,"oninput");
+    const clear=()=>{
+      candidates=[];by("proposals").replaceChildren();warn("");
+      if(by("ai-opt-summary")) by("ai-opt-summary").textContent=`目标：${val("goal")||"核对输出"} · 风险：${val("risk")||"遗漏"} · ${val("amount")||"3"} 条 · ${by("negative")?.checked?"含反例":"不含反例"}`;
+    };
+    on("conditions",clear,"oninput");on("conditions",clear,"onchange");
     on("generate",()=>{
       clear();const source=val("source"),text=(source?domain+"；":"")+val("basis"),count=Number(val("amount"));
-      if(!text||!val("goal")||!val("risk")||!Number.isSafeInteger(count)||count<=0)return warn("请填写依据、目标、风险及正整数条数");
+      if(!text.trim()||!val("goal")||!val("risk")||!Number.isSafeInteger(count)||count<=0){
+        if(!text.trim())by("basis")?.setAttribute("aria-invalid","true");
+        return warn("请填写需求依据、目标、风险及正整数条数");
+      }
       if(c.category!=="car"&&/车控|车窗|车锁/.test(text+val("goal")+val("risk")))return warn("依据与目标领域不匹配");
       let parts=[...new Set(text.split(/[；;，、。\n]/).map(x=>x.trim()).filter(Boolean))];
       if(!by("negative").checked)parts=parts.filter(x=>!/空页|异常|拒绝|缺少|反例/.test(x));
-      const insufficient=text.length<6||!parts.length;
+      const insufficient=text.trim().length<6||!parts.length;
       if(insufficient&&!by("leave").checked)return warn("请补充操作步骤和预期结果，或选择保留缺项");
-      candidates=parts.slice(0,count).map((p,i)=>({code:"AI-"+hash([c.id,p,val("goal"),val("risk"),by("negative").checked]).slice(0,10),title:val("goal")+" · "+p+" · "+val("risk"),input:p,steps:val("goal"),expected:insufficient?"":p,aiOrigin:source||"粘贴需求",proposal_revision:1,execMode:"人工执行",elements:["basic"]}));
-      by("proposals").innerHTML=`<p>预览 ${candidates.length} 条 · 新增 0 ${candidates.length<count?"依据不足，未补造其余内容":""}</p>`+candidates.map((x,i)=>`<section id="proposal${i}">${bar(tick("pick"+i,x.aiOrigin),button("移除","drop"+i))}${grid(input("aiTitle"+i,"标题",x.title),input("aiExpected"+i,"预期",x.expected))}</section>`).join("");
+      candidates=parts.slice(0,count).map((p)=>({code:"AI-"+hash([c.id,p,val("goal"),val("risk"),by("negative").checked]).slice(0,10),title:val("goal")+" · "+p+" · "+val("risk"),input:p,steps:val("goal"),expected:insufficient?"":p,aiOrigin:source||"粘贴需求",proposal_revision:1,execMode:"人工执行",elements:["basic"]}));
+      by("proposals").innerHTML=`<p>预览 ${candidates.length} 条 · 新增 0 ${candidates.length<count?"依据不足，未补造其余内容":""}</p>`+candidates.map((x,i)=>`<section class="ai-proposal-item" id="proposal${i}">${bar(tick("pick"+i,"勾选写入 · "+x.aiOrigin,false),button("移除","drop"+i))}${grid(input("aiTitle"+i,"标题",x.title),input("aiExpected"+i,"预期",x.expected))}</section>`).join("");
       candidates.forEach((x,i)=>on("drop"+i,()=>by("proposal"+i).remove()));
     });
     function commit(){
@@ -1932,17 +2789,57 @@
       });
       if(n)invalidate(c,"采纳候选至草稿");done("新增 "+n+" 条 · 重复编号已跳过");
     }
+    if(presetBasis.trim()) by("generate")?.click();
   }
+  // A-09: Restore cd06fa0 grid-2 option-card scene templates + colored parameter badges
   function renderTemplatesInner(){
-    return panel("场景模板",table("模板|目标|操作",state.scenarioTemplates.filter(t=>getVisibleObjects().some(o=>o.category===t.category)).map(t=>[esc(t.name),esc(t.objective),bar(historyBtn(t),published(t)?`<button class="btn btn-secondary" data-template="${t.id}" ${retired(t)?"disabled":""}>填参实例化</button>`:"草稿")])));
+    const list=state.scenarioTemplates.filter(t=>getVisibleObjects().some(o=>o.category===t.category));
+    return `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">场景模板实例化（${list.length}）</h2>
+            <div class="muted">按模板可变参数填参生成用例并写入兼容草稿集；不可覆盖约束强制只读保护，绝不污染已发布用例集。</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          ${list.map(t=>`
+            <div class="option-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${esc(t.name)}</strong>
+                <div class="badge-group">
+                  ${badgeHtml(frontLabelOf(t),"info")}
+                  ${badgeHtml(t.status||"已发布",statusTone(t.status||"已发布"))}
+                </div>
+              </div>
+              <div class="muted mono" style="margin-top:2px;">${esc(t.id)} · ${esc(t.version||"v1")}</div>
+              <p class="muted" style="margin:6px 0;">${esc(t.objective)}</p>
+              <div style="font-size:12.5px;margin-bottom:6px;"><strong>可变参数：</strong>${(t.params||[]).map(p=>badgeHtml(p,"info")).join(" ")}</div>
+              <div style="font-size:12.5px;margin-bottom:10px;"><strong>不可覆盖约束：</strong>${esc((t.constraints||[]).join("；"))}</div>
+              <div class="tools" style="margin:0;">
+                ${published(t)?`<button class="btn btn-primary btn-sm" data-template="${esc(t.id)}" ${retired(t)?"disabled":""}>填参实例化 → 写入草稿集</button>`:badgeHtml("草稿","warning")}
+                ${historyBtn(t)}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
   }
   function targetPanel(category,locked,includePending=false){
-    const targets=state.caseSets.filter(c=>(writable(c)||includePending&&c.status==="待确认")&&(!category||c.category===category));
-    return locked?`<p>锁定草稿 · ${esc(locked.name)} · ${esc(locked.version)}</p>`:select("target","目标用例集",["",...pairs(targets),["new","新建草稿集"]])+`<div id="newMeta" hidden>${fieldMeta({},category)}</div>`;
+    const objForCat=category?state.objects.find(o=>o.category===category):null;
+    const targets=state.caseSets.filter(c=>(writable(c)||includePending&&c.status==="待确认")&&(!objForCat||assetCompatibleWithObject(c,objForCat)||c.applicableType==="general"));
+    return locked?`<div class="alert alert-info"><div>锁定目标草稿集：<strong>${esc(locked.name)} ${esc(locked.version)}</strong>（${esc(frontLabelOf(locked))}）</div></div>`:
+      select("target","目标用例集",[["","请选择兼容目标草稿集"],...pairs(targets),["new","+ 快速新建草稿集"]],"",true)+`<div id="newMeta" hidden style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-subtle);">${fieldMeta({},category)}</div>`;
   }
   function targetChoice(lock,refresh=()=>{}){
     let c=lock,row=c?.row;
-    on("target",()=>{c=getCaseSet(val("target"));row=c?.row;by("newMeta").hidden=val("target")!=="new";refresh();},"onchange");
+    on("target",()=>{
+      c=getCaseSet(val("target"));row=c?.row;
+      if(by("newMeta")) by("newMeta").hidden=val("target")!=="new";
+      if(val("target")==="new") bindFieldMeta();
+      refresh();
+    },"onchange");
     return {current:()=>c,row:()=>row,resolve(pending=false){
       if(!writer()||state.demoFlags.versionChanged||state.demoFlags.sourceLost)return warn(changed);
       if(val("target")==="new"){const data=meta();return data&&newSet(data);}
@@ -1950,43 +2847,249 @@
       return c;
     }};
   }
-  function instance(t,task,title){
-    const category=t?.category||getObject(task.objectId).category,rule=t?.constraints.join(" · ")||"保留失败证据与原任务版本";
-    dialog(t?"模板实例化":"回收失败样本",targetPanel(category,null,!t)+grid(select("format","输出格式",["","PDF","PPTX","DOCX","Markdown"],t?"":"PDF"),input("material","输入材料与角色",title),input("fixed","不可覆盖约束",rule),tick("large","需要大文件受控引用"))+input("preview","预览标题",title||t.name),"确认写入",()=>{
-      const c=choice.resolve(!t);if(!c)return;
-      if(val("fixed")!==rule||!val("format")||!val("preview")||!val("material")||category!==c.category||t&&retired(t)||task&&isTaskRevoked(task.id))return warn("请核对必填参数、领域及只读约束");
-      const key=hash([t?.id,task?.id,title,val("material"),val("format"),val("preview")]);
+  function instance(t){
+    const category=t.category, rule=(t.constraints||[]).join(" · ")||"保留不可覆盖约束";
+    dialog("场景模板实例化 · "+t.name,`
+      ${targetPanel(category,null,false)}
+      <div class="form-grid" style="margin-top:8px;">
+        ${select("format","输出格式",[["","请选择"],"PDF","PPTX","DOCX","Markdown"],"",true)}
+        ${input("material","输入材料与角色","","text",true)}
+      </div>
+      ${input("preview","生成用例标题",t.name,"text",true)}
+      <div class="form-field"><label for="fixed">不可覆盖约束（只读保护）</label><input id="fixed" type="text" value="${esc(rule)}" readonly /></div>
+      ${tick("large","需要大文件受控引用",false)}
+    `,"确认写入草稿集",()=>{
+      const c=choice.resolve(false);if(!c)return;
+      const objForCat=state.objects.find(o=>o.category===category);
+      if(val("fixed")!==rule||!val("format")||!val("preview")||!val("material")||(objForCat&&!assetCompatibleWithObject(c,objForCat))||retired(t))return warn("请核对必填参数、适用对象类型兼容性及只读约束");
+      const key=hash([t.id,val("material"),val("format"),val("preview")]);
       if(c.members.some(m=>m.key===key))return warn("已处理，新增 0");
-      c.members.push({key,member_id:uid("M"),code:uid("CASE"),title:val("preview"),steps:"生成 "+val("format"),input:val("material"),expected:rule,large:by("large").checked,execMode:"人工",elements:["basic"]});
+      c.members.push({key,member_id:uid("M"),code:uid("CASE"),title:val("preview"),steps:"生成 "+val("format"),input:val("material"),expected:rule,large:by("large").checked,execMode:"人工执行",elements:["basic"]});
       if(!getCaseSet(c.id))state.caseSets.unshift(c);
-      invalidate(c,t?"模板实例化":"失败回收，原签署失效");state.selectedCaseSetId=c.id;done("新增 1 条");
+      invalidate(c,"模板实例化");state.selectedCaseSetId=c.id;state.caseSetView="detail";done("新增 1 条用例至「"+c.name+"」");
     });
-    by("fixed").readOnly=true;const choice=targetChoice();
+    const choice=targetChoice();
   }
-  function openRecycleModal(id,title){instance(null,getTask(id),title);}
-  function associate(c){
-    const row=c.row;
-    const programs=state.programs.filter(p=>p.category===c.category);
-    if(!programs.length)return register(c,()=>associate(c));
-    dialog("手动关联自动化",select("program","固定程序版本",programs.map(p=>p.id))+`<div id="mapRows"></div>`+button("试跑已保存映射","runMap"),"保存映射",()=>{
-      if(!writable(c,row))return warn(changed);
-      const rows=c.members.map((m,i)=>({execMode:val("mode"+i),selector:val("selector"+i),param:val("param"+i),program:val("program")}));
-      const i=rows.findIndex(x=>x.execMode==="关联自动化"&&(!x.selector||x.param!=="用例输入"));
-      if(i>=0)return warn(c.members[i].code+" 请填写定位符，参数仅可使用获准输入");
-      rows.forEach((x,i)=>Object.assign(c.members[i],x,{automationRef:x.execMode==="关联自动化"?x.program+" "+x.selector:"",execMode:x.execMode==="关联自动化"?"待试跑":"人工"}));
-      invalidate(c,"修改执行映射");done("待试跑 "+c.members.filter(x=>x.automationRef).length+" 条");
+  // A-08 & B-06: Dedicated lightweight failure-sample recycle modal (<=1 required field, ZERO forced redundant fields!)
+  function openRecycleModal(id,title){
+    const task=getTask(id);
+    if(!task||isTaskRevoked(task.id))return toast(denied);
+    const obj=getObject(task.objectId);
+    const editableSets=state.caseSets.filter(c=>(c.status==="草稿"||c.status==="待确认")&&!retired(c)&&assetCompatibleWithObject(c,obj));
+    dialog("回收失败样本到用例集",`
+      <div class="alert alert-info"><div><strong>失败来源（只读）：</strong><span class="mono">${esc(task.id)}</span> · ${esc(title)}（被测对象：${esc(obj.name)}）</div></div>
+      ${select("rc-target","目标用例集",[["","请选择兼容目标草稿或待确认集"],...editableSets.map(c=>[c.id,`${c.name} ${c.version}｜${c.status}（${c.members.length} 条）`]),["new","+ 快速新建草稿集"]],editableSets[0]?.id||"",true)}
+      <div id="rc-new-meta" hidden style="margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-subtle);">${fieldMeta({name:"回归回收用例集",applicableType:obj.category==="model"?"model":"agent",boundObjectId:obj.id,govTag:"回归"},obj.category)}</div>
+      <div id="rc-warn-box"></div>
+      <div class="form-field" style="margin-top:8px;">
+        <label for="rc-title">用例标题（已自动带出，选填微调）</label>
+        <input type="text" id="rc-title" value="${esc("【回归回收】"+title)}" />
+      </div>
+    `,"确认回收（同源去重）",()=>{
+      if(!writer()||isTaskRevoked(task.id))return warn(denied);
+      const targetVal=val("rc-target");
+      if(!targetVal){by("rc-target")?.setAttribute("aria-invalid","true");return warn("请选择目标用例集或快速新建草稿集");}
+      let c=null;
+      if(targetVal==="new"){
+        const data=meta();if(!data)return;
+        c=newSet(data);
+      }else{
+        c=getCaseSet(targetVal);
+        if(!c||published(c)||retired(c)||!assetCompatibleWithObject(c,obj))return warn(changed);
+      }
+      const dedupKey=`${task.id}::${title}`;
+      c.recycledKeys??=[];
+      if(c.recycledKeys.includes(dedupKey))return warn(`去重拦截：该失败样本已回收到「${c.name}」，本次新增 0 条（不重复写入）。`);
+      const hadConfirm=c.status!=="草稿"||Object.keys(c.signed||{}).length>0||!!c.techConfirmedBy||!!c.bizConfirmedBy;
+      const caseTitle=val("rc-title")||("【回归回收】"+title);
+      c.recycledKeys.push(dedupKey);
+      c.members.push({
+        member_id:uid("M"),code:`REC-${String(c.members.length+1).padStart(3,"0")}`,
+        title:caseTitle,input:title,steps:"复现原失败场景并验证修复",
+        expected:"修复原失败问题并验证无回归（保留失败证据与原任务版本）",
+        execMode:"人工执行",elements:["basic"]
+      });
+      if(!getCaseSet(c.id))state.caseSets.unshift(c);
+      invalidate(c,"失败回收，原签署失效");
+      state.selectedCaseSetId=c.id;
+      done(hadConfirm?`已回收至「${c.name}」（新增 1 条），已自动退回草稿并清除原有确认`:`已回收至「${c.name}」（新增 1 条，重导同一失败自动去重）`);
     });
-    function draw(){
-      const p=programs.find(x=>x.id===val("program"));
-      by("mapRows").innerHTML=c.members.map((m,i)=>{
-        const hits=p.cases.find(x=>x.code===m.code)?.matches||[],hint=state.aiEnabled&&hits.length===1?hits[0]:"";
-        return panel(m.title+" · "+(hits.length>1?"歧义":hits.length?"唯一匹配":"未匹配"),grid(select("mode"+i,"处理",["人工","关联自动化"],m.program?m.automationRef?"关联自动化":"人工":hint?"关联自动化":"人工"),input("selector"+i,"定位符",m.selector??hint),select("param"+i,"参数来源",["","用例输入","预期","封存参考"],m.param??(hint?"用例输入":""))));
-      }).join("");
+    function syncRc(){
+      const tv=val("rc-target");
+      if(by("rc-new-meta"))by("rc-new-meta").hidden=tv!=="new";
+      if(tv==="new")bindFieldMeta();
+      const c=tv&&tv!=="new"?getCaseSet(tv):null;
+      const box=by("rc-warn-box");
+      if(box){
+        if(c&&(c.status!=="草稿"||Object.keys(c.signed||{}).length>0||c.techConfirmedBy||c.bizConfirmedBy)){
+          box.innerHTML=`<div class="alert alert-warning" style="margin:8px 0;"><div><strong>确认失效提示：</strong>所选目标集「${esc(c.name)}」当前处于「${esc(c.status)}」，回收新成员后将自动退回草稿并清除既有确认，须重新双人确认后方可发布。</div></div>`;
+        }else box.innerHTML="";
+      }
     }
-    draw();on("program",draw,"onchange");on("runMap",()=>{if(writable(c,row)){c.members.filter(x=>x.automationRef).forEach(m=>m.execMode="已跑通");invalidate(c,"验证已保存映射");done("已完成本地映射检查，未执行外部程序");}});
+    on("rc-target",syncRc,"onchange");syncRc();
   }
+
+  // A-09 & R-07 #5 & R-08 #4: Restore in-page Automation Association view + editable in-table mapping + ai-card
+  function startAutoAssoc(c){
+    if(!writable(c))return toast(changed);
+    const progs=state.programs.filter(p=>c.category==="general"||p.category===c.category);
+    if(!progs.length)return register(c,()=>startAutoAssoc(c));
+    state.autoAssocState={csId:c.id,row:c.row,programVer:progs[0].id};
+    render();
+  }
+  function renderAutoAssocView(){
+    const aa=state.autoAssocState, c=getCaseSet(aa?.csId);
+    if(!c){state.autoAssocState=null;return renderCaseSetsInner();}
+    const progs=state.programs.filter(p=>c.category==="general"||p.category===c.category);
+    const prog=progs.find(p=>p.id===aa.programVer)||progs[0];
+    return `
+      <div class="card">
+        <div class="detail-nav-bar">
+          <div class="detail-crumb">场景与用例 / 用例集 / ${esc(c.name)} / <strong>关联自动化程序</strong></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-aa-back">← 返回用例集详情</button>
+        </div>
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">用例与自动化程序关联及参数映射 · ${esc(c.name)} ${esc(c.version)}</h2>
+            <div class="muted">按固定程序版本配置定位符与参数来源；严禁将预期结果或独立封存参考映射为执行参数，保存后须试跑复验。</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="runMap">试跑已保存映射</button>
+        </div>
+        ${state.aiEnabled ? `
+          <div class="ai-card">
+            <div class="ai-card-header">
+              <span class="ai-badge">✦ 智能匹配脚本与参数建议</span>
+              <span class="muted" style="font-size:12px;">仅推荐唯一明确匹配，歧义与无匹配保留人工</span>
+            </div>
+            <div class="muted">已依据 <span class="mono">${esc(prog?.id||"固定程序")}</span> 发现清单自动标注唯一匹配项与获准输入参数建议；关闭 AI 辅助后仍可 100% 纯手工编辑。</div>
+          </div>
+        ` : `<div class="alert alert-info"><div>AI 辅助已关闭（手动降级模式），您可直接逐行手工选择处理方式、定位符与参数来源。</div></div>`}
+        <div style="max-width:420px;margin-bottom:12px;">
+          ${select("program","选择已登记固定程序版本（不使用漂移分支）",progs.map(p=>[p.id,`${p.id}（已核验清单 · ${p.cases.length} 项）`]),prog?.id)}
+        </div>
+        <div id="aa-warn" class="reason" role="alert" style="margin-bottom:8px;"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>用例编号与标题</th><th>匹配结果</th><th>处理方式</th><th>关联定位符</th><th>参数来源</th></tr></thead>
+            <tbody>
+              ${c.members.map((m,i)=>{
+                const hits=prog?.cases.find(x=>x.code===m.code)?.matches||[];
+                const hint=state.aiEnabled&&hits.length===1?hits[0]:"";
+                const curMode=m.program?(m.automationRef?"关联自动化":"人工"):(hint?"关联自动化":"人工");
+                const curSel=m.selector??hint;
+                const curParam=m.param??(hint?"用例输入":"");
+                return `
+                  <tr>
+                    <td><span class="mono">${esc(m.code)}</span><div><strong>${esc(m.title)}</strong></div></td>
+                    <td class="col-nowrap">${hits.length>1?badgeHtml("多候选歧义（留人工）","warning"):hits.length===1?badgeHtml("唯一明确匹配","success"):badgeHtml("无对应脚本（留人工）","neutral")}</td>
+                    <td>
+                      <select id="mode${i}" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;">
+                        <option value="人工" ${curMode==="人工"?"selected":""}>保留人工执行</option>
+                        <option value="关联自动化" ${curMode==="关联自动化"?"selected":""}>关联自动化（待试跑）</option>
+                      </select>
+                    </td>
+                    <td><input id="selector${i}" type="text" value="${esc(curSel)}" placeholder="如 check_1" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;width:100%;" /></td>
+                    <td>
+                      <select id="param${i}" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;">
+                        ${["","用例输入","预期","封存参考"].map(opt=>`<option value="${opt}" ${curParam===opt?"selected":""}>${opt||"请选择"}</option>`).join("")}
+                      </select>
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="wizard-footer">
+          <button type="button" class="btn btn-secondary" id="btn-aa-cancel">取消</button>
+          <button type="button" class="btn btn-primary" id="btn-aa-save">保存关联与参数映射</button>
+        </div>
+      </div>
+    `;
+  }
+  function bindAutoAssocView(){
+    const aa=state.autoAssocState, c=getCaseSet(aa?.csId);
+    if(!c)return;
+    const back=()=>{state.autoAssocState=null;state.caseSetView="detail";render();};
+    on("btn-aa-back",back);on("btn-aa-cancel",back);
+    on("program",()=>{aa.programVer=val("program");render();},"onchange");
+    on("runMap",()=>{
+      if(!writable(c,aa.row))return toast(changed);
+      c.members.filter(x=>x.automationRef).forEach(m=>m.execMode="已跑通");
+      invalidate(c,"验证已保存映射");aa.row=c.row;render();toast("已完成本地映射检查，未执行外部程序");
+    });
+    on("btn-aa-save",()=>{
+      if(!writable(c,aa.row)){by("aa-warn").textContent=changed;return;}
+      const rows=c.members.map((m,i)=>({execMode:val("mode"+i),selector:val("selector"+i),param:val("param"+i),program:val("program")}));
+      const badIdx=rows.findIndex(x=>x.execMode==="关联自动化"&&(!x.selector||x.param!=="用例输入"));
+      if(badIdx>=0){by("aa-warn").textContent=`${c.members[badIdx].code} 请填写定位符，且参数来源仅可使用「用例输入」（禁止预期或封存参考）`;return;}
+      rows.forEach((x,i)=>Object.assign(c.members[i],x,{automationRef:x.execMode==="关联自动化"?`${x.program} ${x.selector}`:"",execMode:x.execMode==="关联自动化"?"待试跑":"人工执行"}));
+      invalidate(c,"修改执行映射");
+      state.autoAssocState=null;state.caseSetView="detail";render();
+      toast("已保存映射 · 待试跑 "+c.members.filter(x=>x.automationRef).length+" 条");
+    });
+  }
+
+  // A-09 & R-08 #2: Restore cd06fa0 Dataset page with purple ai-card + colored badges
   function renderDatasetsInner(){
-    return panel("数据集",bar(button("+ 批量导入","btn-open-ds-import",writer()?"":"需写权限",true),button("映射数据集","btn-open-ds-import-2",writer()?"":"需写权限"))+table("名称|对象|状态与密级|样本|操作",state.datasets.map((x,i)=>[esc(x.name),esc(shape(x)),esc(x.status+" · "+x.classification),x.samples,bar(button("查看详情","dataset"+i),versionButton(x),historyBtn(x),!published(x)?button("确认与发布","dsSign"+i):"")])));
+    return `
+      ${state.aiEnabled ? `
+        <div class="ai-card">
+          <div class="ai-card-header">
+            <span class="ai-badge">✦ 智能列映射与防泄漏提示</span>
+            <button class="btn btn-ai btn-sm" id="btn-open-ds-import">演练数据集批量列映射（含金标防泄漏检查）</button>
+          </div>
+          <div class="muted">导入表格或定义文件时，自动识别列用途并推荐将 <span class="mono">gold / 参考答案</span> 列映射至「独立封存参考」；若误映射到执行输入，规则检查将整批阻断。</div>
+        </div>
+      ` : ""}
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">数据集版本列表（${state.datasets.length}）</h2>
+            <div class="muted">新建数据集支持去强绑定与高频合规属性默认折叠；草稿须经双人确认发布后才可被正式与专项任务绑定。</div>
+          </div>
+          <div class="header-actions">
+            ${button("+ 批量导入／映射数据集","btn-open-ds-import-2",writer()?"":"需写权限",true)}
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>编号与名称</th><th>适用对象类型 / 关联被测对象</th><th>样本数</th><th>治理与合规</th><th>版本指纹</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              ${state.datasets.map((x,i)=>{
+                const boundName = x.boundObjectId ? (state.objects.find(o=>o.id===x.boundObjectId)?.name || x.boundObjectId) : "不限定";
+                return `
+                  <tr>
+                    <td><strong>${esc(x.name)}</strong><div class="muted mono">${esc(x.id)} · ${esc(x.version||"v1")}</div></td>
+                    <td>
+                      ${badgeHtml(frontLabelOf(x),x.applicableType==="model"?"info":x.applicableType==="general"?"neutral":"primary")}
+                      <div class="muted" style="margin-top:2px;">被测对象：${esc(boundName)}</div>
+                    </td>
+                    <td class="col-nowrap"><strong>${x.samples}</strong> 条</td>
+                    <td>
+                      <div class="badge-group">
+                        ${badgeHtml(x.govTag||"常规（开发）",(x.govTag||"").includes("留出")?"warning":"neutral")}
+                        ${badgeHtml(x.classification||"内部",classTone(x.classification||"内部"))}
+                      </div>
+                    </td>
+                    <td class="mono col-nowrap">${esc(x.hash)} <button class="text-btn" data-copy="${esc(x.hash)}">复制</button></td>
+                    <td class="col-nowrap">${badgeHtml(x.status,statusTone(x.status))}</td>
+                    <td class="col-actions">
+                      <div class="tools" style="margin:0;">
+                        ${button("查看详情","dataset"+i)}
+                        ${versionButton(x)}
+                        ${historyBtn(x)}
+                        ${!published(x)?button("双人确认与发布","dsSign"+i,"",true):""}
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
   }
   function refsAllowed(x){
     return readable()&&!state.demoFlags.refLost&&x.purpose==="评测"&&x.allowed===state.currentRole&&!x.revoked&&currentAsset(x.asset)?.classification===x.level;
@@ -1997,11 +3100,62 @@
     const digest=WalkthroughContracts.sha256(bytes),id=uid("REF");
     return {id,asset:asset.id,version:asset.version||"v1",code,revision:version,digest,length:bytes.byteLength,level:asset.classification,pii:asset.containsPii,allowed,purpose:"评测"};
   }
+  // A-09: Restore cd06fa0 Sealed Reference header, danger badge, info alert & colored badges
   function renderReferencesInner(){
     const refs=state.records.filter(refsAllowed);
-    if(!qualityRole()&&!roleIs("biz_owner")||state.demoFlags.refLost)return panel("独立封存参考",denied);
-    return panel("独立封存参考",bar(button("登记合成参考","regRef",qualityRole()?"":"需质量审核人"),"仅限评测用途 · 预览不随版本切换保存")+
-      table("资产版本与样本|用途与范围|长度与指纹|参考版本|操作",refs.map(r=>[esc(r.asset+" · "+r.version+" · "+r.code),esc(r.purpose+" · "+r.level+" · "+(r.pii?"含敏感标记":"无敏感标记")),r.length+" 字节 · "+r.digest.slice(0,8),esc(r.revision),bar(button("只读预览","view"+r.id),button("基于此版新建修订","ref"+r.id,qualityRole()?"":"需质审"))])));
+    if(!qualityRole()&&!roleIs("biz_owner")||state.demoFlags.refLost){
+      return `
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">独立封存参考资产（与执行输入严格分权隔离）</h2>
+            ${badgeHtml("执行侧不可见 · AI 助手不可读","danger")}
+          </div>
+          <div class="alert alert-danger"><div>${esc(denied)}</div></div>
+        </div>
+      `;
+    }
+    return `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">独立封存参考资产（${refs.length}）</h2>
+            <div class="muted">仅限获准评测用途授权只读预览，预览字节不随版本切换写入会话存储，切换无权身份或撤权立即清空。</div>
+          </div>
+          <div class="header-actions">
+            ${badgeHtml("执行侧不可见 · AI 助手不可读","danger")}
+            ${button("+ 登记合成参考","regRef",qualityRole()?"":"需质量审核人",true)}
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>资产版本与样本</th><th>用途与合规范围</th><th>长度与指纹</th><th>参考版本</th><th>操作</th></tr></thead>
+            <tbody>
+              ${refs.map(r=>`
+                <tr>
+                  <td><strong>${esc(r.asset)} · ${esc(r.code)}</strong><div class="muted mono">资产版本 ${esc(r.version)}</div></td>
+                  <td>
+                    <div class="badge-group">
+                      ${badgeHtml(r.purpose,"info")}
+                      ${badgeHtml(r.level,classTone(r.level))}
+                      ${badgeHtml(r.pii?"含敏感标记":"无敏感标记",r.pii?"danger":"success")}
+                    </div>
+                  </td>
+                  <td class="mono col-nowrap">${r.length} 字节 · ${esc(r.digest.slice(0,8))}</td>
+                  <td class="col-nowrap">${badgeHtml(r.revision,"primary")}</td>
+                  <td class="col-actions">
+                    <div class="tools" style="margin:0;">
+                      ${button("只读预览","view"+r.id,"",true)}
+                      ${button("基于此版新建修订","ref"+r.id,qualityRole()?"":"需质审")}
+                    </div>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+          ${!refs.length?`<div class="empty-state"><h4>暂无已登记的本角色可见参考</h4><p>可通过「登记合成参考」或在数据集批量导入中拆分金标列自动封存。</p></div>`:""}
+        </div>
+      </div>
+    `;
   }
   function previewRef(x){
     if(!refsAllowed(x))return toast(denied);
@@ -2011,7 +3165,7 @@
   }
   function registerRef(old){
     const assets=[...state.datasets,...state.caseSets].filter(x=>x.rows?.length||x.members?.length);
-    dialog("登记合成参考 · 仅评测用途",grid(select("asset","固定资产版本",pairs(assets),old?.asset),select("sample","样本或成员",[]),input("refVersion","参考版本",old?"":"v1"),select("grant","本版授权",["",["qa_auditor","质量审核人"],["biz_owner","业务负责人"]]),input("refFile","本地合成文本（2 MB 内）","","file"))+'<p id="classInfo"></p>',"登记",async()=>{
+    dialog("登记合成参考 · 仅评测用途",grid(select("asset","固定资产版本",pairs(assets),old?.asset,true),select("sample","样本或成员",[], "",true),input("refVersion","参考版本",old?"":"v1","text",true),select("grant","本版授权",["",["qa_auditor","质量审核人"],["biz_owner","业务负责人"]],"",true),input("refFile","本地合成文本（2 MB 内）","","file",true))+'<p id="classInfo"></p>',"登记",async()=>{
       const x=currentAsset(val("asset")),f=by("refFile").files[0],code=val("sample"),ver=val("refVersion"),who=val("grant"),el=by("refFile");
       if(!x||!code||!ver||!who||!f||f.size>2097152||!f.size)return warn("请补全版本、授权与合成文件");
       const data=await f.arrayBuffer();
@@ -2029,7 +3183,7 @@
     update();on("asset",update,"onchange");if(old)by("asset").disabled=by("sample").disabled=true;
   }
   function register(c,back){
-    dialog("登记固定程序清单",input("regVer","版本")+input("regCodes","用例编号（逗号分隔）"),"登记并返回",()=>{
+    dialog("登记固定程序清单",input("regVer","程序固定版本","","text",true)+input("regCodes","用例编号（逗号分隔）","","text",true),"登记并返回",()=>{
       if(!writable(c)||!val("regVer")||!/^[\w.@-]+$/.test(val("regVer"))||!val("regCodes"))return warn("请核对版本和用例编号");
       state.programs.push({id:val("regVer"),category:c.category,cases:val("regCodes").split(/[,，]/).map(code=>({code,title:code,input:code,steps:"执行",expected:"",matches:[code]}))});back();
     });
@@ -2047,40 +3201,423 @@
       return {code:data.code,title:data.title,input:data.input,steps:data.steps,expected:data.expected,from:name};
     }catch{return {error:"需单条定义且标题必填",from:name};}
   }
-  function importer(locked,ds=false,saved=null){
-    if(!readable()||state.demoFlags.sourceLost||saved&&saved.owner!==state.currentRole){state.savedImportDraft=null;return done(denied);}
+
+  // A-05 & R-07 #3 & R-08 #3: Restore cd06fa0 in-page 4-step Three-Way Batch Import Wizard with real file/paste/zip/program parsing + red/blue dual check cards!
+  let _biBook = null;
+  function startBatchImport(csId, saved=null){
+    if(!readable()||state.demoFlags.sourceLost||(saved&&saved.owner!==state.currentRole)){
+      state.savedImportDraft=null;render();return toast(denied);
+    }
     if(!writer())return toast(denied);
     if(saved&&!saved.reselect&&!writable(getCaseSet(saved.id),saved.row)){
-      return dialog("原目标不可写",changed+"。原集未更改，可重新选择兼容草稿。","重新选择",()=>importer(null,false,{...saved,id:null,row:null,reselect:true}));
+      return dialog("原目标不可写",changed+"。原集未更改，可重新选择兼容草稿。","重新选择",()=>{
+        closeModal();startBatchImport(null,{...saved,id:null,row:null,reselect:true});
+      });
     }
-    let book,parsed=saved?.parsed,definitions=saved?.definitions,rows=[],mapping=saved?.mapping||{},generation=0;
-    const source=saved?.source||"表格";
+    _biBook=null;
+    const locked = csId ? getCaseSet(csId) : null;
+    const srcMap = { "表格":"table", "定义文件":"definition_zip", "程序清单":"auto_program" };
+    state.batchImportState = {
+      step: saved ? 2 : 1,
+      lockedId: locked?.id || null,
+      targetMode: locked || saved?.id ? "existing" : "existing",
+      targetId: locked?.id || saved?.id || state.caseSets.find(c=>writable(c))?.id || "",
+      targetRow: locked?.row ?? saved?.row ?? state.caseSets.find(c=>writable(c))?.row ?? null,
+      sourceType: saved ? (srcMap[saved.source] || saved.sourceType || "table") : "table",
+      newMetaData: null,
+      pasteText: saved?.pasteText || "",
+      sheetNames: [],
+      selectedSheet: "",
+      headerRow: saved?.headerRow || 1,
+      multiRowMode: Boolean(saved?.multi),
+      skipExisting: Boolean(saved?.skip),
+      programVer: saved?.program || "",
+      parsed: saved?.parsed || null,
+      definitions: saved?.definitions || null,
+      mapping: saved?.mapping || {},
+      rows: [],
+      unsafe: false,
+      warnMsg: "",
+      writtenSummary: "",
+      writtenTargetId: null,
+      category: locked?.category || saved?.category || null,
+    };
+    recalcBatchImport(state.batchImportState);
+    render();
+  }
+  const _importHeaders={code:/^code$|sample_id|编号/i,title:/title|标题/i,input:/input|输入/i,steps:/step|步骤/i,expected:/expected|预期/i,ref:/gold|reference|金标|答案|参考|真值|label|answer/i};
+  function recalcBatchImport(bi){
+    bi.rows=[];bi.unsafe=false;bi.warnMsg="";
+    let raw=[];
+    if(bi.sourceType==="table" && bi.parsed){
+      const keys=bi.parsed.headers.map((h,i)=>{
+        const defKey=_importHeaders.ref.test(h)?"ref":Object.keys(_importHeaders).find(k=>_importHeaders[k].test(h))||"skip";
+        const k=bi.mapping[i] || defKey;
+        bi.mapping[i]=k;
+        if(_importHeaders.ref.test(h)&&!["ref","skip"].includes(k)) bi.unsafe=true;
+        return k;
+      });
+      const used=keys.filter(k=>k!=="skip");
+      if(new Set(used).size!==used.length) bi.unsafe=true;
+      raw=bi.parsed.rows.map(r=>Object.fromEntries(bi.parsed.headers.map((h,i)=>[keys[i],String(r[h]??"").trim()]).filter(([k])=>k!=="skip")));
+    }else if(bi.definitions){
+      raw=structuredClone(bi.definitions);
+    }
+    const seen=new Map();
+    const cur=bi.targetMode==="existing"?getCaseSet(bi.targetId):null;
+    const srcLabel={table:"表格",definition_zip:"定义文件",auto_program:"程序清单"}[bi.sourceType];
+    bi.rows=raw.filter((m,i)=>{
+      m.from??=srcLabel;m.code=String(m.code||"").trim()||"AUTO-"+hash([i,m]).slice(0,10);
+      for(const k of ["steps","input","title","expected"])m[k]=String(m[k]??"").trim();
+      if(!m.title)m.error||="缺标题";
+      if(seen.has(m.code)){
+        if(bi.multiRowMode&&!m.error){const first=seen.get(m.code);first.steps+="\n"+m.steps;first.expected+="\n"+m.expected;return false;}
+        m.error="批内重号，请改号或跳过";
+      }
+      seen.set(m.code,m);
+      const prev=cur?.members.find(y=>y.code===m.code);
+      m.op=m.error?"隔离":prev?(bi.skipExisting||prev.importHash===hash(m)?"跳过":"更新"):"新增";
+      return true;
+    });
+    if(bi.unsafe){bi.rows=[];bi.warnMsg="金标或参考列禁止映射至执行侧，且映射目标不可重复";}
+  }
+  function renderBatchImportWizard(){
+    const bi=state.batchImportState;
+    const steps=["选定目标集与来源","读取与列映射","统一核对处理表","写入完成"];
+    const draftSets=state.caseSets.filter(c=>writable(c));
+    const lockedSet=bi.lockedId?getCaseSet(bi.lockedId):null;
+    const curTarget=lockedSet||(bi.targetMode==="existing"?getCaseSet(bi.targetId):null);
+    const progs=state.programs.filter(p=>!curTarget||curTarget.category==="general"||p.category===curTarget.category);
+    const choices=[["skip","忽略"],["code","编号"],["title","标题"],["input","执行输入"],["steps","步骤"],["expected","预期"],["context","上下文"],["meta","外发元数据"],["ref","独立封存参考"]];
+    let body="";
+    if(bi.step===1){
+      body=`
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:12px;">① 选定目标用例集与三路导入来源</h3>
+          ${lockedSet ? `
+            <div class="alert alert-info"><div>当前已锁定目标草稿集：<strong>${esc(lockedSet.name)} ${esc(lockedSet.version)}</strong>（${esc(frontLabelOf(lockedSet))}）</div></div>
+          ` : `
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="bi-target-mode">写入目标</label>
+                <select id="bi-target-mode">
+                  <option value="existing" ${bi.targetMode==="existing"?"selected":""}>写入已有草稿用例集</option>
+                  <option value="new" ${bi.targetMode==="new"?"selected":""}>导入时快速新建草稿用例集</option>
+                </select>
+              </div>
+              ${bi.targetMode==="existing" ? `
+                <div class="form-field">
+                  <label for="bi-target-id">${reqLabel("选择已有草稿用例集",true)}</label>
+                  <select id="bi-target-id" aria-required="true">
+                    <option value="">请选择草稿用例集</option>
+                    ${draftSets.map(c=>`<option value="${esc(c.id)}" ${bi.targetId===c.id?"selected":""}>${esc(c.name)} ${esc(c.version)}（${c.members.length} 条）</option>`).join("")}
+                  </select>
+                </div>
+              ` : `<div></div>`}
+            </div>
+            ${bi.targetMode==="new" ? `<div style="margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-subtle);">${fieldMeta(bi.newMetaData||{})}</div>` : ""}
+          `}
+          <div class="form-field" style="margin-top:10px;">
+            <label>选择导入来源（三路共用同一张 5 列核对表）</label>
+            <div class="grid-3">
+              ${[
+                {k:"table",t:"1. 表格（Excel / CSV / 粘贴飞书表）",d:"真实解析 .xlsx/.csv 或粘贴表格，支持选工作表、表头行、列映射编辑与金标防泄漏检查。"},
+                {k:"definition_zip",t:"2. 定义文件（YAML / JSON / 混合 ZIP）",d:"一文件一例逐文件解析，混合 ZIP 中非法文件单独隔离、不阻断合法文件写入。"},
+                {k:"auto_program",t:"3. 已登记自动化程序发现清单",d:"从已登记固定程序版本只读拉取发现清单（绝不执行脚本），直接进入核对表。"},
+              ].map(s=>`
+                <div class="option-card ${bi.sourceType===s.k?"selected":""}" data-bi-src="${s.k}">
+                  <strong>${esc(s.t)}</strong>
+                  <div class="muted" style="margin-top:4px;">${esc(s.d)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+          <div id="review-warning" class="reason" role="alert">${esc(bi.warnMsg)}</div>
+        </div>
+      `;
+    }else if(bi.step===2){
+      body=`
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:10px;">② 读取来源与字段映射</h3>
+          <div class="muted" style="margin-bottom:10px;">仅用合成材料，刷新重置；每批最多 500 行、文件 2 MB。</div>
+          ${bi.sourceType==="table" ? `
+            ${state.aiEnabled ? `
+              <div class="ai-card">
+                <div class="ai-card-header">
+                  <span class="ai-badge">✦ 智能列映射与防泄漏提示</span>
+                  <span class="muted" style="font-size:12px;">自动识别金标列，禁止映射到执行侧</span>
+                </div>
+                <div class="muted">检测到 <span class="mono">gold / 参考答案</span> 类表头将推荐映射到「独立封存参考」，若误映射到执行输入或重复映射将由规则检查直接阻断。</div>
+              </div>
+            ` : ""}
+            <div class="form-grid">
+              ${input("file","上传表格文件（.xlsx / .csv）","","file")}
+              <div class="form-grid" style="margin:0;">
+                ${select("sheet","工作表",bi.sheetNames.length?bi.sheetNames:[["","（上传工作簿后可选）"]],bi.selectedSheet)}
+                ${input("header","表头行",bi.headerRow,"number")}
+              </div>
+            </div>
+            <label class="field" style="margin:8px 0;">粘贴表格或逐行数据（TSV / CSV）<textarea id="paste" placeholder="例如：code,title,input,steps,expected">${esc(bi.pasteText)}</textarea></label>
+            <div class="tools">${tick("multi","同编号多行步骤合并",bi.multiRowMode)} ${tick("skip","跳过已有编号",bi.skipExisting)}</div>
+            ${bi.parsed?.headers?.length ? `
+              <div class="fieldset-box">
+                <div class="fieldset-title">列映射编辑（可逐列调整）</div>
+                <div id="mapping" class="fields">
+                  ${bi.parsed.headers.map((h,i)=>{
+                    const k=bi.mapping[i]||"skip";
+                    const leak=_importHeaders.ref.test(h)&&!["ref","skip"].includes(k);
+                    return `<label class="field">${esc(h)}<select id="col${i}" aria-invalid="${leak}">${choices.map(([v,lbl])=>`<option value="${v}" ${v===k?"selected":""}>${lbl}</option>`).join("")}</select></label>`;
+                  }).join("")}
+                </div>
+              </div>
+            ` : ""}
+          ` : bi.sourceType==="definition_zip" ? `
+            ${input("file","上传定义文件（.yaml / .json / 混合 .zip）","","file")}
+            <div class="tools">${tick("skip","跳过已有编号",bi.skipExisting)}</div>
+            ${bi.definitions ? `<div class="alert alert-info"><div>已解析 <strong>${bi.definitions.length}</strong> 份定义文件（合法 ${bi.rows.filter(r=>!r.error).length} 份 · 隔离 ${bi.rows.filter(r=>r.error).length} 份），点击下一步进入统一核对处理表。</div></div>` : ""}
+          ` : `
+            ${progs.length ? `
+              <div style="max-width:440px;">${select("programVer","已登记固定程序版本（只读发现，不执行脚本）",progs.map(p=>[p.id,`${p.id}（${p.cases.length} 条入口）`]),bi.programVer||progs[0].id)}</div>
+              <div class="alert alert-info" style="margin-top:8px;"><div>已从固定版本清单读取 <strong>${bi.rows.length}</strong> 条入口，点击下一步进入统一核对处理表。</div></div>
+            ` : `<div class="alert alert-warning"><div>当前适用范围下暂无已登记程序清单。</div><button type="button" class="btn btn-primary btn-sm" id="regProgram">登记程序清单</button></div>`}
+          `}
+          ${bi.unsafe ? `<div class="alert alert-danger" style="margin-top:8px;"><div><strong>规则检查阻断：</strong>${esc(bi.warnMsg)}</div></div>` : ""}
+          <div id="review-warning" class="reason" role="alert">${!bi.unsafe?esc(bi.warnMsg):""}</div>
+        </div>
+      `;
+    }else if(bi.step===3){
+      const addCnt=bi.rows.filter(r=>r.op==="新增").length;
+      const updCnt=bi.rows.filter(r=>r.op==="更新").length;
+      const skipCnt=bi.rows.filter(r=>r.op==="跳过").length;
+      const badCnt=bi.rows.filter(r=>r.op==="隔离").length;
+      body=`
+        <div class="dual-check-grid">
+          <div class="card" style="margin:0;border-color:${badCnt?"#fde68a":"#86efac"};">
+            <strong style="font-size:13.5px;">规则检查（决定放行与隔离）</strong>
+            <div class="muted" style="margin-top:4px;">新增 <strong>${addCnt}</strong> · 更新 <strong>${updCnt}</strong> · 跳过 <strong>${skipCnt}</strong> · 错误隔离 <strong>${badCnt}</strong>（隔离项不阻断有效行写入）。</div>
+          </div>
+          ${state.aiEnabled ? `
+            <div class="ai-card" style="margin:0;">
+              <strong style="font-size:13.5px;color:var(--ai);">✦ 智能检查发现（只提示不改门禁）</strong>
+              <div class="muted" style="margin-top:4px;">${badCnt ? `检测到 ${badCnt} 条缺项或异常行，建议先写入有效行，修正后仅重传错误行（幂等更新不重复）。` : "全部字段结构完整、无参考泄漏风险，可直接确认写入目标草稿集。"}</div>
+            </div>
+          ` : `<div class="card" style="margin:0;"><span class="muted">AI 检查已关闭（手动降级模式），仅展示权威规则检查结果。</span></div>`}
+        </div>
+        <div class="card" id="reviewRows">
+          <h3 class="card-title" style="margin-bottom:10px;">③ 三路统一核对处理表（处理｜用例编号｜标题｜来自｜缺什么）</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>处理</th><th>用例编号</th><th>标题</th><th>来自</th><th>缺什么</th></tr></thead>
+              <tbody>
+                ${bi.rows.map(r=>`
+                  <tr>
+                    <td class="col-nowrap">${badgeHtml(r.op,r.op==="新增"?"success":r.op==="更新"?"info":r.op==="跳过"?"neutral":"danger")}</td>
+                    <td class="mono col-nowrap">${esc(r.code)}</td>
+                    <td><strong>${esc(r.title||"（空）")}</strong></td>
+                    <td class="muted">${esc(r.from)}</td>
+                    <td class="muted">${esc(r.error||gaps(r).join("、")||"—")}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+          <div id="review-warning" class="reason" role="alert">${esc(bi.warnMsg)}</div>
+        </div>
+      `;
+    }else{
+      body=`
+        <div class="card">
+          <div class="alert alert-success"><div><strong>批量写入完成！</strong>${esc(bi.writtenSummary)}</div></div>
+          <button type="button" class="btn btn-primary" id="btn-bi-finish">进入该用例集详情查看成员</button>
+        </div>
+      `;
+    }
+    return `
+      <div class="card" style="background:var(--surface-subtle);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <strong>三路批量导入向导</strong>
+          <div class="tools" style="margin:0;">
+            ${bi.step<4?`<button type="button" class="btn btn-secondary btn-sm" id="pause">保存进度，稍后继续</button>`:""}
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-bi-cancel">返回用例集</button>
+          </div>
+        </div>
+        <div class="stepper stepper-4">
+          ${steps.map((s,i)=>`<div class="step-item ${bi.step===i+1?"active":(i+1<bi.step?"done":"")}"><span class="step-num">步骤 ${i+1}</span><span class="step-name">${esc(s)}</span></div>`).join("")}
+        </div>
+        ${body}
+        ${bi.step<4 ? `
+          <div class="wizard-footer">
+            <button type="button" class="btn btn-secondary" id="btn-bi-prev" ${bi.step<=1?"disabled":""}>← 上一步</button>
+            <button type="button" class="btn btn-primary" id="btn-bi-next" ${(bi.step===2&&(bi.unsafe||!bi.rows.length))||(bi.step===3&&!bi.rows.some(r=>!r.error))?"disabled":""}>${bi.step===3?"确认写入合法用例":"下一步 →"}</button>
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+  function bindBatchImportWizard(){
+    const bi=state.batchImportState;
+    if(!bi)return;
+    const cancel=()=>{state.batchImportState=null;_biBook=null;render();};
+    on("btn-bi-cancel",cancel);
+    on("btn-bi-finish",()=>{
+      if(bi.writtenTargetId){state.selectedCaseSetId=bi.writtenTargetId;state.caseSetView="detail";}
+      state.batchImportState=null;_biBook=null;render();
+    });
+    on("pause",()=>{
+      const cur=bi.lockedId?getCaseSet(bi.lockedId):(bi.targetMode==="existing"?getCaseSet(bi.targetId):null);
+      if(!cur||!readable()||state.demoFlags.sourceLost)return toast("请先选择有权访问的草稿用例集再保存断点");
+      state.savedImportDraft=structuredClone({
+        owner:state.currentRole,id:cur.id,row:cur.row,category:cur.category,
+        sourceType:bi.sourceType,mapping:bi.mapping,parsed:bi.parsed,definitions:bi.definitions,
+        pasteText:bi.pasteText,headerRow:bi.headerRow,multi:bi.multiRowMode,skip:bi.skipExisting,program:bi.programVer
+      });
+      state.batchImportState=null;_biBook=null;render();toast("已保存导入断点，未写入成员");
+    });
+    if(bi.step===1){
+      if(bi.targetMode==="new") bindFieldMeta();
+      on("bi-target-mode",()=>{bi.targetMode=val("bi-target-mode");render();},"onchange");
+      on("bi-target-id",()=>{const c=getCaseSet(val("bi-target-id"));bi.targetId=val("bi-target-id");bi.targetRow=c?.row??null;bi.category=c?.category||null;},"onchange");
+      all("[data-bi-src]").forEach(el=>el.onclick=()=>{
+        bi.sourceType=el.dataset.biSrc;bi.parsed=null;bi.definitions=null;bi.mapping={};bi.rows=[];_biBook=null;
+        if(bi.sourceType==="auto_program"){
+          const cur=bi.lockedId?getCaseSet(bi.lockedId):getCaseSet(bi.targetId);
+          const progs=state.programs.filter(p=>!cur||cur.category==="general"||p.category===cur.category);
+          if(progs.length){bi.programVer=progs[0].id;bi.definitions=progs[0].cases;recalcBatchImport(bi);}
+        }
+        render();
+      });
+      on("btn-bi-next",()=>{
+        if(!bi.lockedId){
+          if(bi.targetMode==="new"){
+            const d=meta();if(!d)return;
+            bi.newMetaData=d;bi.category=d.category;
+          }else{
+            const c=getCaseSet(bi.targetId);
+            if(!c||!writable(c)){bi.warnMsg="请选择有效的草稿用例集";render();return;}
+            bi.targetRow=c.row;bi.category=c.category;
+          }
+        }
+        if(bi.sourceType==="auto_program"){
+          const cur=bi.lockedId?getCaseSet(bi.lockedId):getCaseSet(bi.targetId);
+          const progs=state.programs.filter(p=>!cur||cur.category==="general"||p.category===cur.category);
+          if(progs.length){bi.programVer=bi.programVer||progs[0].id;bi.definitions=(progs.find(p=>p.id===bi.programVer)||progs[0]).cases;recalcBatchImport(bi);}
+        }
+        bi.warnMsg="";bi.step=2;render();
+      });
+    }else if(bi.step===2){
+      on("btn-bi-prev",()=>{bi.step=1;render();});
+      on("btn-bi-next",()=>{recalcBatchImport(bi);if(bi.unsafe||!bi.rows.length)return;bi.step=3;render();});
+      const parseTable=()=>{
+        bi.parsed=null;bi.mapping={};bi.warnMsg="";
+        try{
+          const n=Number(val("header")||bi.headerRow||1);
+          if(!Number.isInteger(n)||n<1)throw Error("表头行须为正整数");
+          bi.headerRow=n;
+          if(_biBook){
+            const cells=_biBook.read(val("sheet")||bi.selectedSheet).filter(x=>x.number>=n);
+            if(cells.some(x=>x.formulas.length))throw Error("请把公式转为值");
+            bi.parsed=CaseFileImport.table(cells.map(r=>r.values));
+          }else if(bi.pasteText.trim()){
+            bi.parsed=CaseFileImport.parse(bi.pasteText.split(/\r?\n/).slice(n-1).join("\n"));
+          }
+          recalcBatchImport(bi);
+        }catch(e){bi.warnMsg="解析失败，请检查表头与文件格式";recalcBatchImport(bi);}
+        render();
+      };
+      on("paste",()=>{bi.pasteText=by("paste").value;_biBook=null;bi.sheetNames=[];parseTable();},"oninput");
+      on("sheet",()=>{bi.selectedSheet=val("sheet");parseTable();},"onchange");
+      on("header",()=>{bi.headerRow=Number(val("header"))||1;parseTable();},"onchange");
+      on("multi",()=>{bi.multiRowMode=by("multi").checked;recalcBatchImport(bi);render();},"onchange");
+      on("skip",()=>{bi.skipExisting=by("skip").checked;recalcBatchImport(bi);render();},"onchange");
+      on("mapping",()=>{
+        (bi.parsed?.headers||[]).forEach((_,i)=>{if(by("col"+i))bi.mapping[i]=val("col"+i);});
+        recalcBatchImport(bi);render();
+      },"onchange");
+      on("programVer",()=>{
+        bi.programVer=val("programVer");
+        bi.definitions=state.programs.find(p=>p.id===bi.programVer)?.cases||[];
+        recalcBatchImport(bi);render();
+      },"onchange");
+      on("regProgram",()=>{
+        const cur=bi.lockedId?getCaseSet(bi.lockedId):getCaseSet(bi.targetId);
+        if(!cur)return toast("请先选择已有草稿用例集");
+        register(cur,()=>{bi.definitions=state.programs.at(-1)?.cases||[];bi.programVer=state.programs.at(-1)?.id||"";recalcBatchImport(bi);render();});
+      });
+      on("file",async()=>{
+        const f=by("file").files[0];if(!f)return;
+        try{
+          if(f.size>2097152)throw Error();
+          const bytes=await f.arrayBuffer();
+          if(bi.sourceType==="definition_zip"){
+            const content=/\.zip$/i.test(f.name)?await CaseFileImport.unzip(bytes,true):{[f.name]:new TextDecoder().decode(bytes)};
+            bi.definitions=Object.entries(content).map(([k,v])=>definition(k,v));
+            if(!bi.definitions.length)throw Error();
+            recalcBatchImport(bi);render();
+          }else if(/\.xlsx$/i.test(f.name)){
+            _biBook=await CaseFileImport.openWorkbook(bytes);
+            bi.sheetNames=_biBook.names;bi.selectedSheet=_biBook.names[0]||"";bi.pasteText="";
+            parseTable();
+          }else{
+            _biBook=null;bi.sheetNames=[];bi.pasteText=new TextDecoder().decode(bytes);
+            parseTable();
+          }
+        }catch{bi.warnMsg="无法读取文件，未写入。请检查格式和大小";render();}
+      },"onchange");
+    }else if(bi.step===3){
+      on("btn-bi-prev",()=>{bi.step=2;render();});
+      on("btn-bi-next",()=>{
+        if(!readable()||state.demoFlags.sourceLost){state.savedImportDraft=null;state.batchImportState=null;render();return toast(denied);}
+        if(!writer()||state.demoFlags.versionChanged){bi.warnMsg=changed;render();return;}
+        recalcBatchImport(bi);
+        if(bi.unsafe||!bi.rows.some(r=>!r.error))return;
+        let target=bi.lockedId?getCaseSet(bi.lockedId):(bi.targetMode==="existing"?getCaseSet(bi.targetId):newSet(bi.newMetaData));
+        if(bi.targetMode==="existing"&&!writable(target,bi.targetRow)){bi.warnMsg=changed;render();return;}
+        const refs=[], members=structuredClone(target.members||[]);
+        for(const {op,ref,...m} of bi.rows){
+          if(!["新增","更新"].includes(op))continue;
+          const prev=members.find(z=>z.code===m.code);
+          const rec={...prev,...m,member_id:prev?.member_id||uid("M"),importHash:hash(m),elements:prev?.elements||["basic"],execMode:prev?.automationRef?"待试跑":"人工执行",aiConfirmed:false,missing_fields:[]};
+          if(prev)Object.assign(prev,rec);else members.push(rec);
+          if(ref){const bytes=new TextEncoder().encode(ref);refs.push([reference(target,m.code,bytes,"v"+(1+(target.row||0))),bytes]);}
+        }
+        if(refs.length&&state.demoFlags.refFail){bi.warnMsg="封存失败，用例与参考均未写入";render();return;}
+        if(bi.rows.every(r=>r.error||r.op==="跳过")){
+          bi.writtenSummary="同批重复提交，新增 0 条。";bi.writtenTargetId=target.id;bi.step=4;render();return;
+        }
+        target.members=members;
+        if(!getCaseSet(target.id))state.caseSets.unshift(target);
+        invalidate(target,"三路批量导入");
+        refs.forEach(([r,b])=>{materials.set(r.id,b);state.records.push(r);});
+        state.savedImportDraft=null;
+        bi.writtenTargetId=target.id;
+        bi.writtenSummary=`已写入「${target.name}」· 新增 ${bi.rows.filter(r=>r.op==="新增").length} · 更新 ${bi.rows.filter(r=>r.op==="更新").length} · 隔离 ${bi.rows.filter(r=>r.op==="隔离").length} · 封存参考 ${refs.length}`;
+        bi.step=4;render();
+      });
+    }
+  }
+  function importer(locked,ds=false,saved=null){
+    if(!ds) return startBatchImport(locked?.id||null, saved);
+    if(!readable()||state.demoFlags.sourceLost){return done(denied);}
+    if(!writer())return toast(denied);
+    let book,parsed=null,rows=[],mapping={},generation=0;
     const template="sample_id,input,gold_answer_page\nD-01,问题,合成答案";
     const link=(ext,s)=>`<a download="template.${ext}" href="data:text/plain;charset=utf-8,${encodeURIComponent(s)}">下载 ${ext} 模板</a>`;
-    dialog(ds?"批量导入数据集":"三路批量导入",`<p>仅用合成材料，刷新重置。每批最多 500 行、文件 2 MB。定义文件支持单个扁平对象。</p>${ds?fieldMeta()+bar(link("csv",template),link("jsonl",JSON.stringify(CaseFileImport.parse(template).rows[0]))):targetPanel(saved?.category,locked)}
-      ${ds?"":select("route","来源",["表格","定义文件","程序清单"],source)}
-      <div id="uploads">${input("file","表格或定义文件","","file")}
+    dialog("批量导入数据集",`
+      <div class="muted" style="margin-bottom:8px;">仅用合成材料，刷新重置。每批最多 500 行、文件 2 MB。首屏仅需填写数据集名称，高频合规属性已默认预填并折叠。</div>
+      ${state.aiEnabled ? `<div class="ai-card"><div class="ai-card-header"><span class="ai-badge">✦ 智能列映射与防泄漏提示</span></div><div class="muted">检测到 <span class="mono">gold / 参考答案</span> 表头自动推荐映射至「独立封存参考」，误映到执行输入将整批阻断。</div></div>` : ""}
+      ${fieldMeta()}
+      ${bar(link("csv",template),link("jsonl",JSON.stringify(CaseFileImport.parse(template).rows[0])))}
+      <div id="uploads">${input("file","表格或定义文件（.xlsx / .csv / .jsonl）","","file")}
       <div id="sheetOptions">${grid(select("sheet","工作表",[]),input("header","表头行",1,"number"))}
       <label class="field">粘贴表格或逐行数据<textarea id="paste"></textarea></label></div></div>
-      <div id="discover"></div><div id="mapping" class="fields"></div>
-      ${ds?"":bar(tick("multi","同编号多行步骤合并",saved?.multi),tick("skip","跳过已有编号"),button("保存进度，稍后继续","pause"))}
-      <div id="reviewRows" aria-live="polite"></div>`,"确认写入",commit);
-    if(saved?.id&&by("target"))by("target").value=saved.id;
-    const choice=targetChoice(locked||getCaseSet(saved?.id),()=>{if(val("route")==="程序清单")discover();else calculate();});
-    const route=()=>val("route")||"表格";
-    function discover(){
-      const c=choice.current()||getObject(val("meta-object"));
-      const programs=state.programs.filter(p=>p.category===c?.category);
-      by("discover").innerHTML=programs.length?select("programVer","已登记程序版本（只读发现）",programs.map(p=>p.id),saved?.program):"暂无程序，请先选择已有目标集"+button("登记清单","regProgram");
-      on("regProgram",()=>{if(!choice.current())return warn("请选择目标草稿");const s=snapshot();register(choice.current(),()=>importer(locked,false,s));});
-      function change(){definitions=programs.find(p=>p.id===val("programVer"))?.cases||[];calculate();}
-      on("programVer",change,"onchange");change();
-    }
-    const headers={code:/^code$|sample_id|编号/i,title:/title|标题/i,input:/input|输入/i,steps:/step|步骤/i,expected:/expected|预期/i,ref:/gold|reference|金标|答案|参考|真值|label|answer/i};
+      <div id="mapping" class="fields"></div>
+      <div id="reviewRows" aria-live="polite"></div>
+    `,"确认写入草稿数据集",commit);
+    bindFieldMeta();
     function columns(){
-      const choices=[["skip","忽略"],["code","编号"],["input","执行输入"],["context","上下文"],["meta","外发元数据"],["ref","独立封存参考"],...ds?[]:[["title","标题"],["steps","步骤"],["expected","预期"]]];
+      const choices=[["skip","忽略"],["code","编号"],["input","执行输入"],["context","上下文"],["meta","外发元数据"],["ref","独立封存参考"]];
       by("mapping").innerHTML=(parsed?.headers||[]).map((h,i)=>{
-        const key=headers.ref.test(h)?"ref":Object.keys(headers).find(k=>headers[k].test(h))||"skip";
+        const key=_importHeaders.ref.test(h)?"ref":Object.keys(_importHeaders).find(k=>_importHeaders[k].test(h))||"skip";
         return select("col"+i,h,choices,mapping[i]||key);
       }).join("");
       calculate();
@@ -2090,122 +3627,200 @@
       if(parsed){
         const keys=parsed.headers.map((h,i)=>{
           const k=val("col"+i);mapping[i]=k;
-          const leak=headers.ref.test(h)&&!["ref","skip"].includes(k);
+          const leak=_importHeaders.ref.test(h)&&!["ref","skip"].includes(k);
           by("col"+i).setAttribute("aria-invalid",String(leak));unsafe||=leak;return k;
         });
         const used=keys.filter(k=>k!=="skip");unsafe||=new Set(used).size!==used.length;
         rows=parsed.rows.map(r=>Object.fromEntries(parsed.headers.map((h,i)=>[keys[i],String(r[h]??"").trim()]).filter(([k])=>k!=="skip")));
-      }else rows=structuredClone(definitions||[]);
-      const seen=new Map(),current=choice.current();
+      }
+      const seen=new Map();
       rows=rows.filter((m,i)=>{
-        m.from??=route();m.code=String(m.code||"").trim()||"AUTO-"+hash([i,m]).slice(0,10);
-        for(const k of ["steps","input","title","expected"])m[k]=String(m[k]??"").trim();
-        if(ds?!m.input:!m.title)m.error||=ds?"输入为空":"缺标题";
-        if(seen.has(m.code)){
-          if(!ds&&by("multi").checked&&!m.error){const first=seen.get(m.code);first.steps+="\n"+m.steps;first.expected+="\n"+m.expected;return false;}
-          m.error="批内重号，请改号或跳过";
-        }
+        m.from??="表格";m.code=String(m.code||"").trim()||"AUTO-"+hash([i,m]).slice(0,10);
+        for(const k of ["input","context"])m[k]=String(m[k]??"").trim();
+        if(!m.input)m.error||="输入为空";
+        if(seen.has(m.code))m.error="批内重号，请改号或跳过";
         seen.set(m.code,m);
-        const prev=current?.members.find(y=>y.code===m.code);
-        m.op=m.error?"隔离":prev?(by("skip").checked||prev.importHash===hash(m)?"跳过":"更新"):"新增";
+        m.op=m.error?"隔离":"新增";
         return true;
       });
       if(unsafe){rows=[];warn("金标禁止进入执行侧，映射目标不可重复");}
       by("review-submit").disabled=!rows.some(m=>!m.error);
-      by("reviewRows").innerHTML=`<p>${["新增","更新","跳过","隔离"].map(op=>op+" "+rows.filter(m=>m.op===op).length).join(" · ")}</p>`+table("处理|"+(ds?"样本编号|输入":"用例编号|标题")+"|来自|缺什么",rows.map(m=>[m.op,esc(m.code),esc(ds?m.input:m.title),esc(m.from),esc(m.error||(ds?"":gaps(m).join("、")))]));
+      by("reviewRows").innerHTML=`<p>${["新增","更新","跳过","隔离"].map(op=>op+" "+rows.filter(m=>m.op===op).length).join(" · ")}</p>`+table("处理|样本编号|输入|来自|缺什么",rows.map(m=>[badgeHtml(m.op,m.op==="新增"?"success":"danger"),esc(m.code),esc(m.input),esc(m.from),esc(m.error||"—")]));
     }
-    function snapshot(){const c=choice.current();return structuredClone({owner:state.currentRole,id:c?.id,row:choice.row(),category:c?.category,source:route(),mapping,parsed,definitions,multi:by("multi")?.checked,program:val("programVer")});}
-    on("pause",()=>{
-      if(!choice.current()||!readable()||state.demoFlags.sourceLost)return warn("请先选择有权访问的草稿");
-      state.savedImportDraft=snapshot();done("已保存到当前页面，未写入成员");
-    });
     function parse(){
-      parsed=null;definitions=null;mapping={};
+      parsed=null;mapping={};
       try{
         const n=Number(val("header"));if(!Number.isInteger(n)||n<1)throw Error("表头行须为正整数");
         if(book){
           const cells=book.read(val("sheet")).filter(x=>x.number>=n);
           if(cells.some(x=>x.formulas.length))throw Error("请把公式转为值");
           parsed=CaseFileImport.table(cells.map(r=>r.values));
-        }else parsed=CaseFileImport.parse(val("paste").split(/\r?\n/).slice(n-1).join("\n"));
+        }else if(val("paste")) parsed=CaseFileImport.parse(val("paste").split(/\r?\n/).slice(n-1).join("\n"));
         columns();
       }catch(e){columns();warn("解析失败，请检查表头与文件格式");}
     }
-    on("mapping",calculate,"onchange");on("multi",calculate,"onchange");on("skip",calculate,"onchange");
-    on("sheet",parse,"onchange");on("header",parse,"oninput");
+    on("mapping",calculate,"onchange");on("sheet",parse,"onchange");on("header",parse,"oninput");
     on("paste",()=>{generation++;book=null;by("file").value="";by("sheet").innerHTML="";parse();},"oninput");
     on("file",async()=>{
       const f=by("file").files[0],token=++generation,owner=by("file");
-      parsed=definitions=book=null;by("paste").value="";by("sheet").innerHTML="";columns();
+      parsed=book=null;by("paste").value="";by("sheet").innerHTML="";columns();
       if(!f)return;
       try{
         if(f.size>2097152)throw Error();
         const bytes=await f.arrayBuffer();
-        const content=route()==="定义文件"?(/\.zip$/i.test(f.name)?await CaseFileImport.unzip(bytes,true):{[f.name]:new TextDecoder().decode(bytes)}):/\.xlsx$/i.test(f.name)?await CaseFileImport.openWorkbook(bytes):new TextDecoder().decode(bytes);
+        const content=/\.xlsx$/i.test(f.name)?await CaseFileImport.openWorkbook(bytes):new TextDecoder().decode(bytes);
         if(owner!==by("file")||generation!==token)return;
-        if(route()==="定义文件"){definitions=Object.entries(content).map(([k,v])=>definition(k,v));if(!definitions.length)throw Error();calculate();}
-        else{if(typeof content==="string")by("paste").value=content;else{book=content;book.names.forEach(n=>by("sheet").add(new Option(n,n)));}parse();}
+        if(typeof content==="string")by("paste").value=content;else{book=content;book.names.forEach(n=>by("sheet").add(new Option(n,n)));}
+        parse();
       }catch{if(owner===by("file")&&token===generation)warn("无法读取文件，未写入。请检查格式和大小");}
     },"onchange");
-    function layout(){
-      by("uploads").hidden=route()==="程序清单";by("sheetOptions").hidden=route()!=="表格";
-      by("discover").innerHTML="";if(route()==="程序清单")discover();else columns();
-    }
-    on("route",()=>{generation++;parsed=definitions=book=null;mapping={};by("paste").value=by("file").value="";layout();},"onchange");
-    on("meta-object",()=>{if(route()==="程序清单")discover();},"onchange");
-    if(saved?.id&&by("target")){by("target").value=saved.id;}
-    layout();
+    columns();
     function commit(){
-      if(!readable()||state.demoFlags.sourceLost){state.savedImportDraft=null;return done(denied);}
+      if(!readable()||state.demoFlags.sourceLost)return done(denied);
       if(!writer()||state.demoFlags.versionChanged)return warn(changed);
       calculate();if(!rows.some(m=>!m.error))return;
-      const data=ds&&meta();if(ds&&!data)return;
+      const data=meta();if(!data)return;
       const batch=hash([data,rows]);
-      if(ds&&state.datasets.some(x=>x.batch===batch))return warn("同批次已处理，新增 0");
-      const x=ds?{...data,id:uid("DS"),version:"v1",status:"草稿",batch,rows:[],mappingCols:[]}:choice.resolve();
-      if(!x)return;
-      const refs=[],members=structuredClone(x.members||[]);
+      if(state.datasets.some(x=>x.batch===batch))return warn("同批次已处理，新增 0");
+      const x={...data,id:uid("DS"),version:"v1",status:"草稿",batch,rows:[],mappingCols:[]};
+      const refs=[];
       for(const {op,ref,...m} of rows){
-        if(!["新增","更新"].includes(op))continue;
-        if(ds)x.rows.push(m);
-        else{
-          const prev=members.find(z=>z.code===m.code);
-          const record={...prev,...m,member_id:prev?.member_id||uid("M"),importHash:hash(m),elements:["basic"],execMode:prev?.automationRef?"待试跑":"人工",aiConfirmed:false,missing_fields:[]};
-          if(prev)Object.assign(prev,record);else members.push(record);
-        }
-        if(ref){const bytes=new TextEncoder().encode(ref);refs.push([reference(x,m.code,bytes,"v"+(1+(x.row||0))),bytes]);}
+        if(op!=="新增")continue;
+        x.rows.push(m);
+        if(ref){const bytes=new TextEncoder().encode(ref);refs.push([reference(x,m.code,bytes,"v1"),bytes]);}
       }
       if(refs.length&&state.demoFlags.refFail)return warn("封存失败，样本与参考均未写入");
-      if(ds){x.samples=x.rows.length;stamp(x);state.datasets.unshift(x);}
-      else{
-        if(rows.every(m=>m.error||m.op==="跳过"))return done("重复提交，新增 0");
-        x.members=members;invalidate(x,"批量导入");if(!getCaseSet(x.id))state.caseSets.unshift(x);
-        state.selectedCaseSetId=x.id;state.savedImportDraft=null;
-      }
+      x.samples=x.rows.length;stamp(x);state.datasets.unshift(x);
       refs.forEach(([r,b])=>{materials.set(r.id,b);state.records.push(r);});
-      done("已写入 "+x.name+" · "+by("reviewRows").firstChild.textContent+" · 封存 "+refs.length);
+      done("已写入草稿数据集 "+x.name+" · "+by("reviewRows").firstChild.textContent+" · 封存 "+refs.length);
     }
   }
+  // A-04 & A-09 & B-04 & R-01: Restore cd06fa0 Objects page (domain isolation alert, colored badges, enterprise Agent count excluding RAG) + <=3 required registration form with collapsible access config!
   function renderObjectsInner(){
-    return panel("被测对象 · 模型 / Agent / 非 Agent 应用",bar(button("+ 登记对象","btn-add-object",writer()||roleIs("sys_tech")?"":"需登记职责",true),"仅验证合成配置，不连接外部系统")+
-      table("对象与版本|形态|平台 / 软件 / 模型|接入|状态|操作",getVisibleObjects().map(x=>[
-        esc(x.name+" · "+x.id),esc(shape(x)+" · "+x.type),esc([x.vehiclePlatform,x.swVersion,x.modelVersion].join(" / ")),esc(x.access),esc(x.status),bar(button("新增版本","version"+x.id),button("接入配置与验证","verify"+x.id),button("创建任务","task"+x.id))])));
+    const role=getRoleObj(), visible=getVisibleObjects(), hiddenCount=state.objects.length-visible.length;
+    return `
+      ${hiddenCount>0 ? `
+        <div class="alert alert-info">
+          <div><strong>业务域默认隔离生效：</strong>当前角色（${esc(role.name)} · 企业 AI 域）仅展示企业 AI 域被测对象，已默认隔离隐藏 <strong>${hiddenCount}</strong> 个车载 AI 域被测对象。企业 Agent 统计为 <strong>${enterpriseAgentCount()}</strong> 个（混合应用 RAG 独立归类，不计入企业 Agent 数量）。</div>
+        </div>
+      ` : ""}
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">已登记被测对象（${visible.length}）</h2>
+            <div class="muted">前台统一收口为「模型评测 / Agent 评测（工作流型 · 自主规划型 · 混合应用）」，底层保持既有分类与专业指标口径不变。</div>
+          </div>
+          ${button("+ 登记新被测对象","btn-add-object",writer()||roleIs("sys_tech")?"":"需登记职责",true)}
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>被测对象与编号</th><th>业务域 / 适用对象类型</th><th>车型 / 硬件平台</th><th>软件版本 × 模型版本</th><th>接入方式</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              ${visible.map(x=>`
+                <tr>
+                  <td><strong>${esc(x.name)}</strong><div class="muted mono">${esc(x.id)}</div></td>
+                  <td>
+                    <div class="badge-group">
+                      ${badgeHtml(x.domainLabel,x.domain==="car"?"warning":"info")}
+                      ${badgeHtml(frontLabelOf(x),x.category==="model"?"info":"primary")}
+                    </div>
+                  </td>
+                  <td>${esc(x.vehiclePlatform)}</td>
+                  <td><span class="mono">${esc(x.swVersion)}</span><div class="muted mono">${esc(x.modelVersion)}</div></td>
+                  <td>${esc(x.access)}</td>
+                  <td class="col-nowrap">${badgeHtml(x.status,statusTone(x.status))}</td>
+                  <td class="col-actions">
+                    <div class="tools" style="margin:0;">
+                      ${button("接入配置与验证","verify"+x.id)}
+                      ${button("新增版本","version"+x.id)}
+                      ${button("创建任务","task"+x.id,"",true)}
+                    </div>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
   }
   function objectForm(x,clone=false){
     const locked=x&&!clone&&state.tasks.some(t=>t.objectId===x.id&&t.planStatus==="已冻结");
     if(!writer()&&!roleIs("sys_tech"))return toast(denied);
-    const kinds=[["office","复杂自主 Agent"],["flow","工作流型 Agent"],["model","模型"],["rag","非 Agent · RAG"],["summary","非 Agent · 摘要"],["extract","非 Agent · 结构化抽取"]];
-    const fields=["addr","auth","deps","delivery","sw","modelVer"];
-    dialog(clone?"新增固定版本":x?"接入配置与验证":"登记对象",`<fieldset ${locked?"disabled":""}>${grid(input("objectName","对象名称",x?.name),select("kind","对象形态",kinds,x?.category),input("platform","车型或硬件平台（企业可空）",x?.vehiclePlatform),input("sw","软件版本",clone?"":x?.swVersion),input("modelVer","模型版本",x?.modelVersion),input("delivery","交付形态",x?.delivery||"服务"),select("owner","业务负责人",["赵经理"]),input("deps","提示、知识、工具及环境依赖",x?.deps||"受控知识快照 v1"),select("access","接入方式",["API","网页","容器","可执行程序包","SDK"],x?.access),input("addr","地址、镜像或包版本",x?.addr),input("auth","授权配置代号（勿填凭据）",x?.auth||"示例授权"))}</fieldset>${locked?"冻结引用只读，请新增版本":x&&!clone?button("验证当前配置","checkAccess"):""}<p id="accessNote"></p>`,locked?"":"保存版本",()=>save(false));
-    if(x)by("kind").disabled=true;
-    by("access").onchange=()=>{by("accessNote").textContent=["API","网页"].includes(val("access"))?"填写合成 https 地址":"填写带版本的制品引用，如 demo@v1";};
-    by("access").onchange();
+    const initAppType = x ? (x.category==="model"?"model":"agent") : "agent";
+    const initSub = x ? (x.category==="flow"?"workflow":(x.category==="office"||x.category==="car")?"autonomous":x.category==="rag"?"rag":x.category==="summary"?"summary":"extract") : "autonomous";
+    const isCar = x?.domain==="car";
+    const expandAccess = Boolean(x && !clone);
+    dialog(clone?"新增被测对象固定版本":x?"接入配置与验证":"登记新被测对象",`
+      <div class="muted" style="margin-bottom:8px;">首屏仅需填写被测对象名称、适用对象类型与版本号即可保存为「待接入验证」；接入与依赖配置已折叠，可在接入验证时再补齐。</div>
+      <fieldset ${locked?"disabled":""}>
+        <div class="form-grid">
+          ${input("objectName","被测对象名称",x?.name||"","text",true)}
+          ${input("sw","版本号",clone?"":(x?.swVersion||""),"text",true)}
+        </div>
+        <div class="form-grid">
+          ${select("objAppType","适用对象类型",[["model","模型评测"],["agent","Agent 评测"]],initAppType,true)}
+          <div id="obj-sub-wrap" ${initAppType==="agent"?"":"hidden"}>
+            ${select("objAgentSub","Agent 子形态（默认自主规划型）",[["autonomous","自主规划型"],["workflow","工作流型"],["rag","混合应用 · 知识问答（RAG）"],["summary","混合应用 · 文档摘要"],["extract","混合应用 · 结构化抽取"]],initSub,false)}
+          </div>
+        </div>
+        <div style="margin:6px 0;">${tick("isVehicle","涉及车载座舱 / 车控硬件平台（勾选后展开车型与硬件平台）",isCar)}</div>
+        <div id="vehicle-wrap" ${isCar?"":"hidden"} style="margin-bottom:8px;">
+          ${input("platform","车型 / 硬件平台",x?.vehiclePlatform&&x.vehiclePlatform!=="ENTERPRISE"?x.vehiclePlatform:"")}
+        </div>
+        <details class="collapsible-box" id="obj-access-details" ${expandAccess?"open":""}>
+          <summary>
+            <span>接入与高级配置（选填，可在接入验证时再补）</span>
+            <span class="collapsible-summary-tags" id="obj-access-summary">${esc((x?.access||"API")+" · "+(x?.delivery||"服务")+" · "+(x?.modelVersion||"默认基座"))}</span>
+          </summary>
+          <div class="collapsible-body">
+            <div class="form-grid">
+              ${select("access","接入方式",["API","网页","容器","可执行程序包","SDK"],x?.access||"API")}
+              ${input("addr","接入地址、镜像或包版本",x?.addr||"")}
+              ${input("auth","授权配置代号（勿填明文凭据）",x?.auth||"示例授权")}
+              ${input("modelVer","模型版本（选填）",x?.modelVersion||"")}
+              ${input("delivery","交付形态",x?.delivery||"服务")}
+              ${select("owner","业务负责人",["赵经理"])}
+            </div>
+            ${input("deps","提示、知识、工具及环境依赖",x?.deps||"受控知识快照 v1")}
+            <p id="accessNote" class="muted" style="margin:6px 0 0;"></p>
+          </div>
+        </details>
+      </fieldset>
+      ${locked?`<div class="alert alert-info" style="margin-top:8px;"><div>已被冻结任务引用的固定版本禁止原地改配，请使用「新增版本」派生新版本。</div></div>`:x&&!clone?bar(button("验证当前配置","checkAccess","",true)):""}
+    `,locked?"":"保存版本",()=>save(false));
+    if(x){by("objAppType").disabled=true;if(by("objAgentSub"))by("objAgentSub").disabled=true;}
+    const syncObj=()=>{
+      const at=val("objAppType");
+      if(by("obj-sub-wrap"))by("obj-sub-wrap").hidden=at!=="agent";
+      if(by("vehicle-wrap"))by("vehicle-wrap").hidden=!by("isVehicle")?.checked;
+      if(by("accessNote"))by("accessNote").textContent=["API","网页"].includes(val("access"))?"请填写合成内网 https 地址（如 https://demo.intranet/v1）":"请填写带版本的制品引用（如 demo@v1）";
+      if(by("obj-access-summary"))by("obj-access-summary").textContent=`${val("access")||"API"} · ${val("delivery")||"服务"} · ${val("modelVer")||"默认基座"}`;
+    };
+    for(const id of ["objAppType","objAgentSub","isVehicle","access","delivery","modelVer"]) on(id,syncObj,"onchange");
+    syncObj();
     function save(test){
       if(locked||!readable()||!writer()&&!roleIs("sys_tech"))return warn(denied);
-      if(!val("objectName")||fields.some(k=>!val(k)))return warn("请补齐三维版本、接入及依赖");
-      const type=val("access"),addr=val("addr"),category=val("kind");
-      const config={name:val("objectName"),category,type:by("kind").selectedOptions[0].text,vehiclePlatform:val("platform")||"ENTERPRISE",swVersion:val("sw"),modelVersion:val("modelVer"),access:type,addr,auth:val("auth"),deps:val("deps"),delivery:val("delivery")};
-      const a=clone||!x?{id:uid("OBJ"),domain:"enterprise",bizOwnerId:"biz_owner",bizOwnerName:"赵经理",root:x?.root||x?.id}:x;
+      if(!val("objectName")||!val("sw")){
+        if(!val("objectName"))by("objectName")?.setAttribute("aria-invalid","true");
+        if(!val("sw"))by("sw")?.setAttribute("aria-invalid","true");
+        return warn("请填写必填项：被测对象名称与版本号");
+      }
+      const at=val("objAppType"), sub=val("objAgentSub")||"autonomous";
+      const category = at==="model" ? "model" : (sub==="workflow"?"flow":sub==="autonomous"?(by("isVehicle")?.checked?"car":"office"):sub);
+      const type=val("access")||"API", addr=val("addr");
+      const config={
+        name:val("objectName"), category, objectType:objectTypeCode(category),
+        type:frontLabelOf({category}),
+        vehiclePlatform:(by("isVehicle")?.checked&&val("platform"))?val("platform"):"ENTERPRISE",
+        swVersion:val("sw"), modelVersion:val("modelVer")||"default-model",
+        access:type, addr, auth:val("auth")||"示例授权", deps:val("deps")||"受控知识快照 v1", delivery:val("delivery")||"服务"
+      };
+      if(test&&(!addr||!config.auth)){
+        by("obj-access-details")?.setAttribute("open","");
+        return warn("执行接入验证前，请展开「接入与高级配置」填写接入地址/制品版本与授权代号");
+      }
+      const a=clone||!x?{id:uid("OBJ"),domain:by("isVehicle")?.checked?"car":"enterprise",domainLabel:by("isVehicle")?.checked?"车载 AI":"企业 AI",bizOwnerId:"biz_owner",bizOwnerName:"赵经理",root:x?.root||x?.id}:x;
       if(a.config!==hash(config))a.status="待接入验证";
       Object.assign(a,config,{config:hash(config)});
       if(!x||clone)state.objects.push(a);
@@ -2237,7 +3852,8 @@
       if(!state.executors.some(e=>selectable(e)&&e.category===obj.category&&(!t.executorId||e.id===t.executorId)))return "请先绑定适配器";
     }else if(!t.preparation?.trim())return path===paths[1]?"请填写步骤、人员及证据":"请填写来源、版本及授权依据";
     const ids=[t.datasetId,t.caseSetId,...t.metricIds];
-    if(!t.metricIds.length||ids.some(id=>!selectable(currentAsset(id))||currentAsset(id).category!==obj.category))return "请核对固定版本、发布状态与适用对象";
+    const dsObj=currentAsset(t.datasetId), csObj=currentAsset(t.caseSetId);
+    if(!t.metricIds.length||!selectable(dsObj)||!selectable(csObj)||!assetCompatibleWithObject(dsObj,obj)||!assetCompatibleWithObject(csObj,obj)||t.metricIds.some(id=>!selectable(currentAsset(id))||currentAsset(id).category!==obj.category))return "请核对固定版本、发布状态与被测对象兼容关系";
     for(const id of t.metricIds){
       const plan=t.scoring?.[id]||{mode:"自动",scorer:"默认"};
       if(plan.mode!=="自动"&&!plan.protocol)return "人工评分须指定协议与证据";
@@ -2468,9 +4084,35 @@
       </div>
     `;
   }
+  // A-09: Restore cd06fa0 visual grade for Judge Debug, Calibration & Envs
   function renderJudgeDebugInner(){
     const d=state.judgeDebug;
-    return panel("裁判提示词试算",`<label class="field">裁判提示词<textarea rows="5" id="prompt">${esc(d.prompt)}</textarea></label>${bar(input("param","推理温度",d.temp??"0.2"),button("试跑 20 题","debug","",true))}<p>${esc(d.debug||"尚未试算")} · 仅用于调试，不授正式资格</p>`);
+    return `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">裁判 Prompt 快速调试试算（草稿助手 · 不替代正式校准）</h2>
+            <div class="muted">修改提示词与推理温度后点击试跑，完整保留输入并刷新分歧样例定位；试算不授予正式评分资格。</div>
+          </div>
+          ${badgeHtml("20 题小样本草稿试算","info")}
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field"><span>${reqLabel("裁判提示词草稿",true)}</span><textarea rows="5" id="prompt" aria-required="true">${esc(d.prompt)}</textarea></label>
+            <div class="tools" style="margin-top:8px;">
+              ${input("param","推理温度",d.temp??"0.2","text",true)}
+              ${button("试跑 20 题人工标尺","debug","",true)}
+            </div>
+          </div>
+          <div class="kpi-card" style="background:var(--surface-subtle);">
+            <div class="kpi-label">草稿试算参考（仅用于调试，不授正式资格）</div>
+            <div class="kpi-value" style="font-size:20px;color:var(--primary);margin:8px 0;">${esc(d.debug||"尚未运行试算")}</div>
+            <div class="muted">上次试算参考：${esc(d.lastAgree||"20 题人工标尺对齐")}</div>
+            <p class="muted" style="margin:8px 0 0;">草稿调优达标后，请切换至「裁判资格校准」页签运行 200 题独立金标正式校准，并由质量审核人（周经理）签发 90 天正式资格。</p>
+          </div>
+        </div>
+      </div>
+    `;
   }
   function canIssue(record, scorer){
     return qualityRole() && record.owner!==state.currentRole && record.pass &&
@@ -2479,12 +4121,37 @@
   }
   function renderCalibrationInner(){
     const s=state.judgeDebug;
-    return panel("正式校准 · 独立金标",grid(select("gold","金标集",["独立办公金标 v1 · 200 题","独立办公金标 v2 · 200 题"]),select("judge","裁判版本",pairs(state.scorers.filter(x=>x.type==="模型裁判"&&x.category==="office"))),input("model","裁判模型","办公判定 v1"),input("temperature","推理温度",s.temp??0.2),select("standard","预先批准标准",["办公标准 v1 · 一致率 ≥ 90% · 严重误放行 ≤ 0","办公标准 v2 · 一致率 ≥ 95% · 严重误放行 ≤ 0"]))+
-      `<p>办公文档范围 · 规约 1.0 · 预处理 1.0 · 解析 1.0 · 提示词 ${hash(s.prompt).slice(0,8)}</p>`+
-      button("运行 200 题正式校准","calibrate",writer()?"":"需独立于签发人的评测负责人",true))+
-      panel("校准记录",table("固定配置|总体与严重误放行|混淆矩阵与分歧|资格",state.calibrations.map((x,i)=>[
-        esc(x.label),esc(x.result),esc(x.matrix),bar(esc(x.status),x.signed?button("基于此版新建修订","judgeRev"+i):button("签发 90 天资格","issue"+i,canIssue(x,currentAsset(x.id))?"":"须使用当前版本的有效达标记录，由独立质审签发一次"))])))+
-      panel("原有资格记录",table("裁判|金标|状态",state.calibrationJobs.map(x=>[esc(x.scorerName),esc(x.calibDataset),esc(x.status)])));
+    return `
+      <div class="alert alert-info"><div><strong>独立校准金标隔离：</strong>正式校准金标集（200 题）与被测研发数据严格隔离；仅在总体一致率与严重误放行同时达标时，由独立质量审核人（周经理）签发 90 天正式资格。已签发版本只读，改配须新建修订重校。</div></div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">模型裁判正式资格校准（200 题独立金标）</h2>
+            <div class="muted">适用范围：办公文档 · 规约 1.0 · 预处理 1.0 · 解析 1.0 · 提示词指纹 <span class="mono">${hash(s.prompt).slice(0,8)}</span></div>
+          </div>
+          ${badgeHtml("仅独立质审可签发","primary")}
+        </div>
+        ${grid(select("gold","独立金标集",["独立办公金标 v1 · 200 题","独立办公金标 v2 · 200 题"]),select("judge","裁判版本",pairs(state.scorers.filter(x=>x.type==="模型裁判"&&x.category==="office"))),input("model","裁判模型","办公判定 v1","text",true),input("temperature","推理温度",s.temp??0.2,"text",true),select("standard","预先批准标准",["办公标准 v1 · 一致率 ≥ 90% · 严重误放行 ≤ 0","办公标准 v2 · 一致率 ≥ 95% · 严重误放行 ≤ 0"]))}
+        <div class="tools">${button("运行 200 题正式校准","calibrate",writer()?"":"需独立于签发人的评测负责人",true)}</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">本次校准记录与资格签发（${state.calibrations.length}）</h2></div>
+        ${table("固定配置与指纹|总体与严重误放行|混淆矩阵与分歧|资格与操作",state.calibrations.map((x,i)=>[
+          `<span class="mono">${esc(x.label)}</span>`,esc(x.result),esc(x.matrix),
+          bar(badgeHtml(x.status,statusTone(x.status)),x.signed?button("基于此版新建修订","judgeRev"+i):button("签发 90 天资格","issue"+i,canIssue(x,currentAsset(x.id))?"":"须使用当前版本的有效达标记录，由独立质审签发一次",canIssue(x,currentAsset(x.id))))
+        ]))}
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">既有历史资格记录（${state.calibrationJobs.length}）</h2></div>
+        ${table("模型裁判|独立校准金标|一致率 / Kappa|严重误放行|状态",state.calibrationJobs.map(x=>[
+          `<strong>${esc(x.scorerName)}</strong><div class="muted mono">${esc(x.id)}</div>`,
+          esc(x.calibDataset),
+          x.kappa!==null?`<strong>Kappa = ${x.kappa}</strong><div class="muted">${esc(x.agreeRate)}</div>`:esc(x.agreeRate),
+          x.severeFalsePass!==null?badgeHtml(x.severeFalsePass===0?"0（达标）":String(x.severeFalsePass),x.severeFalsePass===0?"success":"danger"):"—",
+          badgeHtml(x.status,statusTone(x.status))
+        ]))}
+      </div>
+    `;
   }
   function calibrate(){
     const scorer=state.scorers.find(s=>s.id===val("judge"));
@@ -2519,9 +4186,32 @@
     });
   }
   function renderEnvsInner(){
-    return panel("环境规格与预约",bar(button("登记规格","addEnv",writer()?"":"需评测负责人"),"预约不改变实际运行租约。复位请联系平台管理。")+
-      table("资源|规格与开放时段|运行状态|操作",state.opsLeases.map((l,i)=>[esc(l.name),esc(l.spec+" · "+l.start+"–"+l.end+" 时"),esc(l.cleanStatus),button("预约","book"+i,l.isolated||l.cleanStatus!=="已清理"?"需运维清理":"")]))+
-      table("资源|申请人|起止时间|状态",state.reservations.map((o,i)=>[esc(o.name),esc(o.actor),o.start+"–"+o.end,o.cancelled?"已取消":button("取消预约","cancel"+i,o.actor===getRoleObj().name?"":"限申请人")])));
+    return `
+      <div class="alert alert-info"><div><strong>职责分离说明：</strong>资产侧管理环境规格、开放窗口与排期预约（区间按起点含、终点不含校验），取消预约绝不释放正在运行的真实租约；异常隔离与初态核验释放由平台运维在「平台管理 → 运行保障与审计」执行。</div></div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">受控执行环境与台架规格（${state.opsLeases.length}）</h2>
+            <div class="muted">待清理或失败隔离状态下不可预约，运维核验初态释放后实时同步可用。</div>
+          </div>
+          ${button("+ 登记环境规格","addEnv",writer()?"":"需评测负责人",true)}
+        </div>
+        ${table("环境资源|规格与开放时段|占用主体|清理状态|操作",state.opsLeases.map((l,i)=>[
+          `<strong>${esc(l.name)}</strong><div class="muted mono">${esc(l.id)}</div>`,
+          esc(l.spec+" · "+l.start+"–"+l.end+" 时"),
+          esc(l.owner),
+          badgeHtml(l.cleanStatus,l.isolated||l.cleanStatus!=="已清理"?"danger":"success"),
+          button("预约时段","book"+i,l.isolated||l.cleanStatus!=="已清理"?"需运维清理":"",!(l.isolated||l.cleanStatus!=="已清理"))
+        ]))}
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">排期预约记录（${state.reservations.length}）</h2></div>
+        ${table("资源|申请人|起止时间|状态与操作",state.reservations.map((o,i)=>[
+          `<strong>${esc(o.name)}</strong>`,esc(o.actor),`${o.start}:00 – ${o.end}:00`,
+          o.cancelled?badgeHtml("已取消","neutral"):bar(badgeHtml("已预约","info"),button("取消预约","cancel"+i,o.actor===getRoleObj().name?"":"限申请人"))
+        ]))}
+      </div>
+    `;
   }
   function bindEnvironment(){
     on("addEnv",()=>dialog("登记规格",grid(input("resName","资源名"),input("spec","台架规格"),input("start","开放小时",8),input("end","截止小时",20)),"登记",()=>{
@@ -2574,14 +4264,127 @@
       on("copyExample",()=>{state.examples.push({name,step:val("exercise")});help();});
     }));
   }
+  // A-06 & B-06 & R-05 & R-07 #2: Restore cd06fa0 3-subtab Human Eval workbench + strict blind anonymity + auto-summarized verdict + conditional required reasons!
   function blindId(b){return "匿名样本编号 BLIND-"+String(b.anon).padStart(3,"0");}
   function renderHumanEvalInner(){
-    return panel("人工评测 · 已匿名",table("匿名样本|方式|进度|操作",state.humanBatches.filter(b=>!isTaskRevoked(b.taskId)).map(b=>{
-      const id=b.id,quick=b.mode.includes("探索"),submitted=Object.keys(b.ratings).length,ready=submitted>=(quick?1:2),qa=qualityRole();
-      const rater=[b.assignedRater1Id,...quick?[]:[b.assignedRater2Id]].includes(state.currentRole);
-      return [blindId(b),quick?"探索单人快评 · 非正式":"正式双盲",b.lockedBy?"已锁定":b.needArbitration?"待独立仲裁":ready?b.spotCheckStatus:"已提交 "+submitted,bar(button("查看材料与评分","rate"+id,rater&&!b.ratings[state.currentRole]&&!b.lockedBy?"":"限未提交的指派评审员"),
-        b.needArbitration?button("独立仲裁","arb"+id,qa?"":"需独立质审"):ready&&!b.lockedBy?button("抽检","spot"+id,qa?"":"需质量审核人")+button("批次锁定","lock"+id,qa&&b.spotCheckStatus==="抽检通过"?"":"需抽检通过及质量审核人"):"")];
-    })));
+    const role=getRoleObj();
+    const subTabs=[
+      {k:"batches",label:"盲评批次与仲裁"},
+      {k:"assign",label:"分派与评审员资格"},
+      {k:"spotcheck",label:"质审抽检与进度"},
+    ];
+    const visibleBatches=state.humanBatches.filter(b=>!isTaskRevoked(b.taskId));
+    let body="";
+    if(state.humanSubTab==="assign"){
+      body=`
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">评审员分派与资格校验（${visibleBatches.length}）</h2></div>
+          <div class="alert alert-info"><div>职责分离规则：一评与二评仅可分派给具备资格的独立领域专家（陈工、李工），系统自动排除评测负责人（林工）与被测系统技术负责人（王工）；分歧仲裁专属质量审核人（周经理）。</div></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>匿名样本与批次</th><th>一评指派</th><th>二评指派</th><th>仲裁与锁定责任人</th><th>利益隔离检查</th></tr></thead>
+              <tbody>
+                ${visibleBatches.map((hb,idx)=>{
+                  const quick=hb.mode.includes("探索");
+                  const same=!quick&&hb.assignedRater1Id&&hb.assignedRater1Id===hb.assignedRater2Id;
+                  return `
+                    <tr>
+                      <td><strong>${esc(blindId(hb))}</strong><div class="muted mono">${esc(hb.id)}</div></td>
+                      <td>
+                        <select data-assign-r1="${esc(hb.id)}" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;">
+                          <option value="reviewer" ${hb.assignedRater1Id==="reviewer"?"selected":""}>陈工（领域专家 · 已获资格）</option>
+                          <option value="reviewer2" ${hb.assignedRater1Id==="reviewer2"?"selected":""}>李工（领域专家 · 已获资格）</option>
+                        </select>
+                      </td>
+                      <td>
+                        ${quick?badgeHtml("探索模式单人","info"):`
+                          <select data-assign-r2="${esc(hb.id)}" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;">
+                            <option value="reviewer2" ${hb.assignedRater2Id==="reviewer2"?"selected":""}>李工（领域专家 · 已获资格）</option>
+                            <option value="reviewer" ${hb.assignedRater2Id==="reviewer"?"selected":""}>陈工（领域专家 · 已获资格）</option>
+                          </select>
+                        `}
+                      </td>
+                      <td>周经理（质量审核人）</td>
+                      <td class="col-nowrap">${same?badgeHtml("同人冲突（拦截）","danger"):badgeHtml("已排除林工/王工 · 合规","success")}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }else if(state.humanSubTab==="spotcheck"){
+      body=`
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">质量审核抽检与批次进度（${visibleBatches.length}）</h2></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>匿名样本</th><th>双盲完成进度</th><th>分歧／仲裁状态</th><th>质审抽检结论</th><th>操作</th></tr></thead>
+              <tbody>
+                ${visibleBatches.map(hb=>{
+                  const quick=hb.mode.includes("探索"), submitted=Object.keys(hb.ratings||{}).length, ready=submitted>=(quick?1:2);
+                  return `
+                    <tr>
+                      <td><strong>${esc(blindId(hb))}</strong><div class="muted mono">${esc(hb.id)}</div></td>
+                      <td>${hb.rater1Id?"一评已交":"待一评"} ／ ${quick?"单人快评":(hb.rater2Id?"二评已交":"待二评")}</td>
+                      <td class="col-nowrap">${hb.needArbitration?badgeHtml("存在分歧 · 待周经理仲裁","danger"):hb.arbiterVerdict?badgeHtml("已仲裁（"+hb.arbiterVerdict+"）","success"):badgeHtml("无分歧（无需仲裁）","neutral")}</td>
+                      <td class="col-nowrap">${badgeHtml(hb.spotCheckStatus||"待抽检",statusTone(hb.spotCheckStatus||"待抽检"))}</td>
+                      <td class="col-actions">
+                        <div class="tools" style="margin:0;">
+                          ${qualityRole()&&ready&&!hb.needArbitration&&!hb.lockedBy?button("抽检通过","spot"+hb.id,"",true)+button("打回重评","spotRej"+hb.id):`<span class="muted">${hb.lockedBy?"已锁定":qualityRole()?"待双评/仲裁完成":"仅周经理可抽检"}</span>`}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }else{
+      body=`
+        <div class="card">
+          <div class="alert alert-info"><div>可从平台运行、人工执行或已有记录直接发起；<strong>纯人工评测不依赖自动评分或来源运行</strong>。一评与二评仅向指派评审员开放（全程匿名盲评隔离，隐藏被测对象身份与他人初评结论）；仅两评存在分歧时开启独立仲裁，且仅质量审核人（周经理）可仲裁、抽检与锁定。</div></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>匿名样本</th><th>协议档位</th><th>双盲与仲裁进度</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody>
+                ${visibleBatches.map(b=>{
+                  const id=b.id, quick=b.mode.includes("探索"), submitted=Object.keys(b.ratings).length, ready=submitted>=(quick?1:2), qa=qualityRole();
+                  const rater=[b.assignedRater1Id,...quick?[]:[b.assignedRater2Id]].includes(state.currentRole);
+                  const statusText=b.lockedBy?"已锁定":b.needArbitration?"待独立仲裁":ready?(b.spotCheckStatus||"待抽检"):"已提交 "+submitted;
+                  return `
+                    <tr>
+                      <td><strong>${esc(blindId(b))}</strong><div class="muted mono">${esc(id)}</div></td>
+                      <td class="col-nowrap">${quick?badgeHtml("探索单人快评 · 非正式","info"):badgeHtml("正式双盲","primary")}</td>
+                      <td>
+                        <div>已提交 <strong>${submitted}</strong> / ${quick?1:2} 份独立盲评（盲评期间隐藏他人意见）</div>
+                        <div class="muted">仲裁：${b.needArbitration?"存在分歧 · 待周经理仲裁":b.arbiterVerdict?"已完成独立仲裁":"无需仲裁"} · 抽检：${esc(b.spotCheckStatus||"待抽检")}</div>
+                      </td>
+                      <td class="col-nowrap">${badgeHtml(statusText,statusTone(statusText))}</td>
+                      <td class="col-actions">
+                        <div class="tools" style="margin:0;">
+                          ${button("查看材料与评分","rate"+id,rater&&!b.ratings[state.currentRole]&&!b.lockedBy?"":"限未提交的指派评审员",rater&&!b.ratings[state.currentRole]&&!b.lockedBy)}
+                          ${b.needArbitration?button("独立仲裁","arb"+id,qa?"":"需独立质审",qa):ready&&!b.lockedBy?button("抽检通过","spot"+id,qa?"":"需质量审核人")+button("批次锁定","lock"+id,qa&&b.spotCheckStatus==="抽检通过"?"":"需抽检通过及质量审核人",qa&&b.spotCheckStatus==="抽检通过"):""}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+    return `
+      <div class="sub-pills">
+        ${subTabs.map(s=>`<button class="sub-pill ${state.humanSubTab===s.k?"active":""}" data-human-sub="${s.k}">${esc(s.label)}</button>`).join("")}
+      </div>
+      ${body}
+    `;
   }
   function openHumanScoreModal(id){
     const b=state.humanBatches.find(x=>x.id===id),r=state.currentRole;
@@ -2590,27 +4393,94 @@
     const first=b.format!=="pptx";
     const material=first?["核对违约金上限","合同副本.pdf · 第 4 页","补充协议优先，违约金上限为 200 万元。","读取合同第 12 页 → 查找补充协议 → 引用第 4 页"]:["生成季度产量对比","季度汇总.pptx · 第 2 页","一季度 120 辆，二季度 150 辆，环比增长 25%。","读取季度汇总 → 计算环比 → 绘制对比页"];
     const dims=["事实准确性 · 数值与依据一致","完整性 · 所有要求有对应结论"];
-    dialog(blindId(b),`<div class="blind"><section><h3>匿名输入副本</h3><p>${material[0]}</p><article class="paper"><small>${material[1]}</small><h3>${material[2]}</h3></article><h4>操作轨迹</h4>${material[3]}</section><section>${select("verdict","独立判定",["通过","扣分","无法判断"])}<div id="dims">${dims.map((d,i)=>panel(d,grid(select("point"+i,"完全满足 5 分，部分 3 分，缺失 0 分",["5","3","0"]),input("cite"+i,"证据位置及依据")))).join("")}</div>${input("lack","无法判断时填写缺证原因")}</section></div>`,"提交独立意见",()=>{
+    dialog(blindId(b),`
+      <div class="blind">
+        <section>
+          <h3 style="margin-top:0;">匿名输入副本</h3>
+          <p>${material[0]}</p>
+          <article class="paper"><small>${material[1]}</small><h3>${material[2]}</h3></article>
+          <h4>操作轨迹（已匿名化）</h4>
+          <p class="muted">${material[3]}</p>
+        </section>
+        <section>
+          <div class="auto-verdict-bar">
+            <span>系统按分项自动汇总建议结论：</span>
+            <strong id="auto-verdict-badge">${badgeHtml("通过（建议）","success")}</strong>
+          </div>
+          ${select("verdict","独立判定（已随分项分值自动联动，可切换无法判断）",["通过","扣分","无法判断"],"通过",true)}
+          <div id="dims">
+            ${dims.map((d,i)=>`
+              <div class="fieldset-box" style="margin:8px 0;">
+                <div class="fieldset-title">${esc(d)}</div>
+                ${select("point"+i,"分项分值（完全满足 5 分，部分 3 分，缺失 0 分）",["5","3","0"],"5")}
+                <label class="field" style="margin-top:6px;"><span id="cite-lbl-${i}">证据位置及依据（通过时选填）</span><input id="cite${i}" type="text" placeholder="例如：第 4 页补充协议条款" /></label>
+              </div>
+            `).join("")}
+          </div>
+          <div id="lack-wrap" hidden>
+            ${input("lack","无法判断时的缺证原因","","text",true)}
+          </div>
+        </section>
+      </div>
+    `,"提交独立意见",()=>{
       if(!valid())return warn(denied);
       const verdict=val("verdict"),unknown=verdict==="无法判断",score=[val("point0"),val("point1")].join("/");
-      if(unknown?!val("lack"):(!val("cite0")||!val("cite1")||(verdict==="通过")!==(score==="5/5")))return warn("请填写各项依据并核对分值，无法判断时仅需缺证原因");
-      b.ratings[r]=unknown?{verdict,reason:val("lack")}:{verdict,score,basis:[val("cite0"),val("cite1")]};
+      if(unknown){
+        if(!val("lack")){by("lack")?.setAttribute("aria-invalid","true");return warn("选择「无法判断」时请填写缺证原因");}
+      }else if(verdict==="扣分"){
+        if(score==="5/5")return warn("当前分项全为满分 5 分，如判定扣分请先下调对应分项分值");
+        if(!val("cite0")||!val("cite1")){
+          if(!val("cite0"))by("cite0")?.setAttribute("aria-invalid","true");
+          if(!val("cite1"))by("cite1")?.setAttribute("aria-invalid","true");
+          return warn("判定「扣分」时，请填写各项扣分理由与证据定位");
+        }
+      }else if(score!=="5/5"){
+        return warn("存在未满分的分项，系统建议判定为「扣分」或调整分值后再提交通过");
+      }
+      b.ratings[r]=unknown?{verdict,reason:val("lack")}:{verdict,score,basis:[val("cite0")||"已核对匿名材料，无异常",val("cite1")||"已核对匿名材料，无异常"]};
       const [a,z]=Object.values(b.ratings);b.needArbitration=!!z&&(a.verdict!==z.verdict||a.score!==z.score);
       if(r===b.assignedRater1Id)b.rater1Id=r;else b.rater2Id=r;
       done("已提交，等待独立复核");
     });
-    on("verdict",()=>by("dims").hidden=val("verdict")==="无法判断","onchange");
+    function syncBlind(fromScore=false){
+      if(fromScore && val("verdict")!=="无法判断"){
+        const allFive=val("point0")==="5"&&val("point1")==="5";
+        by("verdict").value=allFive?"通过":"扣分";
+      }
+      const v=val("verdict"), isUnknown=v==="无法判断", isDeduct=v==="扣分";
+      by("dims").hidden=isUnknown;
+      by("lack-wrap").hidden=!isUnknown;
+      const autoEl=by("auto-verdict-badge");
+      if(autoEl){
+        if(isUnknown) autoEl.innerHTML=badgeHtml("无法判断（不计通过）","warning");
+        else if(val("point0")==="5"&&val("point1")==="5") autoEl.innerHTML=badgeHtml("通过（建议）","success");
+        else autoEl.innerHTML=badgeHtml("扣分不通过（建议）","danger");
+      }
+      for(let i=0;i<2;i++){
+        const lbl=by("cite-lbl-"+i), inp=by("cite"+i);
+        if(lbl) lbl.innerHTML=isDeduct?reqLabel("扣分理由与证据定位",true):"证据位置及依据（通过时选填）";
+        if(inp) inp.setAttribute("aria-required",String(isDeduct));
+      }
+    }
+    on("point0",()=>syncBlind(true),"onchange");
+    on("point1",()=>syncBlind(true),"onchange");
+    on("verdict",()=>syncBlind(false),"onchange");
+    syncBlind(false);
   }
   function bindHuman(){
+    all("[data-human-sub]").forEach(b=>b.onclick=()=>{state.humanSubTab=b.dataset.humanSub;render();});
+    all("[data-assign-r1]").forEach(s=>s.onchange=()=>{const b=state.humanBatches.find(x=>x.id===s.dataset.assignR1);if(b){b.assignedRater1Id=s.value;render();}});
+    all("[data-assign-r2]").forEach(s=>s.onchange=()=>{const b=state.humanBatches.find(x=>x.id===s.dataset.assignR2);if(b){b.assignedRater2Id=s.value;render();}});
     on("btn-new-hb",openNewHumanBatchModal);
     state.humanBatches.forEach(b=>{
       on("rate"+b.id,()=>openHumanScoreModal(b.id));
       const authorised=()=>qualityRole()&&!b.ratings[state.currentRole]&&!isTaskRevoked(b.taskId)&&!b.lockedBy;
-      on("arb"+b.id,()=>dialog("独立仲裁",select("award","复核结论",["通过","扣分","无法判断"])+input("reason","裁定依据"),"确认仲裁",()=>{
+      on("arb"+b.id,()=>dialog("独立仲裁",select("award","复核结论",["通过","扣分","无法判断"],"通过",true)+input("reason","裁定依据","","text",true),"确认仲裁",()=>{
         if(!authorised()||!val("reason")||!b.needArbitration)return warn("需独立质审填写依据");
         b.arbiterId=state.currentRole;b.arbiterVerdict=val("award");b.arbitrationReason=val("reason");b.needArbitration=false;done("已仲裁，待抽检");
       }));
       on("spot"+b.id,()=>{if(authorised()&&!b.needArbitration){b.spotCheckStatus="抽检通过";render();}});
+      on("spotRej"+b.id,()=>{if(authorised()&&!b.needArbitration){b.spotCheckStatus="抽检打回重评";b.ratings={};b.rater1Id=b.rater2Id=null;render();toast("已打回重评，评审员须重新盲评");}});
       on("lock"+b.id,()=>{
         if(!authorised()||b.needArbitration||b.spotCheckStatus!=="抽检通过")return;
         b.lockedBy=getRoleObj().name;b.state="已锁定";
@@ -2634,7 +4504,7 @@
         </div>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>套件编号与名称</th><th>适用对象与用例集</th><th>验收标准与业务签认</th><th>状态</th><th>操作</th></tr></thead>
+            <thead><tr><th>套件编号与名称</th><th>被测对象与用例集</th><th>验收标准与业务签认</th><th>状态</th><th>操作</th></tr></thead>
             <tbody>
               ${state.suites.map((s) => {
                 const csList = s.caseSetIds && s.caseSetIds.length ? s.caseSetIds : [s.caseSetId];
@@ -2915,9 +4785,9 @@
     const step = state.wizardStep;
     const role = getRoleObj();
     const isFrozen = t.planStatus === "已冻结"; // FIX GAP 3: Strict read-only on Steps 1 & 2!
-    const filteredSuites = state.suites.filter((s) => s.category === obj.category && s.status === "已发布");
-    const filteredDatasets = state.datasets.filter((d) => d.category === obj.category);
-    const filteredCaseSets = state.caseSets.filter((c) => c.category === obj.category);
+    const filteredSuites = state.suites.filter((s) => s.status === "已发布" && suiteCompatibleWithObject(s, obj));
+    const filteredDatasets = state.datasets.filter((d) => assetCompatibleWithObject(d, obj));
+    const filteredCaseSets = state.caseSets.filter((c) => assetCompatibleWithObject(c, obj));
     const filteredMetrics = state.metrics.filter((m) => m.category === obj.category && (m.status || "已发布") === "已发布");
     const filteredExecutors = state.executors.filter((e) => e.category === obj.category && e.status === "已发布");
     const blockedRefs = !isFrozen && unavailable(t).length > 0;
@@ -2940,10 +4810,10 @@
           ${state.aiEnabled && !isFrozen ? `
             <div class="ai-card">
               <div class="ai-card-header">
-                <span class="ai-badge">✦ AI 准备建议：基于目标推荐已发布资产组合</span>
+                <span class="ai-badge">✦ 任务准备与缺口建议</span>
                 <button class="btn btn-ai btn-sm" id="btn-step1-ai-apply">采纳推荐套件 ST-OFFICE-PDF</button>
               </div>
-              <div class="muted">AI 只提供可编辑准备建议，必测项与验收标准须由业务负责人确认。</div>
+              <div class="muted">结合所选被测对象与套件展示资产准备草案建议，必测项与验收标准须由业务负责人确认（不自动改写或冻结）。</div>
             </div>
           ` : ""}
           <div class="form-field">
@@ -2962,8 +4832,8 @@
           </div>
           <div class="form-grid">
             <div class="form-field">
-              <label for="wiz-name">任务名称</label>
-              <input type="text" id="wiz-name" value="${esc(t.name)}" ${isFrozen ? "disabled" : ""} />
+              <label for="wiz-name">${reqLabel("任务名称",true)}</label>
+              <input type="text" id="wiz-name" value="${esc(t.name)}" aria-required="true" ${isFrozen ? "disabled" : ""} />
             </div>
             <div class="form-field">
               <label for="wiz-template">场景模板（含 Office 文件生成）</label>
@@ -3579,31 +5449,31 @@
       <div class="modal-header"><h3>新建评测套件草稿（支持多选用例集 · 跨对象禁发）</h3><button class="icon-btn" id="m-close">✕</button></div>
       <div class="alert alert-info"><div>新建套件仅生成草稿（未发布不可被任务选用），须经「套件试评 → 林工技术确认 → 赵经理本人业务签认」后方可正式发布。</div></div>
       <div class="form-grid">
-        <div class="form-field"><label for="ns-name">套件名称</label><input type="text" id="ns-name" value="OfficeAgent 专项回归套件" /></div>
+        <div class="form-field"><label for="ns-name">${reqLabel("套件名称",true)}</label><input type="text" id="ns-name" value="OfficeAgent 专项回归套件" aria-required="true" /></div>
         <div class="form-field">
-          <label for="ns-obj">适用被测对象（必选）</label>
-          <select id="ns-obj">
-            ${getVisibleObjects().map((o) => `<option value="${o.id}">${esc(o.name)}（${esc(o.category.toUpperCase())}）</option>`).join("")}
+          <label for="ns-obj">${reqLabel("被测对象",true)}</label>
+          <select id="ns-obj" aria-required="true">
+            ${getVisibleObjects().map((o) => `<option value="${o.id}">${esc(o.name)}（${esc(frontLabelOf(o))}）</option>`).join("")}
           </select>
         </div>
         <div class="form-field">
-          <label for="ns-ds">引用已发布数据集</label>
-          <select id="ns-ds">
+          <label for="ns-ds">${reqLabel("引用已发布数据集",true)}</label>
+          <select id="ns-ds" aria-required="true">
             ${state.datasets.map(d => datasetOption(d)).join("")}
           </select>
         </div>
         <div class="form-field">
-          <label for="ns-rule">业务验收标准（待赵经理本人签认）</label>
-          <input type="text" id="ns-rule" value="准确率严格 >70%，致命/严重缺陷=0，一般关闭率≥95%" />
+          <label for="ns-rule">${reqLabel("业务验收标准（待赵经理本人签认）",true)}</label>
+          <input type="text" id="ns-rule" value="准确率严格 >70%，致命/严重缺陷=0，一般关闭率≥95%" aria-required="true" />
         </div>
       </div>
       <div class="form-field">
-        <label>引用已发布用例集（支持同对象多选）</label>
+        <label>${reqLabel("引用已发布用例集（支持兼容用例集多选）",true)}</label>
         <div style="display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-subtle);">
           ${pubCaseSets.map((c, i) => `
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">
               <input type="checkbox" data-ns-cs="${c.id}" ${retired(c) ? "disabled" : c === pubCaseSets.find(selectable) ? "checked" : ""} />
-              <span><strong>${esc(c.name)} ${esc(c.version)}${availabilityLabel(c)}</strong>（适用：${esc(c.category.toUpperCase())} · ${c.members.length} 条）</span>
+              <span><strong>${esc(c.name)} ${esc(c.version)}${availabilityLabel(c)}</strong>（${esc(frontLabelOf(c))} · ${c.members.length} 条）</span>
             </label>
           `).join("")}
         </div>
@@ -3626,18 +5496,18 @@
       const obj = getObject(selObj.value);
       const ds = getDataset(selDs.value);
       const csIds = getCheckedCsIds();
-      const badCs = csIds.map((id) => getCaseSet(id)).find((c) => c && c.category !== obj.category);
+      const badCs = csIds.map((id) => getCaseSet(id)).find((c) => c && !assetCompatibleWithObject(c, obj));
       if (!selectable(ds) || csIds.some(id => !selectable(getCaseSet(id))) || !state.metrics.some(m => selectable(m) && m.category === obj.category)) {
         checkBox.textContent = "数据集、用例集或指标不可用，请选择可引用版本。";
         saveBtn.disabled = true;
       } else if (!csIds.length) {
-        checkBox.innerHTML = `<div class="alert alert-warning"><div>请至少选择 1 个同对象已发布用例集。</div></div>`;
+        checkBox.innerHTML = `<div class="alert alert-warning"><div>请至少选择 1 个兼容的已发布用例集。</div></div>`;
         saveBtn.disabled = true;
-      } else if ((ds && ds.category !== obj.category) || badCs) {
-        checkBox.innerHTML = `<div class="alert alert-danger"><div><strong>跨对象禁止发布（422）：</strong>套件对象为「${esc(obj.category.toUpperCase())}」，所选数据集（${esc(ds?.category.toUpperCase())}）或用例集（${esc(badCs?.name || "")}）属于不同对象域，禁止保存/发布！</div></div>`;
+      } else if ((ds && !assetCompatibleWithObject(ds, obj)) || badCs) {
+        checkBox.innerHTML = `<div class="alert alert-danger"><div><strong>跨被测对象／类型不兼容禁止发布（422）：</strong>套件被测对象为「${esc(obj.name)}（${esc(frontLabelOf(obj))}）」，所选数据集（${esc(frontLabelOf(ds))}）或用例集（${esc(badCs?.name || "")}）不兼容，禁止保存/发布！</div></div>`;
         saveBtn.disabled = true;
       } else {
-        checkBox.innerHTML = `<div class="alert alert-success"><div><strong>依赖检查通过：</strong>已选 ${csIds.length} 个同对象已发布用例集，保存后将进入「待双人确认」草稿，须试评并经林工与赵经理本人双签后方可发布。</div></div>`;
+        checkBox.innerHTML = `<div class="alert alert-success"><div><strong>依赖检查通过：</strong>已选 ${csIds.length} 个兼容的已发布用例集，保存后将进入「待双人确认」草稿，须试评并经林工与赵经理本人双签后方可发布。</div></div>`;
         saveBtn.disabled = false;
       }
     }
@@ -3704,7 +5574,11 @@
     document.getElementById("m-close").onclick = closeModal;
     document.getElementById("m-cancel").onclick = closeModal;
     const bt = document.getElementById("m-st-trial");
-    if (bt) bt.onclick = () => { s.trialPassed = true; openSuiteConfirmModal(suiteId); toast("套件预检试评通过！"); };
+    if (bt) bt.onclick = () => {
+      const sObj = getObject(s.objectId);
+      if (!suiteCompatibleWithObject(s, sObj)) return toast("套件所引数据集或用例集与目标被测对象不兼容，禁止试评");
+      s.trialPassed = true; openSuiteConfirmModal(suiteId); toast("套件预检试评通过！");
+    };
     const btech = document.getElementById("m-st-tech");
     if (btech) btech.onclick = () => { s.techConfirmedBy = role.name; openSuiteConfirmModal(suiteId); toast("已记录林工技术确认！"); };
     const bbiz = document.getElementById("m-st-biz");
@@ -3714,7 +5588,7 @@
     };
     const bpub = document.getElementById("m-st-pub");
     if (bpub) bpub.onclick = () => {
-      if (!canBind(s) || !s.trialPassed || !s.techConfirmedBy || !s.bizConfirmedBy) return;
+      if (!canBind(s) || !s.trialPassed || !s.techConfirmedBy || !s.bizConfirmedBy || !suiteCompatibleWithObject(s, getObject(s.objectId))) return;
       s.status = "已发布";
       state.auditLogs.unshift({ time: "刚刚", actor: role.name, action: `正式发布套件 ${s.id}（技术:${s.techConfirmedBy} / 业务:${s.bizApprovedBy}）`, outcome: "成功" });
       closeModal(); render(); toast(`套件「${s.name}」已正式发布，现可在新建任务中复用！`);
@@ -3965,10 +5839,10 @@
     });
     // Module tabs
     main.querySelectorAll("[data-asset-cat]").forEach((b) => {
-      b.onclick = () => { state.assetCat = b.dataset.assetCat; state.batchImportState = null; state.autoAssocState = null; render(); };
+      b.onclick = () => { state.assetCat = b.dataset.assetCat; state.caseSetView = "list"; state.batchImportState = null; state.autoAssocState = null; render(); };
     });
     main.querySelectorAll("[data-asset-sub]").forEach((b) => {
-      b.onclick = () => { state.assetSub = b.dataset.assetSub; state.batchImportState = null; state.autoAssocState = null; render(); };
+      b.onclick = () => { state.assetSub = b.dataset.assetSub; state.caseSetView = "list"; state.batchImportState = null; state.autoAssocState = null; render(); };
     });
     main.querySelectorAll("[data-eval-tab]").forEach((b) => {
       b.onclick = () => { state.evalTab = b.dataset.evalTab; state.activeTaskId = null; state.isCreatingDraft = false; render(); };
@@ -4076,7 +5950,9 @@
       const doneBtn = document.getElementById("btn-wiz-done"); if (doneBtn) doneBtn.onclick = () => { state.activeTaskId = null; state.isCreatingDraft = false; render(); };
       const aiApply = document.getElementById("btn-step1-ai-apply");
       if (aiApply) aiApply.onclick = () => {
-        const s = getSuite("ST-OFFICE-PDF"); if (!canBind(s)) { render(); return; }
+        const curObj = getObject(t.objectId);
+        const s = state.suites.find(x => x.status === "已发布" && canBind(x) && suiteCompatibleWithObject(x, curObj)) || getSuite("ST-OFFICE-PDF");
+        if (!s || !canBind(s)) { render(); return; }
         applySuite(t, s);
         render(); toast("已采纳 AI 推荐套件。");
       };
@@ -4094,8 +5970,8 @@
       };
       const wObj = document.getElementById("wiz-object"); if (wObj) wObj.onchange = (e) => {
         t.scoring={}; t.objectId = e.target.value; t.template=shape(getObject(t.objectId)); t.executorId = ""; const no = getObject(t.objectId);
-        t.suiteId = ""; t.datasetId = state.datasets.find((d) => d.category === no.category && selectable(d))?.id || "";
-        t.caseSetId = state.caseSets.find((c) => c.category === no.category && selectable(c))?.id || "";
+        t.suiteId = ""; t.datasetId = state.datasets.find((d) => assetCompatibleWithObject(d, no) && selectable(d))?.id || "";
+        t.caseSetId = state.caseSets.find((c) => assetCompatibleWithObject(c, no) && selectable(c))?.id || "";
         t.metricIds = state.metrics.filter((m) => m.category === no.category && selectable(m)).slice(0, 3).map((m) => m.id);
         t.bizInheritedFromSuite = false; t.bizConfirmed = false; render();
       };
@@ -4111,9 +5987,9 @@
       const wDs = document.getElementById("wiz-dataset");
       if (wDs) wDs.onchange = (e) => {
         const dataset = getDataset(e.target.value);
-        if (wDs.disabled || !selectable(dataset) || dataset.category !== getObject(t.objectId).category) {
+        if (wDs.disabled || !selectable(dataset) || !assetCompatibleWithObject(dataset, getObject(t.objectId))) {
           wDs.value = t.datasetId;
-          return toast("请选择已发布、未停用且适用当前对象的数据集");
+          return toast("请选择已发布、未停用且兼容当前被测对象的数据集");
         }
         t.datasetId = dataset.id;
         syncSuiteInheritance(t);
