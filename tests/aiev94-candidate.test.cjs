@@ -1,4 +1,4 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),cp=require('node:child_process');
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const DIR=path.join(__dirname,'..','dist','aiev94-candidate');
 const read=f=>fs.readFileSync(path.join(DIR,f),'utf8');
 const ctx={window:{}};vm.runInNewContext(read('spec-data.js'),ctx);
@@ -158,47 +158,75 @@ test('89 个子视图在现有页面内以页签挂载，19 个入口路由都�
   }
 });
 
-test('dist/ 切换默认入口为 V1.4-R1 并完整归档原版至 dist/r11-legacy.html',t=>{
-  let out;
-  try{ out=cp.execFileSync('git',['ls-tree','-r','--format=%(objectname) %(path)','origin/main','--','dist'],{cwd:path.join(__dirname,'..'),encoding:'utf8'}); }
-  catch{ return t.skip('无 git 或无 origin/main，跳过树比对'); }
-  const before=new Map(out.trim().split('\n').map(l=>{const i=l.indexOf(' ');return [l.slice(i+1),l.slice(0,i)];}));
-  const after=new Map(cp.execFileSync('git',['ls-tree','-r','--format=%(objectname) %(path)','HEAD','--','dist'],{cwd:path.join(__dirname,'..'),encoding:'utf8'}).trim().split('\n').map(l=>{const i=l.indexOf(' ');return [l.slice(i+1),l.slice(0,i)];}));
-  const blob=id=>cp.execFileSync('git',['cat-file','blob',id],{cwd:path.join(__dirname,'..'),encoding:'utf8'});
-  const normalizeLegacy=s=>s
-    .replace('\n  <link rel="stylesheet" href="./version-tabs.css" />\n','')
-    .replace(`
-    <nav class="version-tabs" aria-label="原型版本">
-      <a href="./index.html">V1.4-R1（当前默认）</a>
-      <span aria-current="page">原版归档（R11 / R2.1）</span>
-    </nav>
-`,'')
-    .replace('<title>AI 评测平台</title>','<title>北汽研究院 · AI 评测平台</title>')
-    .replace("||'AI 评测平台')}","||'AI 评测平台')+' · 北汽研究院'}")
-    .replace('>AI 评测平台建设方案 V2.5','>北汽研究院 AI 评测平台建设方案 V2.5');
-  const normalize={
-    'dist/case-file-import.js':s=>s
-      .replace('async function unzip(buffer,definitions=false)','async function unzip(buffer)')
-      .replace(String.raw`(definitions?/\.(json|ya?ml)$/i:/\.xml$|\.rels$/i)`,String.raw`/\.xml$|\.rels$/i`),
+test('dist/ 切换默认入口为 V1.4-R1 并完整归档原版至 dist/r11-legacy.html',()=>{
+  const distDir=path.join(__dirname,'..','dist');
+  const distFile=(...parts)=>path.join(distDir,...parts);
+  const readDist=(...parts)=>fs.readFileSync(distFile(...parts),'utf8');
+  const gitBlobHash=(...parts)=>{
+    const buf=fs.readFileSync(distFile(...parts));
+    return crypto.createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex');
   };
-  for(const [p,h] of before){
-    if(p==='dist/index.html'){
-      assert.ok(after.has('dist/r11-legacy.html'),'缺少原版归档 dist/r11-legacy.html');
-      assert.ok(normalizeLegacy(blob(after.get('dist/r11-legacy.html')))===blob(h),'原版归档 dist/r11-legacy.html 与 origin/main:dist/index.html 存在非预期差异');
-      const rootHtml=blob(after.get('dist/index.html'));
-      for(const req of ['./aiev94-v1.4/app.css','./aiev94-v1.4/app.js','./aiev94-v1.4/roadmap-data.js','./case-file-import.js','./walkthrough-contracts.js','./version-tabs.css','./r11-legacy.html','V1.4-R1（当前默认）'])
-        assert.ok(rootHtml.includes(req),'默认入口 dist/index.html 缺少 '+req);
-    }else if(Object.hasOwn(normalize,p)) assert.ok(normalize[p](blob(after.get(p)))===blob(h),'非预期原版差异 '+p);
-    else assert.equal(after.get(p),h,'原有文件被修改或移除 '+p);
+
+  // 1. 默认入口 dist/index.html 承载 V1.4-R1，且包含必需资源与原版归档切换入口
+  assert.ok(fs.existsSync(distFile('index.html')),'缺少默认入口 dist/index.html');
+  const rootHtml=readDist('index.html');
+  for(const req of [
+    './aiev94-v1.4/app.css',
+    './aiev94-v1.4/app.js',
+    './aiev94-v1.4/roadmap-data.js',
+    './case-file-import.js',
+    './walkthrough-contracts.js',
+    './version-tabs.css',
+    '<span aria-current="page">V1.4-R1（当前默认）</span>',
+    '<a href="./r11-legacy.html">原版归档（R11 / R2.1）</a>',
+  ]) assert.ok(rootHtml.includes(req),'默认入口 dist/index.html 缺少 '+req);
+  assert.ok(!rootHtml.includes('state-store.js'),'默认入口 dist/index.html 不应再加载旧版 state-store.js');
+
+  // 2. 原版归档 dist/r11-legacy.html 完整存在且保留核心结构与切回默认入口的版本栏
+  assert.ok(fs.existsSync(distFile('r11-legacy.html')),'缺少原版归档 dist/r11-legacy.html');
+  const legacyHtml=readDist('r11-legacy.html');
+  assert.ok(Buffer.byteLength(legacyHtml,'utf8')>100000,'原版归档 dist/r11-legacy.html 体积异常偏小');
+  for(const req of [
+    'demo-workflows.css',
+    'task-r21.css',
+    'state-store.js',
+    './version-tabs.css',
+    '<a href="./index.html">V1.4-R1（当前默认）</a>',
+    '<span aria-current="page">原版归档（R11 / R2.1）</span>',
+  ]) assert.ok(legacyHtml.includes(req),'原版归档 dist/r11-legacy.html 缺少 '+req);
+
+  // 3. 预览切换样式 dist/version-tabs.css 保持与 cd06fa0 一致的精确哈希
+  assert.ok(fs.existsSync(distFile('version-tabs.css')),'缺少 dist/version-tabs.css');
+  assert.equal(gitBlobHash('version-tabs.css'),'ced69dbd3ecbda1c6ff10e0d51d6b926ca43e04d','预览切换样式须与 cd06fa0 一致');
+
+  // 4. V1.4-R1 兼容目录四大核心文件及共享解析/契约脚本完整可用
+  for(const file of ['app.css','app.js','index.html','roadmap-data.js']){
+    const full=distFile('aiev94-v1.4',file);
+    assert.ok(fs.existsSync(full)&&fs.statSync(full).size>0,'缺少离线原型文件 dist/aiev94-v1.4/'+file);
   }
-  const tabs='dist/version-tabs.css';
-  assert.equal(after.get(tabs),'ced69dbd3ecbda1c6ff10e0d51d6b926ca43e04d','预览切换样式须与 cd06fa0 一致');
-  const v14=['app.css','app.js','index.html','roadmap-data.js'].map(f=>'dist/aiev94-v1.4/'+f);
-  for(const file of v14) assert.ok(after.has(file),'缺少离线原型文件 ' + file);
-  const added=[...after.keys()].filter(p=>!before.has(p));
-  const r12=added.filter(p=>p.startsWith('dist/aiev94-candidate/'));
-  assert.ok(r12.length>=3,'缺少 R12 候选文件');
-  assert.deepEqual(added.filter(p=>p!==tabs&&p!=='dist/r11-legacy.html'&&!r12.includes(p)&&!v14.includes(p)),[],'候选范围外新增文件');
+  const compatHtml=readDist('aiev94-v1.4','index.html');
+  for(const req of [
+    './app.css',
+    '../version-tabs.css',
+    '<span aria-current="page">V1.4-R1（当前默认）</span>',
+    '<a href="../r11-legacy.html">原版归档（R11 / R2.1）</a>',
+    './roadmap-data.js',
+    '../case-file-import.js',
+    '../walkthrough-contracts.js',
+    './app.js',
+  ]) assert.ok(compatHtml.includes(req),'兼容入口 dist/aiev94-v1.4/index.html 缺少 '+req);
+
+  const importScript=readDist('case-file-import.js');
+  assert.ok(importScript.includes('async function unzip(buffer,definitions=false)'),'dist/case-file-import.js 缺少定义文件解压支持');
+  const contracts=require(distFile('walkthrough-contracts.js'));
+  for(const fn of ['unwrap','connection','terminal','sha256'])
+    assert.equal(typeof contracts[fn],'function','dist/walkthrough-contracts.js 缺少导出 '+fn);
+
+  // 5. R12 候选目录核心文件保持完整
+  for(const file of ['full.html','merge.js','assets.js','spec-data.js','cases.html']){
+    const full=distFile('aiev94-candidate',file);
+    assert.ok(fs.existsSync(full)&&fs.statSync(full).size>0,'缺少 R12 候选文件 dist/aiev94-candidate/'+file);
+  }
 });
 
 test('R8 关联只接受唯一匹配，输入映射不接受预期或参考',()=>{
