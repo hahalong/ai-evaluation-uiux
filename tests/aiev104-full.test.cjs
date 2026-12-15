@@ -345,4 +345,24 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
     decDoc.includes("D-07 / AI Factory"),
     "05-未决项文档 DEC-104-07 引文或外部依赖 D-06/D-07 编号未对齐基线"
   );
+  // R13: B1 receipt ownership conflict guard, H5 actual adopted package evidence & single-package consumption & separated verify records, H6 step6 coexistence & bizOwner acceptance copy, AIEV-40 approved decision sync
+  assert.ok(
+    appSrc.includes("findEvidenceReceiptConflict") &&
+    appSrc.includes("EVIDENCE_RECEIPT_RUN_CONFLICT") &&
+    appSrc.includes("buildSamplesFromImportPackage") &&
+    appSrc.includes("findUnconsumedVerifiedImportsForTask") &&
+    appSrc.includes("getImportPackageDisposition") &&
+    appSrc.includes("importVerifyRecords") &&
+    appSrc.includes("getRunBackendState") &&
+    appSrc.includes("USER_PAUSED") &&
+    !appSrc.includes("DEC-104-07 待裁定") &&
+    rmSrc.includes("active_run_state") &&
+    rmSrc.includes("wait_reason") &&
+    rmSrc.includes("import_verify_id") &&
+    p02Doc.includes("wait_reason=USER_PAUSED") &&
+    p02Doc.includes("EVIDENCE_RECEIPT_RUN_CONFLICT") &&
+    decDoc.includes("01a275b1-0565-714b-b6af-6970ea477f9e") &&
+    decDoc.includes("已批准·方案 A"),
+    "R13 缺少回执归属校验、新包独立判定依据/单包消费/核验分栏或 AIEV-40 已批准裁定同步（DEC-104-01/02/07 方案 A 与 WAITING/USER_PAUSED）"
+  );
 });

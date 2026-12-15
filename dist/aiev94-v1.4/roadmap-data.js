@@ -672,6 +672,9 @@
         snapshotId: latest.id,
         snapshotRev: latest.snapshotRevision || `r${tk.snapshots.length}`,
         autoAttempt: latest.autoAttempt || tk.autoScoreAttempt || 1,
+        importPackageId: latest.importPackageId || null,
+        importFlowId: latest.importFlowId || null,
+        importVerifyId: latest.importVerifyId || null,
         manualProvenance: latest.manualProvenance || null,
         verdict: latest.verdict || tk.verdict || "—",
         samples,
@@ -1759,6 +1762,19 @@
         const effectiveReasonCodes = activeRestriction
           ? Array.from(new Set([...snapReasonCodes, activeRestriction.code]))
           : snapReasonCodes;
+        const backendRunState = typeof ctx.getRunBackendState === "function"
+          ? ctx.getRunBackendState(tk)
+          : {
+            state: tk.runStatus === "运行中" ? "RUNNING" : ((tk.runStatus === "已暂停" || tk.runStatus === "已暂停（PAUSED）") ? "WAITING" : (tk.runStatus === "异常核查（RECONCILING）" ? "RECONCILING" : (tk.runStatus === "已核清（可重跑）" ? "CANCELLED" : (tk.runStatus === "已完成" ? "COMPLETED" : "CREATED")))),
+            wait_reason: (tk.runStatus === "已暂停" || tk.runStatus === "已暂停（PAUSED）") ? (tk.runWaitReason || "USER_PAUSED") : null,
+          };
+        const isImportOnlyTask = (tk.executionMode || "").includes("已有记录");
+        const activeRunIdVal = isImportOnlyTask
+          ? null
+          : (activeRestriction ? (tk.activeRunId || null) : (tk.lastCompletedRunId || snap?.runId || null));
+        const activeRunStatusDisplay = typeof ctx.displayRunStatus === "function"
+          ? ctx.displayRunStatus(tk.runStatus || "已完成")
+          : ((tk.runStatus === "已暂停（PAUSED）" || tk.runStatus === "已暂停") ? "已暂停" : (tk.runStatus === "异常核查（RECONCILING）" ? "异常待核对" : (tk.runStatus || "已完成")));
         const payload = revoked ? {
           status: 403, error_code: "PERMISSION_DENIED", task_id: tk.id,
           message: "任务权限包已被管理员实时撤销，拒绝返回快照门禁结论（审计已记录）。",
@@ -1772,13 +1788,16 @@
           manual_round: snap.manualProvenance?.round || null,
           import_package_id: snap.importPackageId || null,
           import_flow_id: snap.importFlowId || null,
+          import_verify_id: snap.importVerifyId || null,
           task_id: tk.id, revision: tk.revision, tier: tk.tier,
           object_version: tk.objectVersion || "pinned",
           verdict: snapVerdict, verdict_rule_version: snap.verdictRuleVersion || "V1.4 §5.3",
           snapshot_gate_pass: snapshotGatePass,
           current_round_published: !activeRestriction,
-          active_run_status: tk.runStatus || "已完成",
-          active_run_id: activeRestriction ? (tk.activeRunId || null) : (tk.lastCompletedRunId || snap.runId || null),
+          active_run_status: activeRunStatusDisplay,
+          active_run_state: backendRunState.state,
+          wait_reason: backendRunState.wait_reason,
+          active_run_id: activeRunIdVal,
           release_restriction_code: activeRestriction ? activeRestriction.code : null,
           release_restriction_reason: activeRestriction ? activeRestriction.reason : null,
           gate_pass: snapshotGatePass && !activeRestriction,
@@ -3583,7 +3602,9 @@
         jobImplVer: !isManual && matchedBinding ? matchedBinding.implVer : null,
         jobNote: isManual
           ? "纯人工执行样本（仅追溯人工评审批次、意见与锁定记录，不关联自动评分作业）"
-          : (matchedJob ? `${matchedBinding.implVer} · ${src.taskId} · ${src.snapshotId} · 自动执行 #${matchedBinding.attempt}` : `任务 ${src.taskId} / ${src.snapshotId} 无对应自动评分作业，已直接绑定原快照样本证据`),
+          : (src.importPackageId
+            ? `外部已有记录回传包 ${src.importPackageId}（流水 ${src.importFlowId || "—"}${src.importVerifyId ? ` · 核验记录 ${src.importVerifyId}` : ""}），不虚构平台执行或自动评分作业，已直接绑定原快照样本证据`
+            : (matchedJob ? `${matchedBinding.implVer} · ${src.taskId} · ${src.snapshotId} · 自动执行 #${matchedBinding.attempt}` : `任务 ${src.taskId} / ${src.snapshotId} 无对应自动评分作业，已直接绑定原快照样本证据`)),
         owner: "王工（被测系统）",
         extTicket: "未建单",
         handoffReceipt: "待交接",

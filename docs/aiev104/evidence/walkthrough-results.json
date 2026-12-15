@@ -1,8 +1,8 @@
 {
-  "verifiedAt": "2026-12-14T18:07:56.946Z",
-  "round": "R12",
-  "totalChecks": 47,
-  "passed": 47,
+  "verifiedAt": "2026-12-15T05:21:30.303Z",
+  "round": "R13",
+  "totalChecks": 50,
+  "passed": 50,
   "failed": 0,
   "results": [
     {
@@ -229,6 +229,21 @@
       "id": "R12-H6-P08-SNAPSHOT-VS-ACTIVE-RUN",
       "status": "PASS",
       "detail": "004 重跑中/暂停/取消待核对/核清待重跑四阶段 P08-07、P06、第⑥步与导出报告一致分离历史快照 r2 通过结论与本轮未出报限制码，新轮出报补证通过后恢复放行"
+    },
+    {
+      "id": "R13-B1-RECEIPT-OWNERSHIP-GUARD",
+      "status": "PASS",
+      "detail": "第⑥步与 P06 均拦截跨运行重交已用回执（完整 RUN-...-1/A-001 与简短 A-001），保留表单输入且保持 r3 缺证拦截；补录本轮 A-002 正常通过"
+    },
+    {
+      "id": "R13-H5-IMPORT-REAL-EVIDENCE-MULTI",
+      "status": "PASS",
+      "detail": "003 外部回传包按实际采信包生成单项判定与证据（02/03/04/05 覆盖通过/失败/缺项且旧 r1 保持 02），多包仅消费实际采信包、其余保留待入评去向，第⑤步核验与执行尝试分栏且 P08 active_run_id=null"
+    },
+    {
+      "id": "R13-H6-AND-DEC-SYNC",
+      "status": "PASS",
+      "detail": "001 四阶段第⑥步统一按 V1.4 快照展示暂不能判定（零冲突），004 赵经理验收区准确提示本轮未出报及恢复条件，P08 暂停态映射 WAITING+USER_PAUSED，P01 双签弹窗同步已批准 DEC-104-07 方案 A"
     },
     {
       "id": "AU14-320PX",

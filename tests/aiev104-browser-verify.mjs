@@ -3655,7 +3655,296 @@ try {
   }
   pass("R12-H6-P08-SNAPSHOT-VS-ACTIVE-RUN", "004 重跑中/暂停/取消待核对/核清待重跑四阶段 P08-07、P06、第⑥步与导出报告一致分离历史快照 r2 通过结论与本轮未出报限制码，新轮出报补证通过后恢复放行");
 
-  // ==================== 44. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
+  // ==================== 44. R13-B1: Reject Cross-Run Reuse of Already-Used Evidence Receipt (Step 6 & P06) ====================
+  // 44A: Step 6 entry rejects both full "RUN-TASK-2026-004-1 / A-001" and short "A-001", keeps input & r3 missing; A-002 intact still passes!
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-004"]');
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "RUN-TASK-2026-004-1 / A-001");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "仅核验第 1 次运行，文件可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  await click('[data-goto-step="5"]');
+  await click("#btn-enter-running");
+  await click("#btn-finish-run");
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "RUN-TASK-2026-004-1 / A-001");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "仅核验第 1 次运行，文件可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  const r13B1WarnFull = await browser.eval(`document.getElementById('review-warning')?.innerText || ''`);
+  const r13B1KeptVal = await browser.eval(`document.getElementById('obs-source')?.value || ''`);
+  if (!r13B1WarnFull.includes("这份回执属于第 1 次运行") || !r13B1WarnFull.includes("第 2 次运行") || r13B1KeptVal !== "RUN-TASK-2026-004-1 / A-001") {
+    fail("R13-B1-S6-FULL-CONFLICT", `第⑥步重交 -1/A-001 未拦截或未保留输入：warn=${r13B1WarnFull}, kept=${r13B1KeptVal}`);
+  }
+  // Short receipt code "A-001" alone MUST also be rejected!
+  await setVal("#obs-source", "A-001");
+  await setVal("#obs-note", "重复填简短编号 A-001");
+  await click("#review-submit");
+  const r13B1WarnShort = await browser.eval(`document.getElementById('review-warning')?.innerText || ''`);
+  if (!r13B1WarnShort.includes("这份回执属于第 1 次运行") || !r13B1WarnShort.includes("第 2 次运行")) {
+    fail("R13-B1-S6-SHORT-CONFLICT", `第⑥步重交简短编号 A-001 未拦截：warn=${r13B1WarnShort}`);
+  }
+  await click("#review-close");
+  const r13B1S6After = await mainText();
+  if (!r13B1S6After.includes("SNAP-TASK-2026-004-r3") || r13B1S6After.includes("SNAP-TASK-2026-004-r4") || !r13B1S6After.includes("暂不能判定")) {
+    fail("R13-B1-S6-STAY-R3", `第⑥步拦截冲突回执后竟增版或放行：${r13B1S6After.slice(0, 600)}`);
+  }
+  // 44B: P06 JOB-SCR-002 entry MUST also reject A-001 / RUN-TASK-2026-004-1 / A-001 and keep r3 & 1/1!
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  await click('[data-ext-rescore-job="JOB-SCR-002"]');
+  await setVal("#obs-source", "A-001");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "P06 入口重交第 1 轮回执");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  const r13B1P06Warn = await browser.eval(`document.getElementById('review-warning')?.innerText || ''`);
+  if (!r13B1P06Warn.includes("这份回执属于第 1 次运行") || !r13B1P06Warn.includes("第 2 次运行")) {
+    fail("R13-B1-P06-CONFLICT", `P06 入口重交 A-001 未拦截：warn=${r13B1P06Warn}`);
+  }
+  await click("#review-close");
+  const r13B1P06After = await mainText();
+  if (!r13B1P06After.includes("SNAP-TASK-2026-004-r3") || r13B1P06After.includes("SNAP-TASK-2026-004-r4")) {
+    fail("R13-B1-P06-STAY-R3", `P06 拦截冲突回执后竟增版：${r13B1P06After.slice(0, 600)}`);
+  }
+  // Verify A-002 intact still succeeds and produces r4 PASS
+  await click('[data-ext-rescore-job="JOB-SCR-002"]');
+  await setVal("#obs-source", "RUN-TASK-2026-004-2 / A-002");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "第 2 次运行独立归档回读完整");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-004");
+  const r13B1CiR4 = await mainText();
+  if (!r13B1CiR4.includes('"snapshot_id": "SNAP-TASK-2026-004-r4"') || !r13B1CiR4.includes('"gate_pass": true')) {
+    fail("R13-B1-A002-STILL-PASS", `为 -2 补录新回执 A-002 后未放行：${r13B1CiR4.slice(0, 600)}`);
+  }
+  pass("R13-B1-RECEIPT-OWNERSHIP-GUARD", "第⑥步与 P06 均拦截跨运行重交已用回执（完整 RUN-...-1/A-001 与简短 A-001），保留表单输入且保持 r3 缺证拦截；补录本轮 A-002 正常通过");
+
+  // ==================== 45. R13-H5: Adopted-Package Evidence Generation, Pass/Fail/Missing Controls, Single-Package Consumption & Separated Verification Records ====================
+  // 45A: R11 combo (DS-OFFICE-PDF / CS-OFFICE-01): 02 (pass) -> r1; 03 (pass) -> r2 strictly cites 03 with ZERO 02 in r2 step6/P10/report, P08 active_run_id=null & import_verify_id present; 04 (fail) -> r3 BLOCK; 05 (missing) -> r4 INCONCLUSIVE; old r1 still cites 02!
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="2"]');
+  await setVal("#wiz-dataset", "DS-OFFICE-PDF");
+  await setVal("#wiz-caseset", "CS-OFFICE-01");
+  await click("#btn-wiz-save");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-01");
+  await setVal("#import-outcome", "pass");
+  await click("#btn-sim-import");
+  await click('[data-verify-import="IMP-ZX-20261213-02"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run");
+  // Import & verify 03 (pass) -> r2
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-02");
+  await setVal("#import-outcome", "pass");
+  await click("#btn-sim-import");
+  await click('[data-verify-import="IMP-ZX-20261213-03"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run");
+  const r13H5R2Table = await browser.eval(`document.querySelector('.data-table')?.innerText || ''`);
+  if (!r13H5R2Table.includes("IMP-ZX-20261213-03") || r13H5R2Table.includes("IMP-ZX-20261213-02")) {
+    fail("R13-H5-R2-NO-OLD-02", `r2 第⑥步样本表未按 03 重新生成或仍残留旧包 02：${r13H5R2Table}`);
+  }
+  // Check old r1 in snapshot history still cites 02 (expand details accordion)!
+  await click(".snapshot-history > summary");
+  const r13H5Hist = await browser.eval(`document.querySelector('.snapshot-history')?.innerText || ''`);
+  if (!r13H5Hist.includes("SNAP-TASK-2026-003-r1") || !r13H5Hist.includes("IMP-ZX-20261213-02")) {
+    fail("R13-H5-R1-KEEP-02", `历史快照链中旧 r1 未保留对 02 的追溯：${r13H5Hist.slice(0, 500)}`);
+  }
+  const r13H5R2Rep = await captureExportReport();
+  if (!r13H5R2Rep.includes("SNAP-TASK-2026-003-r2") || r13H5R2Rep.includes("IMP-SMP-02") || r13H5R2Rep.includes("IMP-CASE-02")) {
+    fail("R13-H5-R2-REPORT", `r2 导出报告仍列旧包样本编号或未绑定 r2：${r13H5R2Rep}`);
+  }
+  // Check Step 5 separates verification ledger vs execution attempts, and P08 active_run_id is null!
+  await click('[data-goto-step="5"]');
+  const r13H5VerifyBox = await browser.eval(`document.getElementById('import-verify-ledger-box')?.innerText || ''`);
+  const r13H5ExecBox = await browser.eval(`document.getElementById('execution-attempts-box')?.innerText || ''`);
+  if (!r13H5VerifyBox.includes("IMP-VERIFY-IMP-ZX-20261213-03") || r13H5ExecBox.includes("IMP-VERIFY")) {
+    fail("R13-H5-SPLIT-LEDGER", `第⑤步未将核验记录与执行尝试分栏：verify=${r13H5VerifyBox.slice(0, 300)} | exec=${r13H5ExecBox.slice(0, 300)}`);
+  }
+  await click('[data-goto-step="6"]');
+  await click("#btn-goto-ci-gate");
+  const r13H5P08 = await mainText();
+  if (
+    !r13H5P08.includes('"snapshot_id": "SNAP-TASK-2026-003-r2"') ||
+    !r13H5P08.includes('"import_package_id": "IMP-ZX-20261213-03"') ||
+    !r13H5P08.includes('"import_verify_id": "IMP-VERIFY-IMP-ZX-20261213-03"') ||
+    !r13H5P08.includes('"active_run_id": null')
+  ) {
+    fail("R13-H5-P08-NULL-RUNID", `外部已有记录任务 P08 未将 active_run_id 置 null 或缺 import_verify_id：${r13H5P08.slice(0, 800)}`);
+  }
+  // Check P10 diagnosis on r2 cites 03 and ZERO 02!
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="diagnosis"]');
+  await click('[data-quality-sub="P10-UI-01"]');
+  await click("#ext-p10-new");
+  await setVal("#ext-p10-c-snap", "TASK-2026-003::SNAP-TASK-2026-003-r2");
+  await setVal("#ext-p10-c-title", "R13 H5 验证 03 包证据归属");
+  await click("#ext-p10-create-submit");
+  await click('[data-ext-p10-open]');
+  const r13H5P10 = await mainText();
+  if (!r13H5P10.includes("IMP-ZX-20261213-03") || r13H5P10.includes("IMP-ZX-20261213-02")) {
+    fail("R13-H5-P10-03-ONLY", `P10 对 r2 建单仍残留旧包 02 说明：${r13H5P10.slice(0, 700)}`);
+  }
+  // 45B: Multi-package + Fail & Missing controls! Import & verify BOTH 04 (fail) and 05 (missing), publish ONCE -> adopts 05 (INCONCLUSIVE), while 04 MUST remain unconsumed & pending adoption, then publish 04 -> r4 BLOCK!
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ledger"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-03");
+  await setVal("#import-outcome", "fail");
+  await click("#btn-sim-import");
+  await click('[data-verify-import="IMP-ZX-20261213-04"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-04");
+  await setVal("#import-outcome", "missing");
+  await click("#btn-sim-import");
+  await click('[data-verify-import="IMP-ZX-20261213-05"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run");
+  const r13H5R3Missing = await mainText();
+  if (!r13H5R3Missing.includes("SNAP-TASK-2026-003-r3") || !r13H5R3Missing.includes("暂不能判定") || !r13H5R3Missing.includes("IMP-ZX-20261213-05")) {
+    fail("R13-H5-MISSING-PKG", `缺项回传包 05 未正确判暂不能判定：${r13H5R3Missing.slice(0, 600)}`);
+  }
+  await click('[data-goto-step="5"]');
+  const r13H5MultiAfter = await mainText();
+  if (!r13H5MultiAfter.includes("IMP-ZX-20261213-04") || !r13H5MultiAfter.includes("待入评（未消费）") || (await isDisabledOrMissing("#btn-start-run"))) {
+    fail("R13-H5-MULTI-UNCONSUMED", `多包核验仅发布 05 后，04 被错误消费或不可查：${r13H5MultiAfter.slice(0, 700)}`);
+  }
+  await click("#btn-start-run");
+  const r13H5R4Fail = await mainText();
+  if (!r13H5R4Fail.includes("SNAP-TASK-2026-003-r4") || !r13H5R4Fail.includes("拦截（不通过）") || !r13H5R4Fail.includes("IMP-ZX-20261213-04")) {
+    fail("R13-H5-FAIL-PKG", `继续采信失败回传包 04 未正确判拦截（不通过）：${r13H5R4Fail.slice(0, 600)}`);
+  }
+  pass("R13-H5-IMPORT-REAL-EVIDENCE-MULTI", "003 外部回传包按实际采信包生成单项判定与证据（02/03/04/05 覆盖通过/失败/缺项且旧 r1 保持 02），多包仅消费实际采信包、其余保留待入评去向，第⑤步核验与执行尝试分栏且 P08 active_run_id=null");
+
+  // ==================== 46. R13-H6 + AIEV-40 Decision Sync: 001 Coexistence No Conflict, 004 BizOwner Acceptance Prompt & WAITING/USER_PAUSED + DEC-104-07 ====================
+  // 46A: 001 (1 fail + 1 missing, V1.4) across all 4 active-rerun stages MUST show ONLY 暂不能判定 (ZERO 拦截（不通过）) in Step 6!
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-001"]');
+  await click('[data-goto-step="5"]');
+  await click("#btn-enter-running");
+  await click('[data-goto-step="6"]');
+  const r13H6_001Run = await mainText();
+  if (!r13H6_001Run.includes("本次评测暂不能判定且暂不能放行") || r13H6_001Run.includes("本次评测结论为「拦截（不通过）」")) {
+    fail("R13-H6-001-RUNNING", `001 重跑中第⑥步出现「暂不能判定」与「拦截」同屏冲突：${r13H6_001Run.slice(0, 700)}`);
+  }
+  await click('[data-goto-step="5"]');
+  await click("#btn-pause-run");
+  await click('[data-goto-step="6"]');
+  const r13H6_001Pause = await mainText();
+  if (!r13H6_001Pause.includes("本次评测暂不能判定且暂不能放行") || r13H6_001Pause.includes("本次评测结论为「拦截（不通过）」")) {
+    fail("R13-H6-001-PAUSED", `001 暂停态第⑥步出现同屏结论冲突：${r13H6_001Pause.slice(0, 700)}`);
+  }
+  // Also check P08 paused state for WAITING + wait_reason=USER_PAUSED & frontend label "已暂停" (no "已暂停（PAUSED）")!
+  await click("#btn-goto-ci-gate");
+  const r13DecP08Pause = await mainText();
+  if (
+    !r13DecP08Pause.includes('"active_run_status": "已暂停"') ||
+    !r13DecP08Pause.includes('"active_run_state": "WAITING"') ||
+    !r13DecP08Pause.includes('"wait_reason": "USER_PAUSED"') ||
+    r13DecP08Pause.includes("已暂停（PAUSED）")
+  ) {
+    fail("R13-DEC-WAITING-PAUSED", `P08 暂停态未按批准口径映射 WAITING + USER_PAUSED 或仍暴露已暂停（PAUSED）：${r13DecP08Pause.slice(0, 800)}`);
+  }
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-001"]');
+  await click('[data-goto-step="5"]');
+  await click("#btn-cancel-run");
+  await click('[data-goto-step="6"]');
+  const r13H6_001Rec = await mainText();
+  if (!r13H6_001Rec.includes("本次评测暂不能判定且暂不能放行") || r13H6_001Rec.includes("本次评测结论为「拦截（不通过）」")) {
+    fail("R13-H6-001-RECONCILING", `001 取消待核对态第⑥步出现同屏结论冲突：${r13H6_001Rec.slice(0, 700)}`);
+  }
+  await setRole("admin");
+  await openAdminSub("ops");
+  await click('[data-resolve-rec="0"]');
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-001"]');
+  await click('[data-goto-step="6"]');
+  const r13H6_001Reconciled = await mainText();
+  if (!r13H6_001Reconciled.includes("本次评测暂不能判定且暂不能放行") || r13H6_001Reconciled.includes("本次评测结论为「拦截（不通过）」")) {
+    fail("R13-H6-001-RECONCILED", `001 核清待重跑态第⑥步出现同屏结论冲突：${r13H6_001Reconciled.slice(0, 700)}`);
+  }
+  const r13H6_001Rep = await captureExportReport();
+  if (!r13H6_001Rep.includes("总体结论：暂不能判定") || r13H6_001Rep.includes("结论为拦截（不通过）")) {
+    fail("R13-H6-001-REPORT", `001 重跑期导出报告未统一为历史快照「暂不能判定」：${r13H6_001Rep}`);
+  }
+  // 46B: 004 active rerun as bizOwner (赵经理) MUST explain current round not published + recovery condition, NEVER ask 赵经理 to switch to 赵经理!
+  await click("#btn-back-task-list");
+  await click('strong[data-open-task="TASK-2026-004"]');
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "A-001");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "r2 基线");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  await click('[data-goto-step="5"]');
+  await click("#btn-enter-running");
+  await setRole("biz_owner");
+  await click('[data-goto-step="6"]');
+  const r13H6_004Biz = await mainText();
+  if (
+    !r13H6_004Biz.includes("本轮尚未出报，暂不可提交业务验收") ||
+    !r13H6_004Biz.includes("恢复条件") ||
+    r13H6_004Biz.includes("当前身份「赵经理」无权代填，请切换为「赵经理")
+  ) {
+    fail("R13-H6-004-BIZ-PROMPT", `004 重跑期赵经理本人看验收区仍提示切换成赵经理或未说明本轮未出报与恢复条件：${r13H6_004Biz.slice(0, 900)}`);
+  }
+  // 46C: P01 double-sign modal cleared of "DEC-104-07 待裁定"
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="cases"]');
+  await click('[data-asset-sub="casesets"]');
+  await click("#btn-new-caseset");
+  await click("#btn-open-cs-confirm");
+  const r13DecP01Modal = await browser.eval(`document.getElementById('modal-card')?.innerText || ''`);
+  if (!r13DecP01Modal.includes("已批准 DEC-104-07 方案 A") || r13DecP01Modal.includes("DEC-104-07 待裁定")) {
+    fail("R13-DEC-P01-MODAL", `P01 双签弹窗未同步已批准 DEC-104-07 方案 A 或仍残留待裁定字样：${r13DecP01Modal.slice(0, 600)}`);
+  }
+  await click("#m-cancel");
+  pass("R13-H6-AND-DEC-SYNC", "001 四阶段第⑥步统一按 V1.4 快照展示暂不能判定（零冲突），004 赵经理验收区准确提示本轮未出报及恢复条件，P08 暂停态映射 WAITING+USER_PAUSED，P01 双签弹窗同步已批准 DEC-104-07 方案 A");
+
+  // ==================== 47. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
   await resetApp();
   await browser.viewport(320, 740);
   const all89Refs = await browser.eval(`(window.AI_EVAL_ALL_89 || []).map(x => x.ref)`);
@@ -3683,7 +3972,7 @@ try {
 
   fs.writeFileSync(
     path.join(OUT_DIR, "walkthrough-results.json"),
-    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R12", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
+    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R13", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
   );
   console.log(`\nALL ${results.length} END-TO-END CHECKS PASSED!`);
 } finally {
