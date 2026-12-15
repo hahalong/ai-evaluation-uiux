@@ -151,8 +151,8 @@
     },
     {
       "path": "docs/development-baseline/contracts/interface-directory.json",
-      "sha256": "2f372b5c4a97d20bfc00ea9036afeaa84be89b1dbceb26a42fccf77fc9b320b2",
-      "bytes": 919300
+      "sha256": "a721b793a0efc78526e7143725243d4102eb2ce6c21ea9d423e3f854e42d4468",
+      "bytes": 938945
     },
     {
       "path": "docs/development-baseline/contracts/object-strategies.json",
@@ -276,8 +276,8 @@
     },
     {
       "path": "docs/development-baseline/review.md",
-      "sha256": "5a24e28513a99a1671b259a958b1ef0e4274036dc86b05c27f365684c6c2805c",
-      "bytes": 6484
+      "sha256": "a484e0ef98718d785fd13b16ccaa10d6f91d8042b2f45f39013cd1f233c76c97",
+      "bytes": 8340
     },
     {
       "path": "docs/development-baseline/reviews/full-prd-a-findings.md",
@@ -416,8 +416,8 @@
     },
     {
       "path": "docs/interface-directory/README.md",
-      "sha256": "60fd8f65fce1e898313bb50b4788c1ce83aca47666f0a5305003cf1962bd8b78",
-      "bytes": 2500
+      "sha256": "366889e6499ab9ad8342bf4e0120fd01bd5642281261e9534862ab42dc27fc0d",
+      "bytes": 3708
     },
     {
       "path": "docs/interface-directory/base.json",
@@ -426,8 +426,8 @@
     },
     {
       "path": "docs/interface-directory/coverage.json",
-      "sha256": "170ed7230af305d44a96a9dfe06932fd0022d0e8bd25ecfb13986d08bf94c25d",
-      "bytes": 617
+      "sha256": "be70a3a9693831c6048000160904f8195e622726220395a43226cb02e349afc2",
+      "bytes": 797
     },
     {
       "path": "docs/interface-directory/http-dto-index.json",
@@ -436,8 +436,8 @@
     },
     {
       "path": "docs/interface-directory/inventory.json",
-      "sha256": "2f372b5c4a97d20bfc00ea9036afeaa84be89b1dbceb26a42fccf77fc9b320b2",
-      "bytes": 919300
+      "sha256": "a721b793a0efc78526e7143725243d4102eb2ce6c21ea9d423e3f854e42d4468",
+      "bytes": 938945
     },
     {
       "path": "docs/interface-directory/plugin-contracts.schema.json",
@@ -453,33 +453,33 @@
     },
     {
       "path": "dist/design/documents.html",
-      "sha256": "43a62182b8021dd512283e6ab1c1ae0e4ef9ec3c4ac3a97f37256e70be47638e",
-      "bytes": 7158
+      "sha256": "eb7f6a9b9672f3e35fe3c5e3a08bde71049e908308799925b331bbdd50fb9d91",
+      "bytes": 7796
     },
     {
       "path": "dist/design/engineering.html",
-      "sha256": "bc5ff16ee693233a924c2f5ed303867e69e7d1df0ac1fb440bb364bb8f7b1bc9",
-      "bytes": 86008
+      "sha256": "9f5793974c4d6005ea2d7cfd20d1098f29e84d632c9a21f92c527e46f325ae1c",
+      "bytes": 89178
     },
     {
       "path": "dist/design/index.html",
-      "sha256": "174efb371dc59b3fcac69f00508c49c03284d748c63383d549ca0545e46408ad",
-      "bytes": 3578303
+      "sha256": "4dc969f81c2d1f84f2906c28ca1420caaedf4617c5eedc93a91eef32e00cb358",
+      "bytes": 3875246
     },
     {
       "path": "dist/design/overview.html",
-      "sha256": "477bd5c25cafa29a253ea90139bb7df6b505e83dad17274e25666d7357aab90f",
-      "bytes": 575347
+      "sha256": "d5ff1b7d369336a5380b3de045af94a02096eb1714a8f88d00d7622392883832",
+      "bytes": 575728
     },
     {
       "path": "dist/design/review.html",
-      "sha256": "99f156875d5321434be37d4937033842db443eec2a580457751eb9cc0d6ffa7c",
-      "bytes": 469614
+      "sha256": "2c172fab9a96974f699cc8477e36f716ca9e54ef57b48becd81621d17a9d2a11",
+      "bytes": 474928
     },
     {
       "path": "dist/design/tasks.html",
-      "sha256": "1769a38fdfd01c9bf6c0bb81c1ede3033b64a1c43916977f4516b5492e8fb474",
-      "bytes": 144188
+      "sha256": "e8bb4a159bc3d3e12e5921a2af9a14fc6c71b472b41f7d33e7b6da588e0ca0d5",
+      "bytes": 145074
     }
   ]
 }

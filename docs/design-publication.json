@@ -6,7 +6,7 @@
       "title": "概要设计",
       "version": "V2.5",
       "source_file": "dist/design/overview.html",
-      "source_sha256": "477bd5c25cafa29a253ea90139bb7df6b505e83dad17274e25666d7357aab90f",
+      "source_sha256": "d5ff1b7d369336a5380b3de045af94a02096eb1714a8f88d00d7622392883832",
       "generated_sha256": "d5ff1b7d369336a5380b3de045af94a02096eb1714a8f88d00d7622392883832"
     },
     {
@@ -15,7 +15,7 @@
       "version": "V1.3",
       "source_file": "docs/development-baseline/rules.md",
       "source_sha256": "50e381d75befb945e6216025b026a909e778e23f8414eaf26c29c6b79276f646",
-      "generated_sha256": "7e66a4060f46bfaa941a3b25e15143a9b994477d7280e238da512384ff660fb6"
+      "generated_sha256": "4dc969f81c2d1f84f2906c28ca1420caaedf4617c5eedc93a91eef32e00cb358"
     },
     {
       "page": "tasks.html",
@@ -30,7 +30,7 @@
       "title": "需求澄清与评审记录",
       "version": "V1.3",
       "source_file": "docs/development-baseline/review.md",
-      "source_sha256": "5a24e28513a99a1671b259a958b1ef0e4274036dc86b05c27f365684c6c2805c",
+      "source_sha256": "a484e0ef98718d785fd13b16ccaa10d6f91d8042b2f45f39013cd1f233c76c97",
       "generated_sha256": "2c172fab9a96974f699cc8477e36f716ca9e54ef57b48becd81621d17a9d2a11"
     },
     {
@@ -44,16 +44,16 @@
     {
       "page": "engineering.html",
       "title": "技术栈与开发规范",
-      "version": "V1.4",
+      "version": "V1.3",
       "source_file": "docs/engineering-baseline/技术栈基线与开发规范.md",
-      "source_sha256": "2066a2aca5959c6f0078002895519efe998e12e70387d513905827d42b09ce41",
+      "source_sha256": "7f22eefb9b27f963baf7b77ad4ee50c77d09f74c92c5d4f84687370bfd10ae77",
       "supplemental_sources": [
         {
           "path": "docs/engineering-baseline/开发环境清单与搭建.md",
           "sha256": "7163379fcb809ae40357d49acaa78883ac66c14c9965e81d7feebbbbfe562645"
         }
       ],
-      "generated_sha256": "64fa100d5759c7b0f40a3c3c17322e348ec3e50e4be4d9e07519df743ec825bd"
+      "generated_sha256": "9f5793974c4d6005ea2d7cfd20d1098f29e84d632c9a21f92c527e46f325ae1c"
     }
   ],
   "checks": [
@@ -73,14 +73,14 @@
     },
     {
       "page": "engineering.html",
-      "bytes": 86600,
+      "bytes": 89178,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "index.html",
-      "bytes": 3580603,
+      "bytes": 3875246,
       "svg": 13,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
@@ -142,7 +142,15 @@
       },
       "scope": "现有16个技术模块的公开交互边界、产品策略/插件契约、外部及基础设施协议；不逐项列无调用边界的私有辅助函数。",
       "verification": "设计清单覆盖核对，不是代码实现或联调通过声明",
-      "event_groups": 17
+      "event_groups": 17,
+      "interface_kind_counts": {
+        "PUBLIC_HTTP": 133,
+        "INTERNAL_HTTP": 21,
+        "MODULE_PORT": 228,
+        "EXTERNAL_ADAPTER": 12,
+        "EVENT": 62,
+        "INTERNAL_CONTRACT": 43
+      }
     },
     "interface_kinds": {
       "HTTP": 154,
@@ -176,7 +184,7 @@
     "artifacts": [
       {
         "path": "docs/engineering-baseline/技术栈基线与开发规范.md",
-        "sha256": "2066a2aca5959c6f0078002895519efe998e12e70387d513905827d42b09ce41"
+        "sha256": "7f22eefb9b27f963baf7b77ad4ee50c77d09f74c92c5d4f84687370bfd10ae77"
       },
       {
         "path": "docs/engineering-baseline/开发环境清单与搭建.md",

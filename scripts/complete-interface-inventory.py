@@ -50,6 +50,30 @@ def code_boundary(row):
  return value
 
 
+INTERFACE_KIND_BY_KIND={
+ '内部接口':'MODULE_PORT',
+ '消息事件':'EVENT',
+ '消息处理接口':'EVENT',
+ '外部适配':'EXTERNAL_ADAPTER',
+ 'Worker协议':'INTERNAL_CONTRACT',
+ '插件接口':'INTERNAL_CONTRACT',
+ '基础设施接口':'INTERNAL_CONTRACT',
+}
+
+def interface_kind(row):
+ """Classify the exposure boundary without changing the historical kind or route."""
+ if row['kind']=='HTTP':
+  path=row['operation'].split(maxsplit=1)[1]
+  if path.startswith('/api/'):return 'PUBLIC_HTTP'
+  if path.startswith('/internal/'):return 'INTERNAL_HTTP'
+  raise ValueError(f"HTTP interface has no approved public/internal prefix: {row['id']}")
+ return INTERFACE_KIND_BY_KIND[row['kind']]
+
+def apply_interface_kinds(data):
+ for row in data['rows']:row['interface_kind']=interface_kind(row)
+ data['coverage']['interface_kind_counts']=dict(Counter(r['interface_kind'] for r in data['rows']))
+ return data
+
 def complete(data):
  rows=data['rows'];by={r['id']:r for r in rows};products=data['products'];dtos=json.loads((D/'http-dto-index.json').read_text())
  def ids(s):return [f'P{int(x):02}' for x in s.split()]
@@ -196,6 +220,15 @@ def render(data):
  '<p><strong>范围：</strong>覆盖现有16个技术模块的HTTP入口、应用Port、领域协作、消息及消费处理器、Worker下发与回执、产品策略/插件、外部系统及基础设施协议。私有辅助函数不作为模块接口；跨模块不得通过直读业务表替代公开接口。下方为设计清单，不代表代码已实现或联调已通过。</p>',
  '<p><strong>本次补齐：</strong>保留原108项HTTP、46组CT追踪及17类事件；明确HTTP到应用服务的入口，新增规划器、Agent/模型/应用执行、模拟器、多Agent交接、引擎具体实现及基础设施边界。每行标注来源和契约状态；“设计补充”表示本次明确的设计签名，不伪装为已有实现；技术裁定与启用条件单列。</p>',
  '<p id="iface-product-help"><strong>方向：</strong>提供方按方法实际能力归属，调用方列直接依赖模块；同技术模块内的不同组件也明确展示。公共EngineExecution契约与AgentCompass具体实现分别列出，不把所有实现归为公共，也不把所有使用者当成提供方。事件行是生产→消费；消息处理接口行是消息与集成→所属消费者处理器。产品筛选不替代技术模块依赖。<strong>搜索：</strong>六个条件取交集；Agent评测/Agent 评测等价，P04按编号精确匹配；关键词也搜索输入输出、组件、协议和场景。所有类型默认可见。</p>']
+ kind_rows=[
+  ['MODULE_PORT','模块间 application Port','类型化 Port＋DTO；不要求 OpenAPI'],
+  ['PUBLIC_HTTP','/api/v1 公开业务 HTTP','默认进入公开 OpenAPI／Swagger；明确鉴权和兼容'],
+  ['INTERNAL_HTTP','/internal/v1 内部 HTTP','独立鉴权；可生成独立 OpenAPI，不匿名公开'],
+  ['EVENT','消息事件与处理器','事件 Schema、路由、消费者、幂等和重试'],
+  ['EXTERNAL_ADAPTER','外部系统适配','固定实际协议、超时、错误映射和重试'],
+  ['INTERNAL_CONTRACT','Worker／插件／基础设施合同','对应 Protocol／Schema，不强行改为 HTTP'],
+ ]
+ out.append('<details open id="interface-kind-guide"><summary>接口分类与文档边界</summary><p><code>interface_kind</code> 明确公开边界，原 <code>kind</code> 保留交互类型。跨模块不等于外部公开，使用 HTTP 不等于允许匿名访问；只有 PUBLIC_HTTP 默认进入公开 Swagger。分类不明由 Architect 裁定，不默认公开。</p>'+table(['interface_kind','边界','合同与文档'],kind_rows)+'</details>')
  out+=['<div class="iface-controls"><label>关键词<input id="iface-query" type="search" placeholder="接口 / 产品编号、模块名、路径或场景"></label>']
  for id,name in [('provider','提供／生产模块'),('caller','调用／消费模块')]:out.append('<label>'+name+'<select id="iface-'+id+'"><option value="">全部</option>'+''.join('<option>'+E(x)+'</option>' for x in modules)+'</select></label>')
  out.append('<label>接口类型<select id="iface-kind"><option value="">全部</option><option>非事件接口</option>'+''.join('<option>'+E(x)+'</option>' for x in dict.fromkeys(r['kind'] for r in rows))+'</select></label>')
@@ -218,7 +251,7 @@ def render(data):
   if r.get('application_port'):source+='<br>'+link(by[r['application_port']])
   pp=label(r['product_providers']) or E(r.get('product_provider_scope','公共技术能力'))
   if '待明确' in r['status']:pp='<small class="iface-status">归属/契约待明确，见说明</small>'+pp
-  cells=['<b>'+E(r['id'])+'</b><small>'+E(r['kind'])+'</small><small class="iface-status">'+E(r['status'])+'</small>',E(r['name'])+'<br><code>'+E(r['operation'])+'</code><small>组件：'+E(r['component'])+'</small>',E('、'.join(r['providers']) or r.get('external_provider') or r.get('product_provider_scope','平台外部')),pp+'<details><summary>产品归属说明</summary>'+E(r['product_note'])+'</details>',E('、'.join(r['callers']) or '外部调用方')+('<small>外部发起方：'+E('、'.join(r['external']))+'</small>' if r['external'] else ''),label(r['product_callers']) or '公共／基础设施调用',E(r['mode'])+'<small>'+E(r['stage'])+'</small>',E(r['scenario'])+info,source]
+  cells=['<b>'+E(r['id'])+'</b><small>'+E(r['kind'])+'</small><small><code>'+E(r['interface_kind'])+'</code></small><small class="iface-status">'+E(r['status'])+'</small>',E(r['name'])+'<br><code>'+E(r['operation'])+'</code><small>组件：'+E(r['component'])+'</small>',E('、'.join(r['providers']) or r.get('external_provider') or r.get('product_provider_scope','平台外部')),pp+'<details><summary>产品归属说明</summary>'+E(r['product_note'])+'</details>',E('、'.join(r['callers']) or '外部调用方')+('<small>外部发起方：'+E('、'.join(r['external']))+'</small>' if r['external'] else ''),label(r['product_callers']) or '公共／基础设施调用',E(r['mode'])+'<small>'+E(r['stage'])+'</small>',E(r['scenario'])+info,source]
   out.append('<tr id="'+domid(r['id'])+'" data-iface="'+E(json.dumps(meta,ensure_ascii=False),quote=True)+'">'+''.join('<td>'+x+'</td>' for x in cells)+'</tr>')
  out.append('</tbody></table></div><p id="iface-empty" hidden>没有匹配的接口，请调整关键词或重置筛选。</p>')
  # These are totals across the whole scope, deliberately separate from the filtered result count.
@@ -273,6 +306,7 @@ def publish(data):
 
 def publish_existing(data):
  """Render the current authoritative inventory without replaying historical contract additions."""
+ apply_interface_kinds(data)
  (D/'inventory.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
  (D/'coverage.json').write_text(json.dumps(data['coverage'],ensure_ascii=False,indent=2)+'\n')
  p=R/'dist/design/index.html';s=p.read_text()
