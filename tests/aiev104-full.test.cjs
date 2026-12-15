@@ -345,10 +345,15 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
     decDoc.includes("D-07 / AI Factory"),
     "05-未决项文档 DEC-104-07 引文或外部依赖 D-06/D-07 编号未对齐基线"
   );
-  // R13: B1 receipt ownership conflict guard, H5 actual adopted package evidence & single-package consumption & separated verify records, H6 step6 coexistence & bizOwner acceptance copy, AIEV-40 approved decision sync
+  // R13/R14: B1 separated source/recordId/note receipt ownership guard (no v2 false positive), H5 import-package scoped supplement & provenance preservation (no fake RUN), DEC-104-01 per-access-mode explore warning, AIEV-40 approved decision sync
   assert.ok(
-    appSrc.includes("findEvidenceReceiptConflict") &&
+    appSrc.includes("validateEvidenceReceiptSubmission") &&
+    appSrc.includes("isServiceVersionToken") &&
     appSrc.includes("EVIDENCE_RECEIPT_RUN_CONFLICT") &&
+    appSrc.includes("EVIDENCE_RECORD_ID_MISSING") &&
+    appSrc.includes("EVIDENCE_RECEIPT_PACKAGE_CONFLICT") &&
+    appSrc.includes("EVIDENCE_PACKAGE_CONFLICT") &&
+    appSrc.includes("getObjVersionAccessGap") &&
     appSrc.includes("buildSamplesFromImportPackage") &&
     appSrc.includes("findUnconsumedVerifiedImportsForTask") &&
     appSrc.includes("getImportPackageDisposition") &&
@@ -361,8 +366,9 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
     rmSrc.includes("import_verify_id") &&
     p02Doc.includes("wait_reason=USER_PAUSED") &&
     p02Doc.includes("EVIDENCE_RECEIPT_RUN_CONFLICT") &&
+    p02Doc.includes("EVIDENCE_RECORD_ID_MISSING") &&
     decDoc.includes("01a275b1-0565-714b-b6af-6970ea477f9e") &&
     decDoc.includes("已批准·方案 A"),
-    "R13 缺少回执归属校验、新包独立判定依据/单包消费/核验分栏或 AIEV-40 已批准裁定同步（DEC-104-01/02/07 方案 A 与 WAITING/USER_PAUSED）"
+    "R13/R14 缺少来源与记录号分离校验、外部缺项包同包隔离补证与追溯保留、按接入方式告警的 DEC-104-01 探索标注或 AIEV-40 裁定同步"
   );
 });

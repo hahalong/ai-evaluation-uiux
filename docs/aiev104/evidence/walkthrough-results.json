@@ -1,8 +1,8 @@
 {
-  "verifiedAt": "2026-12-15T05:21:30.303Z",
-  "round": "R13",
-  "totalChecks": 50,
-  "passed": 50,
+  "verifiedAt": "2026-12-15T05:53:39.549Z",
+  "round": "R14",
+  "totalChecks": 53,
+  "passed": 53,
   "failed": 0,
   "results": [
     {
@@ -244,6 +244,21 @@
       "id": "R13-H6-AND-DEC-SYNC",
       "status": "PASS",
       "detail": "001 四阶段第⑥步统一按 V1.4 快照展示暂不能判定（零冲突），004 赵经理验收区准确提示本轮未出报及恢复条件，P08 暂停态映射 WAITING+USER_PAUSED，P01 双签弹窗同步已批准 DEC-104-07 方案 A"
+    },
+    {
+      "id": "R14-B1-SOURCE-RECORD-NOTE-SEPARATION",
+      "status": "PASS",
+      "detail": "第⑥步与 P06 分离校验来源系统、记录号与补证依据：拦截「归档服务」+ 依据 A-001 与无编号提交（保持 r3），同服务版本「归档服务 v2」下新号 A-002 正常通过"
+    },
+    {
+      "id": "R14-H5-IMPORT-MISSING-PACKAGE-ISOLATION",
+      "status": "PASS",
+      "detail": "003 外部缺项包按包/流水/核验记录/样本严格隔离补证：04 复用 03 的 ARC-102 或指向包 03 均拦截保持 r4，合法同包补证正反结果在 P08/P10/审计/导出报告完整保留追溯链且全程零虚构 RUN"
+    },
+    {
+      "id": "R14-DEC-104-01-EXPLORE-PER-MODE",
+      "status": "PASS",
+      "detail": "DEC-104-01 按任务实际接入方式判定：完全未验与仅验人工选 EXE-OFFICE-WEB 时正式阻断、探索第①③⑤⑥步全链路告警并标「接入未重验」；补验网页后正式解锁且探索无多余告警"
     },
     {
       "id": "AU14-320PX",
