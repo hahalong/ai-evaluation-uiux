@@ -1113,7 +1113,8 @@
   }
   function larkNudgeBtn(key, targetPerson, summary, level = "内部") {
     const rec = state.larkNudges?.[key];
-    const safeDesc = (level === "机密" || level === "受控") ? `仅推脱敏编号（${summary.split(" ")[0]}），不携带标题/数据/参考/打分明细` : `推送脱敏摘要与内网直达链接（不提供飞书端直接签字）`;
+    const isHigh = ["受控", "机密", "绝密"].includes(level);
+    const safeDesc = isHigh ? `仅推脱敏编号（${summary.split(" ")[0]}），不携带标题/数据/参考/打分明细` : `推送脱敏摘要与内网直达链接（不提供飞书端直接签字）`;
     if (rec) {
       return `<span class="lark-sent-tag" title="${esc(rec.detail)}">${esc(rec.label)}</span>`;
     }
@@ -1122,7 +1123,8 @@
   function sendLarkNudge(key, targetPerson, summary, level = "内部") {
     const tStr = clock();
     const gwOff = !state.larkConfig?.enabled || state.demoFlags.larkGatewayDown;
-    const masked = (level === "机密" || level === "受控") ? `${summary.split(" ")[0]}（高密脱敏仅推编号）` : summary;
+    const isHigh = ["受控", "机密", "绝密"].includes(level);
+    const masked = isHigh ? `${summary.split(" ")[0]}（高密脱敏仅推编号）` : summary;
     if (gwOff) {
       state.larkNudges[key] = { time: tStr, label: `网关不可达 · 已降级站内通知 ${targetPerson}（${tStr}）`, detail: "院内飞书网关不可达，已静默降级为站内待办通知，未阻塞主流程" };
       audit("通知降级（站内）", `目标:${targetPerson} · ${masked} · 飞书网关不可达自动降级站内`);
@@ -6841,7 +6843,7 @@
     else if (step === 3 && !isExpTier && !trialValidForCurrent) nextBlockedReason = "正式／专项评测须先完成有效本地试评才可进入第④步";
     else if (step === 4 && !isExpTier && !isFrozen) nextBlockedReason = "正式／专项评测须先完成双签并冻结方案才可进入第⑤步";
     else if (step === 5 && !hasSnapshot(t) && !(isExpTier && t.runStatus === "已完成")) nextBlockedReason = "须先完成运行并生成结果快照才可进入第⑥步";
-    const planStateText = isFrozen ? "已冻结" : (t.bizConfirmed && t.techConfirmed && (!special(t) || t.qaConfirmed) ? "已双签·待冻结" : trialValidForCurrent ? "已试评·待确认" : "草稿");
+    const planStateText = isExpTier ? "探索免冻结" : (isFrozen ? "已冻结" : (t.bizConfirmed && t.techConfirmed && (!special(t) || t.qaConfirmed) ? "已双签·待冻结" : trialValidForCurrent ? "已试评·待确认" : "草稿"));
     const runStateText = t.runStatus === "运行中" ? `运行中（${Math.max(1, Math.floor(Math.max(1, wizTotalCnt) * 0.6))}/${Math.max(1, wizTotalCnt)}）` : displayRunStatus(t.runStatus);
     const nextStepTarget = (isExpTier && step === 2) ? 5 : step + 1;
     return `
@@ -6854,7 +6856,7 @@
       </div>
       <div class="usage">合成演练 · 预计用量 ${wizTotalCnt ? `${wizTotalCnt} 条（数据集 ${wizDsCnt} ＋ 用例集 ${wizCsCnt}）` : "待核实"} · 估算费用未定价 · 实际 ${esc(state.usageRecords.find(x=>x.taskId===t.id)?.amount||"待核实")}</div>
       <div class="state-strip">
-        <div class="state-cell"><div class="state-cell-label">方案状态</div>${badgeHtml(planStateText, isFrozen ? "success" : planStateText.includes("待冻结") ? "info" : "neutral")}</div>
+        <div class="state-cell"><div class="state-cell-label">方案状态</div>${badgeHtml(planStateText, isFrozen ? "success" : (planStateText.includes("待冻结") || isExpTier) ? "info" : "neutral")}</div>
         <div class="state-cell"><div class="state-cell-label">运行状态</div>${badgeHtml(runStateText, verdictTone(displayRunStatus(t.runStatus)))}</div>
         <div class="state-cell"><div class="state-cell-label">环境清理</div>${badgeHtml(t.cleanStatus, "neutral")}</div>
         <div class="state-cell"><div class="state-cell-label">质量结论</div>${badgeHtml(t.verdict, verdictTone(t.verdict))}</div>
@@ -6979,7 +6981,7 @@
         return sum + (u.status === "已计价" && m ? Number(m[1]) : 0);
       }, 0);
       const unpricedCnt = allU.filter(u => u.status !== "已计价" || String(u.amount).includes("未定价")).length;
-      const taskSet = [...new Set(allU.map(u => u.taskId))];
+      const taskSet = [...new Set(allU.map(u => u.taskId).filter(tid => /^TASK-/i.test(String(tid || ""))))];
       const filteredU = allU.filter(u => {
         if (state.usageFilterTask && u.taskId !== state.usageFilterTask) return false;
         if (state.usageFilterStatus && u.status !== state.usageFilterStatus) return false;
@@ -7323,12 +7325,18 @@
     document.getElementById("m-cancel").onclick = closeModal;
     saveBtn.onclick = () => {
       if (saveBtn.disabled) return;
+      const nameVal = document.getElementById("ns-name").value.trim();
+      const ruleVal = document.getElementById("ns-rule").value.trim();
+      if (!nameVal) { fieldErr("ns-name", "请填写套件名称"); return; }
+      fieldErr("ns-name", "");
+      if (!ruleVal) { fieldErr("ns-rule", "请填写业务验收标准"); return; }
+      fieldErr("ns-rule", "");
       const obj = getObject(selObj.value);
       const csIds = getCheckedCsIds();
       const id = `ST-CUSTOM-${state.suites.length + 1}`;
       state.suites.unshift({
         id,
-        name: document.getElementById("ns-name").value.trim() || "新建评测套件",
+        name: nameVal,
         version: "v1.0",
         category: obj.category,
         objectId: obj.id,
@@ -7336,7 +7344,7 @@
         caseSetId: csIds[0],
         caseSetIds: csIds,
         metricIds: state.metrics.filter((m) => m.category === obj.category && selectable(m)).slice(0, 3).map((m) => m.id),
-        acceptanceRule: document.getElementById("ns-rule").value.trim(),
+        acceptanceRule: ruleVal,
         trialPassed: false,
         techConfirmedBy: null,
         bizConfirmedBy: null,

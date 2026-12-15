@@ -372,6 +372,11 @@ def run():
         page.locator("#pv-unit").fill("0.06 元/千Token")
         page.locator("#review-submit").click()
         assert "price-2026-v2.1" in page.locator("#main-content").inner_text()
+        # PM-REV5-P2-1: price version row must NOT inflate task count KPI or pollute task filter dropdown
+        usage_filter_opts = page.locator("#usage-filter-task option").all_inner_texts()
+        assert not any("新版本生效项" in o for o in usage_filter_opts), f"PM-REV5-P2-1 failed: non-task option leaked into filter: {usage_filter_opts}"
+        kpi_task_val = page.locator(".kpi-card").nth(2).locator(".kpi-value").inner_text().strip()
+        assert kpi_task_val == "2", f"PM-REV5-P2-1 failed: expected 2 tasks, got {kpi_task_val}"
         assert_no_noise(page, "Admin Usage")
         shot(page, "rev5-12-admin-usage")
         page.locator('[data-nav-sub="ops"]').click()
@@ -381,6 +386,30 @@ def run():
         assert_no_noise(page, "Admin Ops")
         shot(page, "rev5-13-admin-ops")
         report["passed"]["Items_20_21_22"] = "PASS (Quality Ops de-shelled + candidate baseline; Admin Usage KPI/price modal + Managed Nodes + Lark gateway + audit filters + 0 RECONCILING)"
+
+        # ================= PM-REV5-P1-1 (New Suite Modal required validation) & PM-REV5-P2-2 (Explore tier planStateText) =================
+        open_fresh(page)
+        asset(page, "suites")
+        before_suite_cnt = page.locator("tbody tr").count()
+        page.locator("#btn-new-suite").click()
+        page.locator("#ns-name").fill("")
+        page.locator("#m-ns-save").click()
+        assert page.locator("#modal-root:not(.hidden)").count() == 1, "PM-REV5-P1-1 failed: empty suite name closed modal!"
+        assert page.locator('#ns-name[aria-invalid="true"]').count() == 1, "PM-REV5-P1-1 failed: #ns-name not marked invalid!"
+        page.locator("#ns-name").fill("验收校验套件")
+        page.locator("#ns-rule").fill("")
+        page.locator("#m-ns-save").click()
+        assert page.locator("#modal-root:not(.hidden)").count() == 1, "PM-REV5-P1-1 failed: empty acceptance rule closed modal!"
+        assert page.locator('#ns-rule[aria-invalid="true"]').count() == 1, "PM-REV5-P1-1 failed: #ns-rule not marked invalid!"
+        page.locator("#m-cancel").click()
+        assert page.locator("tbody tr").count() == before_suite_cnt, "PM-REV5-P1-1 failed: invalid submit added a suite row!"
+        # PM-REV5-P2-2: Explore tier shows 探索免冻结 in state strip instead of 草稿
+        ev(page, "tasks")
+        page.locator("#btn-new-explore").click()
+        page.locator("#wiz-name").fill("探索档免冻结验证")
+        assert "探索免冻结" in page.locator(".state-strip").inner_text(), "PM-REV5-P2-2 failed: explore tier state strip did not show 探索免冻结!"
+        assert "草稿" not in page.locator(".state-strip .state-cell").first.inner_text(), "PM-REV5-P2-2 failed: explore tier showed 草稿!"
+        report["passed"]["PM_REV5_Fixes"] = "PASS (PM-REV5-P1-1 suite modal validation, PM-REV5-P2-1 usage KPI/filter clean, PM-REV5-P2-2 explore state strip)"
 
         # ================= Anti-regression component density check =================
         open_fresh(page)
