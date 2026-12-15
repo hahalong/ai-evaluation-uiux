@@ -538,7 +538,7 @@
           id: "IMP-ZX-20261213-01",
           taskId: "TASK-2026-003",
           flowId: "FLOW-2026-003-01",
-          schemaVersion: "record-manifest/v2 · parser@v1.0", mappingVersion:"mapping@v1.0",
+          schemaVersion: "标准回传包 v2 · 解析器 v1.0", mappingVersion:"映射 v1.0",
           sourceSystem: "知行专项评测流水线 v3.2",
           objectVersion: "zhixing-v2.4.1",
           sampleCount: 18,
@@ -892,6 +892,7 @@
   function resetAcceptance(t) {
     t.acceptanceDecision = null; t.acceptanceBy = null; t.acceptanceNote = ""; t.acceptanceSnapshotId = null;
   }
+  const reasonLabel = code => ({ MISSING_REQUIRED_RESULT: "存在未锁定必测项", MANDATORY_FAILURE_PRESENT: "存在有效强制失败项" }[code] || code);
   function verdictStats(samples) {
     const missingCount = samples.filter(s => s.validity !== "有效").length;
     const blockFailCount = samples.filter(s => s.validity === "有效" && s.currScore.includes("不通过")).length;
@@ -1120,7 +1121,7 @@
       st.metrics.push({...common,id:metric,name:title,desc:expected,level:"强制",scorer:"标准匹配"});
       st.scorers.push({...st.scorers[0],...common,id:"SCR-"+tag,name:title+"检查包",metricIds:[metric]});
       st.executors.push({...st.executors[0],...common,id:"EXE-"+tag,name:obj.name+"适配器"});
-      st.suites.push({...common,id:"ST-"+tag,name:obj.name+"基准套件",datasetId:ds,caseSetId:cs,metricIds:[metric],bizApprovedBy:"赵经理",acceptanceRule:"强制项须通过"});
+      st.suites.push({...common,id:"ST-"+tag,name:obj.name+"基准套件",datasetId:ds,caseSetId:cs,metricIds:[metric],bizApprovedBy:"赵经理",bizApprovedAt:"2026-12-10",acceptanceRule:"强制项须通过"});
     }
     st.caseSets.forEach(c=>{
       c.members.forEach(m=>{m.member_id??=uid("M");m.input??=m.title;m.steps??="执行并核对";});
@@ -1148,7 +1149,34 @@
     st.qaSpotCheckTodos ??= [];
     st.caseSetView ??= "list";
     st.opsLeases.forEach(l=>{l.start=8;l.end=20;l.spec="隔离环境 · 单用户";});
-    st.programs=["v1","v2"].map((v,i)=>({id:"office@"+v,category:"office",cases:[1,2,3,4].slice(0,i?3:4).map(n=>({code:"P-"+n,title:"文档核对 "+n,input:"资料 "+n,steps:"比对",expected:"结果一致",matches:n<3?["check_"+n]:n===3?["check_a","check_b"]:[]}))}));
+    st.sealedRefCatalog = [
+      { id: "REF-LIB-01", name: "总布置评审参考模板.pptx", version: "v1.0", digest: hash("REF-LIB-01@v1.0:总布置评审参考模板").slice(0, 64), shortHash: hash("REF-LIB-01@v1.0:总布置评审参考模板").slice(0, 8), level: "机密", allowedRoles: ["qa_auditor", "biz_owner", "eval_owner"] },
+      { id: "REF-LIB-02", name: "合同条款核验金标清单.pdf", version: "v1.0", digest: hash("REF-LIB-02@v1.0:合同条款核验金标清单").slice(0, 64), shortHash: hash("REF-LIB-02@v1.0:合同条款核验金标清单").slice(0, 8), level: "内部", allowedRoles: ["qa_auditor", "biz_owner", "eval_owner"] },
+    ];
+    st.programs=["v1","v2"].map((v,i)=>({
+      id:"office@"+v,
+      category:"office",
+      cases:[1,2,3,4].slice(0,i?3:4).map(n=>({
+        code:"P-"+n,
+        title:"文档核对 "+n,
+        input:"资料 "+n,
+        steps:"比对",
+        expected:"结果一致",
+        filePath:n<3?`tests/office/check_doc.py`:n===3?`tests/office/check_table.py`:"",
+        matches:n<3?[`tests/office/check_doc.py::check_${n}`]:n===3?["tests/office/check_table.py::check_a","tests/office/check_table.py::check_b"]:[],
+        inputSchema:[{name:"query_input",type:"string",required:true},{name:"source_file",type:"file",required:false}]
+      })),
+      discoveredScripts:[
+        {code:"P-1",selector:"tests/office/check_doc.py::check_1",filePath:"tests/office/check_doc.py",fnName:"check_1",title:"文档核对 1",inputSchema:[{name:"query_input",type:"string",required:true},{name:"source_file",type:"file",required:false}]},
+        {code:"P-2",selector:"tests/office/check_doc.py::check_2",filePath:"tests/office/check_doc.py",fnName:"check_2",title:"文档核对 2",inputSchema:[{name:"query_input",type:"string",required:true}]},
+        {code:"P-3",selector:"tests/office/check_table.py::check_a",filePath:"tests/office/check_table.py",fnName:"check_a",title:"表格核对 A（歧义候选）",inputSchema:[{name:"query_input",type:"string",required:true}]},
+        {code:"P-3",selector:"tests/office/check_table.py::check_b",filePath:"tests/office/check_table.py",fnName:"check_b",title:"表格核对 B（歧义候选）",inputSchema:[{name:"query_input",type:"string",required:true}]},
+        ...(i===0?[
+          {code:"P-EXTRA-1",selector:"tests/office/check_footer.py::check_footer",filePath:"tests/office/check_footer.py",fnName:"check_footer",title:"页脚与页码合规校验",inputSchema:[{name:"query_input",type:"string",required:true},{name:"source_file",type:"file",required:false}]},
+          {code:"P-EXTRA-2",selector:"tests/office/check_watermark.py::check_watermark",filePath:"tests/office/check_watermark.py",fnName:"check_watermark",title:"机密水印完整性校验",inputSchema:[{name:"query_input",type:"string",required:true}]}
+        ]:[])
+      ]
+    }));
     st.taskBindings.forEach(b=>{b.qaOwner??="周经理"});
     st.humanBatches.splice(1,0,{...st.humanBatches[0],id:"HB-PPTX",caseCode:"CASE-FILE-001",taskId:"TASK-2026-003",
       title:"季度汇总复核",sampleInput:"合成季度产量",sampleOutput:"季度汇总.pptx",sampleEvidence:"第二页季度对比",
@@ -1170,7 +1198,8 @@
       delete y.fingerprint;
       delete y.config;
     }
-    if(y.members){y.members.forEach(m=>{if(m.aiOrigin)m.aiConfirmed=false;if(m.automationRef)m.execMode="待试跑"});stamp(y);state.selectedCaseSetId=y.id;}
+    if(y.members){y.members.forEach(m=>{if(m.aiOrigin)m.aiConfirmed=false;if(m.automationRef)m.execMode="自动化 · 待试跑"});stamp(y);state.selectedCaseSetId=y.id;}
+    else if(list===state.datasets){stamp(y);}
     list.unshift(y);done("新草稿 "+y.id+" · 未沿用签署、资格和盲测授权");
   }
   const qualityRole=()=>roleIs("qa_auditor");
@@ -1284,8 +1313,7 @@
       if(isNew){c=newSet(data);state.caseSets.unshift(c);}
       Object.assign(c,data);invalidate(c,"保存元信息");
       state.selectedCaseSetId=c.id;
-      state.caseSetView="detail"; // R-06: auto jump straight into new case set detail page!
-      done(isNew?`已保存草稿「${c.name}」，已进入详情页`:"已保存元信息草稿");
+      done(isNew?`已保存草稿「${c.name}」，左侧已高亮选中并展示详情`:"已保存元信息草稿");
     });
     bindFieldMeta();
   }
@@ -1308,21 +1336,26 @@
     m.aiConfirmed=true;m.ai_confirmed=true;m.confirmedBy=getRoleObj().name;invalidate(c,"人工确认 "+m.code);render();
   }
   function gate(c){
-    const rows=c.members||c.rows;
-    if(!rows?.length)return "空集不能送签、签署或发布";
-    if(c.members)for(const m of rows){
-      const issue=gaps(m);if(issue.length)return m.code+" 缺少 "+issue.join("、");
-      if(ai(m)&&!m.aiConfirmed)return m.code+" 尚未人工确认";
-      if(m.execMode==="待试跑")return m.code+" 映射须重验";
+    if(c.members){
+      if(!c.members.length)return "空集不能送签、签署或发布";
+      for(const m of c.members){
+        const issue=gaps(m);if(issue.length)return m.code+" 缺少 "+issue.join("、");
+        if(ai(m)&&!m.aiConfirmed)return m.code+" 尚未人工确认";
+        if((m.execMode||"").includes("待试跑"))return m.code+" 映射须重验";
+      }
+    }else{
+      const hasDatasetItems=(c.rows?.length||0)>0||(c.samples||0)>0;
+      if(!hasDatasetItems)return "空集不能送签、签署或发布";
     }
     if(state.demoFlags.versionChanged||retired(c))return changed;
     return "";
   }
   function sign(c){
     if(!readable()||published(c))return toast(denied);
+    if(!c.content_hash) stamp(c);
     const row=c.row,h=c.content_hash,r=state.currentRole;
     const signatures=c.signed||{};
-    const active=who=>signatures[who]?.hash===h&&signatures[who].actor===getRoleObj(who).name;
+    const active=who=>Boolean(h&&signatures[who]&&signatures[who].hash===h&&signatures[who].actor===getRoleObj(who).name);
     const both=active("biz_owner")&&active("eval_owner");
     const pending=c.status==="待确认";
     const isCaseSet=Boolean(c.members);
@@ -1450,7 +1483,28 @@
   function filterRows(){
     const page=state.topModule==="assets"?(state.assetCat==="objects"?"objects":state.assetSub):state.topModule==="eval"&&state.evalTab==="tasks"&&!by("btn-wiz-prev")?"tasks":null;
     if(!page||!readable())return;
-    if(page==="casesets"&&(state.caseSetView==="detail"||state.batchImportState||state.autoAssocState))return;
+    if(page==="casesets"){
+      if(state.batchImportState||state.autoAssocState)return;
+      const cards=all("[data-cs-card]",by("main-content"));
+      if(!by("search")||!by("total"))return;
+      const f=state.filters[page]??={};
+      function applyCs(){
+        Object.assign(f,{term:val("search"),status:val("stateFilter"),group:val("groupFilter")});
+        let count=0;
+        cards.forEach(card=>{
+          const txt=card.textContent.toLowerCase();
+          const matchTerm=!f.term||txt.includes(f.term.toLowerCase());
+          const matchState=!f.status||txt.includes(f.status.toLowerCase());
+          const matchGroup=!f.group||txt.includes(f.group.toLowerCase())||(f.group==="Agent 评测"&&/agent|工作流|自主|混合应用|rag|office/i.test(txt));
+          card.hidden=!(matchTerm&&matchState&&matchGroup);
+          if(!card.hidden)count++;
+        });
+        by("total").textContent="共 "+count+" 条";
+      }
+      on("search",applyCs,"oninput");on("stateFilter",applyCs,"onchange");on("groupFilter",applyCs,"onchange");
+      on("resetSearch",()=>{delete state.filters[page];render();});applyCs();
+      return;
+    }
     const wrap=by("main-content").querySelector(".table-wrap");if(!wrap||["references","calibration"].includes(page))return;
     const rows=all("tbody tr",wrap);
     const list=({metrics:state.metrics,scorers:state.scorers,executors:state.executors,suite_list:state.suites})[page];
@@ -1943,19 +1997,37 @@
         </div>
       </div>
       <div class="ai-sidebar-composer">
-        <label for="ai-sidebar-input" style="display:block;font-size:12.5px;font-weight:600;color:var(--ai);margin-bottom:5px;">✦ 上下文需求输入（起草候选）</label>
-        <textarea id="ai-sidebar-input" placeholder="输入业务需求、场景要点或风险关注，点击直接进入当前草稿用例集候选预览…"></textarea>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">
-          <span class="ai-sidebar-safety">不读取独立封存参考 · 不代替确认或发布</span>
+        <label for="ai-sidebar-input" style="display:block;font-size:12.5px;font-weight:600;color:var(--ai);margin-bottom:4px;">✦ 上下文需求输入（起草候选）</label>
+        <div style="margin-bottom:5px;">
+          ${(() => {
+            const drafts = state.caseSets.filter(cs => writable(cs));
+            const curCs = getCaseSet(state.selectedCaseSetId);
+            const targetId = (curCs && writable(curCs)) ? curCs.id : (drafts[0]?.id || "");
+            return drafts.length
+              ? `<select id="ai-sidebar-target" aria-label="目标草稿用例集" style="width:100%;padding:4px 7px;font-size:12px;border:1px solid var(--ai-border);border-radius:6px;background:var(--surface);">${drafts.map(d => `<option value="${esc(d.id)}" ${d.id===targetId?"selected":""}>目标草稿：${esc(d.name)} ${esc(d.version)}</option>`).join("")}</select>`
+              : `<div class="muted" style="font-size:11.5px;">暂无本人可写草稿集，请先在用例集页新建草稿。</div>`;
+          })()}
+        </div>
+        <textarea id="ai-sidebar-input" placeholder="输入业务需求、场景要点或风险关注，点击进入候选预览…"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;">
+          <span class="ai-sidebar-safety">不读封存参考 · 不代确认/发布</span>
           <button type="button" class="btn btn-ai btn-sm" id="ai-sidebar-send">✦ 生成预览</button>
         </div>
       </div>
     `;
-    on("ai-act-draft-cases",()=>draftAI(getCaseSet(state.selectedCaseSetId)));
+    const resolveAiTarget = () => {
+      const selId = val("ai-sidebar-target");
+      const sel = selId ? getCaseSet(selId) : null;
+      if (sel && writable(sel)) return sel;
+      const cur = getCaseSet(state.selectedCaseSetId);
+      if (cur && writable(cur)) return cur;
+      return state.caseSets.find(cs => writable(cs)) || cur;
+    };
+    on("ai-act-draft-cases",()=>draftAI(resolveAiTarget()));
     on("ai-sidebar-send",()=>{
       const basis=val("ai-sidebar-input");
       if(!basis)return toast("请先在输入框填写需求说明");
-      draftAI(getCaseSet(state.selectedCaseSetId),basis);
+      draftAI(resolveAiTarget(),basis);
     });
     document.getElementById("ai-act-plan-draft").onclick = () => {
       state.aiAuditLogs.unshift({
@@ -2182,7 +2254,48 @@
       ${inner}
     `;
   }
-  // A-01 & B-03 & R-05 & R-07: Restore cd06fa0 blue-outlined pill chips + 2-col spacious form + grouped rounded cards (<=2 required fields with red *, zero internal code noise)
+  function canViewCaseRefs(){
+    return readable() && !state.demoFlags.refLost && roleIs("qa_auditor","biz_owner","eval_owner");
+  }
+  function getSelectableCaseRefs(){
+    if(!canViewCaseRefs()) return [];
+    const base = (state.sealedRefCatalog || []).filter(r => !r.revoked && (!r.allowedRoles || r.allowedRoles.includes(state.currentRole)));
+    const fromRecords = state.records.filter(refsAllowed).map(r => ({
+      id: r.id, name: `${r.code} 封存参考`, version: r.revision || "v1",
+      digest: r.digest, shortHash: (r.digest||"").slice(0,8), level: r.level || "内部"
+    }));
+    const seen = new Set();
+    return [...base, ...fromRecords].filter(r => { if(seen.has(r.id)) return false; seen.add(r.id); return true; });
+  }
+  function applyCaseSetRecommendedMetrics(t, cs){
+    if(!t || !cs) return 0;
+    const obj = getObject(t.objectId);
+    const recIds = new Set();
+    let recScorer = null;
+    (cs.members || []).forEach(m => {
+      (m.recMetrics?.metricIds || []).forEach(id => recIds.add(id));
+      if(m.recMetrics?.scorerId && !recScorer) recScorer = m.recMetrics.scorerId;
+    });
+    if(!recIds.size && !recScorer) return 0;
+    const validMetrics = [...recIds].filter(id => {
+      const m = currentAsset(id);
+      return m && selectable(m) && m.category === obj.category;
+    });
+    if(validMetrics.length){
+      t.metricIds = [...new Set([...(t.metricIds||[]), ...validMetrics])];
+    }
+    if(recScorer && !state.demoFlags.qualExpired){
+      const sc = state.scorers.find(s => s.id === recScorer && selectable(s) && s.qualStatus?.includes("正式") && (!s.expires || s.expires > Date.now()));
+      if(sc){
+        t.scoring ??= {};
+        validMetrics.forEach(mid => {
+          if(sc.metricIds?.includes(mid)) t.scoring[mid] = { ...(t.scoring[mid]||{}), mode: "自动", scorer: sc.id };
+        });
+      }
+    }
+    return validMetrics.length;
+  }
+  // A-01 & A-11 & A-12 & B-03 & R-05/R-07/R-10/R-11: cd06fa0 capsule + grouped cards + 3 real controls + 4 optional asset refs (<=2 required)
   function member(c,m){
     const row=c.row,edit=writable(c),original=m||{};
     const initType = m?.caseAppType || (c.applicableType==="model"||c.category==="model"?"model":"agent");
@@ -2192,6 +2305,15 @@
       initSub==="workflow" ? ["basic","tool_file"] :
       initSub==="hybrid" ? ["basic"] : ["basic","tool_file"]
     ));
+    if(m?.recMetrics?.metricIds?.length || m?.recMetrics?.scorerId || m?.recMetrics?.rubric) defaultElems.add("rec_metrics");
+    if(m?.automationRef || m?.selector) defaultElems.add("auto_code");
+    const presetBranches = ["澄清","改口","同意","拒绝","撤回","无响应","中途打断"];
+    const initBranches = new Set(Array.isArray(m?.multiTurn?.branches) ? m.multiTurn.branches : []);
+    const initAttachments = Array.isArray(m?.attachments) ? m.attachments.map(a=>({...a})) : [];
+    const initRefIds = Array.isArray(m?.refIds) ? [...m.refIds] : [];
+    const allProgs = state.programs || [];
+    const defaultProg = m?.program || m?.autoCode?.prog || (allProgs[0]?.id || "office@v1");
+
     const draft = {
       appType: initType,
       agentSub: initSub,
@@ -2202,10 +2324,28 @@
       input: m?.input || "",
       expected: m?.expected || "",
       elements: defaultElems,
-      multiTurn: { trigger: m?.multiTurn?.trigger || m?.extras?.["多轮交互与终止条件"] || "", stop: m?.multiTurn?.stop || "最多 5 轮或用户明确拒绝即停止" },
-      toolFiles: { inputs: m?.toolFiles?.inputs || m?.extras?.["工具契约与输入文件角色"] || "", outFmt: m?.toolFiles?.outFmt || "PPTX", refs: m?.toolFiles?.refs || "", allowLarge: Boolean(m?.toolFiles?.allowLarge) },
+      multiTurn: {
+        branches: initBranches,
+        script: m?.multiTurn?.script || m?.multiTurn?.trigger || "",
+        stop: m?.multiTurn?.stop || "最多 5 轮或用户明确拒绝即停止"
+      },
+      attachments: initAttachments,
+      refIds: initRefIds,
+      showDsPicker: false,
+      showRefPicker: false,
+      showRefReg: false,
+      toolFiles: { outFmt: m?.toolFiles?.outFmt || "PPTX", allowLarge: Boolean(m?.toolFiles?.allowLarge) },
       stateEffect: { initState: m?.stateEffect?.initState || m?.extras?.["初态、终态与禁止副作用"] || "", obs: m?.stateEffect?.obs || "", forbidden: m?.stateEffect?.forbidden || "", cleanup: m?.stateEffect?.cleanup || "" },
-      autoCode: { prog: m?.autoCode?.prog || m?.program || "office@v1", selector: m?.autoCode?.selector || m?.selector || "" },
+      recMetrics: {
+        metricIds: new Set(m?.recMetrics?.metricIds || []),
+        scorerId: m?.recMetrics?.scorerId || "",
+        rubric: m?.recMetrics?.rubric || ""
+      },
+      autoCode: {
+        prog: defaultProg,
+        selector: m?.selector || m?.autoCode?.selector || "",
+        param: m?.param || m?.autoCode?.param || (m?.selector ? "用例输入" : "")
+      },
       modelCfg: { params: m?.extras?.["推理参数"] || "", metricNote: m?.extras?.["评价口径"] || "" },
       workflowCfg: { nodes: m?.extras?.["有序节点输入与输出"] || "", branch: m?.extras?.["分支断言"] || "", contract: m?.extras?.["工具契约"] || "" },
       hybridCfg: { snapshot: m?.extras?.["知识快照或原文"] || "", faith: m?.extras?.["忠实度与拒答口径"] || "" },
@@ -2218,10 +2358,11 @@
       if(by("mc-steps")) draft.steps = by("mc-steps").value;
       if(by("mc-input")) draft.input = by("mc-input").value;
       if(by("mc-exp")) draft.expected = by("mc-exp").value;
-      if(by("mc-mt-trig")) { draft.multiTurn.trigger = by("mc-mt-trig").value; draft.multiTurn.stop = by("mc-mt-stop").value; }
-      if(by("mc-tf-in")) { draft.toolFiles.inputs = by("mc-tf-in").value; draft.toolFiles.outFmt = by("mc-tf-out").value; draft.toolFiles.refs = by("mc-tf-ref").value; draft.toolFiles.allowLarge = by("mc-tf-large").checked; }
+      if(by("mc-mt-script")) { draft.multiTurn.script = by("mc-mt-script").value; draft.multiTurn.stop = by("mc-mt-stop").value; }
+      if(by("mc-tf-out")) { draft.toolFiles.outFmt = by("mc-tf-out").value; draft.toolFiles.allowLarge = Boolean(by("mc-tf-large")?.checked); }
       if(by("mc-st-init")) { draft.stateEffect.initState = by("mc-st-init").value; draft.stateEffect.obs = by("mc-st-obs").value; draft.stateEffect.forbidden = by("mc-st-forb").value; draft.stateEffect.cleanup = by("mc-st-clean").value; }
-      if(by("mc-ac-prog")) { draft.autoCode.prog = by("mc-ac-prog").value; draft.autoCode.selector = by("mc-ac-sel").value; }
+      if(by("mc-rec-scorer")) { draft.recMetrics.scorerId = by("mc-rec-scorer").value; draft.recMetrics.rubric = by("mc-rec-rubric").value; }
+      if(by("mc-ac-prog")) { draft.autoCode.prog = by("mc-ac-prog").value; draft.autoCode.selector = by("mc-ac-sel")?.value || ""; draft.autoCode.param = by("mc-ac-param")?.value || ""; }
       if(by("mc-md-params")) { draft.modelCfg.params = by("mc-md-params").value; draft.modelCfg.metricNote = by("mc-md-metric").value; }
       if(by("mc-wf-nodes")) { draft.workflowCfg.nodes = by("mc-wf-nodes").value; draft.workflowCfg.branch = by("mc-wf-branch").value; draft.workflowCfg.contract = by("mc-wf-contract").value; }
       if(by("mc-hy-snap")) { draft.hybridCfg.snapshot = by("mc-hy-snap").value; draft.hybridCfg.faith = by("mc-hy-faith").value; }
@@ -2229,9 +2370,25 @@
 
     function draw(){
       const has = k => draft.elements.has(k);
+      const canRef = canViewCaseRefs();
+      const availRefs = getSelectableCaseRefs();
+      const pubDatasets = state.datasets.filter(d => !retired(d));
+      const compatMetrics = state.metrics.filter(mt => selectable(mt));
+      const compatScorers = state.scorers.filter(sc => selectable(sc));
+      const curProg = allProgs.find(p => p.id === draft.autoCode.prog) || allProgs[0];
+      const progScripts = curProg?.discoveredScripts || (curProg?.cases || []).flatMap(x => (x.matches||[]).map(sel => ({selector:sel,title:x.title,code:x.code})));
+      const attachRoles = ["规范","模板","待审材料","原始输入","补充附件"];
+      const paramChoices = [
+        ["","请选择参数来源"],
+        ["用例输入","用例输入（获准输入）"],
+        ...draft.attachments.map(a => [`附件:${a.role}:${a.name}`,`输入附件 · ${a.name}（${a.role}）`]),
+        ["预期","预期结果（禁止映射为执行参数）"],
+        ["封存参考","独立封存参考（禁止映射为执行参数）"],
+      ];
       const modalTitle = edit ? (m ? "编辑用例" : "新建一条用例") : "查看用例详情（只读）";
+
       dialog(modalTitle, `
-        <div class="muted" style="margin-bottom:8px;">按需勾选场景要素，表单动态展开对应分组卡片；切换适用对象类型或要素<strong>绝不清空已填内容</strong>。首屏仅需填写「用例标题」和「预期结果与判定依据」。</div>
+        <div class="muted" style="margin-bottom:8px;">按需勾选场景要素与可选资产引用，切换适用对象类型或要素<strong>绝不清空已填内容</strong>。首屏仅需填写「用例标题」和「预期结果与判定依据」。</div>
         <fieldset ${edit?"":"disabled"}>
           <div class="form-grid" style="margin-bottom:8px;">
             ${select("mc-app-type","适用对象类型",[["model","模型评测"],["agent","Agent 评测"]],draft.appType)}
@@ -2245,6 +2402,7 @@
               { k: "multi_turn", t: "+ 多轮／事件交互" },
               { k: "tool_file", t: "+ 工具／多文件与产物" },
               { k: "state_side_effect", t: "+ 状态与副作用（初态/终态/禁控）" },
+              { k: "rec_metrics", t: "+ 推荐指标与判定规则（选填）" },
               { k: "auto_code", t: "+ 确定性自动化入口" },
             ].map((el) => `<button type="button" class="element-chip ${has(el.k) ? "active" : ""}" data-el-chip="${el.k}" ${edit?"":"disabled"}>${esc(el.t)}</button>`).join("")}
           </div>
@@ -2292,28 +2450,143 @@
           ` : ""}
 
           ${has("multi_turn") ? `
-            <div class="fieldset-box">
-              <div class="fieldset-title">多轮／事件交互要素</div>
+            <div class="fieldset-box" id="mc-multi-turn-card">
+              <div class="fieldset-title">多轮／事件交互要素（常用交互分支多选）</div>
+              <div class="form-field" style="margin-bottom:6px;">
+                <label>触发事件／用户回应分支（多选常用标签）</label>
+                <div class="branch-chip-group" id="mc-branch-chips">
+                  ${presetBranches.map(tag => `<button type="button" class="branch-chip ${draft.multiTurn.branches.has(tag)?"active":""}" data-branch-tag="${esc(tag)}" aria-pressed="${draft.multiTurn.branches.has(tag)}" ${edit?"":"disabled"}>${esc(tag)}</button>`).join("")}
+                </div>
+              </div>
               <div class="form-grid">
-                <div class="form-field"><label for="mc-mt-trig">触发事件／用户回应分支</label><input type="text" id="mc-mt-trig" value="${esc(draft.multiTurn.trigger)}" placeholder="澄清 / 改口 / 拒绝 / 中途打断" /></div>
+                <div class="form-field"><label for="mc-mt-script">补充分支话术或触发条件（选填）</label><input type="text" id="mc-mt-script" value="${esc(draft.multiTurn.script)}" placeholder="例如：第 2 轮用户改口拒绝原建议，要求保留初版结论" /></div>
                 <div class="form-field"><label for="mc-mt-stop">停止条件</label><input type="text" id="mc-mt-stop" value="${esc(draft.multiTurn.stop)}" placeholder="例如：最多 5 轮或用户明确拒绝即停止" /></div>
               </div>
             </div>
           ` : ""}
 
           ${has("tool_file") ? `
-            <div class="fieldset-box">
-              <div class="fieldset-title">工具／多文件与产物要素（1～N 输入角色 ＋ 独立封存参考）</div>
-              <div class="form-grid">
-                <div class="form-field"><label for="mc-tf-in">输入文件与角色标签（支持压缩原包）</label><input type="text" id="mc-tf-in" value="${esc(draft.toolFiles.inputs)}" placeholder="例如：技术规范.pdf（规范），模板.pptx（模板）" /></div>
+            <div class="fieldset-box" id="mc-tool-file-card">
+              <div class="fieldset-title">工具／多文件与产物要素（1～N 输入附件 ＋ 独立封存参考）</div>
+              <div class="form-field">
+                <label>1～N 份输入文件与角色标签（支持本地上传与数据集样本引用，支持 ZIP/RAR 原包）</label>
+                ${edit ? `
+                  <div class="tools" style="margin:4px 0;">
+                    <input type="file" id="mc-tf-file-input" multiple hidden />
+                    <button type="button" class="btn btn-secondary btn-sm" id="mc-tf-upload-btn">+ 上传本地文件</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="mc-tf-ds-toggle">从已有数据集引用样本文件</button>
+                  </div>
+                  ${draft.showDsPicker ? `
+                    <div class="sub-picker-box" id="mc-ds-picker-box">
+                      <div class="form-grid">
+                        <div class="form-field" style="margin-bottom:0;">
+                          <label for="mc-tf-ds-sel">选择数据集固定版本</label>
+                          <select id="mc-tf-ds-sel">
+                            ${pubDatasets.map(d => `<option value="${esc(d.id)}">${esc(d.name)} ${esc(d.version||"v1")}（${esc(d.status)} · ${d.samples} 条）</option>`).join("")}
+                          </select>
+                        </div>
+                        <div class="form-field" style="margin-bottom:0;">
+                          <label for="mc-tf-ds-sample">样本编号</label>
+                          <select id="mc-tf-ds-sample">
+                            <option value="S-001">S-001 · 合同原文样本.pdf</option>
+                            <option value="S-002">S-002 · 总布置规范文档.docx</option>
+                            <option value="S-003">S-003 · 竞品对标原包.rar</option>
+                          </select>
+                        </div>
+                        <div class="form-field" style="margin-bottom:0;">
+                          <label for="mc-tf-ds-role">角色标签</label>
+                          <select id="mc-tf-ds-role">${attachRoles.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join("")}</select>
+                        </div>
+                        <div style="display:flex;align-items:flex-end;gap:6px;">
+                          <button type="button" class="btn btn-primary btn-sm" id="mc-tf-ds-add">添加引用</button>
+                          <button type="button" class="btn btn-secondary btn-sm" id="mc-tf-ds-cancel">收起</button>
+                        </div>
+                      </div>
+                    </div>
+                  ` : ""}
+                ` : ""}
+                <div class="attach-list" id="mc-attach-list">
+                  ${draft.attachments.length ? draft.attachments.map((att, idx) => `
+                    <div class="attach-row" data-attach-idx="${idx}">
+                      <div class="attach-row-info">
+                        <strong>${esc(att.name)}</strong>
+                        <span class="muted">${esc(att.sizeLabel || "12 KB")}</span>
+                        ${att.datasetRef ? badgeHtml(att.datasetRef, "info") : badgeHtml("本地合成上传", "neutral")}
+                      </div>
+                      <div class="attach-row-ctrl">
+                        <select data-att-role="${idx}" aria-label="文件角色标签" ${edit?"":"disabled"}>
+                          ${attachRoles.map(r => `<option value="${esc(r)}" ${att.role===r?"selected":""}>${esc(r)}</option>`).join("")}
+                        </select>
+                        ${edit ? `<button type="button" class="text-btn" style="color:var(--danger);" data-att-remove="${idx}">移除</button>` : ""}
+                      </div>
+                    </div>
+                  `).join("") : `<div class="muted" style="font-size:12px;">暂未挂载输入文件（选填，不挂亦可直接保存用例）。</div>`}
+                </div>
+              </div>
+
+              <div class="form-grid" style="margin-top:8px;">
                 <div class="form-field">
                   <label for="mc-tf-out">目标产物格式</label>
                   <select id="mc-tf-out">
                     ${["PPTX", "DOCX", "XLSX", "Markdown", "PDF 问答文本"].map((f) => `<option value="${f}" ${draft.toolFiles.outFmt === f ? "selected" : ""}>${f}</option>`).join("")}
                   </select>
                 </div>
-                <div class="form-field"><label for="mc-tf-ref">独立封存参考（分权封存，执行侧不可见）</label><input type="text" id="mc-tf-ref" value="${esc(draft.toolFiles.refs)}" placeholder="例如：独立参照物（内网对象存储封存）" /></div>
-                <div class="form-field" style="justify-content:center;"><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="mc-tf-large" ${draft.toolFiles.allowLarge ? "checked" : ""} /> 允许关闭平台侧体积预拦截（暴露大附件超时故障）</label></div>
+                <div class="form-field" style="justify-content:center;">
+                  <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="mc-tf-large" ${draft.toolFiles.allowLarge ? "checked" : ""} /> 允许关闭平台侧体积预拦截（暴露大附件超时故障）</label>
+                </div>
+              </div>
+
+              <div class="form-field" style="margin-top:8px;margin-bottom:0;">
+                <label>1～M 份独立封存参考（分权封存，执行侧绝对不可见）</label>
+                ${!canRef ? `
+                  <div class="ref-masked-box" data-ref-masked="true">${draft.refIds.length ? `已关联 ${draft.refIds.length} 份受控参考（当前角色无查看权限）` : "当前角色无独立封存参考查看与关联权限"}</div>
+                ` : `
+                  ${edit ? `
+                    <div class="tools" style="margin:4px 0;">
+                      <button type="button" class="btn btn-secondary btn-sm" id="mc-ref-pick-toggle">从独立封存参考库关联选择</button>
+                      <button type="button" class="btn btn-secondary btn-sm" id="mc-ref-reg-toggle">+ 受控上传登记新参考</button>
+                    </div>
+                    ${draft.showRefPicker ? `
+                      <div class="sub-picker-box" id="mc-ref-picker-box">
+                        <div class="muted" style="margin-bottom:6px;font-size:12px;">多选精确参考版本（仅对评分／盲评开放，执行侧不可见）：</div>
+                        <div style="display:flex;flex-direction:column;gap:5px;">
+                          ${availRefs.map(rf => `
+                            <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+                              <input type="checkbox" data-pick-ref="${esc(rf.id)}" ${draft.refIds.includes(rf.id)?"checked":""} />
+                              <span><strong>${esc(rf.name)}</strong> · ${esc(rf.version)} · <span class="mono">${esc(rf.shortHash)}</span> ${badgeHtml("执行侧不可见","warning")}</span>
+                            </label>
+                          `).join("")}
+                        </div>
+                      </div>
+                    ` : ""}
+                    ${draft.showRefReg ? `
+                      <div class="sub-picker-box" id="mc-ref-reg-box">
+                        <div class="muted" style="margin-bottom:6px;font-size:12px;">受控登记新参考（内容仅驻留内存不写入浏览器会话存储，自动计算 SHA-256 指纹）：</div>
+                        <div class="form-grid">
+                          <div class="form-field" style="margin-bottom:0;"><label for="mc-new-ref-name">参考名称</label><input type="text" id="mc-new-ref-name" placeholder="例如：评审标准参照.pdf" /></div>
+                          <div class="form-field" style="margin-bottom:0;"><label for="mc-new-ref-ver">版本号</label><input type="text" id="mc-new-ref-ver" value="v1.0" /></div>
+                        </div>
+                        <div class="form-field" style="margin:6px 0;"><label for="mc-new-ref-body">合成参考要点（仅本地计算指纹，不外传）</label><input type="text" id="mc-new-ref-body" placeholder="例如：第 4 页违约金条款上限 200 万元" /></div>
+                        <div class="tools" style="margin:0;">
+                          <button type="button" class="btn btn-primary btn-sm" id="mc-new-ref-save">受控登记并关联</button>
+                          <button type="button" class="btn btn-secondary btn-sm" id="mc-new-ref-cancel">取消</button>
+                        </div>
+                      </div>
+                    ` : ""}
+                  ` : ""}
+                  <div class="ref-pill-list" id="mc-ref-pill-list">
+                    ${draft.refIds.length ? draft.refIds.map(rid => {
+                      const rf = availRefs.find(x => x.id === rid);
+                      if(!rf) return `<div class="ref-masked-box" data-ref-masked="true">已关联 1 份受控参考（当前角色无查看权限）</div>`;
+                      return `
+                        <span class="ref-pill" data-ref-pill="${esc(rf.id)}">
+                          <strong>${esc(rf.name)}</strong> · ${esc(rf.version)} · <span class="mono">${esc(rf.shortHash)}</span> · ${badgeHtml("执行侧不可见","warning")}
+                          ${edit ? `<button type="button" class="text-btn" style="color:var(--danger);padding:0 2px;" data-ref-remove="${esc(rf.id)}">解除关联</button>` : ""}
+                        </span>
+                      `;
+                    }).join("") : `<div class="muted" style="font-size:12px;">暂未关联独立封存参考（选填）。</div>`}
+                  </div>
+                `}
               </div>
             </div>
           ` : ""}
@@ -2330,12 +2603,61 @@
             </div>
           ` : ""}
 
-          ${has("auto_code") ? `
-            <div class="fieldset-box">
-              <div class="fieldset-title">确定性自动化入口（免重复抄写步骤）</div>
+          ${has("rec_metrics") ? `
+            <div class="fieldset-box" id="mc-rec-metrics-card">
+              <div class="fieldset-title">推荐指标与判定规则（选填 · 未填默认继承套件／任务配置）</div>
+              <div class="muted" style="font-size:12px;margin-bottom:8px;">为当前用例预挂推荐指标、检查包或模型裁判；选入评测任务第②步时自动预填带出（仍须校验已发布状态与裁判正式校准资格）。</div>
+              <div class="form-field" style="margin-bottom:8px;">
+                <label>推荐指标（多选已发布指标）</label>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  ${compatMetrics.map(mt => `
+                    <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);cursor:pointer;">
+                      <input type="checkbox" data-rec-metric="${esc(mt.id)}" ${draft.recMetrics.metricIds.has(mt.id)?"checked":""} />
+                      <span>${esc(mt.name)}（${esc(mt.id)}）</span>
+                    </label>
+                  `).join("")}
+                </div>
+              </div>
               <div class="form-grid">
-                <div class="form-field"><label for="mc-ac-prog">程序固定版本</label><input type="text" id="mc-ac-prog" value="${esc(draft.autoCode.prog)}" placeholder="例如：office@v1" /></div>
-                <div class="form-field"><label for="mc-ac-sel">测试入口定位符</label><input type="text" id="mc-ac-sel" value="${esc(draft.autoCode.selector)}" placeholder="例如：tests/test_case.py::test_fn" /></div>
+                <div class="form-field" style="margin-bottom:0;">
+                  <label for="mc-rec-scorer">推荐检查包／模型裁判（选填）</label>
+                  <select id="mc-rec-scorer">
+                    <option value="">默认继承套件／任务评分器</option>
+                    ${compatScorers.map(sc => `<option value="${esc(sc.id)}" ${draft.recMetrics.scorerId===sc.id?"selected":""}>${esc(sc.name)}（${esc(sc.qualStatus||sc.status)}）</option>`).join("")}
+                  </select>
+                </div>
+                <div class="form-field" style="margin-bottom:0;">
+                  <label for="mc-rec-rubric">人工评分细则／推荐判定说明（选填）</label>
+                  <input type="text" id="mc-rec-rubric" value="${esc(draft.recMetrics.rubric)}" placeholder="例如：须引用原文页码，关键数值零误差" />
+                </div>
+              </div>
+            </div>
+          ` : ""}
+
+          ${has("auto_code") ? `
+            <div class="fieldset-box" id="mc-auto-code-card">
+              <div class="fieldset-title">确定性自动化入口（与批量「关联自动化程序」双向同步）</div>
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="mc-ac-prog">已登记固定程序版本</label>
+                  <select id="mc-ac-prog">
+                    ${allProgs.map(p => `<option value="${esc(p.id)}" ${draft.autoCode.prog===p.id?"selected":""}>${esc(p.id)}（固定版本）</option>`).join("")}
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="mc-ac-sel">程序发现入口（selector）</label>
+                  <select id="mc-ac-sel">
+                    <option value="">暂不绑定脚本（保留人工执行）</option>
+                    ${progScripts.map(sc => `<option value="${esc(sc.selector)}" ${draft.autoCode.selector===sc.selector?"selected":""}>${esc(sc.selector)}（${esc(sc.title)}）</option>`).join("")}
+                    ${draft.autoCode.selector && !progScripts.some(sc => sc.selector === draft.autoCode.selector) ? `<option value="${esc(draft.autoCode.selector)}" selected>${esc(draft.autoCode.selector)}</option>` : ""}
+                  </select>
+                </div>
+                <div class="form-field" style="margin-bottom:0;">
+                  <label for="mc-ac-param">参数来源映射（严禁映射预期或封存参考）</label>
+                  <select id="mc-ac-param">
+                    ${paramChoices.map(([v,lbl]) => `<option value="${esc(v)}" ${draft.autoCode.param===v?"selected":""}>${esc(lbl)}</option>`).join("")}
+                  </select>
+                </div>
               </div>
             </div>
           ` : ""}
@@ -2367,6 +2689,90 @@
           draw();
         };
       });
+      // R-10 #1: multi-select branch chips
+      all("[data-branch-tag]",by("modal-card")).forEach(btn=>{
+        btn.onclick=()=>{
+          syncFromDom();
+          const tag=btn.dataset.branchTag;
+          if(draft.multiTurn.branches.has(tag)) draft.multiTurn.branches.delete(tag);
+          else draft.multiTurn.branches.add(tag);
+          draw();
+        };
+      });
+      // R-10 #2: local file upload + dataset sample picker + role change + remove
+      on("mc-tf-upload-btn",()=>by("mc-tf-file-input")?.click());
+      on("mc-tf-file-input",()=>{
+        syncFromDom();
+        const files=Array.from(by("mc-tf-file-input")?.files||[]);
+        files.forEach(fl=>{
+          const sz=fl.size>=1048576?(fl.size/1048576).toFixed(1)+" MB":Math.max(1,Math.round(fl.size/1024))+" KB";
+          draft.attachments.push({name:fl.name,sizeLabel:sz,role:"待审材料",source:"local"});
+        });
+        if(files.length) draw();
+      },"onchange");
+      on("mc-tf-ds-toggle",()=>{syncFromDom();draft.showDsPicker=!draft.showDsPicker;draw();});
+      on("mc-tf-ds-cancel",()=>{syncFromDom();draft.showDsPicker=false;draw();});
+      on("mc-tf-ds-add",()=>{
+        syncFromDom();
+        const dsId=val("mc-tf-ds-sel"), ds=getDataset(dsId);
+        const sampleText=by("mc-tf-ds-sample")?.selectedOptions?.[0]?.textContent||"S-001";
+        const sampleCode=val("mc-tf-ds-sample")||"S-001";
+        const roleTag=val("mc-tf-ds-role")||"规范";
+        const fname=sampleText.includes("·")?sampleText.split("·")[1].trim():`${sampleCode}.pdf`;
+        draft.attachments.push({
+          name:fname, sizeLabel:"数据集引用", role:roleTag, source:"dataset",
+          datasetRef:`${ds?.id||dsId}@${ds?.version||"v1"} · ${sampleCode}`
+        });
+        draft.showDsPicker=false;
+        draw();
+      });
+      all("[data-att-role]",by("modal-card")).forEach(sel=>{
+        sel.onchange=()=>{ const idx=Number(sel.dataset.attRole); if(draft.attachments[idx]) draft.attachments[idx].role=sel.value; };
+      });
+      all("[data-att-remove]",by("modal-card")).forEach(btn=>{
+        btn.onclick=()=>{ syncFromDom(); draft.attachments.splice(Number(btn.dataset.attRemove),1); draw(); };
+      });
+      // R-10 #3: sealed reference picker & controlled registration
+      on("mc-ref-pick-toggle",()=>{syncFromDom();draft.showRefPicker=!draft.showRefPicker;draft.showRefReg=false;draw();});
+      on("mc-ref-reg-toggle",()=>{syncFromDom();draft.showRefReg=!draft.showRefReg;draft.showRefPicker=false;draw();});
+      on("mc-new-ref-cancel",()=>{syncFromDom();draft.showRefReg=false;draw();});
+      all("[data-pick-ref]",by("modal-card")).forEach(cb=>{
+        cb.onchange=()=>{
+          syncFromDom();
+          const rid=cb.dataset.pickRef;
+          if(cb.checked){ if(!draft.refIds.includes(rid)) draft.refIds.push(rid); }
+          else draft.refIds=draft.refIds.filter(x=>x!==rid);
+          draw();
+        };
+      });
+      all("[data-ref-remove]",by("modal-card")).forEach(btn=>{
+        btn.onclick=()=>{ syncFromDom(); draft.refIds=draft.refIds.filter(x=>x!==btn.dataset.refRemove); draw(); };
+      });
+      on("mc-new-ref-save",()=>{
+        syncFromDom();
+        if(!canViewCaseRefs()) return warn("当前角色无权受控登记独立封存参考");
+        const rName=val("mc-new-ref-name"), rVer=val("mc-new-ref-ver")||"v1.0", rBody=val("mc-new-ref-body");
+        if(!rName||!rBody) return warn("请填写参考名称与合成参考要点");
+        const bytes=new TextEncoder().encode(rBody);
+        const digest=WalkthroughContracts.sha256(bytes);
+        const newRef={ id:uid("REF"), name:rName, version:rVer, digest, shortHash:digest.slice(0,8), level:c.classification||"内部", allowedRoles:["qa_auditor","biz_owner","eval_owner"] };
+        materials.set(newRef.id, bytes);
+        state.sealedRefCatalog.unshift(newRef);
+        draft.refIds.push(newRef.id);
+        draft.showRefReg=false;
+        audit("受控登记独立封存参考", `${newRef.id}@${newRef.version} · ${newRef.shortHash}`);
+        draw();
+      });
+      // R-11 #3: recommended metrics checkboxes
+      all("[data-rec-metric]",by("modal-card")).forEach(cb=>{
+        cb.onchange=()=>{
+          const mid=cb.dataset.recMetric;
+          if(cb.checked) draft.recMetrics.metricIds.add(mid);
+          else draft.recMetrics.metricIds.delete(mid);
+        };
+      });
+      // R-11 #4: program version selector refreshes selector list
+      on("mc-ac-prog",()=>{ syncFromDom(); draft.autoCode.selector=""; draw(); },"onchange");
       on("saveAccept",()=>save(true));
     }
 
@@ -2376,11 +2782,19 @@
       const code=draft.code.trim()||uid("CASE");
       if(c.members.some(o=>o.code===code&&o!==m))return warn("编号重复，请改号");
       if(!draft.title.trim()){by("mc-title")?.setAttribute("aria-invalid","true");by("mc-title")?.focus();return warn("请填写必填项：用例标题（已保留全部已填输入）");}
+      if(!draft.expected.trim()){by("mc-exp")?.setAttribute("aria-invalid","true");by("mc-exp")?.focus();return warn("请填写必填项：预期结果与判定依据（已保留全部已填输入）");}
+      // R-11 #4: strict guard blocking expected/sealed ref as execution parameter!
+      const hasAuto=draft.elements.has("auto_code")&&Boolean(draft.autoCode.selector.trim());
+      if(hasAuto){
+        if(!draft.autoCode.param || draft.autoCode.param==="预期" || draft.autoCode.param==="封存参考"){
+          by("mc-ac-param")?.setAttribute("aria-invalid","true");
+          return warn("绑定自动化入口时，参数来源仅可使用「用例输入」或已挂载输入附件（严禁将预期结果或独立封存参考映射为执行参数）");
+        }
+      }
       const extras={};
       if(draft.appType==="model"){if(draft.modelCfg.params.trim())extras["推理参数"]=draft.modelCfg.params.trim();if(draft.modelCfg.metricNote.trim())extras["评价口径"]=draft.modelCfg.metricNote.trim();}
       if(draft.appType==="agent"&&draft.agentSub==="workflow"){if(draft.workflowCfg.nodes.trim())extras["有序节点输入与输出"]=draft.workflowCfg.nodes.trim();if(draft.workflowCfg.branch.trim())extras["分支断言"]=draft.workflowCfg.branch.trim();if(draft.workflowCfg.contract.trim())extras["工具契约"]=draft.workflowCfg.contract.trim();}
       if(draft.appType==="agent"&&draft.agentSub==="hybrid"){if(draft.hybridCfg.snapshot.trim())extras["知识快照或原文"]=draft.hybridCfg.snapshot.trim();if(draft.hybridCfg.faith.trim())extras["忠实度与拒答口径"]=draft.hybridCfg.faith.trim();}
-      const hasAuto=draft.elements.has("auto_code")&&draft.autoCode.selector.trim();
       const add={
         ...original,
         member_id:m?.member_id||uid("M"),
@@ -2393,14 +2807,20 @@
         caseAppType:draft.appType,
         caseAgentSub:draft.agentSub,
         elements:Array.from(draft.elements),
-        multiTurn:draft.elements.has("multi_turn")?{...draft.multiTurn}:null,
+        multiTurn:draft.elements.has("multi_turn")?{branches:Array.from(draft.multiTurn.branches),script:draft.multiTurn.script.trim(),stop:draft.multiTurn.stop.trim()}:null,
+        attachments:draft.attachments.map(a=>({...a})),
+        refIds:[...draft.refIds],
         toolFiles:draft.elements.has("tool_file")?{...draft.toolFiles}:null,
         stateEffect:draft.elements.has("state_side_effect")?{...draft.stateEffect}:null,
-        autoCode:draft.elements.has("auto_code")?{...draft.autoCode}:null,
+        recMetrics:draft.elements.has("rec_metrics")?{metricIds:Array.from(draft.recMetrics.metricIds),scorerId:draft.recMetrics.scorerId,rubric:draft.recMetrics.rubric.trim()}:null,
+        autoCode:hasAuto?{prog:draft.autoCode.prog,selector:draft.autoCode.selector,param:draft.autoCode.param}:null,
+        program:hasAuto?draft.autoCode.prog:(draft.elements.has("auto_code")?"":(m?.program||"")),
+        selector:hasAuto?draft.autoCode.selector:(draft.elements.has("auto_code")?"":(m?.selector||"")),
+        param:hasAuto?draft.autoCode.param:(draft.elements.has("auto_code")?"":(m?.param||"")),
+        automationRef:hasAuto?`${draft.autoCode.prog} ${draft.autoCode.selector}`:(draft.elements.has("auto_code")?"":(m?.automationRef||"")),
+        execMode:hasAuto?"自动化 · 待试跑":(draft.elements.has("auto_code")?"人工执行":(m?.automationRef?"自动化 · 待试跑":"人工执行")),
         extras,
         missing_fields:[],
-        execMode:hasAuto?"待试跑":(m?.automationRef?"待试跑":"人工执行"),
-        automationRef:hasAuto?`${draft.autoCode.prog} :: ${draft.autoCode.selector}`:(m?.automationRef||""),
       };
       add.missing_fields=gaps(add).map(path=>({path,reason:"必填项未完成"}));
       if(confirm&&gaps(add).length)return warn(code+" 缺少 "+gaps(add).join("、"));
@@ -2411,7 +2831,7 @@
     draw();
   }
 
-  // A-03 & R-06 & R-08 #1: Master-detail independent view + colored badges + 0-member empty guidance + inline ai-card
+  // A-03 & R-09 & R-08 #1: cd06fa0 Left-Right Split Layout + Blue Highlight + Colored Badges + 0-Member 3 Guides + Inline ai-card
   function renderCaseSetsInner(){
     if(state.batchImportState) return renderBatchImportWizard();
     if(state.autoAssocState) return renderAutoAssocView();
@@ -2422,77 +2842,74 @@
       </div>
     ` : "";
 
-    if(state.caseSetView !== "detail"){
-      return `
-        ${resumeBar}
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h2 class="card-title">用例集列表（${state.caseSets.length}）</h2>
-              <div class="muted">点击用例集名称或「管理用例」进入独立详情页；已发布版本不可原位修改，须基于此版新建修订。</div>
-            </div>
-            <div class="header-actions">
-              ${button("三路批量导入","batch",writer()?"":"需写权限")}
-              ${button("+ 新建用例集","btn-new-caseset",writer()?"":"需评测负责人",true)}
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>名称与版本</th><th>适用对象类型 / 关联被测对象</th><th>治理与合规</th><th>状态</th><th>成员数</th><th>操作</th></tr></thead>
-              <tbody>
-                ${state.caseSets.map(s=>{
-                  const boundName = s.boundObjectId ? (state.objects.find(o=>o.id===s.boundObjectId)?.name || s.boundObjectId) : "不限定";
-                  return `
-                    <tr class="${s.id===state.selectedCaseSetId?"row-active":""}">
-                      <td>
-                        <button class="text-btn" style="font-weight:600;" data-select-cs="${esc(s.id)}">${esc(s.name)} ${esc(s.version)}</button>
-                        <div class="muted mono">${esc(s.id)} · 指纹 ${esc(s.hash)}</div>
-                      </td>
-                      <td>
-                        ${badgeHtml(frontLabelOf(s), s.applicableType==="model"?"info":s.applicableType==="general"?"neutral":"primary")}
-                        <div class="muted" style="margin-top:2px;">被测对象：${esc(boundName)}</div>
-                      </td>
-                      <td>
-                        <div class="badge-group">
-                          ${badgeHtml(s.govTag||"常规（开发）",(s.govTag||"").includes("留出")?"warning":"neutral")}
-                          ${badgeHtml(s.classification||"内部",classTone(s.classification||"内部"))}
-                        </div>
-                      </td>
-                      <td class="col-nowrap">${badgeHtml(s.status,statusTone(s.status))}${retired(s)?" "+badgeHtml("已停用新引用","warning"):""}</td>
-                      <td class="col-nowrap"><strong>${s.members.length}</strong> 条</td>
-                      <td class="col-actions">
-                        <div class="tools" style="margin:0;">
-                          <button class="btn btn-primary btn-sm" data-select-cs="${esc(s.id)}">管理用例</button>
-                          ${versionButton(s)}
-                          ${historyBtn(s)}
-                        </div>
-                      </td>
-                    </tr>
-                  `;
-                }).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
     const c=getCaseSet(state.selectedCaseSetId) || state.caseSets[0];
-    if(!c){ state.caseSetView="list"; return renderCaseSetsInner(); }
-    const edit=writable(c);
-    const unconfirmedAiCount = c.members.filter(m=>ai(m)&&!m.aiConfirmed).length;
-    const boundName = c.boundObjectId ? (state.objects.find(o=>o.id===c.boundObjectId)?.name || c.boundObjectId) : "不限定（按适用对象类型兼容）";
-    const gateMsg = gate(c);
-    const domainHint = c.category==="office" ? "文档提取正常内容；空页提示无内容；跨页保留页码" : frontLabelOf(c)+"按输入完成校验；缺少材料时拒答";
+    if(c) state.selectedCaseSetId = c.id;
+    const f = state.filters.casesets || {};
+    const statusOpts = ["已发布","草稿","待确认","已停用"];
+    const groupOpts = ["模型评测","Agent 评测","工作流型","自主规划型","混合应用","通用","机密","内部"];
+    const edit = c && writable(c);
+    const unconfirmedAiCount = c ? c.members.filter(m=>ai(m)&&!m.aiConfirmed).length : 0;
+    const boundName = c?.boundObjectId ? (state.objects.find(o=>o.id===c.boundObjectId)?.name || c.boundObjectId) : "不限定（按适用对象类型兼容）";
+    const gateMsg = c ? gate(c) : "";
+    const domainHint = c?.category==="office" ? "文档提取正常内容；空页提示无内容；跨页保留页码" : (c ? frontLabelOf(c) : "通用")+"按输入完成校验；缺少材料时拒答";
 
-    return `
-      ${resumeBar}
-      <div class="card">
-        <div class="detail-nav-bar">
-          <div class="detail-crumb">场景与用例 / 用例集 / <strong>${esc(c.name)} ${esc(c.version)}</strong></div>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-cs-back-list">← 返回用例集列表</button>
+    const leftCol = `
+      <aside class="caseset-left-col" id="cs-left-col" aria-label="用例集列表">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+          <h2 class="card-title" style="margin:0;font-size:15px;">用例集（${state.caseSets.length}）</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${button("批量导入","batch",writer()?"":"需写权限")}
+            ${button("+ 新建用例集","btn-new-caseset",writer()?"":"需评测负责人",true)}
+          </div>
         </div>
+        <div class="cs-filter-compact">
+          <input id="search" type="text" placeholder="搜索用例集名称、编号或标签" value="${esc(f.term||"")}" aria-label="搜索用例集" />
+          <div class="cs-filter-row">
+            <select id="stateFilter" aria-label="按状态筛选">
+              <option value="">全部状态</option>
+              ${statusOpts.map(o=>`<option value="${esc(o)}" ${f.status===o?"selected":""}>${esc(o)}</option>`).join("")}
+            </select>
+            <select id="groupFilter" aria-label="按适用对象类型或密级筛选">
+              <option value="">全部类型/密级</option>
+              ${groupOpts.map(o=>`<option value="${esc(o)}" ${f.group===o?"selected":""}>${esc(o)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="cs-filter-meta">
+            <span id="total" aria-live="polite" class="muted">共 ${state.caseSets.length} 条</span>
+            <button type="button" class="text-btn" id="resetSearch">清空筛选</button>
+          </div>
+        </div>
+        <div class="caseset-left-list" id="cs-card-list">
+          ${state.caseSets.map(s=>{
+            const isSel = c && s.id === c.id;
+            const sBound = s.boundObjectId ? (state.objects.find(o=>o.id===s.boundObjectId)?.name || s.boundObjectId) : "不限定";
+            return `
+              <div class="cs-list-card ${isSel?"selected":""}" data-cs-card="${esc(s.id)}" data-select-cs="${esc(s.id)}" tabindex="0" role="button" aria-pressed="${isSel}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+                  <strong style="font-size:13.5px;line-height:1.35;">${esc(s.name)} ${esc(s.version)}</strong>
+                  ${badgeHtml(s.status,statusTone(s.status))}
+                </div>
+                <div class="muted mono" style="font-size:11.5px;margin-top:3px;">${esc(s.id)} · ${s.members.length} 条 · 指纹 ${esc(s.hash)}</div>
+                <div class="badge-group" style="margin-top:6px;">
+                  ${badgeHtml(frontLabelOf(s), s.applicableType==="model"?"info":s.applicableType==="general"?"neutral":"primary")}
+                  ${badgeHtml(s.govTag||"常规（开发）",(s.govTag||"").includes("留出")?"warning":"neutral")}
+                  ${badgeHtml(s.classification||"内部",classTone(s.classification||"内部"))}
+                  ${retired(s)?badgeHtml("已停用新引用","warning"):""}
+                </div>
+                <div class="muted" style="font-size:11.5px;margin-top:4px;">关联被测对象：${esc(sBound)}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;" data-stop-card="1">
+                  ${versionButton(s)}
+                  ${historyBtn(s)}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </aside>
+    `;
 
+    const rightCol = !c ? `<div class="card"><div class="empty-guide-box"><h4>暂无用例集</h4><p>点击左侧「+ 新建用例集」创建第一个草稿用例集。</p></div></div>` : `
+      <div class="card" id="cs-right-col" style="margin:0;">
         <div class="card-header">
           <div>
             <h2 class="card-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -2509,14 +2926,15 @@
           <div class="header-actions">
             ${edit ? `
               <button class="btn btn-primary btn-sm" id="btn-add-member">+ 新建用例</button>
-              <button class="btn btn-secondary btn-sm" id="btn-start-batch-import">批量导入</button>
-              <button class="btn btn-secondary btn-sm" id="assoc">关联自动化</button>
+              <button class="btn btn-secondary btn-sm" id="btn-start-batch-import">三路批量导入</button>
+              <button class="btn btn-secondary btn-sm" id="assoc">关联自动化程序</button>
               <button class="btn btn-secondary btn-sm" id="meta">编辑元信息</button>
               ${unconfirmedAiCount>0?`<button class="btn btn-secondary btn-sm" id="bulk">批量确认候选</button>`:""}
               <button class="btn btn-primary btn-sm" id="btn-open-cs-confirm">双人确认与发布</button>
             ` : published(c) ? `
               ${button("+ 基于此版新建修订","btn-create-cs-rev",writer()&&!retired(c)?"":"需可用版本及写权限",true)}
             ` : `
+              ${c.status==="待确认"&&writer()?`<button class="btn btn-secondary btn-sm" id="assoc">关联自动化程序</button>`:""}
               <button class="btn btn-primary btn-sm" id="btn-open-cs-confirm">双人确认与发布</button>
             `}
           </div>
@@ -2528,7 +2946,7 @@
           </div>
         ` : (!edit ? `
           <div class="alert alert-warning">
-            <div><strong>当前为只读状态（${esc(c.status)}）：</strong>待确认版本请先在双人确认弹窗中撤回至草稿后再修改成员或元信息。</div>
+            <div><strong>当前为待确认状态（${esc(c.status)}）：</strong>成员与元信息默认只读；在双人确认弹窗撤回或修改自动化关联将自动退回草稿并失效当前签署（完整保留只追加历史审计）。</div>
           </div>
         ` : "")}
 
@@ -2536,7 +2954,7 @@
           <div class="ai-card" id="inline-ai-card">
             <div class="ai-card-header">
               <span class="ai-badge">✦ 智能起草候选（当前锁定：${esc(c.name)} · ${esc(frontLabelOf(c))}）</span>
-              <span class="muted" style="font-size:12px;">${unconfirmedAiCount > 0 ? `<strong style="color:var(--danger);">当前有 ${unconfirmedAiCount} 条智能起草项待人工确认</strong>` : "仅产出可编辑预览，人工勾选后才写入草稿"}</span>
+              <span class="muted" style="font-size:12px;">${unconfirmedAiCount > 0 ? `<strong style="color:var(--danger);">当前有 ${unconfirmedAiCount} 条智能起草项待人工确认</strong>` : "仅产出可编辑预览（默认不自动勾选），人工勾选后才写入草稿"}</span>
             </div>
             <div class="form-grid" style="margin-bottom:6px;">
               ${input("inline-ai-basis","需求依据（粘贴需求或选右侧快捷依据）","","text",true)}
@@ -2576,7 +2994,7 @@
             <p>可从以下三种方式快速开始充实「${esc(c.name)}」，全部自动锁定当前草稿集：</p>
             <div class="empty-guide-actions">
               <button type="button" class="btn btn-primary" id="empty-add-member" ${edit?"":"disabled"}>+ 新建用例</button>
-              <button type="button" class="btn btn-secondary" id="empty-batch-import" ${edit?"":"disabled"}>批量导入到此集</button>
+              <button type="button" class="btn btn-secondary" id="empty-batch-import" ${edit?"":"disabled"}>导入当前集</button>
               ${state.aiEnabled ? `<button type="button" class="btn btn-ai" id="empty-ai-draft" ${edit?"":"disabled"}>✦ AI 辅助起草</button>` : ""}
             </div>
           </div>
@@ -2587,16 +3005,19 @@
               <tbody>
                 ${c.members.map((m,i)=>{
                   const missingList = gaps(m);
+                  const elems = m.elements?.length ? m.elements : ["basic"];
                   return `
                     <tr>
                       <td class="mono col-nowrap">${esc(m.code)}</td>
                       <td>
-                        <strong>${esc(m.title)}</strong>
+                        <button type="button" class="member-title-link" data-open-member="${i}">${esc(m.title)}</button>
                         <div class="badge-group" style="margin-top:4px;">
-                          ${(m.elements||["basic"]).map(e=>badgeHtml(
-                            e==="multi_turn"?"多轮交互":e==="tool_file"?"多文件/产物":e==="state_side_effect"?"初态/终态/禁控":e==="auto_code"?"自动化入口":"基础用例",
-                            e==="basic"?"neutral":"info"
+                          ${elems.map(e=>badgeHtml(
+                            e==="multi_turn"?"多轮交互":e==="tool_file"?"多文件/产物":e==="state_side_effect"?"初态/终态/禁控":e==="rec_metrics"?"推荐指标":e==="auto_code"?"自动化入口":"基础用例",
+                            e==="basic"?"neutral":e==="rec_metrics"?"ai":"info"
                           )).join("")}
+                          ${(m.refIds||[]).length ? badgeHtml(`受控参考 ${m.refIds.length}`,"warning") : ""}
+                          ${(m.attachments||[]).length ? badgeHtml(`输入附件 ${m.attachments.length}`,"neutral") : ""}
                         </div>
                       </td>
                       <td>
@@ -2604,7 +3025,13 @@
                         ${missingList.length ? `<div class="reason">缺项：${esc(missingList.join("、"))}</div>` : ""}
                       </td>
                       <td class="col-nowrap">
-                        ${badgeHtml(m.execMode||"人工执行", (m.execMode||"").includes("已跑通")||(m.execMode||"").includes("已试跑")?"success":(m.execMode||"").includes("待试跑")?"primary":"warning")}
+                        ${(() => {
+                          const em = m.execMode || "人工执行";
+                          const driverLabel = m.automationRef ? "绑定脚本自动跑" : em.includes("适配器") ? "通用适配器自动跑" : em === "待补脚本" ? "人工执行" : "人工执行";
+                          const driverTone = m.automationRef ? "primary" : em.includes("适配器") ? "info" : "warning";
+                          const statusSub = m.automationRef ? ((em.includes("已跑通") || em.includes("已试跑")) ? badgeHtml("已跑通","success") : badgeHtml("待试跑","warning")) : (em === "待补脚本" ? badgeHtml("待补脚本","neutral") : "");
+                          return `<div class="badge-group">${badgeHtml(driverLabel, driverTone)}${statusSub}</div>`;
+                        })()}
                         ${m.automationRef ? `<div class="muted mono" style="max-width:170px;overflow:hidden;text-overflow:ellipsis;" title="${esc(m.automationRef)}">${esc(m.automationRef)}</div>` : ""}
                       </td>
                       <td class="col-nowrap">
@@ -2614,7 +3041,7 @@
                         <div class="tools" style="margin:0;">
                           ${button(edit?"编辑":"查看详情","mem"+i)}
                           ${edit&&ai(m)&&!m.aiConfirmed?button("确认采纳","accept"+i,"",true):""}
-                          ${edit?`<button id="del${i}" type="button" class="btn btn-danger-outline btn-sm">删除</button>`:""}
+                          ${edit?`<button id="del${i}" type="button" class="btn btn-danger-outline btn-sm">移除</button>`:""}
                         </div>
                       </td>
                     </tr>
@@ -2626,14 +3053,25 @@
         `}
       </div>
     `;
+
+    return `${resumeBar}<div class="caseset-split">${leftCol}${rightCol}</div>`;
   }
   const historyBtn=x=>`<button class="text-btn" data-history="${esc(x.id)}">历史与新修订</button>`;
   function bindCases(){
     if(state.batchImportState){ bindBatchImportWizard(); return; }
     if(state.autoAssocState){ bindAutoAssocView(); return; }
     const c=getCaseSet(state.selectedCaseSetId);
-    all("[data-select-cs]").forEach(b=>b.onclick=()=>{state.selectedCaseSetId=b.dataset.selectCs;state.caseSetView="detail";render();});
-    on("btn-cs-back-list",()=>{state.caseSetView="list";render();});
+    all("[data-select-cs]").forEach(el=>{
+      const pick=(e)=>{
+        if(e.target.closest("[data-stop-card]"))return;
+        state.selectedCaseSetId=el.dataset.selectCs;render();
+      };
+      el.onclick=pick;
+      el.onkeydown=(e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(e);}};
+    });
+    all("[data-open-member]").forEach(el=>{
+      el.onclick=()=>{ const idx=Number(el.dataset.openMember); if(c?.members[idx]) member(c, c.members[idx]); };
+    });
     on("btn-new-caseset",()=>editMeta());on("meta",()=>editMeta(c));
     on("btn-create-cs-rev",()=>revision(c));on("btn-open-cs-confirm",()=>sign(c));
     on("btn-add-member",()=>member(c));on("empty-add-member",()=>member(c));
@@ -2699,7 +3137,7 @@
           ${inlineCandidates.map((x,i)=>`
             <div class="ai-proposal-item" id="inl-prop-${i}">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                ${tick("inl-pick-"+i,"勾选写入 · 来源："+x.aiOrigin,true)}
+                ${tick("inl-pick-"+i,"勾选写入 · 来源："+x.aiOrigin,false)}
                 <button type="button" class="text-btn" style="color:var(--danger);" id="inl-drop-${i}">移除</button>
               </div>
               <div class="form-grid">
@@ -2713,6 +3151,8 @@
         on("btn-inline-ai-commit",()=>{
           if(!writable(c,rowSnap)||!state.aiEnabled||state.demoFlags.versionChanged||state.demoFlags.sourceLost){by("inline-ai-warn").textContent=changed;return;}
           if(!inlineCandidates.length){by("inline-ai-warn").textContent="请按最新条件重新预览";return;}
+          const checkedCount=inlineCandidates.filter((_,i)=>by("inl-pick-"+i)?.checked).length;
+          if(!checkedCount){by("inline-ai-warn").textContent="请先勾选至少 1 条候选再写入草稿";return;}
           let n=0;
           inlineCandidates.forEach((x,i)=>{
             if(!by("inl-pick-"+i)?.checked||c.members.some(m=>m.code===x.code))return;
@@ -2929,12 +3369,12 @@
     on("rc-target",syncRc,"onchange");syncRc();
   }
 
-  // A-09 & R-07 #5 & R-08 #4: Restore in-page Automation Association view + editable in-table mapping + ai-card
+  // A-13 & R-12: 4-State Bidirectional Automation Reconciliation + Top Summary Strip + Direct Program Import Shortcut + Extra Script Reverse Import
   function startAutoAssoc(c){
-    if(!writable(c))return toast(changed);
+    if(!writer()||!c||published(c)||retired(c))return toast(changed);
     const progs=state.programs.filter(p=>c.category==="general"||p.category===c.category);
     if(!progs.length)return register(c,()=>startAutoAssoc(c));
-    state.autoAssocState={csId:c.id,row:c.row,programVer:progs[0].id};
+    state.autoAssocState={csId:c.id,row:c.row,programVer:progs[0].id,ignoredExtras:[]};
     render();
   }
   function renderAutoAssocView(){
@@ -2942,57 +3382,127 @@
     if(!c){state.autoAssocState=null;return renderCaseSetsInner();}
     const progs=state.programs.filter(p=>c.category==="general"||p.category===c.category);
     const prog=progs.find(p=>p.id===aa.programVer)||progs[0];
+    const allScripts=prog?.discoveredScripts||(prog?.cases||[]).flatMap(x=>(x.matches||[]).map(sel=>({code:x.code,selector:sel,filePath:x.filePath||"tests/suite.py",fnName:sel.split("::").pop(),title:x.title,inputSchema:x.inputSchema||[{name:"query_input",type:"string",required:true}]})));
+    const memberCodes=new Set(c.members.map(m=>m.code));
+    const boundSelectors=new Set(c.members.map(m=>m.selector).filter(Boolean));
+    const ignoredSet=new Set(aa.ignoredExtras||[]);
+    const rowAnalysis=c.members.map(m=>{
+      const byCode=allScripts.filter(s=>s.code===m.code);
+      const caseEntry=prog?.cases.find(x=>x.code===m.code);
+      const hits=byCode.length?byCode:(caseEntry?.matches||[]).map(sel=>({code:m.code,selector:sel,filePath:sel.includes("::")?sel.split("::")[0]:"tests/suite.py",fnName:sel.split("::").pop(),title:m.title,inputSchema:caseEntry?.inputSchema||[{name:"query_input",type:"string",required:true}]}));
+      const kind=hits.length===1?"unique":hits.length>1?"ambiguous":"manual_only";
+      return {m,hits,kind};
+    });
+    const extraScripts=allScripts.filter(s=>!memberCodes.has(s.code)&&!boundSelectors.has(s.selector)&&!ignoredSet.has(s.selector));
+    const cntX=c.members.length;
+    const cntY=allScripts.length;
+    const cntA=rowAnalysis.filter(r=>r.kind==="unique").length;
+    const cntB=rowAnalysis.filter(r=>r.kind==="ambiguous").length;
+    const cntC=rowAnalysis.filter(r=>r.kind==="manual_only").length;
+    const cntD=extraScripts.length;
+    const isDraft=c.status==="草稿";
+
     return `
       <div class="card">
         <div class="detail-nav-bar">
-          <div class="detail-crumb">场景与用例 / 用例集 / ${esc(c.name)} / <strong>关联自动化程序</strong></div>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-aa-back">← 返回用例集详情</button>
+          <div class="detail-crumb">场景与用例 / 用例集 / ${esc(c.name)} / <strong>关联自动化程序（双向对账）</strong></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-aa-back">← 返回用例集</button>
         </div>
         <div class="card-header">
           <div>
             <h2 class="card-title">用例与自动化程序关联及参数映射 · ${esc(c.name)} ${esc(c.version)}</h2>
-            <div class="muted">按固定程序版本配置定位符与参数来源；严禁将预期结果或独立封存参考映射为执行参数，保存后须试跑复验。</div>
+            <div class="muted">按固定程序版本进行 4 种匹配状态双向对账；与单条用例「+ 确定性自动化入口」共享底层数据、实时双向同步。</div>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="runMap">试跑已保存映射</button>
         </div>
+
+        <div class="alert alert-info" id="aa-plain-guide" style="margin-bottom:10px;">
+          <div><strong>执行驱动说明：</strong>通用大模型与接口类 Agent 评测默认由平台「通用适配器自动跑」，无需编写脚本；仅当有自定义脚本时在此绑定「绑定脚本自动跑」，未写脚本可直接「人工执行」或在任务中走「外部回传接收」。</div>
+        </div>
+        <div class="reconcile-strip" id="aa-summary-strip">
+          <div class="reconcile-counts">
+            <strong>本集 ${cntX} 条 · 程序发现 ${cntY} 条</strong>
+            <span>｜</span>
+            ${badgeHtml(`唯一匹配 ${cntA}`,"success")}
+            ${badgeHtml(`歧义待选 ${cntB}`,"warning")}
+            ${badgeHtml(`仅手工 ${cntC}`,"neutral")}
+            ${badgeHtml(`程序多出未入集 ${cntD}`,"info")}
+          </div>
+          <div style="font-size:12.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="muted">尚未编写手工用例？可直接通过「三路批量导入 → 自动化程序清单」从 0 生成用例集</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-aa-goto-program-import">直达程序清单导入 →</button>
+          </div>
+        </div>
+
+        ${!isDraft ? `
+          <div class="alert alert-warning">
+            <div><strong>当前用例集处于「${esc(c.status)}」态：</strong>保存关联修改将自动退回草稿并失效当前有效签署（完整保留只追加历史审计）；目标非草稿态禁止反向导入未入集脚本。</div>
+          </div>
+        ` : ""}
+
         ${state.aiEnabled ? `
           <div class="ai-card">
             <div class="ai-card-header">
               <span class="ai-badge">✦ 智能匹配脚本与参数建议</span>
-              <span class="muted" style="font-size:12px;">仅推荐唯一明确匹配，歧义与无匹配保留人工</span>
+              <span class="muted" style="font-size:12px;">仅预选唯一匹配，歧义项严禁自动绑定</span>
             </div>
-            <div class="muted">已依据 <span class="mono">${esc(prog?.id||"固定程序")}</span> 发现清单自动标注唯一匹配项与获准输入参数建议；关闭 AI 辅助后仍可 100% 纯手工编辑。</div>
+            <div class="muted">已依据 <span class="mono">${esc(prog?.id||"固定程序")}</span> 发现清单自动标注唯一匹配项与获准输入参数建议；关闭 AI 辅助后仍可 100% 纯手工编辑与对账。</div>
           </div>
-        ` : `<div class="alert alert-info"><div>AI 辅助已关闭（手动降级模式），您可直接逐行手工选择处理方式、定位符与参数来源。</div></div>`}
-        <div style="max-width:420px;margin-bottom:12px;">
-          ${select("program","选择已登记固定程序版本（不使用漂移分支）",progs.map(p=>[p.id,`${p.id}（已核验清单 · ${p.cases.length} 项）`]),prog?.id)}
+        ` : `<div class="alert alert-info"><div>AI 辅助已关闭（手动降级模式），您可直接逐行手工完成 4 种匹配处置、参数映射与反向导入。</div></div>`}
+
+        <div style="max-width:440px;margin-bottom:12px;">
+          ${select("program","选择已登记固定程序版本（不使用漂移分支）",progs.map(p=>[p.id,`${p.id}（已核验清单 · ${p.cases.length} 项 / 发现脚本 ${(p.discoveredScripts||[]).length} 条）`]),prog?.id)}
         </div>
         <div id="aa-warn" class="reason" role="alert" style="margin-bottom:8px;"></div>
+
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>用例编号与标题</th><th>匹配结果</th><th>处理方式</th><th>关联定位符</th><th>参数来源</th></tr></thead>
+            <thead><tr><th>用例编号与标题</th><th>匹配状态</th><th>处置方式</th><th>关联定位符（文件::函数）</th><th>参数来源映射</th></tr></thead>
             <tbody>
-              ${c.members.map((m,i)=>{
-                const hits=prog?.cases.find(x=>x.code===m.code)?.matches||[];
-                const hint=state.aiEnabled&&hits.length===1?hits[0]:"";
-                const curMode=m.program?(m.automationRef?"关联自动化":"人工"):(hint?"关联自动化":"人工");
-                const curSel=m.selector??hint;
-                const curParam=m.param??(hint?"用例输入":"");
+              ${rowAnalysis.map(({m,hits,kind},i)=>{
+                const hint=kind==="unique"?hits[0].selector:"";
+                const curMode=m.program
+                  ?(m.automationRef?"关联自动化":(m.execMode==="待补脚本"?"待补脚本":"人工"))
+                  :(kind==="unique"?"关联自动化":"人工");
+                const curSel=m.selector??(kind==="unique"?hint:"");
+                const curParam=m.param??(kind==="unique"?"用例输入":"");
+                const selOptions=kind==="ambiguous"?hits:kind==="unique"?hits:allScripts;
+                const schemaList=(selOptions.find(s=>s.selector===curSel)||hits[0])?.inputSchema||[{name:"query_input",type:"string",required:true}];
+                const attOpts=(m.attachments||[]).map(a=>[`附件:${a.role}:${a.name}`,`输入附件 · ${a.name}（${a.role}）`]);
+                const paramOpts=[["","请选择参数来源"],["用例输入","用例输入"],...attOpts,["预期","预期（禁止映射）"],["封存参考","封存参考（禁止映射）"]];
                 return `
                   <tr>
                     <td><span class="mono">${esc(m.code)}</span><div><strong>${esc(m.title)}</strong></div></td>
-                    <td class="col-nowrap">${hits.length>1?badgeHtml("多候选歧义（留人工）","warning"):hits.length===1?badgeHtml("唯一明确匹配","success"):badgeHtml("无对应脚本（留人工）","neutral")}</td>
+                    <td class="col-nowrap">
+                      ${kind==="unique"?badgeHtml("唯一匹配","success"):kind==="ambiguous"?badgeHtml("歧义待选","warning"):badgeHtml("未发现对应脚本","neutral")}
+                    </td>
                     <td>
                       <select id="mode${i}" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;">
                         <option value="人工" ${curMode==="人工"?"selected":""}>保留人工执行</option>
-                        <option value="关联自动化" ${curMode==="关联自动化"?"selected":""}>关联自动化（待试跑）</option>
+                        <option value="关联自动化" ${curMode==="关联自动化"?"selected":""}>${kind==="unique"?"绑定此脚本（待试跑）":"关联自动化（待试跑）"}</option>
+                        ${kind==="manual_only"?`<option value="待补脚本" ${curMode==="待补脚本"?"selected":""}>标记待补脚本</option>`:""}
                       </select>
                     </td>
-                    <td><input id="selector${i}" type="text" value="${esc(curSel)}" placeholder="如 check_1" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;width:100%;" /></td>
                     <td>
-                      <select id="param${i}" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;">
-                        ${["","用例输入","预期","封存参考"].map(opt=>`<option value="${opt}" ${curParam===opt?"selected":""}>${opt||"请选择"}</option>`).join("")}
+                      <select id="selector${i}" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;width:100%;">
+                        <option value="">${kind==="ambiguous"?"请选择歧义候选脚本（禁自动绑定）":"暂不选择定位符"}</option>
+                        ${selOptions.map(s=>`<option value="${esc(s.selector)}" ${curSel===s.selector?"selected":""}>${esc(s.selector)}（${esc(s.title||s.fnName)}）</option>`).join("")}
+                        ${curSel&&!selOptions.some(s=>s.selector===curSel)?`<option value="${esc(curSel)}" selected>${esc(curSel)}</option>`:""}
                       </select>
+                    </td>
+                    <td>
+                      <select id="param${i}" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;width:100%;">
+                        ${paramOpts.map(([v,lbl])=>`<option value="${esc(v)}" ${curParam===v?"selected":""}>${esc(lbl)}</option>`).join("")}
+                      </select>
+                      <details class="param-map-drawer">
+                        <summary style="cursor:pointer;font-weight:600;color:var(--text-secondary);">展开脚本入参签名（${schemaList.length} 项）</summary>
+                        ${schemaList.map(sc=>`
+                          <div class="param-map-row">
+                            <span class="mono">${esc(sc.name)}${sc.required?' <span class="req-star">*</span>':""} (${esc(sc.type)})</span>
+                            <span class="muted">绑定来源：${esc(curParam||"待选择获准输入")}</span>
+                          </div>
+                        `).join("")}
+                      </details>
                     </td>
                   </tr>
                 `;
@@ -3000,9 +3510,36 @@
             </tbody>
           </table>
         </div>
-        <div class="wizard-footer">
+
+        <div class="wizard-footer" style="margin-bottom:16px;">
           <button type="button" class="btn btn-secondary" id="btn-aa-cancel">取消</button>
           <button type="button" class="btn btn-primary" id="btn-aa-save">保存关联与参数映射</button>
+        </div>
+
+        <div class="fieldset-box" id="aa-extra-section" style="margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div class="fieldset-title" style="margin:0;">该程序版本中尚未加入本集的自动化脚本（${cntD} 条）</div>
+            ${cntD>0?`<button type="button" class="btn btn-primary btn-sm" id="btn-aa-import-extra" ${isDraft?"":"disabled title='目标用例集非草稿态，禁止反向导入'"}>同步导入勾选脚本到当前草稿集</button>`:""}
+          </div>
+          ${cntD===0 ? `<div class="muted" style="font-size:12.5px;">当前程序版本中已无未归属脚本。</div>` : `
+            <div class="muted" style="font-size:12px;margin-bottom:8px;">勾选后将作为新用例写入当前草稿集并自动绑定定位符（置为「自动化 · 待试跑」）；若缺业务预期将标注结构化缺项，补齐前严禁送签或双签发布。</div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>勾选导入</th><th>建议编号与名称</th><th>文件路径与定位符</th><th>入参签名</th><th>操作</th></tr></thead>
+                <tbody>
+                  ${extraScripts.map((sc,idx)=>`
+                    <tr>
+                      <td class="col-nowrap"><input type="checkbox" data-extra-import="${idx}" ${isDraft?"":"disabled"} aria-label="勾选同步导入 ${esc(sc.code)}" /></td>
+                      <td><span class="mono">${esc(sc.code)}</span><div><strong>${esc(sc.title)}</strong></div></td>
+                      <td class="mono">${esc(sc.selector)}</td>
+                      <td class="muted mono">${esc((sc.inputSchema||[]).map(p=>p.name+(p.required?"*":"")).join(", "))}</td>
+                      <td class="col-nowrap"><button type="button" class="text-btn" data-extra-ignore="${esc(sc.selector)}">本次忽略</button></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          `}
         </div>
       </div>
     `;
@@ -3010,23 +3547,86 @@
   function bindAutoAssocView(){
     const aa=state.autoAssocState, c=getCaseSet(aa?.csId);
     if(!c)return;
-    const back=()=>{state.autoAssocState=null;state.caseSetView="detail";render();};
+    const progs=state.programs.filter(p=>c.category==="general"||p.category===c.category);
+    const prog=progs.find(p=>p.id===aa.programVer)||progs[0];
+    const allScripts=prog?.discoveredScripts||[];
+    const memberCodes=new Set(c.members.map(m=>m.code));
+    const boundSelectors=new Set(c.members.map(m=>m.selector).filter(Boolean));
+    const ignoredSet=new Set(aa.ignoredExtras||[]);
+    const extraScripts=allScripts.filter(s=>!memberCodes.has(s.code)&&!boundSelectors.has(s.selector)&&!ignoredSet.has(s.selector));
+
+    const back=()=>{state.autoAssocState=null;render();};
     on("btn-aa-back",back);on("btn-aa-cancel",back);
     on("program",()=>{aa.programVer=val("program");render();},"onchange");
+    on("btn-aa-goto-program-import",()=>{
+      state.autoAssocState=null;
+      startBatchImport(c.id);
+      if(state.batchImportState){ state.batchImportState.sourceType="auto_program"; render(); }
+    });
     on("runMap",()=>{
       if(!writable(c,aa.row))return toast(changed);
       c.members.filter(x=>x.automationRef).forEach(m=>m.execMode="已跑通");
       invalidate(c,"验证已保存映射");aa.row=c.row;render();toast("已完成本地映射检查，未执行外部程序");
     });
-    on("btn-aa-save",()=>{
+    all("[data-extra-ignore]").forEach(btn=>{
+      btn.onclick=()=>{
+        aa.ignoredExtras=[...(aa.ignoredExtras||[]), btn.dataset.extraIgnore];
+        render();
+      };
+    });
+    on("btn-aa-import-extra",()=>{
       if(!writable(c,aa.row)){by("aa-warn").textContent=changed;return;}
+      const picked=all("[data-extra-import]").filter(cb=>cb.checked).map(cb=>extraScripts[Number(cb.dataset.extraImport)]).filter(Boolean);
+      if(!picked.length){by("aa-warn").textContent="请先勾选至少 1 条未入集自动化脚本";return;}
+      picked.forEach(sc=>{
+        const mem={
+          member_id:uid("M"), code:sc.code, title:sc.title,
+          input:sc.title, steps:"由自动化脚本执行", expected:"",
+          elements:["basic","auto_code"],
+          program:prog.id, selector:sc.selector, param:"用例输入",
+          autoCode:{prog:prog.id,selector:sc.selector,param:"用例输入"},
+          automationRef:`${prog.id} ${sc.selector}`,
+          execMode:"自动化 · 待试跑",
+          missing_fields:[]
+        };
+        mem.missing_fields=gaps(mem).map(path=>({path,reason:"反向导入脚本缺少业务预期，补齐前禁发布"}));
+        c.members.push(mem);
+      });
+      invalidate(c,`反向同步导入 ${picked.length} 条程序脚本`);
+      aa.row=c.row;
+      render();
+      toast(`已同步导入 ${picked.length} 条脚本至草稿集（缺业务预期已标缺项，补齐前不可发布）`);
+    });
+    on("btn-aa-save",()=>{
+      if(!writer()||published(c)||retired(c)||c.row!==aa.row){by("aa-warn").textContent=changed;return;}
+      const wasPending=c.status==="待确认";
       const rows=c.members.map((m,i)=>({execMode:val("mode"+i),selector:val("selector"+i),param:val("param"+i),program:val("program")}));
-      const badIdx=rows.findIndex(x=>x.execMode==="关联自动化"&&(!x.selector||x.param!=="用例输入"));
-      if(badIdx>=0){by("aa-warn").textContent=`${c.members[badIdx].code} 请填写定位符，且参数来源仅可使用「用例输入」（禁止预期或封存参考）`;return;}
-      rows.forEach((x,i)=>Object.assign(c.members[i],x,{automationRef:x.execMode==="关联自动化"?`${x.program} ${x.selector}`:"",execMode:x.execMode==="关联自动化"?"待试跑":"人工执行"}));
-      invalidate(c,"修改执行映射");
-      state.autoAssocState=null;state.caseSetView="detail";render();
-      toast("已保存映射 · 待试跑 "+c.members.filter(x=>x.automationRef).length+" 条");
+      const isAllowedParam=p=>p==="用例输入"||(p||"").startsWith("附件:");
+      const badIdx=rows.findIndex(x=>x.execMode==="关联自动化"&&(!x.selector||!isAllowedParam(x.param)));
+      rows.forEach((_,i)=>{
+        by("selector"+i)?.setAttribute("aria-invalid","false");
+        by("param"+i)?.setAttribute("aria-invalid","false");
+      });
+      if(badIdx>=0){
+        if(!rows[badIdx].selector) by("selector"+badIdx)?.setAttribute("aria-invalid","true");
+        if(!isAllowedParam(rows[badIdx].param)) by("param"+badIdx)?.setAttribute("aria-invalid","true");
+        by("aa-warn").textContent=`${c.members[badIdx].code} 请填写定位符，且参数来源仅可使用「用例输入」或已挂载输入附件（禁止预期或封存参考）`;
+        return;
+      }
+      rows.forEach((x,i)=>{
+        const cur=c.members[i];
+        const elems=new Set(cur.elements?.length?cur.elements:["basic"]);
+        if(x.execMode==="关联自动化") elems.add("auto_code"); else elems.delete("auto_code");
+        Object.assign(cur,x,{
+          elements:Array.from(elems),
+          autoCode:x.execMode==="关联自动化"?{prog:x.program,selector:x.selector,param:x.param}:null,
+          automationRef:x.execMode==="关联自动化"?`${x.program} ${x.selector}`:"",
+          execMode:x.execMode==="关联自动化"?"自动化 · 待试跑":(x.execMode==="待补脚本"?"待补脚本":"人工执行")
+        });
+      });
+      invalidate(c,wasPending?"待确认集修改自动化关联，原签署失效":"修改执行映射");
+      state.autoAssocState=null;render();
+      toast(wasPending?"已保存映射并自动退回草稿（原签署已失效并记入只追加审计）":"已保存映射 · 待试跑 "+c.members.filter(x=>x.automationRef).length+" 条");
     });
   }
 
@@ -3338,8 +3938,14 @@
     }else if(bi.step===2){
       body=`
         <div class="card">
-          <h3 class="card-title" style="margin-bottom:10px;">② 读取来源与字段映射</h3>
-          <div class="muted" style="margin-bottom:10px;">仅用合成材料，刷新重置；每批最多 500 行、文件 2 MB。</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h3 class="card-title" style="margin:0;">② 读取来源与字段映射</h3>
+            <div class="tools" style="margin:0;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-dl-cases-csv">下载标准表格模板（CSV）</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-dl-cases-json">下载定义文件模板（JSON）</button>
+            </div>
+          </div>
+          <div class="muted" style="margin-bottom:10px;">仅用合成材料，刷新重置；离线原型单批上限 500 行 / 2 MB（生产平台单批基线 ≥ 2,000 条）。附件与参考引用严禁填写公网链接。</div>
           ${bi.sourceType==="table" ? `
             ${state.aiEnabled ? `
               <div class="ai-card">
@@ -3390,16 +3996,17 @@
       const updCnt=bi.rows.filter(r=>r.op==="更新").length;
       const skipCnt=bi.rows.filter(r=>r.op==="跳过").length;
       const badCnt=bi.rows.filter(r=>r.op==="隔离").length;
+      const gapCnt=bi.rows.filter(r=>!r.error&&gaps(r).length>0).length;
       body=`
         <div class="dual-check-grid">
-          <div class="card" style="margin:0;border-color:${badCnt?"#fde68a":"#86efac"};">
+          <div class="card" style="margin:0;border-color:${badCnt||gapCnt?"#fde68a":"#86efac"};">
             <strong style="font-size:13.5px;">规则检查（决定放行与隔离）</strong>
-            <div class="muted" style="margin-top:4px;">新增 <strong>${addCnt}</strong> · 更新 <strong>${updCnt}</strong> · 跳过 <strong>${skipCnt}</strong> · 错误隔离 <strong>${badCnt}</strong>（隔离项不阻断有效行写入）。</div>
+            <div class="muted" style="margin-top:4px;">新增 <strong>${addCnt}</strong> · 更新 <strong>${updCnt}</strong> · 跳过 <strong>${skipCnt}</strong> · 错误隔离 <strong>${badCnt}</strong>${gapCnt?` · 缺预期/缺项 <strong>${gapCnt}</strong>`:""}（隔离项不阻断有效行写入）。</div>
           </div>
           ${state.aiEnabled ? `
             <div class="ai-card" style="margin:0;">
               <strong style="font-size:13.5px;color:var(--ai);">✦ 智能检查发现（只提示不改门禁）</strong>
-              <div class="muted" style="margin-top:4px;">${badCnt ? `检测到 ${badCnt} 条缺项或异常行，建议先写入有效行，修正后仅重传错误行（幂等更新不重复）。` : "全部字段结构完整、无参考泄漏风险，可直接确认写入目标草稿集。"}</div>
+              <div class="muted" style="margin-top:4px;">${badCnt||gapCnt ? `检测到 ${badCnt} 条隔离异常行与 ${gapCnt} 条缺预期／缺项行；有效行写入草稿后，缺项须补齐方可送签发布。` : "全部字段结构完整、无缺项且无参考泄漏风险，可直接确认写入目标草稿集。"}</div>
             </div>
           ` : `<div class="card" style="margin:0;"><span class="muted">AI 检查已关闭（手动降级模式），仅展示权威规则检查结果。</span></div>`}
         </div>
@@ -3454,9 +4061,40 @@
       </div>
     `;
   }
+  function downloadTemplateFile(filename, content, mime = "text/plain;charset=utf-8") {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(`已生成标准模板文件：${filename}`);
+  }
   function bindBatchImportWizard(){
     const bi=state.batchImportState;
     if(!bi)return;
+    on("btn-dl-cases-csv", () => downloadTemplateFile(
+      "cases-standard-template.csv",
+      "\uFEFFsource_case_id,title,expected,precondition,input,steps,interaction_branches,input_files,independent_ref,recommended_metrics\nCASE-TPL-01,合同违约金条款核对,准确输出违约金上限并附页码依据,已上传待审合同文本,核对合同第 4 页违约金条款,1. 定位条款；2. 核对数值,\"澄清,拒绝\",contract.pdf:待审材料,REF-LIB-02@v1.0,M-FACT\n",
+      "text/csv;charset=utf-8"
+    ));
+    on("btn-dl-cases-json", () => downloadTemplateFile(
+      "case-def-v1-template.json",
+      JSON.stringify({
+        schema_version: "case-def/v1",
+        source_case_id: "CASE-JSON-01",
+        title: "文档关键数值核对示例",
+        expected: "提取关键数值并与规范一致，无占位符残留",
+        precondition: "受控合成测试环境",
+        input: "核对总布置评审文档中的轴距与整备质量",
+        steps: ["读取输入文档", "提取并核对关键数值"],
+        interaction_branches: ["澄清", "拒绝"],
+        input_files: [{ path: "attachments/norm.pdf", role: "规范" }],
+        independent_refs: ["REF-LIB-01@v1.0"],
+        recommended_metrics: ["M-FACT"]
+      }, null, 2),
+      "application/json;charset=utf-8"
+    ));
     const cancel=()=>{state.batchImportState=null;_biBook=null;render();};
     on("btn-bi-cancel",cancel);
     on("btn-bi-finish",()=>{
@@ -4429,10 +5067,11 @@
         if(!val("lack")){by("lack")?.setAttribute("aria-invalid","true");return warn("选择「无法判断」时请填写缺证原因");}
       }else if(verdict==="扣分"){
         if(score==="5/5")return warn("当前分项全为满分 5 分，如判定扣分请先下调对应分项分值");
-        if(!val("cite0")||!val("cite1")){
-          if(!val("cite0"))by("cite0")?.setAttribute("aria-invalid","true");
-          if(!val("cite1"))by("cite1")?.setAttribute("aria-invalid","true");
-          return warn("判定「扣分」时，请填写各项扣分理由与证据定位");
+        const missingDeduct=[0,1].filter(i=>val("point"+i)!=="5"&&!val("cite"+i));
+        [0,1].forEach(i=>by("cite"+i)?.setAttribute("aria-invalid",String(missingDeduct.includes(i))));
+        if(missingDeduct.length){
+          by("cite"+missingDeduct[0])?.focus();
+          return warn("判定「扣分」时，请填写扣分项的理由与证据定位");
         }
       }else if(score!=="5/5"){
         return warn("存在未满分的分项，系统建议判定为「扣分」或调整分值后再提交通过");
@@ -4458,8 +5097,12 @@
       }
       for(let i=0;i<2;i++){
         const lbl=by("cite-lbl-"+i), inp=by("cite"+i);
-        if(lbl) lbl.innerHTML=isDeduct?reqLabel("扣分理由与证据定位",true):"证据位置及依据（通过时选填）";
-        if(inp) inp.setAttribute("aria-required",String(isDeduct));
+        const itemDeduct=isDeduct && val("point"+i)!=="5";
+        if(lbl) lbl.innerHTML=itemDeduct?reqLabel("扣分理由与证据定位",true):(isDeduct?"证据位置及依据（满分项选填）":"证据位置及依据（通过时选填）");
+        if(inp){
+          inp.setAttribute("aria-required",String(itemDeduct));
+          if(!itemDeduct) inp.setAttribute("aria-invalid","false");
+        }
       }
     }
     on("point0",()=>syncBlind(true),"onchange");
@@ -4612,7 +5255,7 @@
         <div class="table-wrap">
           <table class="data-table">
             <thead>
-              <tr><th>任务编号与名称</th><th>对象与版本</th><th>档位</th><th>业务／评测负责</th><th>四态摘要</th><th>操作</th></tr>
+              <tr><th>任务编号与名称</th><th>被测对象与版本</th><th>档位</th><th>业务／评测负责</th><th>四态摘要</th><th>操作</th></tr>
             </thead>
             <tbody>
               ${state.tasks.map((t) => {
@@ -4852,6 +5495,20 @@
               <input type="text" value="业务：${esc(t.bizOwnerName)} ｜ 评测：${esc(t.evalOwnerName)}" disabled />
             </div>
           </div>
+          <div class="alert alert-info" id="wiz-driver-preview" style="margin-top:8px;">
+            <div>
+              <strong>本次将如何驱动执行：</strong>
+              ${(() => {
+                const p = pathOf(t);
+                const csObj = getCaseSet(t.caseSetId);
+                const hasBoundScript = csObj && (csObj.members||[]).some(m => m.automationRef);
+                if (p === "已有记录接收") return `${badgeHtml("外部回传接收","primary")} 无需平台调用被测对象，由评测负责人上传或回传外部执行记录包，经异步核验通过后进入统一评分与快照。`;
+                if (p === "人工执行") return `${badgeHtml("人工执行","warning")} 由指派人员按用例步骤线下执行并上传原始证据，进入独立评分或双盲人工复核。`;
+                if (hasBoundScript) return `${badgeHtml("绑定脚本自动跑","primary")} 平台调用所选固定程序版本的已绑定自动化脚本驱动「${esc(obj.name)}」，脚本通过/失败仅作原始记录，最终由规则门禁与评分器裁决。`;
+                return `${badgeHtml("通用适配器自动跑","info")} 平台通过已发布适配器自动调用「${esc(obj.name)}」（${esc(obj.access||"API")}），无需单独编写测试脚本，按所选指标与裁判自动评分。`;
+              })()}
+            </div>
+          </div>
           ${!isFrozen ? `
             <div style="margin-top:10px;">
               <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
@@ -5058,24 +5715,24 @@
         ` : ""}
         ${missingCount > 0 && blockFailCount > 0 ? `
           <div class="alert alert-warning" id="coexist-verdict-alert">
-            <div><strong>已发现 ${blockFailCount} 项有效强制失败，且尚缺 ${missingCount} 项必测／待锁定：</strong>按冻结规则，总体结论为「${t.verdict === "暂不能判定" ? "暂不能判定（INCONCLUSIVE）" : "拦截（BLOCK）"}」并禁止放行（reason_codes：<span class="mono">${esc(reasonCodes.join(", "))}</span>）；补齐缺项后若强制失败仍在将转判「拦截（BLOCK）」。</div>
+            <div><strong>已发现 ${blockFailCount} 项有效强制失败，且尚缺 ${missingCount} 项必测／待锁定：</strong>按冻结规则，总体结论为「${t.verdict === "暂不能判定" ? "暂不能判定" : "拦截"}」并禁止放行（判定原因：存在未锁定必测项、存在有效强制失败项）；补齐缺项后若强制失败仍在将转判「拦截」。</div>
             ${t.samples.some(s => s.id === "CASE-OFF-002" && s.validity !== "有效") ? `<button class="btn btn-primary btn-sm" id="btn-go-manual-todo">去人工评测完成锁定 →</button>` : ""}
           </div>
         ` : (missingCount > 0 && t.samples.some(s => s.id === "CASE-OFF-002" && s.validity !== "有效") ? `
           <div class="alert alert-warning">
-            <div><strong>存在 ${missingCount} 条冻结成员未锁定，总体结论强制保持「暂不能判定（INCONCLUSIVE）」：</strong>严禁漏执行判通过（reason_codes：<span class="mono">${esc(reasonCodes.join(", "))}</span>）。</div>
+            <div><strong>存在 ${missingCount} 条冻结成员未锁定，总体结论强制保持「暂不能判定」：</strong>严禁漏执行判通过（判定原因：存在未锁定的必测人工项）。</div>
             <button class="btn btn-primary btn-sm" id="btn-go-manual-todo">去人工评测完成锁定 →</button>
           </div>
         ` : (missingCount === 0 && blockFailCount > 0 ? `
           <div class="alert alert-danger" id="block-verdict-alert">
-            <div><strong>必测项已齐备，仍存在 ${blockFailCount} 项有效强制失败：</strong>总体结论为「拦截（BLOCK）」，禁止放行（reason_codes：<span class="mono">${esc(reasonCodes.join(", "))}</span>）。</div>
+            <div><strong>必测项已齐备，仍存在 ${blockFailCount} 项有效强制失败：</strong>总体结论为「拦截」，禁止放行（判定原因：存在有效强制失败项）。</div>
           </div>
         ` : ""))}
         <div class="card">
           <div class="card-header">
             <div>
               <h2 class="card-title">⑥ 复核、报告快照与业务验收</h2><p id="coverage">必测有效覆盖 ${t.samples.length-missingCount}/${t.samples.length} · ${blockFailCount} 项强制失败 · ${missingCount} 项缺失或待锁</p>
-              <div class="muted">快照 <span class="mono">${esc(t.snapshotId || "探索结果，不生成正式快照")}</span> · 规则 ${esc(ruleLabel(snap?.verdictRuleVersion))} · 数据集与用例集分项覆盖统计${reasonCodes.length ? ` · 原因码 <span class="mono">${esc(reasonCodes.join(" / "))}</span>` : ""}</div>
+              <div class="muted">快照 <span class="mono">${esc(t.snapshotId || "探索结果，不生成正式快照")}</span> · 规则 ${esc(ruleLabel(snap?.verdictRuleVersion))} · 数据集与用例集分项覆盖统计${reasonCodes.length ? ` · 判定原因：${esc(reasonCodes.map(reasonLabel).join("、"))}` : ""}</div>
             </div>
             ${badgeHtml("总体结论：" + t.verdict, verdictTone(t.verdict))}
           </div>
@@ -5995,7 +6652,13 @@
         syncSuiteInheritance(t);
         render();
       };
-      const wCs = document.getElementById("wiz-caseset"); if (wCs) wCs.onchange = (e) => { t.caseSetId = e.target.value; syncSuiteInheritance(t); render(); };
+      const wCs = document.getElementById("wiz-caseset"); if (wCs) wCs.onchange = (e) => {
+        t.caseSetId = e.target.value;
+        const addedRec = applyCaseSetRecommendedMetrics(t, getCaseSet(t.caseSetId));
+        syncSuiteInheritance(t);
+        render();
+        if (addedRec > 0) toast(`已自动带出用例集预挂的 ${addedRec} 项推荐指标（已校验发布状态与资格）`);
+      };
       main.querySelectorAll("[data-toggle-metric]").forEach((cb) => {
         cb.onchange = () => {
           const mid = cb.dataset.toggleMetric;
