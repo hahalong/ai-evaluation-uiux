@@ -217,6 +217,19 @@ def w1():
     return "单行编辑、空预期拦截、业务先签、双签撤回改密级、原摘要审计、重签发布只读"
 
 
+def preview_state():
+    # Read the same snapshot as the original/preview switch without navigating.
+    return p.evaluate("""() => {
+        const link = document.querySelector(".version-tabs a")
+        link.addEventListener("click", e => e.preventDefault(), {once:true})
+        link.click()
+        const key = Object.keys(sessionStorage).find(k => k.startsWith("aiev94:v1.4:"))
+        const value = JSON.parse(sessionStorage.getItem(key))
+        sessionStorage.removeItem(key)
+        return [key, value]
+    }""")
+
+
 def w2():
     asset("data", "datasets")
     btn("btn-open-ds-import")
@@ -257,7 +270,66 @@ def w2():
     assertText("封存失败")
     close()
     assert "回滚测试" not in L("main").inner_text()
-    return "四种来源各 2 有效 1 隔离，第二表第二行、金标拦截、2 个参考、失败回滚"
+    fresh()
+    asset("data", "datasets")
+    btn("btn-open-ds-import-2")
+    meta("待发布样本")
+    upload("dataset.csv")
+    assertText("新增 2", "#reviewRows")
+    submit()
+    key, state = preview_state()
+    draft = next(d for d in state["datasets"] if d["name"] == "待发布样本")
+    asset("suites", "suite_list")
+    btn("btn-new-suite")
+    assert L(f'#ns-ds option[value="{draft["id"]}"]').is_disabled()
+    btn("m-close")
+    prepare()
+    step(2)
+    opt = L(f'#wiz-dataset option[value="{draft["id"]}"]')
+    assert opt.is_disabled() and "发布" in opt.inner_text()
+    selected = L("#wiz-dataset").input_value()
+    assert selected and selected != draft["id"]
+    L("#wiz-dataset").evaluate("""(el, id) => {
+        el.value = id
+        el.dispatchEvent(new Event('change', {bubbles:true}))
+    }""", draft["id"])
+    assert L("#wiz-dataset").input_value() == selected
+    shot("02-draft")
+    # Restore a saved pre-fix formal task that already referenced a draft.
+    saved = next(t for t in state["tasks"] if t["id"] == "TASK-2026-003")
+    saved.update(datasetId=draft["id"], suiteId="", trialPassed=False)
+    state.update(topModule="eval", evalTab="tasks", activeTaskId=saved["id"],
+                 isCreatingDraft=False, wizardStep=3)
+    p.evaluate("([k,v])=>sessionStorage.setItem(k,JSON.stringify(v))", [key, state])
+    fresh()
+    btn("btn-run-trial")
+    assertText("发布状态", "#toast-root")
+    assert not next(t for t in preview_state()[1]["tasks"] if t["id"] == saved["id"])["trialPassed"]
+    shot("02-stale-trial")
+    asset("data", "datasets")
+    btn("dsSign0")
+    btn("send")
+    btn("sign")
+    assert L("#publish").is_disabled()
+    close()
+    role("biz_owner")
+    btn("dsSign0")
+    btn("sign")
+    assert L("#publish").is_disabled()
+    close()
+    role("eval_owner")
+    btn("dsSign0")
+    btn("publish")
+    assertText("已发布固定版本", "#toast-root")
+    prepare()
+    step(2)
+    choose("wiz-dataset", draft["id"])
+    assert L("#wiz-dataset").input_value() == draft["id"]
+    step(3)
+    btn("btn-run-trial")
+    assertText("本地试评通过", "#toast-root")
+    shot("02-published")
+    return "四种来源各 2 有效 1 隔离、金标与回滚，草稿禁选、拒绝改绑、旧草稿试评拦截、双签发布后绑定并试评通过"
 
 
 def w3():
@@ -294,6 +366,8 @@ def w3():
 
 
 def w4():
+    assertText("新建用例", "#ov-jump-cases")
+    assert "复杂 Agent 用例新建" not in L("main").inner_text()
     for tag in ["MODEL", "FLOW"]:
         fresh()
         asset("objects")
@@ -302,6 +376,7 @@ def w4():
         assert L("#wiz-object").input_value() == "OBJ-" + tag + "-01"
         step(2)
         assert L("#wiz-dataset").input_value() == "DS-" + tag
+        assert not L('#wiz-dataset option[value="DS-OFFICE-PDF"]').count()
         trial()
         freeze()
         step(5)
@@ -636,7 +711,48 @@ def w14():
     btn("issue0")
     assertText("已签发 · 90 天")
     shot("14-calibration")
-    return "试算保输入，200 题四组仅全达标可由独立质审签发"
+
+    def snapshot():
+        data = preview_state()[1]
+        return {s["id"]:s for s in data["scorers"]}, data["calibrations"]
+
+    scorers, records = snapshot()
+    first = records[0]
+    original = scorers[first["id"]]
+    assert first["signed"] and original["expires"] > 0
+    assert "200 题 · 一致 97.0% · 严重误放行 0" in first["result"]
+    role("eval_owner")
+    btn("judgeRev0")
+    revised = L("#judge").input_value()
+    draft = snapshot()[0][revised]
+    assert revised != first["id"] and draft["stable"] == original["stable"]
+    assert draft["qualStatus"] == "未校准" and draft["status"] == "草稿"
+    assert not {"expires", "fingerprint", "config"}.intersection(draft)
+    assert not p.locator("[id^=issue]:enabled").count()
+    f("temperature", "0.4")
+    btn("calibrate")
+    assert L("#issue0").is_disabled()
+    # Two passing runs on this version must not allow two qualifications.
+    f("temperature", "0.4")
+    btn("calibrate")
+    assert L("#issue0").is_disabled()
+    role("qa_auditor")
+    assert p.locator("[id^=issue]:enabled").count() == 2
+    btn("issue0")
+    expect(p.locator("[id^=judgeRev]")).to_have_count(2)
+    assert not p.locator("[id^=issue]:enabled").count()
+    after, history = snapshot()
+    assert not history[1].get("signed") and history[2:] == records and after[first["id"]] == original
+    assert history[0]["signed"] and history[0]["id"] == revised
+    assert history[0]["result"] == first["result"]
+    assert after[revised]["expires"] > original["expires"]
+    assert after[revised]["config"]["param"] == "0.4"
+    shot("14-reissued")
+    (out / "issuance.json").write_text(json.dumps({
+        "first":original, "draft":draft, "second":after[revised],
+        "originalUnchanged":True, "records":history
+    }, ensure_ascii=False, indent=2))
+    return "试算保输入，四组门槛，原版与修订各 200 题独立质审，禁自签与重复签发，原资格和历史不变"
 
 
 def w15():
@@ -848,7 +964,7 @@ def w18():
             }
             const check=name=>{
                 const measured=document.documentElement.scrollWidth
-                const noise=document.body.innerText.match(/AIEV-\d+|§\d+|\/api\/|RUL-\d+|FR-P\d+|F-17|（P1[345]）|\bB[123]\b|op011/g)
+                const noise=document.body.innerText.match(/AIEV-\d+|§\d+|\/api\/|RUL-\d+|FR-P\d+|F-17|（P1[345]）|\bA[1-6]\b|PRECHECK_STALE|复杂 Agent 用例新建|\bB[123]\b|op011/g)
                 results[name]=measured
                 if(measured>innerWidth || noise)problems.push([name, measured, noise])
             }
@@ -859,6 +975,13 @@ def w18():
             const tab=k=>navigate('[data-nav-mod="'+k+'"]')
             const modal=(selector,k)=>{click(selector);check(k);click("#review-close")}
             check("overview")
+            click("#btn-ai-toggle");check("assistant")
+            click("#ai-act-plan-draft");check("assistantPlan")
+            click("#ai-act-forbid-pub");check("assistantPublish")
+            click("#ai-act-forbid-ref");check("assistantReference")
+            click("#btn-ai-toggle")
+            click("#btn-demo-drawer");check("demo")
+            click(".drawer-footer [data-close]")
             tab("assets")
             for(const [k,subs] of Object.entries({objects:[],cases:["casesets","templates"],data:["datasets","references"],scoring:["metrics","scorers","judge","calibration"],suites:["suite_list","executors","envs"]})){
                 click('[data-asset-cat="'+k+'"]');check(k)

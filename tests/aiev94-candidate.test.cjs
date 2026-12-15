@@ -158,19 +158,43 @@ test('89 个子视图在现有页面内以页签挂载，19 个入口路由都�
   }
 });
 
-test('dist/ 保留所有原有文件，只新增 R12 候选和独立 V1.4 原型四件套',t=>{
+test('dist/ 保留原版，仅允许版本切换、定义包扩展及两套候选',t=>{
   let out;
   try{ out=cp.execFileSync('git',['ls-tree','-r','--format=%(objectname) %(path)','origin/main','--','dist'],{cwd:path.join(__dirname,'..'),encoding:'utf8'}); }
   catch{ return t.skip('无 git 或无 origin/main，跳过树比对'); }
   const before=new Map(out.trim().split('\n').map(l=>{const i=l.indexOf(' ');return [l.slice(i+1),l.slice(0,i)];}));
   const after=new Map(cp.execFileSync('git',['ls-tree','-r','--format=%(objectname) %(path)','HEAD','--','dist'],{cwd:path.join(__dirname,'..'),encoding:'utf8'}).trim().split('\n').map(l=>{const i=l.indexOf(' ');return [l.slice(i+1),l.slice(0,i)];}));
-  for(const [p,h] of before) assert.equal(after.get(p),h,'原有文件被修改或移除 ' + p);
+  // PR #7 switch and W-03 archive support. Compare the full files after
+  // undoing only those edits and the three existing title changes in PR #10.
+  const blob=id=>cp.execFileSync('git',['cat-file','blob',id],{cwd:path.join(__dirname,'..'),encoding:'utf8'});
+  const normalize={
+    'dist/index.html':s=>s
+      .replace('\n  <link rel="stylesheet" href="./version-tabs.css" />\n','')
+      .replace(`
+    <nav class="version-tabs" aria-label="原型版本">
+      <span aria-current="page">原版（默认）</span>
+      <a href="./aiev94-v1.4/index.html">V1.4-R1（预览）</a>
+    </nav>
+`,'')
+      .replace('<title>AI 评测平台</title>','<title>北汽研究院 · AI 评测平台</title>')
+      .replace("||'AI 评测平台')}","||'AI 评测平台')+' · 北汽研究院'}")
+      .replace('>AI 评测平台建设方案 V2.5','>北汽研究院 AI 评测平台建设方案 V2.5'),
+    'dist/case-file-import.js':s=>s
+      .replace('async function unzip(buffer,definitions=false)','async function unzip(buffer)')
+      .replace(String.raw`(definitions?/\.(json|ya?ml)$/i:/\.xml$|\.rels$/i)`,String.raw`/\.xml$|\.rels$/i`),
+  };
+  for(const [p,h] of before){
+    if(Object.hasOwn(normalize,p)) assert.ok(normalize[p](blob(after.get(p)))===blob(h),'非预期原版差异 '+p);
+    else assert.equal(after.get(p),h,'原有文件被修改或移除 '+p);
+  }
+  const tabs='dist/version-tabs.css';
+  assert.equal(after.get(tabs),'ced69dbd3ecbda1c6ff10e0d51d6b926ca43e04d','预览切换样式须与 cd06fa0 一致');
   const v14=['app.css','app.js','index.html','roadmap-data.js'].map(f=>'dist/aiev94-v1.4/'+f);
   for(const file of v14) assert.ok(after.has(file),'缺少离线原型文件 ' + file);
   const added=[...after.keys()].filter(p=>!before.has(p));
   const r12=added.filter(p=>p.startsWith('dist/aiev94-candidate/'));
   assert.ok(r12.length>=3,'缺少 R12 候选文件');
-  assert.deepEqual(added.filter(p=>!r12.includes(p)&&!v14.includes(p)),[],'候选范围外新增文件');
+  assert.deepEqual(added.filter(p=>p!==tabs&&!r12.includes(p)&&!v14.includes(p)),[],'候选范围外新增文件');
 });
 
 test('R8 关联只接受唯一匹配，输入映射不接受预期或参考',()=>{

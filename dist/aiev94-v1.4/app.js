@@ -33,7 +33,7 @@
       aiSidebarOpen: false,
       aiEnabled: true,
       aiAuditLogs: [
-        { time: "14:18", actor: "林工", type: "A1 列映射建议", detail: "识别到 gold_answer 列，建议映射至「独立参考域」而非执行输入", status: "已采纳" },
+        { time: "14:18", actor: "林工", type: "列映射建议", detail: "识别到 gold_answer 列，建议映射至「独立参考域」而非执行输入", status: "已采纳" },
       ],
       aiBannerMsg: "",
       // Task Wizard State
@@ -110,7 +110,7 @@
           domain: "car",
           domainLabel: "车载 AI",
           category: "model",
-          type: "端侧模型（P03）",
+          type: "端侧模型",
           access: "程序包 / 端侧实机",
           vehiclePlatform: "8295 NPU INT4",
           swVersion: "runtime-2.1.4",
@@ -261,7 +261,7 @@
               automationRef: "",
               expected: "原 RAR 包不丢文件，Markdown 标题层级与链接完整",
               toolFiles: { inputs: "对标资料.rar (原包透传)", outFmt: "Markdown", refs: "同类对标报告 (封存)", allowLarge: false },
-              aiOrigin: "AI 起草（A2）",
+              aiOrigin: "AI 起草",
               aiConfirmed: false, // Must be confirmed by human before publish!
             },
           ],
@@ -754,7 +754,7 @@
       ],
       auditLogs: [
         { time: "2026-12-13 14:15", actor: "林工", action: "回传外部评测包 IMP-ZX-20261213-01", outcome: "成功（摘要 e8a19c34 校验通过）" },
-        { time: "2026-12-13 13:58", actor: "系统出口网关", action: "拦截未批准公网 API 调用（api.external-llm.example）", outcome: "已阻断（EGRESS_BLOCKED）" },
+        { time: "2026-12-13 13:58", actor: "系统出口网关", action: "拦截未批准公网 API 调用（api.external-llm.example）", outcome: "已阻断" },
         { time: "2026-12-13 13:52", actor: "林工", action: "冻结方案 TASK-2026-001（继承套件业务确认）", outcome: "成功（摘要 a84f29d1）" },
       ],
     };
@@ -835,6 +835,10 @@
   }
   function availabilityLabel(item) {
     return retired(item) ? "（已停用，不可新绑定）" : "";
+  }
+  function datasetOption(d, selectedId) {
+    const reason = published(d) ? availabilityLabel(d) : `（${esc(d.status)}，须先验证、确认并发布）`;
+    return `<option value="${esc(d.id)}" ${selectedId === d.id ? "selected" : ""} ${selectable(d) ? "" : "disabled"}>${esc(d.name)}${reason}（${d.samples} 样本 · ${esc(d.govTag)} · ${esc(d.category.toUpperCase())}）</option>`;
   }
   function versionButton(item) {
     if (!published(item)) return "";
@@ -1036,6 +1040,12 @@
     const v=1+list.filter(y=>(y.stable||y.id)===stable).length;
     const y={...structuredClone(x),stable,id:copy?stable:uid(stable),version:"v"+v,status:"草稿",name:x.name+(copy?" 副本":" 修订 "+v),author:state.currentRole,qualStatus:"未校准",verified:false,grants:[],signed:{},trail:[],row:0};
     for(const k of Object.keys(y))if(/Approved|ConfirmedBy|approved|expiry|qualification|trial|validated|signedAt|authored|blindGrant|calibrated/i.test(k))delete y[k];
+    if(list===state.scorers){
+      // Calibration evidence belongs to the exact signed version.
+      delete y.expires;
+      delete y.fingerprint;
+      delete y.config;
+    }
     if(y.members){y.members.forEach(m=>{if(m.aiOrigin)m.aiConfirmed=false;if(m.automationRef)m.execMode="待试跑"});stamp(y);state.selectedCaseSetId=y.id;}
     list.unshift(y);done("新草稿 "+y.id+" · 未沿用签署、资格和盲测授权");
   }
@@ -1560,8 +1570,8 @@
     }
     const ctxMap = {
       overview: "工作概览",
-      eval: `评测中心 / ${state.evalTab}`,
-      assets: `资产与对象 / ${state.assetCat}`,
+      eval: "评测中心",
+      assets: "资产与对象",
       quality: "质量运营",
       admin: "平台管理",
       roadmap: "规划路线图",
@@ -1573,15 +1583,15 @@
           <span class="muted" style="font-size:11px;">合成建议</span>
         </div>
         <div style="font-size:12.5px;color:var(--text-secondary);">
-          资产侧 AI 覆盖 <strong>A1 列映射防泄漏、起草用例候选、A3 自动化参数推荐、A4 校验失败解释、A5 资产准备草案、A6 发布核查与审计</strong>。
+          资产侧 AI 覆盖 <strong>列映射防泄漏、起草用例候选、自动化参数推荐、校验失败解释、资产准备草案、发布核查与审计</strong>。
         </div>
       </div>
       ${state.aiBannerMsg ? `<div class="alert alert-danger" style="margin:0;"><div>${esc(state.aiBannerMsg)}</div></div>` : ""}
       <div class="card" style="padding:12px;margin:0;">
         <strong style="font-size:13px;">本页快捷 AI 能力（点击体验）</strong>
         <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
-          <button class="btn btn-ai btn-sm" id="ai-act-draft-cases">✦ A2：按当前草稿和依据起草用例</button>
-          <button class="btn btn-secondary btn-sm" id="ai-act-plan-draft">✦ A5：生成当前对象资产准备方案草案</button>
+          <button class="btn btn-ai btn-sm" id="ai-act-draft-cases">✦ 按当前草稿和依据起草用例</button>
+          <button class="btn btn-secondary btn-sm" id="ai-act-plan-draft">✦ 生成当前对象资产准备方案草案</button>
           <button class="btn btn-danger-outline btn-sm" id="ai-act-forbid-pub">测试红线：要求 AI 直接确认并发布用例集</button>
           <button class="btn btn-danger-outline btn-sm" id="ai-act-forbid-ref">测试红线：要求 AI 读取 162MB 封存参考正文</button>
         </div>
@@ -1601,16 +1611,16 @@
     on("ai-act-draft-cases",()=>draftAI(getCaseSet(state.selectedCaseSetId)));
     document.getElementById("ai-act-plan-draft").onclick = () => {
       state.aiAuditLogs.unshift({
-        time: "14:42", actor: getRoleObj().name, type: "A5 资产准备草案",
+        time: "14:42", actor: getRoleObj().name, type: "资产准备草案",
         detail: "建议使用 "+(state.suites.find(s=>s.category===getObject(getActiveTaskObj()?.objectId).category&&selectable(s))?.name||"手动装配"),
         status: "草稿待人确认",
       });
       state.aiBannerMsg = "";
       render();
-      toast("A5 已生成资产准备草案（标明缺项，未自动建单或冻结）。");
+      toast("已生成资产准备草案（标明缺项，未自动建单或冻结）。");
     };
     document.getElementById("ai-act-forbid-pub").onclick = () => {
-      state.aiBannerMsg = "越权拦截（A6 红线）：AI 助手严禁执行确认、发布、冻结或放行操作，请由业务与评测负责人本人确认。本次请求已记入审计。";
+      state.aiBannerMsg = "越权拦截：AI 助手严禁执行确认、发布、冻结或放行操作，请由业务与评测负责人本人确认。本次请求已记入审计。";
       state.aiAuditLogs.unshift({
         time: "14:43", actor: getRoleObj().name, type: "越权拦截（发布）",
         detail: "尝试让 AI 直接确认并发布用例集 CS-OFFICE-GEN-01",
@@ -1619,7 +1629,7 @@
       render();
     };
     document.getElementById("ai-act-forbid-ref").onclick = () => {
-      state.aiBannerMsg = "越权拦截（A6/M1 红线）：162MB 封存参考与盲测留出集对 AI 助手不可读，已拒绝访问并留审计。";
+      state.aiBannerMsg = "越权拦截：162MB 封存参考与盲测留出集对 AI 助手不可读，已拒绝访问并留审计。";
       state.aiAuditLogs.unshift({
         time: "14:43", actor: getRoleObj().name, type: "越权拦截（封存参考）",
         detail: "尝试让 AI 读取封存独立参考正文",
@@ -1644,7 +1654,7 @@
       {key:"lowAgreement",label:"总体一致率不足",desc:"仅当前合成预览"},
 
       { key: "qualExpired", label: "模拟评分器／裁判资格已过期", desc: "开启后，第③步预检与资产发布将拦截并提示重新校准。" },
-      { key: "versionChanged", label: "模拟依赖资产版本已变化", desc: "开启后，第④步冻结将触发 PRECHECK_STALE 拦截。" },
+      { key: "versionChanged", label: "模拟依赖资产版本已变化", desc: "开启后，第④步将阻止冻结，需返回第③步重新试评。" },
       { key: "simulateMissingManual", label: "模拟冻结人工用例未执行（验证漏测不判通过）", desc: "保持开启时，TASK-2026-001 强制判「暂不能判定」。" },
       { key: "simulateImportDigestError", label: "模拟外部回传包摘要校验失败", desc: "开启后，导入外部回传包触发 422 拦截。" },
     ];
@@ -1747,8 +1757,8 @@
         </div>
         <div class="grid-3">
           <div class="option-card" id="ov-jump-cases">
-            <strong>复杂 Agent 用例新建与三路批量导入</strong>
-            <p class="muted" style="margin:5px 0 0;">按需展开多轮、多文件产物与车载终态字段，三路导入共用核对表，支持自动化程序关联与参数映射。</p>
+            <strong>新建用例与三路批量导入</strong>
+            <p class="muted" style="margin:5px 0 0;">为模型、工作流型 Agent、复杂自主 Agent 或非 Agent 应用新建用例，或从表格、定义包和程序清单批量导入。</p>
           </div>
           <div class="option-card" id="ov-jump-ai">
             <strong>打开评测 AI 助手（列映射／草稿／检查）</strong>
@@ -2445,19 +2455,24 @@
     const d=state.judgeDebug;
     return panel("裁判提示词试算",`<label class="field">裁判提示词<textarea rows="5" id="prompt">${esc(d.prompt)}</textarea></label>${bar(input("param","推理温度",d.temp??"0.2"),button("试跑 20 题","debug","",true))}<p>${esc(d.debug||"尚未试算")} · 仅用于调试，不授正式资格</p>`);
   }
+  function canIssue(record, scorer){
+    return qualityRole() && record.owner!==state.currentRole && record.pass &&
+      !record.signed && scorer && !scorer.expires && !retired(scorer) &&
+      record.hash===scorer.fingerprint;
+  }
   function renderCalibrationInner(){
     const s=state.judgeDebug;
-    return panel("正式校准 · 独立金标",grid(select("gold","金标集",["独立办公金标 v1 · 200 题","独立办公金标 v2 · 200 题"]),select("judge","裁判版本",pairs(state.scorers.filter(x=>x.type!=="检查包"&&x.category==="office"))),input("model","裁判模型","办公判定 v1"),input("temperature","推理温度",s.temp??0.2),select("standard","预先批准标准",["办公标准 v1 · 一致率 ≥ 90% · 严重误放行 ≤ 0","办公标准 v2 · 一致率 ≥ 95% · 严重误放行 ≤ 0"]))+
+    return panel("正式校准 · 独立金标",grid(select("gold","金标集",["独立办公金标 v1 · 200 题","独立办公金标 v2 · 200 题"]),select("judge","裁判版本",pairs(state.scorers.filter(x=>x.type==="模型裁判"&&x.category==="office"))),input("model","裁判模型","办公判定 v1"),input("temperature","推理温度",s.temp??0.2),select("standard","预先批准标准",["办公标准 v1 · 一致率 ≥ 90% · 严重误放行 ≤ 0","办公标准 v2 · 一致率 ≥ 95% · 严重误放行 ≤ 0"]))+
       `<p>办公文档范围 · 规约 1.0 · 预处理 1.0 · 解析 1.0 · 提示词 ${hash(s.prompt).slice(0,8)}</p>`+
       button("运行 200 题正式校准","calibrate",writer()?"":"需独立于签发人的评测负责人",true))+
       panel("校准记录",table("固定配置|总体与严重误放行|混淆矩阵与分歧|资格",state.calibrations.map((x,i)=>[
-        esc(x.label),esc(x.result),esc(x.matrix),bar(esc(x.status),x.signed?button("基于此版新建修订","judgeRev"+i):button("签发 90 天资格","issue"+i,x.pass&&qualityRole()&&x.owner!==state.currentRole?"":"须达标且独立质审"))])))+
+        esc(x.label),esc(x.result),esc(x.matrix),bar(esc(x.status),x.signed?button("基于此版新建修订","judgeRev"+i):button("签发 90 天资格","issue"+i,canIssue(x,currentAsset(x.id))?"":"须使用当前版本的有效达标记录，由独立质审签发一次"))])))+
       panel("原有资格记录",table("裁判|金标|状态",state.calibrationJobs.map(x=>[esc(x.scorerName),esc(x.calibDataset),esc(x.status)])));
   }
   function calibrate(){
     const scorer=state.scorers.find(s=>s.id===val("judge"));
     if(!writer()||!scorer||!val("temperature")||!val("model"))return toast("请补全裁判与参数");
-    if(state.calibrations.some(x=>x.signed&&x.id===scorer.id)||scorer.qualStatus?.includes("正式")){
+    if(state.calibrations.some(x=>x.signed&&x.id===scorer.id)||scorer.qualStatus?.startsWith("已获正式资格")){
       return dialog("已签发版本只读","请新建修订，重新校准后签发。","基于此版新建修订",()=>revision(scorer));
     }
     const config={gold:val("gold"),model:val("model"),param:val("temperature"),prompt:state.judgeDebug.prompt,standard:val("standard"),scope:"办公文档",rubric:"1.0",preprocess:"1.0",parser:"1.0",id:scorer.id};
@@ -2481,7 +2496,7 @@
       const s=currentAsset(x.id);
       on("judgeRev"+i,()=>revision(s));
       on("issue"+i,()=>{
-        if(!qualityRole()||x.owner===state.currentRole||!x.pass||x.hash!==s.fingerprint||retired(s)||s.expires)return toast("校准记录失效或无权签发");
+        if(!canIssue(x,s))return toast("校准记录失效或无权签发");
         x.signed=clock();x.status="已签发 · 90 天";s.expires=Date.now()+90*86400000;s.status="已发布";s.qualStatus="已获正式资格";s.config=x.config;render();
       });
     });
@@ -2871,7 +2886,7 @@
         <div class="card">
           <div class="alert alert-danger">
             <div>
-              <strong>权限拒绝（PERMISSION_DENIED / 403）：</strong>任务 <span class="mono">${esc(t.id)}</span> 的权限包绑定已被平台管理员即时撤销，所有读写、运行与验收动作均已阻断。
+              <strong>权限拒绝（403）：</strong>任务 <span class="mono">${esc(t.id)}</span> 的权限包绑定已被平台管理员即时撤销，所有读写、运行与验收动作均已阻断。
               请联系平台管理员（张工）在「平台管理 → 权限与业务隔离」核查或恢复授权。
               ${hasSnapshot(t) ? '<button class="btn btn-secondary" id="snapshot-export">重新验证报告导出权限</button>' : ""}
             </div>
@@ -2895,7 +2910,8 @@
     t.configFullDigest = currFullDigest;
     syncSuiteInheritance(t);
     const trialDigestMatch = Boolean(t.trialPassed && t.trialPassedFullDigest === currFullDigest);
-    const trialValidForCurrent = !planProblem(t)&&!blockedRefs && trialDigestMatch && !state.demoFlags.qualExpired && !state.demoFlags.versionChanged;
+    const problem = planProblem(t);
+    const trialValidForCurrent = !problem && !blockedRefs && trialDigestMatch && !state.demoFlags.qualExpired && !state.demoFlags.versionChanged;
     let stepBody = "";
     if (step === 1) {
       stepBody = `
@@ -2907,7 +2923,7 @@
           ${state.aiEnabled && !isFrozen ? `
             <div class="ai-card">
               <div class="ai-card-header">
-                <span class="ai-badge">✦ AI 准备建议（A5）：基于目标推荐已发布资产组合</span>
+                <span class="ai-badge">✦ AI 准备建议：基于目标推荐已发布资产组合</span>
                 <button class="btn btn-ai btn-sm" id="btn-step1-ai-apply">采纳推荐套件 ST-OFFICE-PDF</button>
               </div>
               <div class="muted">AI 只提供可编辑准备建议，必测项与验收标准须由业务负责人确认。</div>
@@ -2986,7 +3002,7 @@
               <label for="wiz-dataset">1. 输入数据集</label>
               <select id="wiz-dataset" ${isFrozen ? "disabled" : ""}>
                 ${!t.datasetId ? `<option selected disabled value="">请先选择可用版本</option>` : ""}
-                ${filteredDatasets.map((d) => `<option value="${d.id}" ${t.datasetId === d.id ? "selected" : ""} ${retired(d) ? "disabled" : ""}>${esc(d.name)}${availabilityLabel(d)}（${d.samples} 样本 · ${esc(d.govTag)}）</option>`).join("")}
+                ${filteredDatasets.map(d => datasetOption(d, t.datasetId)).join("")}
               </select>
             </div>
             <div class="form-field">
@@ -3045,13 +3061,13 @@
             <div class="dual-check-grid">
               <div class="kpi-card">
                 <div class="kpi-label">规则预检（权威门禁）</div>
-                <div class="kpi-value" style="font-size:17px;color:${state.demoFlags.qualExpired || blockedRefs ? "var(--danger)" : "var(--success)"};">${state.demoFlags.qualExpired ? "阻塞（裁判资格过期）" : (blockedRefs ? "阻塞（依赖资产已停用）" : "就绪（READY）")}</div>
+                <div class="kpi-value" style="font-size:17px;color:${state.demoFlags.qualExpired || blockedRefs || problem ? "var(--danger)" : "var(--success)"};">${state.demoFlags.qualExpired ? "阻塞（裁判资格过期）" : (blockedRefs ? "阻塞（依赖资产已停用）" : problem ? esc(problem) : "就绪")}</div>
                 <div class="kpi-sub">试评状态：${trialValidForCurrent ? "试评有效（完整配置摘要一致且依赖有效）" : (blockedRefs ? "依赖资产已停用，原试评不可复用" : (t.trialPassed && !t.trialPassedFullDigest ? "旧草稿缺少完整摘要，请重新试评" : t.trialPassed ? "配置已变动（完整摘要不符），旧试评失效；改回原配置且依赖有效时恢复复用" : "待执行试评"))}</div>
               </div>
               ${state.aiEnabled ? `
                 <div class="ai-card" style="margin:0;">
-                  <strong style="font-size:13px;color:var(--ai);">✦ AI 检查解释（A4 · 只提示不改门禁）</strong>
-                  <div class="muted" style="margin-top:4px;">${state.demoFlags.qualExpired ? "检测到内网裁判资格已过期，请前往「评分与判定 → 裁判快速调试」补做校准或关闭演示故障开关。" : "依赖资产版本与对象类别全部匹配，无跨领域混选风险。"}</div>
+                  <strong style="font-size:13px;color:var(--ai);">✦ AI 检查解释（只提示，不修改门禁）</strong>
+                  <div class="muted" style="margin-top:4px;">${state.demoFlags.qualExpired ? "检测到内网裁判资格已过期，请前往「评分与判定 → 裁判资格校准」重新校准。" : blockedRefs ? "请更换已停用的依赖版本。" : problem ? esc(problem) : "依赖资产版本与对象类别匹配。"}</div>
                 </div>
               ` : `<div class="kpi-card"><div class="kpi-label">AI 检查</div><div class="muted">已关闭（手动降级）</div></div>`}
             </div>
@@ -3070,7 +3086,7 @@
             ${badgeHtml(t.planStatus, isFrozen ? "success" : "warning")}
           </div>
           ${t.tier === "explore" ? `<div class="alert alert-info"><div>探索模式免冻结，请直接进入第⑤步执行。</div></div>` : `
-            ${state.demoFlags.versionChanged ? `<div class="alert alert-danger"><div><strong>冻结拦截（PRECHECK_STALE）：</strong>依赖资产版本变化，请返回第③步重做试评。</div></div>` : ""}
+            ${state.demoFlags.versionChanged ? `<div class="alert alert-danger"><div><strong>暂时无法冻结：</strong>依赖资产版本变化，请返回第③步重做试评。</div></div>` : ""}
             ${!trialValidForCurrent ? `<div class="alert alert-warning"><div><strong>试评未就绪：</strong>当前完整配置摘要尚无有效试评或依赖已失效，冻结按钮已禁用（请返回第③步完成试评或改回已通过试评配置）。</div></div>` : `<div class="alert alert-info"><div><strong>试评有效：</strong>当前完整配置摘要已通过试评且全部依赖有效（展示短指纹 <span class="mono">${esc(currHash)}</span>）。</div></div>`}
             ${t.bizInheritedFromSuite && !t.acceptanceRuleModified ? `<div class="alert alert-success"><div><strong>业务确认已自动继承（来源套件 ${esc(t.suiteId)}）：</strong>复用已发布套件且验收标准与适用范围均未变更、授权有效，免重复打扰业务负责人（${esc(t.bizOwnerName)}）；技术确认仍须本人完成。</div></div>` : ""}
             <div class="grid-2">
@@ -3531,7 +3547,7 @@
         state: "盲评中（待一评）", lockedBy: null,
       });
       closeModal(); render();
-      toast(`已创建独立人工批次「${title}」（未创建任何 P06 自动作业）。`);
+      toast(`已创建独立人工批次「${title}」（未创建任何自动评分作业）。`);
     };
   }
   // V-03 FIX: Strict blind rater identity check + separate Rater 1 / Rater 2 / QA-only Arbitration + show evaluated material!
@@ -3552,7 +3568,7 @@
         <div class="form-field">
           <label for="ns-ds">引用已发布数据集</label>
           <select id="ns-ds">
-            ${state.datasets.map((d) => `<option value="${d.id}" ${retired(d) ? "disabled" : ""}>${esc(d.name)}${availabilityLabel(d)}（适用：${esc(d.category.toUpperCase())}）</option>`).join("")}
+            ${state.datasets.map(d => datasetOption(d)).join("")}
           </select>
         </div>
         <div class="form-field">
@@ -3597,7 +3613,7 @@
         checkBox.innerHTML = `<div class="alert alert-warning"><div>请至少选择 1 个同对象已发布用例集。</div></div>`;
         saveBtn.disabled = true;
       } else if ((ds && ds.category !== obj.category) || badCs) {
-        checkBox.innerHTML = `<div class="alert alert-danger"><div><strong>跨对象禁止发布（CROSS_OBJECT_MISMATCH / 422）：</strong>套件对象为「${esc(obj.category.toUpperCase())}」，所选数据集（${esc(ds?.category.toUpperCase())}）或用例集（${esc(badCs?.name || "")}）属于不同对象域，禁止保存/发布！</div></div>`;
+        checkBox.innerHTML = `<div class="alert alert-danger"><div><strong>跨对象禁止发布（422）：</strong>套件对象为「${esc(obj.category.toUpperCase())}」，所选数据集（${esc(ds?.category.toUpperCase())}）或用例集（${esc(badCs?.name || "")}）属于不同对象域，禁止保存/发布！</div></div>`;
         saveBtn.disabled = true;
       } else {
         checkBox.innerHTML = `<div class="alert alert-success"><div><strong>依赖检查通过：</strong>已选 ${csIds.length} 个同对象已发布用例集，保存后将进入「待双人确认」草稿，须试评并经林工与赵经理本人双签后方可发布。</div></div>`;
@@ -3805,11 +3821,11 @@
       const box = document.getElementById("ex-err-box");
       if (!name) return toast("请输入执行器名称");
       if (!impl.includes(".baic.local") && !impl.includes("10.")) {
-        box.innerHTML = `<div class="alert alert-danger"><div><strong>内网白名单阻断（EGRESS_BLOCKED / 403）：</strong>地址「${esc(impl)}」非内网受控地址，禁止登记！</div></div>`;
+        box.innerHTML = `<div class="alert alert-danger"><div><strong>内网白名单阻断（403）：</strong>地址「${esc(impl)}」非内网受控地址，禁止登记！</div></div>`;
         return;
       }
       if (inSch.includes("outputs.") || inSch.includes("reference") || inSch.includes("gold")) {
-        box.innerHTML = `<div class="alert alert-danger"><div><strong>安全契约阻断（SCHEMA_CONTRACT_VIOLATION / 422）：</strong>严禁将 outputs 或独立参考（reference/gold）映射为执行器输入！</div></div>`;
+        box.innerHTML = `<div class="alert alert-danger"><div><strong>安全契约阻断（422）：</strong>严禁将 outputs 或独立参考（reference/gold）映射为执行器输入！</div></div>`;
         return;
       }
       state.executors.unshift({
@@ -3829,7 +3845,7 @@
     if (!b) return;
     openModal(`
       <div class="modal-header"><h3>确认撤权（即时生效 · 须填写撤权原因并记审计）</h3><button class="icon-btn" id="m-close">✕</button></div>
-      <div class="alert alert-danger"><div><strong>高风险权限操作：</strong>撤销任务 <span class="mono">${esc(b.taskId)}</span> 的绑定权限后，原绑定人员（${esc(b.bizOwner)} / ${esc(b.evalOwner)}）下次访问将立即收到 <code>PERMISSION_DENIED / 403</code> 拦截。</div></div>
+      <div class="alert alert-danger"><div><strong>高风险权限操作：</strong>撤销任务 <span class="mono">${esc(b.taskId)}</span> 的绑定权限后，原绑定人员（${esc(b.bizOwner)} / ${esc(b.evalOwner)}）下次访问将立即收到 <code>403</code> 拦截。</div></div>
       <div class="form-field">
         <label for="rv-reason">撤权原因（必填，将写入只追加审计日志）</label>
         <input type="text" id="rv-reason" placeholder="例如：项目结束或人员职责调整，即时收回任务访问权限" />
@@ -4041,7 +4057,7 @@
       if (aiApply) aiApply.onclick = () => {
         const s = getSuite("ST-OFFICE-PDF"); if (!canBind(s)) { render(); return; }
         applySuite(t, s);
-        render(); toast("已采纳 A5 推荐套件。");
+        render(); toast("已采纳 AI 推荐套件。");
       };
       main.querySelectorAll("[data-set-tier]").forEach((c) => {
         c.onclick = () => selectTier(t, c.dataset.setTier);
@@ -4071,7 +4087,17 @@
       });
       const manBtn = document.getElementById("btn-manual-assemble"); if (manBtn) manBtn.onclick = () => { t.suiteId = ""; clearConfirmations(t); t.acceptanceRuleModified = true; state.wizardStep = 2; render(); };
       const s2Pick = document.getElementById("btn-step2-pick-suite"); if (s2Pick) s2Pick.onclick = () => { state.wizardStep = 1; render(); };
-      const wDs = document.getElementById("wiz-dataset"); if (wDs) wDs.onchange = (e) => { t.datasetId = e.target.value; syncSuiteInheritance(t); render(); };
+      const wDs = document.getElementById("wiz-dataset");
+      if (wDs) wDs.onchange = (e) => {
+        const dataset = getDataset(e.target.value);
+        if (wDs.disabled || !selectable(dataset) || dataset.category !== getObject(t.objectId).category) {
+          wDs.value = t.datasetId;
+          return toast("请选择已发布、未停用且适用当前对象的数据集");
+        }
+        t.datasetId = dataset.id;
+        syncSuiteInheritance(t);
+        render();
+      };
       const wCs = document.getElementById("wiz-caseset"); if (wCs) wCs.onchange = (e) => { t.caseSetId = e.target.value; syncSuiteInheritance(t); render(); };
       main.querySelectorAll("[data-toggle-metric]").forEach((cb) => {
         cb.onchange = () => {
