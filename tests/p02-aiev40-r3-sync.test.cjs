@@ -53,7 +53,7 @@ test('P02 R3 keeps B1 recovery separate from B2 collaboration and limits AC-20 s
 
 test('overall prototype, document centre and review source expose the same R3 review entry', () => {
   for (const [file, link] of [
-    ['dist/index.html', 'p02-aiev40-r3/index.html'],
+    ['dist/r11-legacy.html', 'p02-aiev40-r3/index.html'],
     ['dist/design/documents.html', '../p02-aiev40-r3/'],
     ['dist/design/review.html', '../p02-aiev40-r3/'],
     ['docs/development-baseline/review.md', '../p02-aiev40-r3/']

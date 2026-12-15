@@ -1,0 +1,26 @@
+{
+  "schema_version": "record-manifest/v2",
+  "import_batch_id": "DEMO-BATCH-128",
+  "source_kind": "DISPATCHED_EXTERNAL_EXECUTION",
+  "source_system": "synthetic-demo",
+  "parser_ref": "zhixing-record-parser@v1.0",
+  "mapping_ref": "zhixing-office-mapping@v1.0",
+  "task_id": "TASK-2026-003",
+  "plan_revision_id": "REV-2026-003-r1",
+  "manifest_id": "MNF-2026-003",
+  "flow_id": "FLOW-2026-003-01",
+  "eval_tier": "FORMAL",
+  "object_version_id": "OBJ-OFFICE-01@zhixing-v2.4.1",
+  "large_attachments": [],
+  "records": [
+    {
+      "source_record_id": "DEMO-128-01",
+      "sample_or_case_ref": "CASE-FILE-001",
+      "input_ref": "s3://intranet-ai-eval/synthetic/source.rar",
+      "output_ref": "s3://intranet-ai-eval/synthetic/result.md",
+      "output_sha256": "32a1b4e17a04c8987833bb4fc44195590f5a545d98150cadc78dd917cc6c1e33",
+      "trace_ref": "s3://intranet-ai-eval/synthetic/trace.jsonl",
+      "occurred_at": "2026-12-13T05:30:00Z"
+    }
+  ]
+}

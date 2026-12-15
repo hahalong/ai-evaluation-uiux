@@ -43,7 +43,7 @@ test('baseline page is reachable from the document centre, review record and ove
   for (const [file, link] of [
     ['dist/design/documents.html', '../p02-aiev40-r3-baseline/'],
     ['dist/design/review.html', '../p02-aiev40-r3-baseline/'],
-    ['dist/index.html', 'p02-aiev40-r3-baseline/index.html'],
+    ['dist/r11-legacy.html', 'p02-aiev40-r3-baseline/index.html'],
     ['docs/development-baseline/review.md', '../p02-aiev40-r3-baseline/']
   ]) {
     const content = read(file);

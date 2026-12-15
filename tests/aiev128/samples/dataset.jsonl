@@ -1,0 +1,3 @@
+{"sample_id": "D-01", "input": "提取摘要中的日期, 保留格式", "gold_answer_page": "合成参考-甲-第3页"}
+{"sample_id": "D-02", "input": "摘取标题“审批记录”", "gold_answer_page": "合成参考-乙-第5页"}
+{"sample_id": "D-03", "input": "", "gold_answer_page": "不可写入的参考"}
