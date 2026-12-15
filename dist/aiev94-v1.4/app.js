@@ -1365,6 +1365,107 @@
       : source;
     return { sourceSystem, displaySource, boundCodes, noteCodes, allCodes, rejectedInternal, internalSet };
   }
+  function collectKnownSampleIds(t) {
+    const taskIds = new Set();
+    const allIds = new Set();
+    const titleById = new Map();
+    const addTask = (s) => {
+      const u = String(s?.id || "").trim().toUpperCase();
+      if (!u) return;
+      taskIds.add(u);
+      allIds.add(u);
+      if (s?.title && !titleById.has(u)) titleById.set(u, s.title);
+    };
+    const addGlobal = (id, title) => {
+      const u = String(id || "").trim().toUpperCase();
+      if (!u) return;
+      allIds.add(u);
+      if (title && !titleById.has(u)) titleById.set(u, title);
+    };
+    (t?.samples || []).forEach(addTask);
+    (t?.frozenSamplesManifest || []).forEach(addTask);
+    (t?.snapshots || []).forEach((sn) => (sn?.samples || []).forEach(addTask));
+    (t?.historySnapshots || []).forEach((sn) => (sn?.samples || []).forEach(addTask));
+    (state?.tasks || []).forEach((tk) => {
+      (tk?.samples || []).forEach((s) => addGlobal(s?.id, s?.title));
+      (tk?.frozenSamplesManifest || []).forEach((s) => addGlobal(s?.id, s?.title));
+      (tk?.runFixture || []).forEach((s) => addGlobal(s?.id, s?.title));
+      (tk?.snapshots || []).forEach((sn) => (sn?.samples || []).forEach((s) => addGlobal(s?.id, s?.title)));
+      (tk?.historySnapshots || []).forEach((sn) => (sn?.samples || []).forEach((s) => addGlobal(s?.id, s?.title)));
+    });
+    (state?.caseSets || []).forEach((cs) => (cs?.members || []).forEach((m) => addGlobal(m?.code, m?.title)));
+    return { taskIds, allIds, titleById };
+  }
+  function findSampleOwnershipConflict(t, targetSampleId, combinedText) {
+    const targetUpper = String(targetSampleId || "").trim().toUpperCase();
+    if (!targetUpper) return null;
+    const { taskIds, allIds, titleById } = collectKnownSampleIds(t);
+    const mentionsTarget = hasExactReceiptToken(combinedText, targetUpper);
+    const otherTaskItems = Array.from(taskIds).filter((id) => id !== targetUpper && hasExactReceiptToken(combinedText, id));
+    const otherGlobalItems = Array.from(allIds).filter((id) => id !== targetUpper && !taskIds.has(id) && hasExactReceiptToken(combinedText, id));
+    const otherItems = [...otherTaskItems, ...otherGlobalItems];
+    const targetTitle = titleById.get(targetUpper) || "";
+    const escTarget = targetUpper.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const explicitExcludeTarget = new RegExp(`(?:不含|未含|不包括|不覆盖|未核验|未包含|不对应|不涉及|排除)\\s*(?:样本|条目|用例|项)?\\s*${escTarget}(?![A-Za-z0-9_-])`, "i").test(combinedText);
+    if (explicitExcludeTarget) {
+      const conflictId = otherItems[0] || "其他条目";
+      return {
+        conflictId,
+        conflictTitle: titleById.get(conflictId) || "",
+        targetId: targetUpper,
+        targetTitle,
+        reason: "EXCLUDES_TARGET",
+      };
+    }
+    if (otherItems.length > 0 && !mentionsTarget) {
+      const conflictId = otherItems[0];
+      return {
+        conflictId,
+        conflictTitle: titleById.get(conflictId) || "",
+        targetId: targetUpper,
+        targetTitle,
+        reason: "ONLY_OTHER_ITEM",
+      };
+    }
+    if (otherItems.length > 0 && mentionsTarget) {
+      const clauses = String(combinedText || "").split(/[，,。；;\n]+/);
+      const exclusiveOther = otherItems.find((oid) => {
+        const escO = oid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const pat = new RegExp(`(?:仅|只)(?:核验|对应|包含|覆盖|针对|属于|属|校验|复核)[^，,。；;\\n]{0,40}${escO}(?![A-Za-z0-9_-])`, "i");
+        return clauses.some((cl) => pat.test(cl) && !hasExactReceiptToken(cl, targetUpper));
+      });
+      if (exclusiveOther && !new RegExp(`(?:核验|对应|补证|补充|覆盖|校验|复核)[^，,。；;\\n]{0,40}${escTarget}(?![A-Za-z0-9_-])`, "i").test(combinedText)) {
+        return {
+          conflictId: exclusiveOther,
+          conflictTitle: titleById.get(exclusiveOther) || "",
+          targetId: targetUpper,
+          targetTitle,
+          reason: "EXCLUSIVE_OTHER_ITEM",
+        };
+      }
+    }
+    return null;
+  }
+  function captureExploreAccessState(sv, runId) {
+    const objVer = sv.objectVersion || getObject(sv.objectId)?.swVersion || "";
+    const meta = getObjVersionMeta(sv.objectId, objVer);
+    const verifiedModes = Array.isArray(meta?.verifiedModes)
+      ? [...meta.verifiedModes]
+      : (meta?.verified ? [getObject(sv.objectId)?.access || "API"] : []);
+    const gap = getObjVersionAccessGap(sv.objectId, objVer, sv);
+    return {
+      runId,
+      objectId: sv.objectId,
+      objectVersion: objVer,
+      reqMode: getRequiredAccessModeForTask(sv),
+      executorId: sv.executorId || null,
+      verifiedModes,
+      hadAccessGap: Boolean(gap),
+      gapKind: gap?.kind || null,
+      gapSummary: gap?.summary || null,
+      exLabel: gap?.exLabel || getRequiredAccessModeForTask(sv) || "当前接入",
+    };
+  }
   function validateEvidenceReceiptSubmission(t, sampleId, scope, source, recordIdInput, note) {
     const isImportScope = scope.kind === "import_package";
     const priorRescores = (t.rescores || []).filter((r) => {
@@ -1475,6 +1576,32 @@
           message: `请提供可核验的独立归档记录编号（如 ARC-104，可在「独立记录号」填写或在「独立来源」中以「归档服务 / ARC-104」写明），仅填来源系统名称或版本号无法证明归属回传包 ${scope.importPackageId}。`,
         };
       }
+      const samePkgOtherSample = (t.rescores || []).find((r) => {
+        if (!r || r.kind !== "RESCORE" || r.jobId || !r.sampleId) return false;
+        if (String(r.sampleId).toUpperCase() === String(sampleId || "").toUpperCase()) return false;
+        if (r.importPackageId !== scope.importPackageId) return false;
+        const pCodes = Array.isArray(r.receiptCodes) ? r.receiptCodes : [];
+        return parsed.allCodes.some((c) => pCodes.includes(c));
+      });
+      if (samePkgOtherSample) {
+        return {
+          ok: false,
+          code: "EVIDENCE_SAMPLE_CONFLICT",
+          auditDetail: `EVIDENCE_SAMPLE_CONFLICT / 409 · 记录号已用于同包另一条目 ${samePkgOtherSample.sampleId}，拒绝复用至当前待补条目 ${sampleId}`,
+          message: `该独立记录号已用于同回传包的另一条目 ${samePkgOtherSample.sampleId}，不可复用至当前待补证条目 ${sampleId}；请补充归属 ${sampleId} 的独立归档记录号。`,
+        };
+      }
+      const sampleConflict = findSampleOwnershipConflict(t, sampleId, combinedText);
+      if (sampleConflict) {
+        const conflictDesc = sampleConflict.conflictTitle ? `${sampleConflict.conflictId}（${sampleConflict.conflictTitle}）` : sampleConflict.conflictId;
+        const targetDesc = sampleConflict.targetTitle ? `${sampleConflict.targetId}（${sampleConflict.targetTitle}）` : sampleConflict.targetId;
+        return {
+          ok: false,
+          code: "EVIDENCE_SAMPLE_CONFLICT",
+          auditDetail: `EVIDENCE_SAMPLE_CONFLICT / 409 · 回执依据指向另一条目 ${sampleConflict.conflictId}，与当前待补证条目 ${sampleConflict.targetId} 不符`,
+          message: `这份回执说明指向另一条目 ${conflictDesc}，与当前待补证条目 ${targetDesc} 不符；不能用其他条目的回执放行当前缺项，请补充明确归属 ${sampleConflict.targetId} 的独立归档记录。`,
+        };
+      }
       return { ok: true, parsed };
     }
 
@@ -1544,6 +1671,32 @@
         message: `请提供可核验的独立归档记录编号（如 A-002，可在「独立记录号」填写或在「独立来源」中以「归档服务 / A-002」写明），仅填来源系统名称或服务版本号无法证明归属第 ${curRound} 次运行（${scope.runId}）。`,
       };
     }
+    const sameRunOtherSample = (t.rescores || []).find((r) => {
+      if (!r || r.kind !== "RESCORE" || r.jobId || !r.sampleId) return false;
+      if (String(r.sampleId).toUpperCase() === String(sampleId || "").toUpperCase()) return false;
+      if (r.runId !== scope.runId) return false;
+      const pCodes = Array.isArray(r.receiptCodes) ? r.receiptCodes : [];
+      return parsed.allCodes.some((c) => pCodes.includes(c));
+    });
+    if (sameRunOtherSample) {
+      return {
+        ok: false,
+        code: "EVIDENCE_SAMPLE_CONFLICT",
+        auditDetail: `EVIDENCE_SAMPLE_CONFLICT / 409 · 记录号已用于本次运行另一条目 ${sameRunOtherSample.sampleId}，拒绝复用至当前待补条目 ${sampleId}`,
+        message: `该独立记录号已用于本次运行的另一条目 ${sameRunOtherSample.sampleId}，不可复用至当前待补证条目 ${sampleId}；请补充归属 ${sampleId} 的独立归档记录号。`,
+      };
+    }
+    const sampleConflict = findSampleOwnershipConflict(t, sampleId, combinedText);
+    if (sampleConflict) {
+      const conflictDesc = sampleConflict.conflictTitle ? `${sampleConflict.conflictId}（${sampleConflict.conflictTitle}）` : sampleConflict.conflictId;
+      const targetDesc = sampleConflict.targetTitle ? `${sampleConflict.targetId}（${sampleConflict.targetTitle}）` : sampleConflict.targetId;
+      return {
+        ok: false,
+        code: "EVIDENCE_SAMPLE_CONFLICT",
+        auditDetail: `EVIDENCE_SAMPLE_CONFLICT / 409 · 回执依据指向另一条目 ${sampleConflict.conflictId}，与当前待补证条目 ${sampleConflict.targetId} 不符`,
+        message: `这份回执说明指向另一条目 ${conflictDesc}，与当前待补证条目 ${targetDesc} 不符；不能用其他条目的回执放行当前缺项，请补充明确归属 ${sampleConflict.targetId}（${scope.runId}）的独立归档记录。`,
+      };
+    }
     return { ok: true, parsed };
   }
   function supplementEvidence(t, idx) {
@@ -1577,15 +1730,15 @@
     if (!eligible()) return toast(t.runStatus !== "已完成" ? "当前存在未完成的新一轮运行，请待本轮出报后再对当前快照补录独立证据" : "仅当前任务评测负责人可对未知项补证");
     dialog(
       isImportTask ? "同包补充独立归档证据并重评分（不虚构平台运行）" : "补充独立证据并重评分",
-      `<p>${esc(sample.title)} · ${esc(before)} · 绑定 <span class="mono">${esc(scope.display)}</span></p>
+      `<p>待补证目标条目 <span class="mono">${esc(sample.id)}</span>（${esc(sample.title)}） · ${esc(before)} · 绑定 <span class="mono">${esc(scope.display)}</span></p>
       <p>${isImportTask
-        ? `当前任务为外部已有记录接收模式，<strong>不虚构平台运行</strong>。请仅针对当前采信的 <span class="mono">${esc(scope.display)}</span> 补充同包独立归档记录（不可跨包复用旧回执）；若该包本身缺少完整数据，请改走 op011 补交核验新回传包。`
-        : `按冻结要求检查本次运行（<span class="mono">${esc(targetRunId)}</span>）的输出文件是否完整可读。仅追加观察记录，不重新运行或改写原分数，且仅对本次运行有效、不跨独立运行复用。`}</p>
+        ? `当前任务为外部已有记录接收模式，<strong>不虚构平台运行</strong>。请仅针对当前采信的 <span class="mono">${esc(scope.display)}</span> 与目标条目 <span class="mono">${esc(sample.id)}</span> 补充同包独立归档记录（不可跨包复用旧回执，也不可用其他已通过条目的回执替代当前缺项）；若该包本身缺少完整数据，请改走 op011 补交核验新回传包。`
+        : `按冻结要求检查本次运行（<span class="mono">${esc(targetRunId)}</span>）的目标条目 <span class="mono">${esc(sample.id)}</span> 输出文件是否完整可读。仅追加观察记录，不重新运行或改写原分数，且仅对本次运行与当前目标条目有效、不可跨运行或用其他条目回执替代。`}</p>
       <div class="form-field"><label for="obs-source">独立来源（来源系统，或「来源系统 / 记录号」）</label><input id="obs-source" placeholder="${isImportTask ? "如 归档服务 / ARC-104" : "如 归档服务 v2 / A-002"}"></div>
       <div class="form-field"><label for="obs-record-id">独立记录号（选填；若已在上方来源写明则自动解析）</label><input id="obs-record-id" placeholder="${isImportTask ? "如 ARC-104（不可与他包重复）" : "如 A-002（不可与历史运行重复）"}"></div>
       <div class="form-field"><label for="obs-result">观察结果</label><select id="obs-result"><option value="">请选择</option><option value="intact">文件完整且可读</option><option value="broken">文件损坏或不可读</option></select></div>
-      <div class="form-field"><label for="obs-note">补证依据</label><textarea id="obs-note" placeholder="填写独立记录的位置和核验说明"></textarea></div>
-      <label><input type="checkbox" id="obs-verified"> ${isImportTask ? `已核实来源独立且严格归属当前回传包（${esc(impPkgId || "—")} · 流水 ${esc(impFlowId || "—")}）` : `已核实来源独立且对应本次执行（${esc(targetRunId)}）`}</label>`,
+      <div class="form-field"><label for="obs-note">补证依据</label><textarea id="obs-note" placeholder="填写独立记录的位置、目标条目 ${esc(sample.id)} 及核验说明"></textarea></div>
+      <label><input type="checkbox" id="obs-verified"> ${isImportTask ? `已核实来源独立且严格归属当前回传包（${esc(impPkgId || "—")} · 流水 ${esc(impFlowId || "—")}）及目标条目 ${esc(sample.id)}` : `已核实来源独立且对应本次执行（${esc(targetRunId)}）及目标条目 ${esc(sample.id)}`}</label>`,
       "核验并追加重评分", () => {
         if (!eligible()) return warn("权限、运行态或快照已变化，请重新核对");
         const source = document.getElementById("obs-source").value.trim();
@@ -4823,6 +4976,13 @@
           ${!canOperateRun ? `<div class="alert alert-warning" data-error-code="PERMISSION_DENIED"><div><strong>当前身份仅可查看运行进度：</strong>「${esc(role.name)}（${esc(role.title)}）」无权启动、暂停、重试或完成运行，请由该任务的评测负责人（${esc(t.evalOwnerName)}）操作。</div></div>` : ""}
           ${t.tier !== "explore" && !isFrozen ? `<div class="alert alert-warning"><div>正式/专项评测须先在第④步完成冻结。</div></div>` : `
             ${t.tier === "explore" && objVerAccessGap ? `<div class="alert alert-warning" id="step5-explore-unverified-alert"><div><strong>接入未重验警告（已批准 DEC-104-01 方案 A · 探索模式带警告放行）：</strong>${esc(objVerAccessGap.summary)}。允许继续探索运行，报告将显式标注「接入未重验」。</div></div>` : ""}
+            ${t.tier === "explore" && t.runStatus === "运行中" && t.exploreActiveRunStartAccess && Boolean(objVerAccessGap) !== Boolean(t.exploreActiveRunStartAccess.hadAccessGap) ? `
+              <div class="alert ${t.exploreActiveRunStartAccess.hadAccessGap ? "alert-info" : "alert-warning"}" id="step5-explore-midrun-change">
+                <div><strong>本轮运行期间接入验证状态已变化（保留启动当时记录）：</strong>${t.exploreActiveRunStartAccess.hadAccessGap
+                  ? `当前运行 <span class="mono">${esc(t.exploreActiveRunStartAccess.runId)}</span> 在「接入未重验」条件下启动，运行期间版本 ${esc(curObjVer)} 的「${esc(t.exploreActiveRunStartAccess.reqMode || "当前")}」接入已完成补验；完成本轮后报告仍将保留启动时的「接入未重验」标注并单列运行期变化。`
+                  : `当前运行 <span class="mono">${esc(t.exploreActiveRunStartAccess.runId)}</span> 启动当时「${esc(t.exploreActiveRunStartAccess.reqMode || "当前")}」接入已验证通过，但运行期间验证状态已回退为待重验；完成本轮后报告将保留启动时已验记录并单列运行期回退。`}</div>
+              </div>
+            ` : ""}
             ${isLegacyArchive ? `<div class="alert alert-warning" data-error-code="LEGACY_ARCHIVE_READONLY"><div><strong>历史 V1.3 归档快照只读保护：</strong>任务 ${esc(t.id)} 已按旧规则冻结并归档（${esc(t.snapshotId)}），严禁再次启动或重复完成改写原结论与冻结样本；如需按现行规则重测，请新建方案修订。</div></div>` : ""}
             ${!isLegacyArchive && importAlreadyConsumedNoNewPkg ? `<div class="alert alert-info" data-error-code="NO_NEW_IMPORT_PACKAGE"><div><strong>外部已有记录接收模式（FR-P02-07）禁止虚构新运行：</strong>已核验回传包 <span class="mono">${esc(t.evidenceImportId)}</span> 已完成核验并发布快照 <span class="mono">${esc(t.snapshotId)}</span>。本模式仅接收外部已有记录、不直接驱动被测对象执行，无新合规回传包时禁止发起新运行或重复增版；如需基于新外部结果出报，请先导入并核验新的回传包，或新建方案修订。</div><button class="btn btn-secondary btn-sm" id="btn-go-import-for-task" ${!canOperateRun ? 'disabled title="仅任务评测负责人（林工）可导入与核验回传包"' : ""}>前往导入新回传包 →</button></div>` : ""}
             ${!isLegacyArchive && isImportMode && hasSnapshot(t) && unconsumedImport ? `<div class="alert alert-success"><div><strong>检测到 ${unconsumedImports.length} 份待入评已核验外部回传包：</strong>当前拟采信 <span class="mono">${esc(unconsumedImport.id)}</span>（流水号 <span class="mono">${esc(unconsumedImport.flowId)}</span> · 模拟记录：${esc(getImportOutcomeLabel(unconsumedImport.recordOutcome))}），发布快照时<strong>仅消费本次实际采信的回传包</strong>，其余已核验包保留「待入评（未消费）」状态可继续采信或显式标记替代。</div></div>` : ""}
@@ -4942,22 +5102,43 @@
         ` : ""}
         ${t.tier === "explore" ? (() => {
           const runAccessSnap = t.exploreRunAccessSnapshot || null;
-          const reportHadGap = runAccessSnap ? Boolean(runAccessSnap.hadAccessGap) : Boolean(objVerAccessGap);
-          const reportGapSummary = runAccessSnap ? (runAccessSnap.gapSummary || "") : (objVerAccessGap?.summary || "");
+          const startHadGap = runAccessSnap
+            ? Boolean(runAccessSnap.startedAtHadAccessGap !== undefined ? runAccessSnap.startedAtHadAccessGap : runAccessSnap.hadAccessGap)
+            : Boolean(objVerAccessGap);
+          const startGapSummary = runAccessSnap
+            ? (runAccessSnap.startedAtGapSummary || runAccessSnap.gapSummary || "")
+            : (objVerAccessGap?.summary || "");
+          const completedHadGap = runAccessSnap
+            ? Boolean(runAccessSnap.completedAtHadAccessGap !== undefined ? runAccessSnap.completedAtHadAccessGap : startHadGap)
+            : startHadGap;
+          const completedGapSummary = runAccessSnap
+            ? (runAccessSnap.completedAtGapSummary || "")
+            : "";
+          const changedDuringRun = Boolean(runAccessSnap?.changedDuringRun && startHadGap !== completedHadGap);
           const liveHasGap = Boolean(objVerAccessGap);
-          const readinessChanged = Boolean(runAccessSnap && liveHasGap !== reportHadGap);
+          const readinessChanged = Boolean(runAccessSnap && (liveHasGap !== startHadGap || liveHasGap !== completedHadGap || changedDuringRun));
+          const reqModeLabel = runAccessSnap?.reqMode || "当前";
+          const runIdLabel = runAccessSnap?.runId || "本次执行";
+          const verLabel = runAccessSnap?.objectVersion || curObjVer;
           return `
-          <div class="alert ${reportHadGap ? "alert-warning" : "alert-info"}" id="step6-explore-banner">
-            <div><strong>非正式研发结果${reportHadGap ? " · 接入未重验" : ""}：</strong>本报告来自「探索评测」，不可用于正式验收或发版放行。${reportHadGap
-              ? `【执行当时状态 · 接入未重验（已批准 DEC-104-01 方案 A）】本次探索运行（${esc(runAccessSnap?.runId || "本次执行")} · ${esc(runAccessSnap?.objectVersion || curObjVer)}）执行当时：${esc(reportGapSummary)}；该标注按执行当时固化保留，不随事后接入验证状态改写，转正式或专项任务前须完成对应接入方式重验。`
-              : `（本次探索运行 ${esc(runAccessSnap?.runId || "本次执行")} 执行当时，所选版本 ${esc(runAccessSnap?.objectVersion || curObjVer)} 的「${esc(runAccessSnap?.reqMode || "当前")}」接入方式已验证通过，报告结论与当时标记保持固化不变。）`}</div>
+          <div class="alert ${startHadGap ? "alert-warning" : "alert-info"}" id="step6-explore-banner">
+            <div><strong>非正式研发结果${startHadGap ? " · 接入未重验" : ""}：</strong>本报告来自「探索评测」，不可用于正式验收或发版放行。${startHadGap
+              ? `【启动当时状态 · 接入未重验（已批准 DEC-104-01 方案 A）】本次探索运行（${esc(runIdLabel)} · ${esc(verLabel)}）在接入未重验条件下启动：${esc(startGapSummary)}；该启动当时标注固化保留，不随运行期间或事后补验而被抹除，转正式或专项任务前须完成对应接入方式重验。`
+              : `【启动当时状态 · 已验证】本次探索运行（${esc(runIdLabel)} · ${esc(verLabel)}）启动当时，所选版本的「${esc(reqModeLabel)}」接入方式已验证通过（启动状态固化保留，不因运行期间或事后回退而被改写）。`}</div>
             <button class="btn btn-primary btn-sm" id="btn-promote-formal">一键转为正式评测任务</button>
           </div>
+          ${changedDuringRun ? `
+            <div class="alert ${startHadGap && !completedHadGap ? "alert-info" : "alert-warning"}" id="step6-explore-midrun-change">
+              <div><strong>运行期间接入验证变化（不改写上方启动时状态）：</strong>${startHadGap && !completedHadGap
+                ? `本轮 ${esc(runIdLabel)} 启动时所需「${esc(reqModeLabel)}」接入尚未重验，运行期间已完成「${esc(reqModeLabel)}」接入补验（本轮完成时已就绪）；上方报告仍保留「启动时接入未重验」的事实，如需生成全程在已验条件下执行的探索结果，请在第⑤步另起新一轮探索运行。`
+                : `本轮 ${esc(runIdLabel)} 启动当时「${esc(reqModeLabel)}」接入已验证通过，但运行期间验证状态发生回退（完成时状态：${esc(completedGapSummary || "需重新核验")}）；上方报告保留启动当时已验记录，后续新运行或转正式任务前须完成接入重验。`}</div>
+            </div>
+          ` : ""}
           ${readinessChanged ? `
             <div class="alert alert-info" id="step6-explore-live-readiness">
-              <div><strong>当前对象最新就绪态参考（不改写上方历史报告标注）：</strong>${reportHadGap && !liveHasGap
-                ? `版本 ${esc(curObjVer)} 的「${esc(runAccessSnap.reqMode || "当前")}」接入现已完成重验并就绪；上方历史报告仍保留执行当时的未重验记录，如需生成已重验的新探索结果，请在第⑤步重新发起探索运行。`
-                : `版本 ${esc(curObjVer)} 后续发生了接入校验变更（当前 ${esc(objVerAccessGap?.exLabel || "所选接入方式")} 需重新核验），仅影响后续新运行或转正式任务，不回溯改写上方已完成探索报告当时的已验记录。`}</div>
+              <div><strong>当前对象最新就绪态参考（不改写上方历史报告标注）：</strong>${!liveHasGap
+                ? `版本 ${esc(curObjVer)} 的「${esc(reqModeLabel)}」接入当前已完成重验并就绪；上方历史报告仍按 ${esc(runIdLabel)} 启动当时状态固化保留，如需生成全程已重验的新探索结果，请在第⑤步发起新一轮探索运行。`
+                : `版本 ${esc(curObjVer)} 当前存在接入校验缺口（${esc(objVerAccessGap?.summary || (objVerAccessGap?.exLabel || "所选接入方式") + "需重新核验")}），仅影响后续新运行或转正式任务，不回溯改写上方历史报告启动当时记录。`}</div>
             </div>
           ` : ""}
         `;
@@ -7514,7 +7695,7 @@
         cloned.planStatus = cloned.tier === "explore" ? "探索免冻结" : "草稿";
         cloned.runStatus = "未开始"; cloned.cleanStatus = "未开始"; cloned.verdict = "待运行";
         cloned.samples = []; cloned.snapshots = []; cloned.historySnapshots = []; cloned.snapshotId = null;
-        cloned.rescores = []; cloned.attempts = []; cloned.importVerifyRecords = []; cloned.deliveryReceipt = null; cloned.evidenceImportId = null; cloned.consumedImportIds = []; cloned.supersededImportMap = {}; cloned.selectedImportId = null; cloned.runWaitReason = null; cloned.exploreRunAccessSnapshot = null;
+        cloned.rescores = []; cloned.attempts = []; cloned.importVerifyRecords = []; cloned.deliveryReceipt = null; cloned.evidenceImportId = null; cloned.consumedImportIds = []; cloned.supersededImportMap = {}; cloned.selectedImportId = null; cloned.runWaitReason = null; cloned.exploreRunAccessSnapshot = null; cloned.exploreActiveRunStartAccess = null;
         cloned.autoScoreAttempt = 0; cloned.lastRescoredSnapId = null;
         cloned.runSeq = 0; cloned.activeRunId = null; cloned.lastCompletedRunId = null; cloned.cancelledRunId = null; cloned.lastReconciledRunId = null; cloned.frozenSamplesManifest = null;
         cloned.manualCaseDone = false;
@@ -8203,11 +8384,15 @@
         sv.activeRunId = `RUN-${sv.id}-${nextSeq}`;
         sv.cancelledRunId = null;
         sv.runWaitReason = null;
+        const startExploreSnap = sv.tier === "explore" ? captureExploreAccessState(sv, sv.activeRunId) : null;
+        if (sv.tier === "explore") sv.exploreActiveRunStartAccess = startExploreSnap;
         sv.runStatus = "运行中"; sv.verdict = "待运行";
         (sv.attempts ||= []).push({
           id: sv.activeRunId,
           note: sv.tier === "explore"
-            ? (nextSeq > 1 ? "发起新一轮探索运行（独立记录执行当时接入校验状态）" : "启动探索运行")
+            ? (nextSeq > 1
+              ? `发起新一轮探索运行（启动当时：${startExploreSnap?.hadAccessGap ? "接入未重验警告" : `${startExploreSnap?.reqMode || "当前"}接入已验证`}）`
+              : `启动探索运行（启动当时：${startExploreSnap?.hadAccessGap ? "接入未重验警告" : `${startExploreSnap?.reqMode || "当前"}接入已验证`}）`)
             : (nextSeq > 1 ? "发起新一轮独立运行（按冻结清单逐项核对，历史独立回读证据不跨运行复用）" : "启动正式运行"),
           status: "运行中",
         });
@@ -8226,6 +8411,7 @@
           }
         });
         t.runWaitReason = null;
+        t.exploreActiveRunStartAccess = null;
         t.runStatus = "异常核查（RECONCILING）"; t.verdict = "待核查";
         state.opsReconcile.unshift({ id: `REC-0${state.opsReconcile.length + 1}`, taskId: t.id, runId: cancellingRunId, action: `任务 ${t.id} 运行中取消后的待核对外部操作`, state: "待人工核实", owner: "林工 / 运维", note: "已停止安排新任务，请核对此前操作是否生效" });
         audit(`任务 ${t.id} 取消运行（${cancellingRunId}）`, "RECONCILING · 已停止新派发，待异常对账核清");
@@ -8314,10 +8500,17 @@
           state.wizardStep = 6; render();
           return toast(`已基于新核验外部回传包 ${newImp.id} 发布新快照 ${sv.snapshotId}。`);
         }
-        const curRunId = isImportMode ? null : (sv.activeRunId || `RUN-${sv.id}-${sv.runSeq || (isLegitRerun ? 2 : 1)}`);
+        let curRunId = isImportMode ? null : (sv.activeRunId || `RUN-${sv.id}-${sv.runSeq || (isLegitRerun ? 2 : 1)}`);
         if (!isImportMode) {
-          sv.runSeq = sv.runSeq || (isLegitRerun ? 2 : 1);
-          sv.activeRunId = curRunId;
+          if (sv.tier === "explore" && sv.runStatus === "已完成" && (!sv.exploreActiveRunStartAccess || sv.exploreActiveRunStartAccess.runId !== sv.activeRunId)) {
+            sv.runSeq = (sv.runSeq || 1) + 1;
+            curRunId = `RUN-${sv.id}-${sv.runSeq}`;
+            sv.activeRunId = curRunId;
+            (sv.attempts ||= []).push({ id: curRunId, note: "发起新一轮探索运行并完成", status: "运行中" });
+          } else {
+            sv.runSeq = sv.runSeq || (isLegitRerun ? 2 : 1);
+            sv.activeRunId = curRunId;
+          }
         } else {
           sv.activeRunId = null;
           sv.lastCompletedRunId = null;
@@ -8412,23 +8605,37 @@
         }
         if (sv.tier === "explore") {
           sv.samples.forEach(sample => { sample.validity = "有效（非正式）"; });
-          const execObjVer = sv.objectVersion || getObject(sv.objectId)?.swVersion || "";
-          const execMeta = getObjVersionMeta(sv.objectId, execObjVer);
-          const execVerifiedModes = Array.isArray(execMeta?.verifiedModes)
-            ? [...execMeta.verifiedModes]
-            : (execMeta?.verified ? [getObject(sv.objectId)?.access || "API"] : []);
-          const execGap = getObjVersionAccessGap(sv.objectId, execObjVer, sv);
+          const finalRunId = sv.activeRunId || curRunId;
+          const completedSnap = captureExploreAccessState(sv, finalRunId);
+          const startSnap = (sv.exploreActiveRunStartAccess && sv.exploreActiveRunStartAccess.runId === finalRunId)
+            ? sv.exploreActiveRunStartAccess
+            : completedSnap;
+          const changedDuringRun = (startSnap.hadAccessGap !== completedSnap.hadAccessGap) ||
+            (startSnap.verifiedModes.join("|") !== completedSnap.verifiedModes.join("|"));
           sv.exploreRunAccessSnapshot = {
-            runId: sv.activeRunId || curRunId,
-            objectId: sv.objectId,
-            objectVersion: execObjVer,
-            reqMode: getRequiredAccessModeForTask(sv),
-            executorId: sv.executorId || null,
-            verifiedModesAtRun: execVerifiedModes,
-            hadAccessGap: Boolean(execGap),
-            gapKind: execGap?.kind || null,
-            gapSummary: execGap?.summary || null,
+            runId: finalRunId,
+            objectId: startSnap.objectId,
+            objectVersion: startSnap.objectVersion,
+            reqMode: startSnap.reqMode,
+            executorId: startSnap.executorId,
+            startedAtHadAccessGap: startSnap.hadAccessGap,
+            startedAtVerifiedModes: [...startSnap.verifiedModes],
+            startedAtGapKind: startSnap.gapKind,
+            startedAtGapSummary: startSnap.gapSummary,
+            completedAtHadAccessGap: completedSnap.hadAccessGap,
+            completedAtVerifiedModes: [...completedSnap.verifiedModes],
+            completedAtGapKind: completedSnap.gapKind,
+            completedAtGapSummary: completedSnap.gapSummary,
+            changedDuringRun,
+            midRunChangeType: startSnap.hadAccessGap && !completedSnap.hadAccessGap
+              ? "VERIFIED_MID_RUN"
+              : (!startSnap.hadAccessGap && completedSnap.hadAccessGap ? "REGRESSED_MID_RUN" : (changedDuringRun ? "MODES_CHANGED_MID_RUN" : null)),
+            verifiedModesAtRun: [...startSnap.verifiedModes],
+            hadAccessGap: startSnap.hadAccessGap,
+            gapKind: startSnap.gapKind,
+            gapSummary: startSnap.gapSummary,
           };
+          sv.exploreActiveRunStartAccess = null;
         }
         if (!isImportMode) {
           sv.lastCompletedRunId = sv.activeRunId || curRunId;

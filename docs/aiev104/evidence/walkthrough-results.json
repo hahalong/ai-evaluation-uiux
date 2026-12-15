@@ -1,8 +1,8 @@
 {
-  "verifiedAt": "2026-12-15T06:13:18.232Z",
-  "round": "R15",
-  "totalChecks": 56,
-  "passed": 56,
+  "verifiedAt": "2026-12-15T06:56:02.359Z",
+  "round": "R16",
+  "totalChecks": 59,
+  "passed": 59,
   "failed": 0,
   "results": [
     {
@@ -274,6 +274,21 @@
       "id": "R15-DEC-104-01-EXPLORE-IMMUTABLE-REOPEN",
       "status": "PASS",
       "detail": "探索报告严格固化执行当时的接入验证状态：仅验人工完跑后补验网页重开仍保留「接入未重验」，已验网页完跑后验证失败重开不回溯新增告警，当前最新就绪态另栏提示"
+    },
+    {
+      "id": "R16-H5-SAMPLE-OWNERSHIP-AND-BIZ-ACCEPTANCE",
+      "status": "PASS",
+      "detail": "003 PDF 组合拦截 IMP-CASE-01 替代 IMP-SMP-01（保持 r4、赵经理「接受」保持禁用），带背景且明确核验 IMP-SMP-01 正常得 r5 并开放接受；默认组合拦截 GEN-MD-02 替代 GEN-PPTX-01 并放行正确目标样本"
+    },
+    {
+      "id": "R16-B1-SAMPLE-OWNERSHIP-DUAL-ENTRY-AND-BIZ",
+      "status": "PASS",
+      "detail": "004 第⑥步与 P06 双入口拦截仅指向 CHK-004 的补证（保持 r3、P06 1/1、赵经理「接受」禁用），含背景且明确核验 OBS-004 正常放行至 r4 并开放接受"
+    },
+    {
+      "id": "R16-DEC-104-01-MIDRUN-BIDIRECTIONAL-AND-R2",
+      "status": "PASS",
+      "detail": "探索模式按启动时刻固化接入状态：未重验启动+运行中补验保留启动「接入未重验」并分列运行期补验与最新就绪态，已验启动+运行中回退保留启动已验并分列运行期回退；重开稳定，另起 -2 按新启动状态独立记录"
     },
     {
       "id": "AU14-320PX",

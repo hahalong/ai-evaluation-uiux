@@ -4566,7 +4566,357 @@ try {
   }
   pass("R15-DEC-104-01-EXPLORE-IMMUTABLE-REOPEN", "探索报告严格固化执行当时的接入验证状态：仅验人工完跑后补验网页重开仍保留「接入未重验」，已验网页完跑后验证失败重开不回溯新增告警，当前最新就绪态另栏提示");
 
-  // ==================== 53. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
+  // ==================== 53. R16-H5: Sample/Item Ownership Validation (PDF IMP-CASE-01 vs IMP-SMP-01 & Default GEN-MD-02 vs GEN-PPTX-01) + Biz Acceptance Guard ====================
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="2"]');
+  await setVal("#wiz-dataset", "DS-OFFICE-PDF");
+  await setVal("#wiz-caseset", "CS-OFFICE-01");
+  await click("#btn-wiz-save");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ledger"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-01");
+  await setVal("#import-outcome", "pass");
+  await click("#btn-sim-import");
+  await click('[data-verify-import="IMP-ZX-20261213-02"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run"); // r1 from 02
+  // Import 03 (missing) -> r2 -> supplement ARC-102 -> r3 -> import 04 (missing IMP-SMP-01, passed IMP-CASE-01) -> r4
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ledger"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-02");
+  await setVal("#import-outcome", "missing");
+  await click("#btn-sim-import");
+  await click('[data-verify-import="IMP-ZX-20261213-03"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run"); // r2
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "ARC-102");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "核验回传包 IMP-ZX-20261213-03 中的 IMP-SMP-01，文件完整可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit"); // r3
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ledger"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-03");
+  await setVal("#import-outcome", "missing");
+  await click("#btn-sim-import");
+  await click('[data-verify-import="IMP-ZX-20261213-04"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run"); // r4 (missing IMP-SMP-01)
+  // Check 赵经理 before supplement: "接受" MUST be disabled
+  await setRole("biz_owner");
+  const r16H5BizBefore = await browser.eval(`Boolean(document.querySelector('#acc-decision option[value="接受"]')?.disabled)`);
+  if (!r16H5BizBefore) fail("R16-H5-BIZ-BEFORE", "003-r4 缺项时赵经理「接受」选项未被禁用");
+  // Switch back to 林工 and submit mismatched item IMP-CASE-01 for target IMP-SMP-01
+  await setRole("eval_owner");
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "ARC-104");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "仅核验回传包 IMP-ZX-20261213-04 中的 IMP-CASE-01，文件完整可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  const r16H5MismatchWarn = await browser.eval(`document.getElementById('review-warning')?.innerText || ''`);
+  const r16H5KeptNote = await browser.eval(`document.getElementById('obs-note')?.value || ''`);
+  if (!r16H5MismatchWarn.includes("IMP-CASE-01") || !r16H5MismatchWarn.includes("IMP-SMP-01") || !r16H5KeptNote.includes("IMP-CASE-01")) {
+    fail("R16-H5-MISMATCH-BLOCK", `用 IMP-CASE-01 补 IMP-SMP-01 未阻断或未保留输入：warn=${r16H5MismatchWarn} | note=${r16H5KeptNote}`);
+  }
+  await click("#review-close");
+  const r16H5StayR4 = await mainText();
+  if (!r16H5StayR4.includes("SNAP-TASK-2026-003-r4") || r16H5StayR4.includes("SNAP-TASK-2026-003-r5")) {
+    fail("R16-H5-STAY-R4", "错配条目阻断后竟增版至 r5");
+  }
+  // Confirm 赵经理 STILL cannot select "接受"
+  await setRole("biz_owner");
+  const r16H5BizAfterMismatch = await browser.eval(`Boolean(document.querySelector('#acc-decision option[value="接受"]')?.disabled)`);
+  if (!r16H5BizAfterMismatch) fail("R16-H5-BIZ-STILL-DISABLED", "错配补证被拒后赵经理「接受」选项竟被开放");
+  // Positive control: legitimate note mentioning IMP-CASE-01 background AND verifying target IMP-SMP-01 -> MUST pass & allow 赵经理 to save "接受"
+  await setRole("eval_owner");
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "ARC-104");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "IMP-CASE-01 已通过包结构核验，本次补充核验回传包 IMP-ZX-20261213-04 中的 IMP-SMP-01，文件完整可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  const r16H5PassR5 = await mainText();
+  if (!r16H5PassR5.includes("SNAP-TASK-2026-003-r5") || !r16H5PassR5.includes("总体结论：通过")) {
+    fail("R16-H5-RIGHT-ITEM-PASS", "带背景说明且核验目标条目 IMP-SMP-01 的合法补证未放行至 r5");
+  }
+  await setRole("biz_owner");
+  const r16H5BizEnabled = await browser.eval(`!document.querySelector('#acc-decision option[value="接受"]')?.disabled`);
+  if (!r16H5BizEnabled) fail("R16-H5-BIZ-ENABLE-AFTER-VALID", "合法补证通过 r5 后赵经理应可选择「接受」");
+  await setVal("#acc-decision", "接受");
+  await setVal("#acc-note", "IMP-SMP-01 归档回读核验完整，同意接受 r5");
+  await click("#btn-save-acceptance");
+  const r16H5BizSaved = await mainText();
+  if (!r16H5BizSaved.includes("已保存：接受")) fail("R16-H5-BIZ-SAVE", "合法补证 r5 后赵经理未能保存接受决定");
+  // Default Office Gen combo on 003: missing GEN-PPTX-01, passed GEN-MD-02 -> reject GEN-MD-02 only, allow GEN-PPTX-01
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ledger"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-2026-003-02");
+  await setVal("#import-outcome", "missing");
+  await click("#btn-sim-import");
+  await click('[data-verify-import="IMP-ZX-20261213-02"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="4"]');
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run"); // r1 missing GEN-PPTX-01
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "ARC-103");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "本次归档回执仅核验样本 GEN-MD-02，文件完整可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  const r16H5GenWarn = await browser.eval(`document.getElementById('review-warning')?.innerText || ''`);
+  if (!r16H5GenWarn.includes("GEN-MD-02") || !r16H5GenWarn.includes("GEN-PPTX-01")) {
+    fail("R16-H5-GEN-MISMATCH", `默认组合用 GEN-MD-02 通过 GEN-PPTX-01 未拦截：warn=${r16H5GenWarn}`);
+  }
+  await setVal("#obs-note", "本次归档回执核验样本 GEN-PPTX-01，文件完整可读");
+  await click("#review-submit");
+  const r16H5GenPass = await mainText();
+  if (!r16H5GenPass.includes("SNAP-TASK-2026-003-r2") || !r16H5GenPass.includes("总体结论：通过")) {
+    fail("R16-H5-GEN-PASS", "默认组合改为 GEN-PPTX-01 合法补证未通过");
+  }
+  pass("R16-H5-SAMPLE-OWNERSHIP-AND-BIZ-ACCEPTANCE", "003 PDF 组合拦截 IMP-CASE-01 替代 IMP-SMP-01（保持 r4、赵经理「接受」保持禁用），带背景且明确核验 IMP-SMP-01 正常得 r5 并开放接受；默认组合拦截 GEN-MD-02 替代 GEN-PPTX-01 并放行正确目标样本");
+
+  // ==================== 54. R16-B1: Sample Ownership Validation on Both Step 6 & P06 (CHK-004 vs OBS-004) + Biz Acceptance Guard ====================
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-004"]');
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "A-001");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "首轮 OBS-004 独立回读完整");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit"); // r2
+  await click('[data-goto-step="5"]');
+  await click("#btn-enter-running");
+  await click("#btn-finish-run"); // r3 missing OBS-004
+  // Step 6: CHK-004 only -> BLOCK
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "A-002");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "本次回执仅对应 CHK-004，文件完整可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  const r16B1S6Warn = await browser.eval(`document.getElementById('review-warning')?.innerText || ''`);
+  if (!r16B1S6Warn.includes("CHK-004") || !r16B1S6Warn.includes("OBS-004")) {
+    fail("R16-B1-S6-CHK004", `004 第⑥步用 CHK-004 替 OBS-004 未拦截：warn=${r16B1S6Warn}`);
+  }
+  await click("#review-close");
+  // P06 JOB-SCR-002: CHK-004 only -> BLOCK, P06 stays 1/1
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  await click('[data-ext-rescore-job="JOB-SCR-002"]');
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "A-002");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "本次回执仅对应 CHK-004，文件完整可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  const r16B1P06Warn = await browser.eval(`document.getElementById('review-warning')?.innerText || ''`);
+  if (!r16B1P06Warn.includes("CHK-004") || !r16B1P06Warn.includes("OBS-004")) {
+    fail("R16-B1-P06-CHK004", `004 P06 入口用 CHK-004 替 OBS-004 未拦截：warn=${r16B1P06Warn}`);
+  }
+  await click("#review-close");
+  const r16B1P06Stay = await mainText();
+  if (!/1\s*\/\s*1/.test(r16B1P06Stay) || !r16B1P06Stay.includes("SNAP-TASK-2026-004-r3") || r16B1P06Stay.includes("SNAP-TASK-2026-004-r4")) {
+    fail("R16-B1-P06-STAY-1-1", `P06 拦截后 004 作业未保持 1/1 与 r3：${r16B1P06Stay.slice(0, 600)}`);
+  }
+  // Confirm 赵经理 STILL cannot accept on 004-r3
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-004"]');
+  await click('[data-goto-step="6"]');
+  await setRole("biz_owner");
+  const r16B1BizDisabled = await browser.eval(`Boolean(document.querySelector('#acc-decision option[value="接受"]')?.disabled)`);
+  if (!r16B1BizDisabled) fail("R16-B1-BIZ-DISABLED", "004-r3 错配补证被拒后赵经理「接受」选项竟被开放");
+  // Positive control: background mentions CHK-004 AND explicitly verifies OBS-004 -> PASS to r4 & allow 赵经理 accept
+  await setRole("eval_owner");
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "A-002");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "CHK-004 仅检查文件名和格式，本次回执已补充核验 OBS-004 文件完整可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  const r16B1PassR4 = await mainText();
+  if (!r16B1PassR4.includes("SNAP-TASK-2026-004-r4") || !r16B1PassR4.includes("总体结论：通过")) {
+    fail("R16-B1-RIGHT-ITEM-PASS", "含 CHK-004 背景且明确核验 OBS-004 的合法补证未放行至 r4");
+  }
+  await setRole("biz_owner");
+  await setVal("#acc-decision", "接受");
+  await setVal("#acc-note", "OBS-004 独立回读完整，同意接受 004-r4");
+  await click("#btn-save-acceptance");
+  const r16B1BizSaved = await mainText();
+  if (!r16B1BizSaved.includes("已保存：接受")) fail("R16-B1-BIZ-SAVE", "004-r4 合法补证后赵经理未能保存接受");
+  pass("R16-B1-SAMPLE-OWNERSHIP-DUAL-ENTRY-AND-BIZ", "004 第⑥步与 P06 双入口拦截仅指向 CHK-004 的补证（保持 r3、P06 1/1、赵经理「接受」禁用），含背景且明确核验 OBS-004 正常放行至 r4 并开放接受");
+
+  // ==================== 55. R16-DEC-104-01: Start-of-Run Explore Access Snapshot + Mid-Run Bidirectional Changes + Reopen + Rerun -2 ====================
+  // 55A: Start unverified -> verify 网页 mid-run -> finish -1 -> reopen -1 -> start & finish -2
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="objects"]');
+  await click('[data-obj-versions="OBJ-OFFICE-01"]');
+  await setVal("#ov-new-ver", "zhixing-v2.5.0-rc1");
+  await setVal("#ov-new-note", "网页 DOM 已变");
+  await click("#ov-add-ver");
+  await click("#m-close");
+  await click('[data-nav-mod="eval"]');
+  await click("#btn-new-explore");
+  await setVal("#wiz-obj-ver", "zhixing-v2.5.0-rc1");
+  await click("#btn-manual-assemble");
+  await setVal("#wiz-exec-mode", "平台执行＋纯自动评分");
+  await setVal("#wiz-dataset", "DS-OFFICE-GEN");
+  await setVal("#wiz-caseset", "CS-OFFICE-GEN-PUB");
+  await setVal("#wiz-executor", "EXE-OFFICE-WEB");
+  await click('[data-goto-step="5"]');
+  await click("#btn-enter-running"); // RUN-TASK-2026-005-1 starts UNVERIFIED
+  // Verify 网页 MID-RUN!
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="objects"]');
+  await click('[data-verify-obj="OBJ-OFFICE-01"]');
+  await setVal("#ov-proto", "网页");
+  await click("#m-ov-run");
+  await click("#m-close");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-005"]');
+  await click('[data-goto-step="5"]');
+  const r16MidPassS5 = await browser.eval(`document.getElementById('step5-explore-midrun-change')?.innerText || ''`);
+  if (!r16MidPassS5.includes("接入未重验") || !r16MidPassS5.includes("运行期间")) {
+    fail("R16-DEC01-MIDPASS-S5", `运行中补验后第⑤步未提示启动时未重验及运行期变化：${r16MidPassS5}`);
+  }
+  await click("#btn-finish-run"); // Complete -1
+  const r16MidPassBanner = await browser.eval(`document.getElementById('step6-explore-banner')?.innerText || ''`);
+  const r16MidPassMid = await browser.eval(`document.getElementById('step6-explore-midrun-change')?.innerText || ''`);
+  const r16MidPassLive = await browser.eval(`document.getElementById('step6-explore-live-readiness')?.innerText || ''`);
+  if (!r16MidPassBanner.includes("接入未重验") || !r16MidPassBanner.includes("RUN-TASK-2026-005-1") || !r16MidPassMid.includes("运行期间接入验证变化") || !r16MidPassLive.includes("当前对象最新就绪态参考")) {
+    fail("R16-DEC01-MIDPASS-S6", `未重验启动+运行中补验完成后丢启动告警或未分列变化：banner=${r16MidPassBanner} | mid=${r16MidPassMid} | live=${r16MidPassLive}`);
+  }
+  // Reopen -1
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-005"]');
+  await click('[data-goto-step="6"]');
+  const r16MidPassReopen = await browser.eval(`document.getElementById('step6-explore-banner')?.innerText || ''`);
+  const r16MidPassReopenMid = await browser.eval(`document.getElementById('step6-explore-midrun-change')?.innerText || ''`);
+  if (!r16MidPassReopen.includes("接入未重验") || !r16MidPassReopenMid.includes("运行期间接入验证变化")) {
+    fail("R16-DEC01-MIDPASS-REOPEN", "重开 -1 后丢失启动时未重验或运行期变化记录");
+  }
+  // Start & finish -2 (now verified at start -> clean banner, no midrun change!)
+  await click('[data-goto-step="5"]');
+  await click("#btn-enter-running");
+  await click("#btn-finish-run");
+  const r16MidPassR2Banner = await browser.eval(`document.getElementById('step6-explore-banner')?.innerText || ''`);
+  const r16MidPassR2Mid = await browser.eval(`document.getElementById('step6-explore-midrun-change')?.innerText || ''`);
+  if (r16MidPassR2Banner.includes("接入未重验") || !r16MidPassR2Banner.includes("RUN-TASK-2026-005-2") || r16MidPassR2Mid) {
+    fail("R16-DEC01-MIDPASS-R2", `另起 -2 应反映新已验启动状态且无未重验残留：banner=${r16MidPassR2Banner} | mid=${r16MidPassR2Mid}`);
+  }
+  // 55B: Reverse direction — start verified -> fail 网页 mid-run -> finish -1 -> reopen -1 -> start & finish -2
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="objects"]');
+  await click('[data-obj-versions="OBJ-OFFICE-01"]');
+  await setVal("#ov-new-ver", "zhixing-v2.5.0-rc1");
+  await setVal("#ov-new-note", "网页 DOM 已变");
+  await click("#ov-add-ver");
+  await click("#m-close");
+  await click('[data-verify-obj="OBJ-OFFICE-01"]');
+  await setVal("#ov-proto", "网页");
+  await click("#m-ov-run");
+  await click("#m-close");
+  await click('[data-nav-mod="eval"]');
+  await click("#btn-new-explore");
+  await setVal("#wiz-obj-ver", "zhixing-v2.5.0-rc1");
+  await click("#btn-manual-assemble");
+  await setVal("#wiz-exec-mode", "平台执行＋纯自动评分");
+  await setVal("#wiz-dataset", "DS-OFFICE-GEN");
+  await setVal("#wiz-caseset", "CS-OFFICE-GEN-PUB");
+  await setVal("#wiz-executor", "EXE-OFFICE-WEB");
+  await click('[data-goto-step="5"]');
+  await click("#btn-enter-running"); // RUN-TASK-2026-005-1 starts VERIFIED
+  // Fail 网页 verification MID-RUN!
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="objects"]');
+  await click('[data-verify-obj="OBJ-OFFICE-01"]');
+  await setVal("#ov-proto", "网页");
+  await setVal("#ov-url", "");
+  await click("#m-ov-run");
+  await click("#m-close");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-005"]');
+  await click('[data-goto-step="5"]');
+  await click("#btn-finish-run"); // Complete -1
+  const r16MidFailBanner = await browser.eval(`document.getElementById('step6-explore-banner')?.innerText || ''`);
+  const r16MidFailMid = await browser.eval(`document.getElementById('step6-explore-midrun-change')?.innerText || ''`);
+  const r16MidFailLive = await browser.eval(`document.getElementById('step6-explore-live-readiness')?.innerText || ''`);
+  if (r16MidFailBanner.includes("接入未重验") || !r16MidFailBanner.includes("启动当时状态 · 已验证") || !r16MidFailMid.includes("回退") || !r16MidFailLive.includes("当前对象最新就绪态参考")) {
+    fail("R16-DEC01-MIDFAIL-S6", `已验启动+运行中回退完成后未保留启动已验或未分列回退变化：banner=${r16MidFailBanner} | mid=${r16MidFailMid} | live=${r16MidFailLive}`);
+  }
+  // Reopen -1
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-005"]');
+  await click('[data-goto-step="6"]');
+  const r16MidFailReopenMid = await browser.eval(`document.getElementById('step6-explore-midrun-change')?.innerText || ''`);
+  if (!r16MidFailReopenMid.includes("回退")) fail("R16-DEC01-MIDFAIL-REOPEN", "重开 -1 后丢失运行中回退记录");
+  // Start & finish -2 (now unverified at start -> MUST show 接入未重验 on -2!)
+  await click('[data-goto-step="5"]');
+  await click("#btn-enter-running");
+  await click("#btn-finish-run");
+  const r16MidFailR2Banner = await browser.eval(`document.getElementById('step6-explore-banner')?.innerText || ''`);
+  const r16MidFailR2Mid = await browser.eval(`document.getElementById('step6-explore-midrun-change')?.innerText || ''`);
+  if (!r16MidFailR2Banner.includes("接入未重验") || !r16MidFailR2Banner.includes("RUN-TASK-2026-005-2") || r16MidFailR2Mid) {
+    fail("R16-DEC01-MIDFAIL-R2", `另起 -2 应反映当前未重验启动状态：banner=${r16MidFailR2Banner} | mid=${r16MidFailR2Mid}`);
+  }
+  pass("R16-DEC-104-01-MIDRUN-BIDIRECTIONAL-AND-R2", "探索模式按启动时刻固化接入状态：未重验启动+运行中补验保留启动「接入未重验」并分列运行期补验与最新就绪态，已验启动+运行中回退保留启动已验并分列运行期回退；重开稳定，另起 -2 按新启动状态独立记录");
+
+  // ==================== 56. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
   await resetApp();
   await browser.viewport(320, 740);
   const all89Refs = await browser.eval(`(window.AI_EVAL_ALL_89 || []).map(x => x.ref)`);
@@ -4594,7 +4944,7 @@ try {
 
   fs.writeFileSync(
     path.join(OUT_DIR, "walkthrough-results.json"),
-    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R15", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
+    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R16", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
   );
   console.log(`\nALL ${results.length} END-TO-END CHECKS PASSED!`);
 } finally {
