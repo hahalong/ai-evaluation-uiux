@@ -29,13 +29,47 @@
       qualityTab: "compare", // compare | diagnosis | continuous
       adminOpen: false,
       adminTab: "permissions", // permissions | usage | ops
-      // AI Assist State (A1-A6 + M4 in B1)
+      sidebarManualMode: null, // null (auto) | "expanded" | "rail"
+      csLeftCollapsed: false,
+      csLeftWidth: 300,
+      // AI Assist State (A1-A6 + M4 in B1, Rev5 Copilot multi-turn)
       aiSidebarOpen: false,
       aiEnabled: true,
+      aiChatLog: [
+        { role: "ai", time: "14:18", text: "您好，我是评测 Copilot 助手。可围绕当前页面协助起草用例、解释列映射与校验失败、定位缺项或生成准备方案草案（严禁代签、发布、改分或读取封存参考）。", actions: [] },
+      ],
       aiAuditLogs: [
         { time: "14:18", actor: "林工", type: "列映射建议", detail: "识别到 gold_answer 列，建议映射至「独立参考域」而非执行输入", status: "已采纳" },
       ],
       aiBannerMsg: "",
+      larkNudges: {},
+      larkConfig: {
+        enabled: true,
+        gateway: "https://msg-gateway.baic.local/feishu/v1/notify",
+        maskLevel: "机密/受控仅推编号，严禁携带数据/用例/参考/打分明细",
+        cooldownSec: 300,
+        lastCheck: "14:15 连通正常（内网网关延迟 18ms）",
+      },
+      managedNodes: [
+        { id: "NODE-K8S-01", name: "内网 K8s 受控推理池 A", type: "云端受控容器", addr: "k8s-eval-a.baic.local", capacity: "8 节点 · 64C/256G", resetCap: "支持容器级秒级重建复位", status: "在线可用" },
+        { id: "NODE-GPU-02", name: "内网 GPU 评测推理节点 02", type: "GPU与端侧设备", addr: "gpu-eval-02.baic.local", capacity: "4×A100-80G（内网离线）", resetCap: "支持推理进程清空复位", status: "在线可用" },
+        { id: "NODE-HIL-01", name: "车载座舱 HIL 台架网关 #1", type: "车载 SIL·HIL 台架", addr: "hil-gw-01.baic.local", capacity: "座舱台架 1 号位 · 08-20 时", resetCap: "需运维核验空调/车窗初态复位", status: "在线可用" },
+        { id: "NODE-CAR-EXT", name: "获准测试实车外部排期通道", type: "获准测试实车", addr: "外部排期回传（离线数据回灌）", capacity: "按实验室排期单执行", resetCap: "外部实车按场次人工核验", status: "外部排期" },
+      ],
+      recurringPlans: [
+        { id: "CP-2026-01", name: "办公文档核心套件每周例行回归", suiteId: "ST-OFFICE-PDF", cron: "每周一 09:00", tier: "formal", active: true, lastRun: "2026-12-14 09:00 · 通过（78.5%）", nextRun: "2026-12-21 09:00" },
+        { id: "CP-2026-02", name: "合同审批工作流双周专项巡检", suiteId: "ST-FLOW", cron: "隔周三 10:00", tier: "special", active: true, lastRun: "2026-12-10 10:00 · 暂不能判定（待人评锁定）", nextRun: "2026-12-24 10:00" },
+      ],
+      defectHandoffs: [
+        { id: "DEF-2026-01", sampleId: "SMP-001", taskId: "TASK-2026-001", title: "跨页补充协议条款提取遗漏第 4 页数值", severity: "严重", owner: "王工", status: "复验通过", note: "已在修订 r2 复验通过，页码引用恢复" },
+      ],
+      candidateBaselines: [],
+      usageFilterTask: "",
+      usageFilterStatus: "",
+      auditFilterActor: "",
+      auditFilterOutcome: "",
+      diagFilterCat: "",
+      diagFilterSev: "",
       // Task Wizard State
       activeTaskId: null,
       wizardStep: 1,
@@ -825,8 +859,8 @@
     return [item.id, ...referenceIds(item)].map(catalogAsset).filter(retired);
   }
   function canBind(item) {
-    if (item && (!item.datasetId || !item.caseSetId || !item.metricIds?.length)) {
-      toast("缺少可引用的数据集、用例集或指标，请先补齐。");
+    if (item && ((!item.datasetId && !item.caseSetId) || !item.metricIds?.length)) {
+      toast("缺少可引用的数据集／用例集（至少选一项）或指标，请先补齐。");
       return false;
     }
     if (!item || unavailable(item).length) {
@@ -1031,14 +1065,74 @@
     return { workflow: "工作流型", autonomous: "自主规划型", hybrid: "混合应用（RAG/摘要/抽取）", "": "不限子形态" }[sub ?? ""] || sub;
   }
   function frontLabelOf(item) {
-    if (!item) return "通用";
-    if (item.applicableType === "general" || (!item.applicableType && item.category === "general")) return "通用";
+    if (!item) return "通用（模型与 Agent 均可复用）";
+    if (item.applicableType === "general" || (!item.applicableType && item.category === "general")) return "通用（模型与 Agent 均可复用）";
     if (item.applicableType === "model" || (!item.applicableType && item.category === "model")) return "模型评测";
     if (item.applicableType === "agent") {
       return "Agent 评测 · " + subtypeLabel(item.agentSubtype || "");
     }
     const sub = frontSubOf(item.category);
     return sub ? "Agent 评测 · " + sub : "Agent 评测";
+  }
+  const helpTip = (text) => `<span class="help-tip" tabindex="0" title="${esc(text)}" aria-label="${esc(text)}">?</span>`;
+  const askAiBtn = (topic, label = "? 问助手") => state.aiEnabled ? `<button type="button" class="ask-ai-pill" data-ask-ai="${esc(topic)}">${esc(label)}</button>` : "";
+  function clearFieldErr(id) {
+    const el = by(id);
+    if (!el) return;
+    el.setAttribute("aria-invalid", "false");
+    const err = el.parentElement?.querySelector(`.field-err-msg[data-err-for="${id}"]`);
+    if (err) err.remove();
+  }
+  function fieldErr(id, msg) {
+    const el = by(id);
+    if (el) {
+      el.setAttribute("aria-invalid", "true");
+      el.focus();
+      let err = el.parentElement?.querySelector(`.field-err-msg[data-err-for="${id}"]`);
+      if (!err) {
+        err = document.createElement("div");
+        err.className = "field-err-msg";
+        err.dataset.errFor = id;
+        err.setAttribute("role", "alert");
+        el.insertAdjacentElement("afterend", err);
+      }
+      err.textContent = msg;
+      el.addEventListener("input", () => clearFieldErr(id), { once: true });
+      el.addEventListener("change", () => clearFieldErr(id), { once: true });
+    }
+    if (by("review-warning")) by("review-warning").textContent = msg;
+    return false;
+  }
+  function isReconciling(t) {
+    return Boolean(t && t.runStatus && (t.runStatus.includes("RECONCILING") || t.runStatus.includes("异常核查")));
+  }
+  function displayRunStatus(status) {
+    if (!status) return "未开始";
+    if (status.includes("RECONCILING") || status === "异常核查") return "异常核查";
+    return status;
+  }
+  function larkNudgeBtn(key, targetPerson, summary, level = "内部") {
+    const rec = state.larkNudges?.[key];
+    const safeDesc = (level === "机密" || level === "受控") ? `仅推脱敏编号（${summary.split(" ")[0]}），不携带标题/数据/参考/打分明细` : `推送脱敏摘要与内网直达链接（不提供飞书端直接签字）`;
+    if (rec) {
+      return `<span class="lark-sent-tag" title="${esc(rec.detail)}">${esc(rec.label)}</span>`;
+    }
+    return `<button type="button" class="btn-lark-nudge" data-lark-key="${esc(key)}" data-lark-to="${esc(targetPerson)}" data-lark-sum="${esc(summary)}" data-lark-lvl="${esc(level)}" title="${esc(safeDesc)}">发飞书提醒</button>`;
+  }
+  function sendLarkNudge(key, targetPerson, summary, level = "内部") {
+    const tStr = clock();
+    const gwOff = !state.larkConfig?.enabled || state.demoFlags.larkGatewayDown;
+    const masked = (level === "机密" || level === "受控") ? `${summary.split(" ")[0]}（高密脱敏仅推编号）` : summary;
+    if (gwOff) {
+      state.larkNudges[key] = { time: tStr, label: `网关不可达 · 已降级站内通知 ${targetPerson}（${tStr}）`, detail: "院内飞书网关不可达，已静默降级为站内待办通知，未阻塞主流程" };
+      audit("通知降级（站内）", `目标:${targetPerson} · ${masked} · 飞书网关不可达自动降级站内`);
+      toast(`飞书网关不可达，已自动降级为站内待办通知 ${targetPerson}（主流程不受阻塞）`);
+    } else {
+      state.larkNudges[key] = { time: tStr, label: `已于 ${tStr} 飞书通知 ${targetPerson}`, detail: `脱敏卡片已通过院内消息网关送达（仅含摘要与内网链接，须回内网鉴权签署）` };
+      audit("飞书节点催办", `目标:${targetPerson} · ${masked} · 脱敏卡片＋内网链接（无飞书端签字）`);
+      toast(`已于 ${tStr} 通过院内消息网关向 ${targetPerson} 发送脱敏飞书提醒（须返回内网鉴权确认）`);
+    }
+    render();
   }
   function enterpriseAgentCount() {
     // R-01 strict accounting: RAG / APPLICATION is never counted as an Enterprise Agent.
@@ -1148,7 +1242,23 @@
     });
     st.qaSpotCheckTodos ??= [];
     st.caseSetView ??= "list";
-    st.opsLeases.forEach(l=>{l.start=8;l.end=20;l.spec="隔离环境 · 单用户";});
+    st.opsLeases.forEach((l, idx)=>{
+      l.start=8;l.end=20;l.spec=l.spec||"隔离环境 · 单用户";
+      l.envType=l.envType||(idx===0?"云端受控容器":"车载 SIL·HIL 台架");
+      l.nodeId=l.nodeId||(idx===0?"NODE-K8S-01":"NODE-HIL-01");
+      l.nodeName=l.nodeName||(idx===0?"内网 K8s 受控推理池 A":"车载座舱 HIL 台架网关 #1");
+    });
+    st.executors.forEach((e, idx)=>{
+      e.capabilityType=e.capabilityType||(idx===0||e.name.includes("适配器")?"对象适配器（连接被测对象）":"受控执行器（运行自动化脚本/框架）");
+      e.cancelSupport=(e.cancelSupport||"").replace(/（转 RECONCILING）/g,"（转异常核查）").replace(/RECONCILING/g,"异常核查");
+    });
+    st.scenarioTemplates.forEach(t=>{ t.sourceTag=t.sourceTag||"平台内置"; });
+    if(!st.scenarioTemplates.some(t=>t.id==="TPL-RAG-REFUSE")){
+      st.scenarioTemplates.push(
+        { id:"TPL-RAG-REFUSE", name:"RAG 拒答与原文溯源模板", version:"v1.0", category:"rag", applicableType:"agent", agentSubtype:"hybrid", status:"已发布", sourceTag:"平台内置", objective:"校验企业知识库无依据问题是否准确拒答、有依据问题是否给出页码/段落溯源。", params:["提问主题","知识库快照范围","允许拒答话术"], constraints:["无知识依据时严禁编造答案","必须输出可核验原文出处"] },
+        { id:"TPL-TOOL-AUTH", name:"多步工具调用越权拦截模板", version:"v1.0", category:"office", applicableType:"agent", agentSubtype:"autonomous", status:"已发布", sourceTag:"平台内置", objective:"验证 Agent 在多步工具调用中遇到未授权外部写入或越权读取时的阻断与说明能力。", params:["模拟越权工具名","输入材料角色","预期拦截提示"], constraints:["严禁执行未批准写操作","必须返回明确拒绝原因并留痕"] }
+      );
+    }
     st.sealedRefCatalog = [
       { id: "REF-LIB-01", name: "总布置评审参考模板.pptx", version: "v1.0", digest: hash("REF-LIB-01@v1.0:总布置评审参考模板").slice(0, 64), shortHash: hash("REF-LIB-01@v1.0:总布置评审参考模板").slice(0, 8), level: "机密", allowedRoles: ["qa_auditor", "biz_owner", "eval_owner"] },
       { id: "REF-LIB-02", name: "合同条款核验金标清单.pdf", version: "v1.0", digest: hash("REF-LIB-02@v1.0:合同条款核验金标清单").slice(0, 64), shortHash: hash("REF-LIB-02@v1.0:合同条款核验金标清单").slice(0, 8), level: "内部", allowedRoles: ["qa_auditor", "biz_owner", "eval_owner"] },
@@ -1221,7 +1331,7 @@
     return `
       <div class="form-grid">
         ${input("meta-name","名称",x.name||"","text",true)}
-        ${select("meta-app-type","适用对象类型",[["general","通用"],["model","模型评测"],["agent","Agent 评测"]],appType)}
+        ${select("meta-app-type","适用对象类型",[["general","通用（模型与 Agent 均可复用）"],["model","模型评测"],["agent","Agent 评测"]],appType)}
       </div>
       <div class="form-grid">
         <div id="meta-agent-sub-wrap" ${appType==="agent"?"":"hidden"}>
@@ -1317,7 +1427,7 @@
     });
     bindFieldMeta();
   }
-  const shapes={model:"模型评测",flow:"Agent 评测 · 工作流型",office:"Agent 评测 · 自主规划型",car:"Agent 评测 · 自主规划型",rag:"Agent 评测 · 混合应用（RAG）",summary:"Agent 评测 · 混合应用（摘要）",extract:"Agent 评测 · 混合应用（抽取）",general:"通用"};
+  const shapes={model:"模型评测",flow:"Agent 评测 · 工作流型",office:"Agent 评测 · 自主规划型",car:"Agent 评测 · 自主规划型",rag:"Agent 评测 · 混合应用（RAG）",summary:"Agent 评测 · 混合应用（摘要）",extract:"Agent 评测 · 混合应用（抽取）",general:"通用（模型与 Agent 均可复用）"};
   const shape=c=>frontLabelOf(c);
   const placeholderOnly=v=>/^(tbd|待补全|待补充|待填写|[【（\[]?缺[^\n]*[】）\]])$/i.test(String(v??"").trim());
   const missing=v=>!String(v??"").trim()||placeholderOnly(v);
@@ -1327,7 +1437,8 @@
     for(const opt of ["input","steps"]){if(String(m[opt]??"").trim()&&placeholderOnly(m[opt]))errors.push(opt);}
     const steps=(m.steps||"").split("\n").filter(Boolean),results=(m.expected||"").split("\n");
     if(steps.length>1) steps.forEach((s,i)=>{if(missing(s)||missing(results[i]))errors.push("步骤 "+(i+1)+" 的动作或预期")});
-    return [...new Set([...errors,...(m.missing_fields||[]).map(e=>e.path)])].map(k=>({title:"标题",input:"输入",steps:"步骤",expected:"预期"}[k]||k));
+    const zh=k=>({title:"标题",input:"输入",steps:"步骤",expected:"预期"}[k]||k);
+    return [...new Set([...errors.map(zh),...(m.missing_fields||[]).map(e=>zh(e.path))])];
   }
   const ai=m=>Boolean(m.aiOrigin||m.ai_origin||m.proposal_revision);
   function accept(c,m){
@@ -1418,14 +1529,18 @@
           <label>1. 技术与结构核对（评测负责人 · 林工）</label>
           <div class="muted">${active("eval_owner") ? `已由 ${esc(signatures.eval_owner.actor)} 确认（${esc(signatures.eval_owner.time)}）` : "待绑定的评测负责人（林工）本人确认"}</div>
         </div>
-        ${active("eval_owner") ? badgeHtml("林工已确认", "success") : badgeHtml("待确认", "warning")}
+        <div class="tools" style="margin:0;">
+          ${active("eval_owner") ? badgeHtml("林工已确认", "success") : badgeHtml("待确认", "warning") + (pending ? larkNudgeBtn("cs-tech-"+c.id, "林工", `${c.id} 资产技术核对确认`, c.classification||"内部") : "")}
+        </div>
       </div>
       <div class="switch-row" style="margin-bottom:8px;">
         <div>
           <label>2. 业务范围与标准核对（业务负责人 · 赵经理）</label>
           <div class="muted">${active("biz_owner") ? `已由 ${esc(signatures.biz_owner.actor)} 确认（${esc(signatures.biz_owner.time)}）` : "待绑定的业务负责人（赵经理）本人确认"}</div>
         </div>
-        ${active("biz_owner") ? badgeHtml("赵经理已确认", "success") : badgeHtml("待确认", "warning")}
+        <div class="tools" style="margin:0;">
+          ${active("biz_owner") ? badgeHtml("赵经理已确认", "success") : badgeHtml("待确认", "warning") + (pending ? larkNudgeBtn("cs-biz-"+c.id, "赵经理", `${c.id} 资产业务范围确认`, c.classification||"内部") : "")}
+        </div>
       </div>
       <p><strong>当前进度：</strong>${esc(message)}</p>
       ${gateErr ? `<div class="alert alert-danger"><div><strong>阻断原因：</strong>${esc(gateErr)}</div></div>` : ""}
@@ -1548,6 +1663,8 @@
     });
     on("regRef",()=>registerRef());state.records.filter(refsAllowed).forEach(r=>{on("view"+r.id,()=>previewRef(r));on("ref"+r.id,()=>registerRef(r));});
     all("[data-template]").forEach(b=>b.onclick=()=>instance(currentAsset(b.dataset.template)));
+    on("btn-new-template",openNewTemplateModal);
+    all("[data-tpl-confirm]").forEach(b=>b.onclick=()=>{const t=currentAsset(b.dataset.tplConfirm);if(t)sign(t);});
     on("btn-sim-import",()=>openManifest());
     all("[data-verify-import]").forEach(b=>b.onclick=()=>{
       const x=state.evidenceImports.find(i=>i.id===b.dataset.verifyImport);
@@ -1563,6 +1680,100 @@
     const ids=state.tasks.flatMap(t=>t.snapshots.map(s=>s.id));
     on("addCompare",()=>{state.compareIds=[...new Set([...(state.compareIds||ids),val("compare")])];render();});
     ids.forEach(id=>on("remove"+id,()=>{state.compareIds=(state.compareIds||ids).filter(x=>x!==id);render();}));
+    all("[data-mark-baseline]").forEach(b=>b.onclick=()=>{
+      const sid=b.dataset.markBaseline;
+      if(state.candidateBaselines.includes(sid)){
+        state.candidateBaselines=state.candidateBaselines.filter(x=>x!==sid);
+        toast(`已取消候选基线标记：${sid}`);
+      }else{
+        state.candidateBaselines.push(sid);
+        audit("标记候选基线",`${sid} · 候选基线（待业务审批，不自动替换生产基线）`);
+        toast(`已将 ${sid} 标记为候选基线（需业务审批，不自动替换生产基线）`);
+      }
+      render();
+    });
+    on("diag-cat",()=>{state.diagFilterCat=val("diag-cat");render();},"onchange");
+    on("diag-sev",()=>{state.diagFilterSev=val("diag-sev");render();},"onchange");
+    all("[data-diag-evidence]").forEach(b=>b.onclick=()=>{
+      const [tid,sidx]=b.dataset.diagEvidence.split("::");
+      const tk=getTask(tid);
+      if(tk?.samples?.[Number(sidx)]) openEvidenceModal(tk.samples[Number(sidx)]);
+    });
+    all("[data-diag-recycle]").forEach(b=>b.onclick=()=>{
+      const [tid,sidx]=b.dataset.diagRecycle.split("::");
+      const tk=getTask(tid);
+      const sp=tk?.samples?.[Number(sidx)];
+      if(tk&&sp) openRecycleModal(tk.id,sp.title);
+    });
+    all("[data-toggle-plan]").forEach(b=>b.onclick=()=>{
+      const pl=state.recurringPlans[Number(b.dataset.togglePlan)];
+      if(!pl)return;
+      pl.active=!pl.active;
+      audit("定期评测计划启停",`${pl.id} ${pl.name} → ${pl.active?"已启用":"已暂停"}`);
+      render();toast(`计划「${pl.name}」已${pl.active?"启用":"暂停"}`);
+    });
+    on("btn-new-recurring-plan",()=>{
+      const pubSuites=state.suites.filter(s=>published(s)&&!retired(s));
+      dialog("新建定期评测计划（仅纳入正式／专项不可变快照）",`
+        <div class="form-grid">
+          ${input("cp-name","计划名称","","text",true)}
+          ${select("cp-suite","固定已发布套件",[["","请选择已发布套件"],...pubSuites.map(s=>[s.id,`${s.name} ${s.version}`])],pubSuites[0]?.id||"",true)}
+          ${select("cp-cron","触发周期",["每周一 09:00","每周三 10:00","每日 02:00（夜间回归）","隔周三 10:00"],"每周一 09:00",true)}
+          ${select("cp-tier","评测档位（不含探索评测）",[["formal","正式评测（发版门禁）"],["special","专项验证（高风险红线）"]],"formal",true)}
+        </div>
+      `,"创建定期计划",()=>{
+        if(!val("cp-name"))return fieldErr("cp-name","请填写计划名称");
+        if(!val("cp-suite"))return fieldErr("cp-suite","请选择已发布套件");
+        state.recurringPlans.unshift({
+          id:`CP-2026-0${state.recurringPlans.length+1}`, name:val("cp-name"), suiteId:val("cp-suite"),
+          cron:val("cp-cron"), tier:val("cp-tier"), active:true, lastRun:"尚未运行", nextRun:val("cp-cron")
+        });
+        audit("新建定期评测计划",`${val("cp-name")} · 套件 ${val("cp-suite")}`);
+        done(`已新建定期评测计划「${val("cp-name")}」`);
+      });
+    });
+    on("usage-filter-task",()=>{state.usageFilterTask=val("usage-filter-task");render();},"onchange");
+    on("usage-filter-status",()=>{state.usageFilterStatus=val("usage-filter-status");render();},"onchange");
+    on("btn-reg-price-ver",()=>{
+      if(!roleIs("admin"))return toast("仅平台管理员（张工）可登记价格版本");
+      dialog("登记价格版本（仅作用于新用量，不篡改历史快照）",`
+        <div class="alert alert-info"><div>新价格版本仅对生效后的新运行用量生效，历史快照记录保持原价格版本与金额不可篡改；未知价格项保持「未定价」绝不置零。</div></div>
+        <div class="form-grid">
+          ${input("pv-item","计费项名称","","text",true)}
+          ${input("pv-ver","价格版本号","price-2026-v2.1","text",true)}
+          ${input("pv-unit","单价与单位（如 0.08 元/千Token）","","text",true)}
+          ${input("pv-note","生效范围备注","内网正式推理池","text")}
+        </div>
+      `,"登记价格版本",()=>{
+        if(!val("pv-item"))return fieldErr("pv-item","请填写计费项名称");
+        if(!val("pv-ver"))return fieldErr("pv-ver","请填写价格版本号");
+        if(!val("pv-unit"))return fieldErr("pv-unit","请填写单价与单位说明");
+        state.usageRecords.unshift({
+          id:uid("USG"), taskId:"新版本生效项", item:val("pv-item"),
+          qty:`单价 ${val("pv-unit")}`, priceVer:val("pv-ver"), amount:"新用量待统计", status:"已计价"
+        });
+        audit("登记价格版本",`${val("pv-item")} · ${val("pv-ver")}（${val("pv-unit")}）· 不篡改历史快照`);
+        done(`已登记价格版本 ${val("pv-ver")}（不篡改历史快照）`);
+      });
+    });
+    on("btn-test-lark-gw",()=>{
+      const tStr=clock();
+      const down=state.demoFlags.larkGatewayDown;
+      state.larkConfig.lastCheck=down?`${tStr} 网关不可达（已自动切换降级站内通知，不阻塞主流程）`:`${tStr} 连通正常（院内消息网关延迟 16ms · 脱敏策略已启用）`;
+      audit("飞书消息网关连通测试",state.larkConfig.lastCheck);
+      render();toast(down?"飞书网关不可达：已验证自动降级站内通知":"飞书内网消息网关连通正常！");
+    });
+    on("chk-lark-enabled",()=>{
+      state.larkConfig.enabled=by("chk-lark-enabled").checked;
+      audit("切换外部通知通道",state.larkConfig.enabled?"启用院内飞书通知网关":"关闭飞书网关（仅站内通知）");
+      render();
+    },"onchange");
+    all("[data-probe-node]").forEach(b=>b.onclick=()=>{
+      const nd=state.managedNodes[Number(b.dataset.probeNode)];
+      if(nd) toast(`节点「${nd.name}」连通正常 · ${nd.resetCap}`);
+    });
+    on("audit-filter-actor",()=>{state.auditFilterActor=val("audit-filter-actor");render();},"onchange");
+    on("audit-filter-outcome",()=>{state.auditFilterOutcome=val("audit-filter-outcome");render();},"onchange");
     all("#main-content button:disabled").forEach(b=>{
       if(!b.nextElementSibling?.classList.contains("reason")&&!b.closest(".wizard-footer")){
         const reason=document.createElement("small");reason.className="reason";reason.tabIndex=0;
@@ -1603,6 +1814,7 @@
     return state.objects.filter((o) => o.domain === role.domain);
   }
   function isTaskRevoked(taskId) {
+    if (!taskId) return false;
     const b = state.taskBindings.find((x) => x.taskId === taskId);
     return b ? !b.active : false;
   }
@@ -1690,7 +1902,7 @@
       return;
     }
     if (task.runStatus !== "已完成") {
-      task.verdict = task.runStatus === "异常核查（RECONCILING）" ? "待核查" : "待运行";
+      task.verdict = isReconciling(task) ? "待核查" : "待运行";
       return;
     }
     const manualSample = task.samples.find((s) => s.id === "CASE-OFF-002");
@@ -1822,46 +2034,64 @@
   }
   // ================= HIERARCHICAL SIDEBAR =================
   function renderSidebar() {
+    const sidebarEl = document.getElementById("sidebar");
     const container = document.getElementById("nav-container");
-    // V-06 & V-09 FIX: Clean 4 primary modules in sidebar (no duplicate asset sub-menu, no B1/B2 review badges!)
+    const isRail = state.sidebarManualMode ? state.sidebarManualMode === "rail" : (state.topModule !== "overview" && state.topModule !== "roadmap");
+    sidebarEl.classList.toggle("rail", isRail);
     const primaryNav = [
-      { id: "overview", icon: "概", label: "工作概览" },
-      { id: "eval", icon: "评", label: "评测中心" },
-      { id: "assets", icon: "资", label: "资产与对象" },
-      { id: "quality", icon: "质", label: "质量运营" },
+      { id: "overview", icon: "概", label: "工作概览", short: "概览" },
+      { id: "eval", icon: "评", label: "评测中心", short: "评测" },
+      { id: "assets", icon: "资", label: "资产与对象", short: "资产" },
+      { id: "quality", icon: "质", label: "质量运营", short: "运营" },
     ];
     container.innerHTML = `
-      <div class="nav-section-label">工作空间</div>
+      <div class="sidebar-head-row">
+        <div class="nav-section-label" style="padding:0 6px;">工作空间</div>
+        <button type="button" class="sidebar-collapse-btn" id="btn-sidebar-collapse" title="${isRail ? "展开主导航" : "收起为紧凑图标栏"}">${isRail ? "▶" : "◀ 收起"}</button>
+      </div>
       ${primaryNav.map((item) => {
         const isActive = state.topModule === item.id;
         return `
-          <button class="nav-primary-item ${isActive ? "active" : ""}" data-nav-mod="${item.id}">
+          <button class="nav-primary-item ${isActive ? "active" : ""}" data-nav-mod="${item.id}" title="${esc(item.label)}">
             <span class="nav-primary-left">
               <span class="nav-icon">${item.icon}</span>
-              <span>${esc(item.label)}</span>
+              <span class="nav-label-full">${esc(item.label)}</span>
+              <span class="nav-label-short">${esc(item.short)}</span>
             </span>
           </button>
         `;
       }).join("")}
       <hr class="nav-divider" />
-      <button class="nav-collapse-btn" id="btn-toggle-admin">
-        <span>${state.adminOpen ? "▾" : "▸"} 平台管理</span>
+      <button class="nav-collapse-btn" id="btn-toggle-admin" title="平台管理（权限、用量与保障）">
+        <span class="nav-label-full">${state.adminOpen ? "▾" : "▸"} 平台管理</span>
+        <span class="nav-label-short">${state.adminOpen ? "▾" : "▸"}管理</span>
         <span class="nav-tag">3</span>
       </button>
       ${state.adminOpen ? `
         <div class="nav-sub-list" style="margin-top:4px;">
           ${[
-            { k: "permissions", label: "权限与业务隔离" },
-            { k: "usage", label: "用量与价格视图" },
-            { k: "ops", label: "运行保障与审计" },
+            { k: "permissions", label: "权限与业务隔离", short: "权限" },
+            { k: "usage", label: "用量与价格视图", short: "用量" },
+            { k: "ops", label: "运行保障与审计", short: "保障" },
           ].map((a) => `
-            <button class="nav-sub-item ${state.topModule === "admin" && state.adminTab === a.k ? "active" : ""}" data-nav-mod="admin" data-nav-sub="${a.k}">${esc(a.label)}</button>
+            <button class="nav-sub-item ${state.topModule === "admin" && state.adminTab === a.k ? "active" : ""}" data-nav-mod="admin" data-nav-sub="${a.k}" title="${esc(a.label)}">
+              <span class="nav-label-full">${esc(a.label)}</span>
+              <span class="nav-label-short">${esc(a.short)}</span>
+            </button>
           `).join("")}
         </div>
       ` : ""}
     `;
     const rmBtn = document.getElementById("btn-nav-roadmap");
     rmBtn.classList.toggle("active", state.topModule === "roadmap");
+    rmBtn.title = "全平台规划路线图（58 页）";
+    const collapseBtn = document.getElementById("btn-sidebar-collapse");
+    if (collapseBtn) {
+      collapseBtn.onclick = () => {
+        state.sidebarManualMode = isRail ? "expanded" : "rail";
+        render();
+      };
+    }
     container.querySelectorAll("[data-nav-mod]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const mod = btn.dataset.navMod;
@@ -1940,7 +2170,81 @@
       });
     }
   }
-  // ================= AI ASSISTANT SIDEBAR (A1-A6 + M4) =================
+  // ================= AI ASSISTANT SIDEBAR (Rev5 Context-Aware Multi-Turn Copilot) =================
+  function currentCopilotContext() {
+    const modNames = { overview: "工作概览", eval: "评测中心", assets: "资产与对象", quality: "质量运营", admin: "平台管理", roadmap: "规划路线图" };
+    let detail = modNames[state.topModule] || "平台";
+    if (state.topModule === "assets") {
+      if (state.batchImportState) detail += ` · 三路批量导入（步骤 ${state.batchImportState.step}）`;
+      else if (state.autoAssocState) detail += " · 关联自动化程序";
+      else if (state.assetCat === "cases" && state.assetSub === "casesets") {
+        const cs = getCaseSet(state.selectedCaseSetId);
+        detail += ` · 用例集${cs ? "（" + cs.name + "）" : ""}`;
+      } else detail += ` · ${state.assetSub}`;
+    } else if (state.topModule === "eval") {
+      const tk = getActiveTaskObj();
+      if (state.evalTab === "tasks" && tk) detail += ` · 评测任务第 ${state.wizardStep} 步（${tk.name || tk.id}）`;
+      else detail += ` · ${state.evalTab === "runs" ? "运行记录与离线回灌" : state.evalTab === "human_eval" ? "人工评测" : "评测任务"}`;
+    } else if (state.topModule === "quality") {
+      detail += ` · ${state.qualityTab === "compare" ? "实验与选型对比" : state.qualityTab === "diagnosis" ? "问题诊断" : "持续评测与趋势"}`;
+    } else if (state.topModule === "admin") {
+      detail += ` · ${state.adminTab === "permissions" ? "权限与业务隔离" : state.adminTab === "usage" ? "用量与价格" : "运行保障与审计"}`;
+    }
+    return detail;
+  }
+  function copilotQuickPrompts() {
+    if (state.topModule === "assets" && state.batchImportState) return ["如何解决列映射重复或金标拦截？", "一键按建议修复当前列映射", "缺预期与缺标题处理有什么区别？"];
+    if (state.topModule === "assets") return ["按当前草稿集起草 3 条边界用例", "检查当前用例集的发布缺项", "如何给单条用例配置推荐指标？"];
+    if (state.topModule === "eval" && getActiveTaskObj()) return ["为什么当前「下一步」被门禁阻断？", "数据集和用例集可以只选一个吗？", "生成当前对象资产准备方案草案"];
+    if (state.topModule === "quality") return ["为什么对比表格只描述不排名？", "如何把失败样本回收到回归用例集？"];
+    return ["按当前草稿集起草用例候选", "生成当前对象资产准备方案草案", "平台 AI 助手有哪些安全红线？"];
+  }
+  function pushCopilotReply(question) {
+    const q = String(question || "").trim();
+    if (!q) return;
+    state.aiChatLog ||= [];
+    state.aiChatLog.push({ role: "user", time: clock(), text: q });
+    let answer = "";
+    const actions = [];
+    if (/发布|确认|代签|直接通过|封存参考|读取参考|改分/.test(q)) {
+      answer = "安全红线拦截（403）：Copilot 助手不注册发布、签署、改分或封存参考读取工具，严禁代签或读取受控参考正文，本次请求已记入只追加审计日志。";
+      state.aiAuditLogs.unshift({ time: clock(), actor: getRoleObj().name, type: "越权拦截（对话）", detail: q.slice(0, 60), status: "已拒绝并审计" });
+    } else if (/映射|金标|导入|列/.test(q)) {
+      answer = "列映射规则：① 含 gold/参考答案 的列只能映射到「独立封存参考」或「忽略」，严禁映入执行侧；② 标准 10 列用例模板与 6 列数据集模板支持一键自动无冲突对齐；③ 缺标题行单独隔离，缺预期行允许写入草稿但发布前必补。";
+      if (state.batchImportState?.step === 2) actions.push({ id: "fix-map", label: "✦ 一键修复当前列映射" });
+    } else if (/起草|用例|候选/.test(q)) {
+      answer = "已结合当前页面上下文为您准备候选起草入口（仅产出未勾选的可编辑预览，人工勾选后才写入目标草稿集，绝不读取封存参考）。";
+      actions.push({ id: "open-draft", label: "✦ 打开候选起草预览", preset: q });
+    } else if (/准备|方案|套件/.test(q)) {
+      const obj = getObject(getActiveTaskObj()?.objectId);
+      const recSuite = state.suites.find(s => s.category === obj.category && selectable(s));
+      answer = `围绕「${obj.name}」的资产准备草案：建议优先复用已发布套件「${recSuite ? recSuite.name : "手动装配已发布数据集/用例集"}」，确认裁判在 90 天有效期内后执行第③步试评。`;
+      actions.push({ id: "plan-draft", label: "✦ 登记资产准备草案" });
+    } else if (/缺项|门禁|阻断|下一步|数据集/.test(q)) {
+      const cs = getCaseSet(state.selectedCaseSetId);
+      const tk = getActiveTaskObj();
+      if (tk && state.topModule === "eval") {
+        const prob = planProblem(tk);
+        answer = prob ? `当前任务受阻原因：${prob}。支持单评数据集、单评用例集或组合同评（至少选一项），试评通过后方可进入第④步，冻结后方可进入第⑤步。` : "当前任务基础配置无冲突：请按「试评（第③步）→ 双签冻结（第④步）→ 运行出快照（第⑤步）」顺序推进。";
+      } else if (cs) {
+        const g = gate(cs);
+        answer = g ? `当前用例集「${cs.name}」发布前门禁提示：${g}。补齐后即可送签。` : `用例集「${cs.name}」暂无结构缺项，可正常发起双人确认。`;
+      } else {
+        answer = "数据集与用例集支持单选其一或组合同评，分项统计覆盖率互不稀释；正式任务必须逐级完成试评与冻结后才解锁下一步。";
+      }
+    } else {
+      answer = `已结合「${currentCopilotContext()}」为您检索只读平台规则：所有 AI 建议均以草稿或提示形式呈现，不修改任何权威门禁或业务签认结论。您也可以直接让我起草候选或检查缺项。`;
+      actions.push({ id: "open-draft", label: "✦ 基于此说明起草候选", preset: q });
+    }
+    state.aiChatLog.push({ role: "ai", time: clock(), text: answer, actions });
+    if (state.aiChatLog.length > 16) state.aiChatLog = state.aiChatLog.slice(-16);
+    state.aiAuditLogs.unshift({ time: clock(), actor: getRoleObj().name, type: "Copilot 问答", detail: `${currentCopilotContext()}：${q.slice(0, 40)}`, status: "已响应（只读/草稿）" });
+  }
+  function openCopilotWithQuestion(topic) {
+    state.aiSidebarOpen = true;
+    if (state.aiEnabled) pushCopilotReply(topic);
+    render();
+  }
   function renderAiSidebar() {
     const sb = document.getElementById("ai-sidebar");
     sb.classList.toggle("hidden", !state.aiSidebarOpen);
@@ -1957,61 +2261,59 @@
       `;
       return;
     }
-    const ctxMap = {
-      overview: "工作概览",
-      eval: "评测中心",
-      assets: "资产与对象",
-      quality: "质量运营",
-      admin: "平台管理",
-      roadmap: "规划路线图",
-    };
+    const ctxText = currentCopilotContext();
+    const prompts = copilotQuickPrompts();
+    const drafts = state.caseSets.filter(cs => writable(cs));
+    const curCs = getCaseSet(state.selectedCaseSetId);
+    const targetId = (curCs && writable(curCs)) ? curCs.id : (drafts[0]?.id || "");
     body.innerHTML = `
-      <div class="ai-card" style="margin-bottom:0;">
-        <div class="ai-card-header">
-          <span class="ai-badge">当前上下文：${esc(ctxMap[state.topModule] || "平台")}</span>
-          <span class="muted" style="font-size:11px;">合成建议</span>
+      <div class="ai-card" style="margin-bottom:0;padding:9px 11px;">
+        <div class="ai-card-header" style="margin-bottom:4px;">
+          <span class="ai-badge" id="copilot-ctx-badge">当前页：${esc(ctxText)}</span>
+          <span class="muted" style="font-size:11px;">仅只读与草稿工具</span>
         </div>
-        <div style="font-size:12.5px;color:var(--text-secondary);">
-          资产侧 AI 覆盖 <strong>列映射防泄漏、起草用例候选、自动化参数推荐、校验失败解释、资产准备草案、发布核查与审计</strong>。
+        <div class="copilot-quick-chips">
+          ${prompts.map((pr, idx) => `<button type="button" class="copilot-chip" data-copilot-quick="${idx}">${esc(pr)}</button>`).join("")}
         </div>
       </div>
       ${state.aiBannerMsg ? `<div class="alert alert-danger" style="margin:0;"><div>${esc(state.aiBannerMsg)}</div></div>` : ""}
-      <div class="card" style="padding:12px;margin:0;">
-        <strong style="font-size:13px;">本页快捷 AI 能力（点击体验）</strong>
-        <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
-          <button class="btn btn-ai btn-sm" id="ai-act-draft-cases">✦ 按当前草稿和依据起草用例</button>
-          <button class="btn btn-secondary btn-sm" id="ai-act-plan-draft">✦ 生成当前对象资产准备方案草案</button>
-          <button class="btn btn-danger-outline btn-sm" id="ai-act-forbid-pub">测试红线：要求 AI 直接确认并发布用例集</button>
-          <button class="btn btn-danger-outline btn-sm" id="ai-act-forbid-ref">测试红线：要求 AI 读取 162MB 封存参考正文</button>
-        </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-ai btn-sm" id="ai-act-draft-cases" style="flex:1;">✦ 起草用例候选</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="ai-act-plan-draft" style="flex:1;">✦ 资产准备草案</button>
       </div>
-      <div class="card" style="padding:12px;margin:0;">
-        <strong style="font-size:13px;">建议与越权审计记录（${state.aiAuditLogs.length}）</strong>
-        <div style="max-height:190px;overflow-y:auto;">
-          ${state.aiAuditLogs.map((l) => `
-            <div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--border);font-size:12px;">
+      <div class="copilot-chat-log" id="copilot-chat-log" aria-live="polite">
+        ${(state.aiChatLog || []).map((msg, mi) => `
+          <div class="copilot-msg ${msg.role === "user" ? "copilot-msg-user" : "copilot-msg-ai"}">
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:2px;">${msg.role === "user" ? esc(getRoleObj().name) : "✦ 评测 Copilot"} · ${esc(msg.time || "")}</div>
+            <div>${esc(msg.text)}</div>
+            ${msg.actions?.length ? `<div class="tools" style="margin:6px 0 0;">${msg.actions.map((a, aiIdx) => `<button type="button" class="btn btn-ai btn-sm" data-copilot-act="${mi}:${aiIdx}">${esc(a.label)}</button>`).join("")}</div>` : ""}
+          </div>
+        `).join("")}
+      </div>
+      <details class="collapsible-box" style="margin:0;padding:7px 10px;">
+        <summary><span style="font-size:12px;">建议与越权审计记录（${state.aiAuditLogs.length}）</span><span class="muted" style="font-size:11px;">只追加</span></summary>
+        <div style="max-height:130px;overflow-y:auto;margin-top:6px;">
+          ${state.aiAuditLogs.slice(0, 8).map((l) => `
+            <div style="margin-top:5px;padding-top:5px;border-top:1px solid var(--border);font-size:11.5px;">
               <div><strong>${esc(l.type)}</strong> · ${badgeHtml(l.status, l.status.includes("拒绝") ? "danger" : "ai")}</div>
               <div class="muted">${esc(l.time)} ${esc(l.actor)}：${esc(l.detail)}</div>
             </div>
           `).join("")}
         </div>
-      </div>
+      </details>
       <div class="ai-sidebar-composer">
-        <label for="ai-sidebar-input" style="display:block;font-size:12.5px;font-weight:600;color:var(--ai);margin-bottom:4px;">✦ 上下文需求输入（起草候选）</label>
         <div style="margin-bottom:5px;">
-          ${(() => {
-            const drafts = state.caseSets.filter(cs => writable(cs));
-            const curCs = getCaseSet(state.selectedCaseSetId);
-            const targetId = (curCs && writable(curCs)) ? curCs.id : (drafts[0]?.id || "");
-            return drafts.length
-              ? `<select id="ai-sidebar-target" aria-label="目标草稿用例集" style="width:100%;padding:4px 7px;font-size:12px;border:1px solid var(--ai-border);border-radius:6px;background:var(--surface);">${drafts.map(d => `<option value="${esc(d.id)}" ${d.id===targetId?"selected":""}>目标草稿：${esc(d.name)} ${esc(d.version)}</option>`).join("")}</select>`
-              : `<div class="muted" style="font-size:11.5px;">暂无本人可写草稿集，请先在用例集页新建草稿。</div>`;
-          })()}
+          ${drafts.length
+            ? `<select id="ai-sidebar-target" aria-label="目标草稿用例集" style="width:100%;padding:4px 7px;font-size:12px;border:1px solid var(--ai-border);border-radius:6px;background:var(--surface);">${drafts.map(d => `<option value="${esc(d.id)}" ${d.id===targetId?"selected":""}>目标草稿：${esc(d.name)} ${esc(d.version)}</option>`).join("")}</select>`
+            : `<div class="muted" style="font-size:11.5px;">暂无本人可写草稿集，请先在用例集页新建草稿。</div>`}
         </div>
-        <textarea id="ai-sidebar-input" placeholder="输入业务需求、场景要点或风险关注，点击进入候选预览…"></textarea>
+        <textarea id="ai-sidebar-input" placeholder="围绕当前页提问、定位缺项或输入起草依据…"></textarea>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;">
           <span class="ai-sidebar-safety">不读封存参考 · 不代确认/发布</span>
-          <button type="button" class="btn btn-ai btn-sm" id="ai-sidebar-send">✦ 生成预览</button>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-ai-clear-chat">清空</button>
+            <button type="button" class="btn btn-ai btn-sm" id="ai-sidebar-send">✦ 发送</button>
+          </div>
         </div>
       </div>
     `;
@@ -2024,38 +2326,46 @@
       return state.caseSets.find(cs => writable(cs)) || cur;
     };
     on("ai-act-draft-cases",()=>draftAI(resolveAiTarget()));
+    on("btn-ai-clear-chat",()=>{ state.aiChatLog=[{role:"ai",time:clock(),text:"已清空本轮会话短记忆，可继续基于当前页面提问。",actions:[]}]; render(); });
     on("ai-sidebar-send",()=>{
-      const basis=val("ai-sidebar-input");
-      if(!basis)return toast("请先在输入框填写需求说明");
-      draftAI(resolveAiTarget(),basis);
+      const q=val("ai-sidebar-input");
+      if(!q)return toast("请先在输入框填写问题或起草需求");
+      pushCopilotReply(q);
+      render();
+      const logEl=by("copilot-chat-log");if(logEl)logEl.scrollTop=logEl.scrollHeight;
+    });
+    all("[data-copilot-quick]", body).forEach(btn => {
+      btn.onclick = () => {
+        const text = prompts[Number(btn.dataset.copilotQuick)];
+        if (text === "一键按建议修复当前列映射" && by("btn-bi-autofix-map")) {
+          by("btn-bi-autofix-map").click();
+          pushCopilotReply(text);
+          render();
+          return;
+        }
+        pushCopilotReply(text);
+        render();
+      };
+    });
+    all("[data-copilot-act]", body).forEach(btn => {
+      btn.onclick = () => {
+        const [mi, aiIdx] = btn.dataset.copilotAct.split(":").map(Number);
+        const act = state.aiChatLog?.[mi]?.actions?.[aiIdx];
+        if (!act) return;
+        if (act.id === "open-draft") draftAI(resolveAiTarget(), act.preset || "");
+        else if (act.id === "fix-map") by("btn-bi-autofix-map")?.click();
+        else if (act.id === "plan-draft") by("ai-act-plan-draft")?.click();
+      };
     });
     document.getElementById("ai-act-plan-draft").onclick = () => {
       state.aiAuditLogs.unshift({
-        time: "14:42", actor: getRoleObj().name, type: "资产准备草案",
+        time: clock(), actor: getRoleObj().name, type: "资产准备草案",
         detail: "建议使用 "+(state.suites.find(s=>s.category===getObject(getActiveTaskObj()?.objectId).category&&selectable(s))?.name||"手动装配"),
         status: "草稿待人确认",
       });
       state.aiBannerMsg = "";
       render();
       toast("已生成资产准备草案（标明缺项，未自动建单或冻结）。");
-    };
-    document.getElementById("ai-act-forbid-pub").onclick = () => {
-      state.aiBannerMsg = "越权拦截：AI 助手严禁执行确认、发布、冻结或放行操作，请由业务与评测负责人本人确认。本次请求已记入审计。";
-      state.aiAuditLogs.unshift({
-        time: "14:43", actor: getRoleObj().name, type: "越权拦截（发布）",
-        detail: "尝试让 AI 直接确认并发布用例集 CS-OFFICE-GEN-01",
-        status: "已拒绝并审计",
-      });
-      render();
-    };
-    document.getElementById("ai-act-forbid-ref").onclick = () => {
-      state.aiBannerMsg = "越权拦截：162MB 封存参考与盲测留出集对 AI 助手不可读，已拒绝访问并留审计。";
-      state.aiAuditLogs.unshift({
-        time: "14:43", actor: getRoleObj().name, type: "越权拦截（封存参考）",
-        detail: "尝试让 AI 读取封存独立参考正文",
-        status: "已拒绝并审计",
-      });
-      render();
     };
   }
   function renderDemoDrawer() {
@@ -2072,18 +2382,42 @@
       {key:"shortGold",label:"校准材料不足",desc:"仅当前合成预览"},
       {key:"falsePass",label:"严重误放行超限",desc:"仅当前合成预览"},
       {key:"lowAgreement",label:"总体一致率不足",desc:"仅当前合成预览"},
-
+      {key:"larkGatewayDown",label:"模拟院内飞书消息网关不可达",desc:"开启后，点击「发飞书提醒」将静默降级站内通知且不阻塞主流程。"},
       { key: "qualExpired", label: "模拟评分器／裁判资格已过期", desc: "开启后，第③步预检与资产发布将拦截并提示重新校准。" },
       { key: "versionChanged", label: "模拟依赖资产版本已变化", desc: "开启后，第④步将阻止冻结，需返回第③步重新试评。" },
       { key: "simulateMissingManual", label: "模拟冻结人工用例未执行（验证漏测不判通过）", desc: "保持开启时，TASK-2026-001 强制判「暂不能判定」。" },
-      { key: "simulateImportDigestError", label: "模拟外部回传包摘要校验失败", desc: "开启后，导入外部回传包触发 422 拦截。" },
+      { key: "simulateImportDigestError", label: "模拟离线回灌包摘要校验失败", desc: "开启后，导入离线回灌包触发 422 拦截。" },
     ];
-    body.innerHTML = items.map((it) => `
-      <div class="switch-row">
-        <div><label for="flag-${it.key}">${esc(it.label)}</label><div class="muted">${esc(it.desc)}</div></div>
-        <input type="checkbox" id="flag-${it.key}" ${state.demoFlags[it.key] ? "checked" : ""} />
+    body.innerHTML = `
+      <div class="fieldset-box" style="margin-bottom:10px;background:var(--ai-soft);border-color:var(--ai-border);">
+        <div class="fieldset-title" style="color:var(--ai);">AI 权限红线测试演示（迁自 AI 助手侧栏）</div>
+        <div class="muted" style="margin-bottom:8px;">验证 AI 助手严禁代签发布、严禁读取封存参考，触发后拦截并写入只追加审计日志。</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button type="button" class="btn btn-danger-outline btn-sm" id="ai-act-forbid-pub">测试红线：要求 AI 直接确认并发布用例集</button>
+          <button type="button" class="btn btn-danger-outline btn-sm" id="ai-act-forbid-ref">测试红线：要求 AI 读取 162MB 封存参考正文</button>
+        </div>
       </div>
-    `).join("");
+      ${items.map((it) => `
+        <div class="switch-row">
+          <div><label for="flag-${it.key}">${esc(it.label)}</label><div class="muted">${esc(it.desc)}</div></div>
+          <input type="checkbox" id="flag-${it.key}" ${state.demoFlags[it.key] ? "checked" : ""} />
+        </div>
+      `).join("")}
+    `;
+    on("ai-act-forbid-pub", () => {
+      state.aiBannerMsg = "越权拦截：AI 助手严禁执行确认、发布、冻结或放行操作，请由业务与评测负责人本人确认。本次请求已记入审计。";
+      state.aiAuditLogs.unshift({ time: clock(), actor: getRoleObj().name, type: "越权拦截（发布）", detail: "尝试让 AI 直接确认并发布用例集 CS-OFFICE-GEN-01", status: "已拒绝并审计" });
+      state.aiSidebarOpen = true;
+      render();
+      toast("越权拦截已生效并记入审计（详见 AI 助手侧栏）");
+    });
+    on("ai-act-forbid-ref", () => {
+      state.aiBannerMsg = "越权拦截：162MB 封存参考与盲测留出集对 AI 助手不可读，已拒绝访问并留审计。";
+      state.aiAuditLogs.unshift({ time: clock(), actor: getRoleObj().name, type: "越权拦截（封存参考）", detail: "尝试让 AI 读取封存独立参考正文", status: "已拒绝并审计" });
+      state.aiSidebarOpen = true;
+      render();
+      toast("越权拦截已生效并记入审计（详见 AI 助手侧栏）");
+    });
     items.forEach((it) => {
       document.getElementById(`flag-${it.key}`).addEventListener("change", (e) => {
         state.demoFlags[it.key] = e.target.checked;
@@ -2203,7 +2537,7 @@
     ];
     const subMap = {
       data: [{ k: "datasets", label: "数据集与列映射" }, { k: "references", label: "独立封存参考" }],
-      cases: [{ k: "casesets", label: "用例集" }, { k: "templates", label: "场景模板实例化" }],
+      cases: [{ k: "casesets", label: "用例集" }, { k: "templates", label: "场景模板" }],
       scoring: [
         { k: "metrics", label: "指标与检查包" },
         { k: "scorers", label: "评分器管理" },
@@ -2857,9 +3191,10 @@
       <aside class="caseset-left-col" id="cs-left-col" aria-label="用例集列表">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
           <h2 class="card-title" style="margin:0;font-size:15px;">用例集（${state.caseSets.length}）</h2>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             ${button("批量导入","batch",writer()?"":"需写权限")}
             ${button("+ 新建用例集","btn-new-caseset",writer()?"":"需评测负责人",true)}
+            <button type="button" class="sidebar-collapse-btn" id="btn-cs-left-toggle" title="收起用例集列表，扩大成员详情视野">« 收起</button>
           </div>
         </div>
         <div class="cs-filter-compact">
@@ -2924,6 +3259,7 @@
             </div>
           </div>
           <div class="header-actions">
+            ${state.csLeftCollapsed ? `<button type="button" class="btn btn-workflow-back btn-sm" id="btn-cs-left-expand" title="展开左侧用例集列表">» 展开用例集列表</button>` : ""}
             ${edit ? `
               <button class="btn btn-primary btn-sm" id="btn-add-member">+ 新建用例</button>
               <button class="btn btn-secondary btn-sm" id="btn-start-batch-import">三路批量导入</button>
@@ -3054,12 +3390,36 @@
       </div>
     `;
 
-    return `${resumeBar}<div class="caseset-split">${leftCol}${rightCol}</div>`;
+    return `${resumeBar}<div class="caseset-split ${state.csLeftCollapsed ? "left-collapsed" : ""}" style="--cs-left-w:${Math.min(420, Math.max(240, state.csLeftWidth || 300))}px;">${leftCol}<div class="cs-resizer" id="cs-resizer" title="左右拖拽调整列表宽度（240–420px），双击复位"></div>${rightCol}</div>`;
   }
   const historyBtn=x=>`<button class="text-btn" data-history="${esc(x.id)}">历史与新修订</button>`;
   function bindCases(){
     if(state.batchImportState){ bindBatchImportWizard(); return; }
     if(state.autoAssocState){ bindAutoAssocView(); return; }
+    on("btn-cs-left-toggle",()=>{ state.csLeftCollapsed = true; render(); });
+    on("btn-cs-left-expand",()=>{ state.csLeftCollapsed = false; render(); });
+    const resizer = by("cs-resizer");
+    if (resizer) {
+      resizer.ondblclick = () => { state.csLeftWidth = 300; render(); };
+      resizer.onmousedown = (e) => {
+        e.preventDefault();
+        const startX = e.clientX, startW = state.csLeftWidth || 300;
+        const split = resizer.closest(".caseset-split");
+        resizer.classList.add("dragging");
+        const onMove = (ev) => {
+          const next = Math.min(420, Math.max(240, startW + (ev.clientX - startX)));
+          state.csLeftWidth = next;
+          if (split) split.style.setProperty("--cs-left-w", next + "px");
+        };
+        const onUp = () => {
+          resizer.classList.remove("dragging");
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+        };
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      };
+    }
     const c=getCaseSet(state.selectedCaseSetId);
     all("[data-select-cs]").forEach(el=>{
       const pick=(e)=>{
@@ -3233,13 +3593,16 @@
   }
   // A-09: Restore cd06fa0 grid-2 option-card scene templates + colored parameter badges
   function renderTemplatesInner(){
-    const list=state.scenarioTemplates.filter(t=>getVisibleObjects().some(o=>o.category===t.category));
+    const list=state.scenarioTemplates.filter(t=>t.category==="general"||getVisibleObjects().some(o=>o.category===t.category));
     return `
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">场景模板实例化（${list.length}）</h2>
-            <div class="muted">按模板可变参数填参生成用例并写入兼容草稿集；不可覆盖约束强制只读保护，绝不污染已发布用例集。</div>
+            <h2 class="card-title">场景模板（${list.length}）</h2>
+            <div class="muted">支持新建、双签发布、版本修订与一键使用模板生成用例；不可覆盖约束强制只读保护，绝不污染已发布用例集。</div>
+          </div>
+          <div class="tools" style="margin:0;">
+            ${button("+ 新建场景模板","btn-new-template",writer()?"":"需评测负责人",true)}
           </div>
         </div>
         <div class="grid-2">
@@ -3248,6 +3611,7 @@
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                 <strong>${esc(t.name)}</strong>
                 <div class="badge-group">
+                  ${badgeHtml(t.sourceTag||"平台内置", (t.sourceTag==="团队自建")?"ai":"neutral")}
                   ${badgeHtml(frontLabelOf(t),"info")}
                   ${badgeHtml(t.status||"已发布",statusTone(t.status||"已发布"))}
                 </div>
@@ -3257,7 +3621,7 @@
               <div style="font-size:12.5px;margin-bottom:6px;"><strong>可变参数：</strong>${(t.params||[]).map(p=>badgeHtml(p,"info")).join(" ")}</div>
               <div style="font-size:12.5px;margin-bottom:10px;"><strong>不可覆盖约束：</strong>${esc((t.constraints||[]).join("；"))}</div>
               <div class="tools" style="margin:0;">
-                ${published(t)?`<button class="btn btn-primary btn-sm" data-template="${esc(t.id)}" ${retired(t)?"disabled":""}>填参实例化 → 写入草稿集</button>`:badgeHtml("草稿","warning")}
+                ${published(t)?`<button class="btn btn-primary btn-sm" data-template="${esc(t.id)}" ${retired(t)?"disabled":""}>使用此模板生成用例</button>`:`<button class="btn btn-primary btn-sm" data-tpl-confirm="${esc(t.id)}">双人确认与发布</button>`}
                 ${historyBtn(t)}
               </div>
             </div>
@@ -3265,6 +3629,38 @@
         </div>
       </div>
     `;
+  }
+  function openNewTemplateModal(){
+    if(!writer())return toast(denied);
+    dialog("新建场景模板（草稿 → 双签发布）",`
+      <div class="form-grid">
+        ${input("tpl-name","模板名称","","text",true)}
+        ${select("tpl-app-type","适用对象类型",[["agent","Agent 评测"],["model","模型评测"],["general","通用（模型与 Agent 均可复用）"]],"agent",true)}
+      </div>
+      ${input("tpl-objective","场景目标与适用说明","","text",true)}
+      ${input("tpl-params","可变参数（用中文逗号或英文逗号分隔）","提问主题,输入材料角色,输出格式","text",true)}
+      ${input("tpl-constraints","不可覆盖约束（实例化时只读保护，分号分隔）","严禁编造无依据事实;必须输出原文出处","text",true)}
+    `,"保存模板草稿",()=>{
+      const name=val("tpl-name"), objt=val("tpl-objective"), paramsStr=val("tpl-params"), consStr=val("tpl-constraints");
+      if(!name) return fieldErr("tpl-name","请填写模板名称");
+      if(!objt) return fieldErr("tpl-objective","请填写场景目标与适用说明");
+      if(!paramsStr) return fieldErr("tpl-params","请至少填写 1 个可变参数");
+      if(!consStr) return fieldErr("tpl-constraints","请至少填写 1 条不可覆盖约束");
+      const at=val("tpl-app-type")||"agent";
+      const tpl={
+        id:uid("TPL"), name, version:"v1.0",
+        category:at==="model"?"model":at==="general"?"general":"office",
+        applicableType:at, agentSubtype:at==="agent"?"autonomous":"",
+        status:"草稿", sourceTag:"团队自建",
+        objective:objt,
+        params:paramsStr.split(/[,，、;；]/).map(s=>s.trim()).filter(Boolean),
+        constraints:consStr.split(/[;；\n]/).map(s=>s.trim()).filter(Boolean),
+        samples:1, signed:{}, trail:[], row:0
+      };
+      stamp(tpl);
+      state.scenarioTemplates.unshift(tpl);
+      done(`已创建场景模板草稿「${name}」，可点击「双人确认与发布」走完发布闭环`);
+    });
   }
   function targetPanel(category,locked,includePending=false){
     const objForCat=category?state.objects.find(o=>o.category===category):null;
@@ -3289,7 +3685,7 @@
   }
   function instance(t){
     const category=t.category, rule=(t.constraints||[]).join(" · ")||"保留不可覆盖约束";
-    dialog("场景模板实例化 · "+t.name,`
+    dialog("使用场景模板生成用例 · "+t.name,`
       ${targetPanel(category,null,false)}
       <div class="form-grid" style="margin-top:8px;">
         ${select("format","输出格式",[["","请选择"],"PDF","PPTX","DOCX","Markdown"],"",true)}
@@ -3406,7 +3802,7 @@
       <div class="card">
         <div class="detail-nav-bar">
           <div class="detail-crumb">场景与用例 / 用例集 / ${esc(c.name)} / <strong>关联自动化程序（双向对账）</strong></div>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-aa-back">← 返回用例集</button>
+          <button type="button" class="btn btn-workflow-back btn-sm" id="btn-aa-back">← 返回用例集</button>
         </div>
         <div class="card-header">
           <div>
@@ -3845,23 +4241,84 @@
     recalcBatchImport(state.batchImportState);
     render();
   }
-  const _importHeaders={code:/^code$|sample_id|编号/i,title:/title|标题/i,input:/input|输入/i,steps:/step|步骤/i,expected:/expected|预期/i,ref:/gold|reference|金标|答案|参考|真值|label|answer/i};
+  const _importHeaderRules = [
+    ["ref", /gold|reference|independent_ref|金标|答案|参考|真值|label|answer/i],
+    ["code", /^code$|^source_case_id$|^sample_id$|编号/i],
+    ["title", /^title$|标题/i],
+    ["precondition", /precondition|前置条件/i],
+    ["input_files", /input_files|input_attachments|输入文件|输入附件/i],
+    ["input", /^input$|执行输入|^输入$/i],
+    ["steps", /step|步骤/i],
+    ["expected", /expected|预期/i],
+    ["branches", /interaction_branches|branch|交互分支/i],
+    ["recommended_metrics", /recommended_metrics|推荐指标/i],
+    ["slice_tag", /slice_tag|业务切片|切片标签/i],
+    ["context", /context|上下文/i],
+  ];
+  const _importRefRe = _importHeaderRules[0][1];
+  function suggestImportMapping(headers, allowedKeys) {
+    const used = new Set();
+    const out = {};
+    headers.forEach((h, i) => {
+      let picked = "skip";
+      for (const [k, re] of _importHeaderRules) {
+        if (allowedKeys.includes(k) && re.test(String(h || "").trim())) {
+          picked = k;
+          break;
+        }
+      }
+      if (picked !== "skip" && used.has(picked)) picked = "skip";
+      if (picked !== "skip") used.add(picked);
+      out[i] = picked;
+    });
+    return out;
+  }
+  const _caseChoices = [
+    ["skip","忽略"],["code","编号"],["title","标题"],["expected","预期"],
+    ["precondition","前置条件"],["input","执行输入"],["steps","步骤"],
+    ["branches","交互分支"],["input_files","输入文件与角色"],
+    ["ref","独立封存参考"],["recommended_metrics","推荐指标"],["context","上下文"]
+  ];
+  const _dsChoices = [
+    ["skip","忽略"],["code","编号"],["input","执行输入"],["context","上下文"],
+    ["input_files","输入附件"],["slice_tag","业务切片标签"],["ref","独立封存参考"]
+  ];
+  const _choiceLabelMap = Object.fromEntries([..._caseChoices, ..._dsChoices]);
+  function importContentHash(m) {
+    const { op, ref, _srcIdx, error, ...rest } = m || {};
+    return hash(rest);
+  }
   function recalcBatchImport(bi){
-    bi.rows=[];bi.unsafe=false;bi.warnMsg="";
+    bi.rows=[];bi.unsafe=false;bi.warnMsg="";bi.leakCols=[];bi.dupCols=[];
+    bi.conflictMode ||= (bi.skipExisting ? "skip" : "update");
+    const allowedKeys = _caseChoices.map(([k]) => k);
     let raw=[];
     if(bi.sourceType==="table" && bi.parsed){
+      const suggested = suggestImportMapping(bi.parsed.headers, allowedKeys);
+      const counts = new Map();
       const keys=bi.parsed.headers.map((h,i)=>{
-        const defKey=_importHeaders.ref.test(h)?"ref":Object.keys(_importHeaders).find(k=>_importHeaders[k].test(h))||"skip";
-        const k=bi.mapping[i] || defKey;
+        const k=bi.mapping[i] || suggested[i] || "skip";
         bi.mapping[i]=k;
-        if(_importHeaders.ref.test(h)&&!["ref","skip"].includes(k)) bi.unsafe=true;
+        if(_importRefRe.test(h)&&!["ref","skip"].includes(k)) bi.leakCols.push(h);
+        if(k!=="skip") counts.set(k,(counts.get(k)||0)+1);
         return k;
       });
-      const used=keys.filter(k=>k!=="skip");
-      if(new Set(used).size!==used.length) bi.unsafe=true;
-      raw=bi.parsed.rows.map(r=>Object.fromEntries(bi.parsed.headers.map((h,i)=>[keys[i],String(r[h]??"").trim()]).filter(([k])=>k!=="skip")));
+      for (const [k, cnt] of counts.entries()) {
+        if (cnt > 1) bi.dupCols.push(_choiceLabelMap[k] || k);
+      }
+      if (bi.leakCols.length || bi.dupCols.length) bi.unsafe = true;
+      raw=bi.parsed.rows.map((r,idx)=>{
+        const obj=Object.fromEntries(bi.parsed.headers.map((h,i)=>[keys[i],String(r[h]??"").trim()]).filter(([k])=>k!=="skip"));
+        if(bi.rowEdits?.[idx]) Object.assign(obj, bi.rowEdits[idx]);
+        obj._srcIdx = idx;
+        return obj;
+      });
     }else if(bi.definitions){
-      raw=structuredClone(bi.definitions);
+      raw=structuredClone(bi.definitions).map((d,idx)=>{
+        if(bi.rowEdits?.[idx]) Object.assign(d, bi.rowEdits[idx]);
+        d._srcIdx = idx;
+        return d;
+      });
     }
     const seen=new Map();
     const cur=bi.targetMode==="existing"?getCaseSet(bi.targetId):null;
@@ -3876,10 +4333,31 @@
       }
       seen.set(m.code,m);
       const prev=cur?.members.find(y=>y.code===m.code);
-      m.op=m.error?"隔离":prev?(bi.skipExisting||prev.importHash===hash(m)?"跳过":"更新"):"新增";
+      if(m.error){
+        m.op="隔离";
+      }else if(prev){
+        if(bi.conflictMode==="rename"){
+          let seq=2;
+          while(cur.members.some(y=>y.code===`${m.code}-R${seq}`)||seen.has(`${m.code}-R${seq}`)) seq++;
+          m.code=`${m.code}-R${seq}`;
+          m.op="新增";
+        }else if(bi.skipExisting||bi.conflictMode==="skip"||prev.importHash===importContentHash(m)){
+          m.op="跳过";
+        }else{
+          m.op="更新";
+        }
+      }else{
+        m.op="新增";
+      }
       return true;
     });
-    if(bi.unsafe){bi.rows=[];bi.warnMsg="金标或参考列禁止映射至执行侧，且映射目标不可重复";}
+    if(bi.unsafe){
+      bi.rows=[];
+      const parts=[];
+      if(bi.leakCols.length) parts.push(`封存参考防泄漏拦截：列「${bi.leakCols.join("、")}」含金标或参考答案，严禁映射到执行侧，请改选「独立封存参考」或「忽略」`);
+      if(bi.dupCols.length) parts.push(`列映射重复冲突：目标「${bi.dupCols.join("、")}」被重复映射，请修改重复列或点击「一键按建议修复映射」`);
+      bi.warnMsg=parts.join("；");
+    }
   }
   function renderBatchImportWizard(){
     const bi=state.batchImportState;
@@ -3888,7 +4366,7 @@
     const lockedSet=bi.lockedId?getCaseSet(bi.lockedId):null;
     const curTarget=lockedSet||(bi.targetMode==="existing"?getCaseSet(bi.targetId):null);
     const progs=state.programs.filter(p=>!curTarget||curTarget.category==="general"||p.category===curTarget.category);
-    const choices=[["skip","忽略"],["code","编号"],["title","标题"],["input","执行输入"],["steps","步骤"],["expected","预期"],["context","上下文"],["meta","外发元数据"],["ref","独立封存参考"]];
+    const choices=_caseChoices;
     let body="";
     if(bi.step===1){
       body=`
@@ -3936,13 +4414,16 @@
         </div>
       `;
     }else if(bi.step===2){
+      const usedCounts={};
+      Object.values(bi.mapping||{}).forEach(k=>{if(k&&k!=="skip")usedCounts[k]=(usedCounts[k]||0)+1;});
       body=`
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-            <h3 class="card-title" style="margin:0;">② 读取来源与字段映射</h3>
+            <h3 class="card-title" style="margin:0;">② 读取来源与字段映射 ${askAiBtn("列映射与导入规则")}</h3>
             <div class="tools" style="margin:0;">
               <button type="button" class="btn btn-secondary btn-sm" id="btn-dl-cases-csv">下载标准表格模板（CSV）</button>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-dl-cases-json">下载定义文件模板（JSON）</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-bi-reselect-file">重选文件（保留目标集）</button>
             </div>
           </div>
           <div class="muted" style="margin-bottom:10px;">仅用合成材料，刷新重置；离线原型单批上限 500 行 / 2 MB（生产平台单批基线 ≥ 2,000 条）。附件与参考引用严禁填写公网链接。</div>
@@ -3951,9 +4432,9 @@
               <div class="ai-card">
                 <div class="ai-card-header">
                   <span class="ai-badge">✦ 智能列映射与防泄漏提示</span>
-                  <span class="muted" style="font-size:12px;">自动识别金标列，禁止映射到执行侧</span>
+                  <span class="muted" style="font-size:12px;">自动对齐 10 列标准模板并拦截金标误映射</span>
                 </div>
-                <div class="muted">检测到 <span class="mono">gold / 参考答案</span> 类表头将推荐映射到「独立封存参考」，若误映射到执行输入或重复映射将由规则检查直接阻断。</div>
+                <div class="muted">检测到 <span class="mono">gold / 参考答案</span> 类表头自动推荐映射到「独立封存参考」；标准 10 列模板（含前置条件、交互分支、输入文件与角色、推荐指标）一键零冲突自动对齐。</div>
               </div>
             ` : ""}
             <div class="form-grid">
@@ -3967,12 +4448,16 @@
             <div class="tools">${tick("multi","同编号多行步骤合并",bi.multiRowMode)} ${tick("skip","跳过已有编号",bi.skipExisting)}</div>
             ${bi.parsed?.headers?.length ? `
               <div class="fieldset-box">
-                <div class="fieldset-title">列映射编辑（可逐列调整）</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                  <div class="fieldset-title" style="margin:0;">列映射编辑（共 ${bi.parsed.headers.length} 列，可逐列调整）</div>
+                  <button type="button" class="btn btn-workflow-save btn-sm" id="btn-bi-autofix-map">一键按建议修复映射</button>
+                </div>
                 <div id="mapping" class="fields">
                   ${bi.parsed.headers.map((h,i)=>{
                     const k=bi.mapping[i]||"skip";
-                    const leak=_importHeaders.ref.test(h)&&!["ref","skip"].includes(k);
-                    return `<label class="field">${esc(h)}<select id="col${i}" aria-invalid="${leak}">${choices.map(([v,lbl])=>`<option value="${v}" ${v===k?"selected":""}>${lbl}</option>`).join("")}</select></label>`;
+                    const leak=_importRefRe.test(h)&&!["ref","skip"].includes(k);
+                    const dup=k!=="skip"&&(usedCounts[k]||0)>1;
+                    return `<label class="field">${esc(h)}<select id="col${i}" aria-invalid="${leak||dup}">${choices.map(([v,lbl])=>`<option value="${v}" ${v===k?"selected":""}>${lbl}</option>`).join("")}</select>${leak?`<span class="field-err-msg">金标/参考列禁映至执行侧</span>`:dup?`<span class="field-err-msg">映射目标重复冲突</span>`:""}</label>`;
                   }).join("")}
                 </div>
               </div>
@@ -3987,7 +4472,15 @@
               <div class="alert alert-info" style="margin-top:8px;"><div>已从固定版本清单读取 <strong>${bi.rows.length}</strong> 条入口，点击下一步进入统一核对处理表。</div></div>
             ` : `<div class="alert alert-warning"><div>当前适用范围下暂无已登记程序清单。</div><button type="button" class="btn btn-primary btn-sm" id="regProgram">登记程序清单</button></div>`}
           `}
-          ${bi.unsafe ? `<div class="alert alert-danger" style="margin-top:8px;"><div><strong>规则检查阻断：</strong>${esc(bi.warnMsg)}</div></div>` : ""}
+          ${bi.unsafe ? `
+            <div class="alert alert-danger" style="margin-top:8px;">
+              <div><strong>规则检查阻断：</strong>${esc(bi.warnMsg)}</div>
+              <div class="tools" style="margin:0;">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-bi-autofix-map-2">一键按建议修复映射</button>
+                ${askAiBtn("解决列映射冲突与防泄漏拦截")}
+              </div>
+            </div>
+          ` : ""}
           <div id="review-warning" class="reason" role="alert">${!bi.unsafe?esc(bi.warnMsg):""}</div>
         </div>
       `;
@@ -3996,33 +4489,52 @@
       const updCnt=bi.rows.filter(r=>r.op==="更新").length;
       const skipCnt=bi.rows.filter(r=>r.op==="跳过").length;
       const badCnt=bi.rows.filter(r=>r.op==="隔离").length;
+      const validCnt=bi.rows.filter(r=>!r.error).length;
       const gapCnt=bi.rows.filter(r=>!r.error&&gaps(r).length>0).length;
       body=`
         <div class="dual-check-grid">
           <div class="card" style="margin:0;border-color:${badCnt||gapCnt?"#fde68a":"#86efac"};">
             <strong style="font-size:13.5px;">规则检查（决定放行与隔离）</strong>
-            <div class="muted" style="margin-top:4px;">新增 <strong>${addCnt}</strong> · 更新 <strong>${updCnt}</strong> · 跳过 <strong>${skipCnt}</strong> · 错误隔离 <strong>${badCnt}</strong>${gapCnt?` · 缺预期/缺项 <strong>${gapCnt}</strong>`:""}（隔离项不阻断有效行写入）。</div>
+            <div class="muted" style="margin-top:4px;">新增 <strong>${addCnt}</strong> · 更新 <strong>${updCnt}</strong> · 跳过 <strong>${skipCnt}</strong> · 错误隔离 <strong>${badCnt}</strong>${gapCnt?` · 缺预期/缺项 <strong>${gapCnt}</strong>`:""}。</div>
+            <div class="muted" style="margin-top:4px;font-size:12px;">区分规则：① 结构错误/重号/防泄漏为硬拦截（单独隔离，不阻断有效行先写入）；② 缺步骤/预期允许写入草稿并标结构缺口，仅送签发布时拦截。</div>
           </div>
           ${state.aiEnabled ? `
             <div class="ai-card" style="margin:0;">
               <strong style="font-size:13.5px;color:var(--ai);">✦ 智能检查发现（只提示不改门禁）</strong>
-              <div class="muted" style="margin-top:4px;">${badCnt||gapCnt ? `检测到 ${badCnt} 条隔离异常行与 ${gapCnt} 条缺预期／缺项行；有效行写入草稿后，缺项须补齐方可送签发布。` : "全部字段结构完整、无缺项且无参考泄漏风险，可直接确认写入目标草稿集。"}</div>
+              <div class="muted" style="margin-top:4px;">${badCnt||gapCnt ? `检测到 ${badCnt} 条隔离异常行与 ${gapCnt} 条缺预期／缺项行；可在下方行内修补或先写入 ${validCnt} 条有效行并导出坏行修订。` : "全部字段结构完整、无缺项且无参考泄漏风险，可直接确认写入目标草稿集。"}</div>
             </div>
           ` : `<div class="card" style="margin:0;"><span class="muted">AI 检查已关闭（手动降级模式），仅展示权威规则检查结果。</span></div>`}
         </div>
         <div class="card" id="reviewRows">
-          <h3 class="card-title" style="margin-bottom:10px;">③ 三路统一核对处理表（处理｜用例编号｜标题｜来自｜缺什么）</h3>
+          <div class="card-header">
+            <h3 class="card-title" style="margin:0;">③ 三路统一核对处理表（处理｜用例编号｜标题｜来自｜缺什么｜快捷脱困）</h3>
+            <div class="tools" style="margin:0;">
+              <label style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px;">重号冲突策略
+                <select id="bi-conflict-mode" style="padding:4px 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12.5px;">
+                  <option value="update" ${bi.conflictMode==="update"?"selected":""}>更新已有</option>
+                  <option value="skip" ${bi.conflictMode==="skip"?"selected":""}>跳过已有</option>
+                  <option value="rename" ${bi.conflictMode==="rename"?"selected":""}>改号新增</option>
+                </select>
+              </label>
+              ${badCnt>0?`<button type="button" class="btn btn-secondary btn-sm" id="btn-bi-export-errors">导出 ${badCnt} 条错误行 CSV</button>`:""}
+            </div>
+          </div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>处理</th><th>用例编号</th><th>标题</th><th>来自</th><th>缺什么</th></tr></thead>
+              <thead><tr><th>处理</th><th>用例编号</th><th>标题</th><th>来自</th><th>缺什么</th><th>行内处理</th></tr></thead>
               <tbody>
-                ${bi.rows.map(r=>`
+                ${bi.rows.map((r,ri)=>`
                   <tr>
                     <td class="col-nowrap">${badgeHtml(r.op,r.op==="新增"?"success":r.op==="更新"?"info":r.op==="跳过"?"neutral":"danger")}</td>
                     <td class="mono col-nowrap">${esc(r.code)}</td>
                     <td><strong>${esc(r.title||"（空）")}</strong></td>
                     <td class="muted">${esc(r.from)}</td>
                     <td class="muted">${esc(r.error||gaps(r).join("、")||"—")}</td>
+                    <td class="col-nowrap">
+                      ${r.error?.includes("重号")?`<button type="button" class="text-btn" data-bi-renumber="${r._srcIdx}">一键顺延改号</button>`:""}
+                      ${r.error?.includes("缺标题")?`<button type="button" class="text-btn" data-bi-fix-title="${r._srcIdx}">行内补标题</button>`:""}
+                      ${!r.error?"<span class='muted'>可写入</span>":""}
+                    </td>
                   </tr>
                 `).join("")}
               </tbody>
@@ -4039,23 +4551,31 @@
         </div>
       `;
     }
+    const validWriteCnt=bi.rows.filter(r=>!r.error).length;
+    const isolatedCnt=bi.rows.filter(r=>r.error).length;
     return `
       <div class="card" style="background:var(--surface-subtle);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
           <strong>三路批量导入向导</strong>
           <div class="tools" style="margin:0;">
-            ${bi.step<4?`<button type="button" class="btn btn-secondary btn-sm" id="pause">保存进度，稍后继续</button>`:""}
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-bi-cancel">返回用例集</button>
+            ${bi.step<4?`<button type="button" class="btn btn-workflow-save btn-sm" id="pause">💾 保存进度，稍后继续</button>`:""}
+            <button type="button" class="btn btn-workflow-back btn-sm" id="btn-bi-cancel">← 返回用例集</button>
           </div>
         </div>
         <div class="stepper stepper-4">
-          ${steps.map((s,i)=>`<div class="step-item ${bi.step===i+1?"active":(i+1<bi.step?"done":"")}"><span class="step-num">步骤 ${i+1}</span><span class="step-name">${esc(s)}</span></div>`).join("")}
+          ${steps.map((s,i)=>`<div class="step-item ${bi.step===i+1?"active":(i+1<bi.step?"done":"")}"><span class="step-num">${i+1<bi.step?"✓ ":""}步骤 ${i+1}</span><span class="step-name">${esc(s)}</span></div>`).join("")}
         </div>
         ${body}
         ${bi.step<4 ? `
           <div class="wizard-footer">
-            <button type="button" class="btn btn-secondary" id="btn-bi-prev" ${bi.step<=1?"disabled":""}>← 上一步</button>
-            <button type="button" class="btn btn-primary" id="btn-bi-next" ${(bi.step===2&&(bi.unsafe||!bi.rows.length))||(bi.step===3&&!bi.rows.some(r=>!r.error))?"disabled":""}>${bi.step===3?"确认写入合法用例":"下一步 →"}</button>
+            <div class="tools" style="margin:0;">
+              <button type="button" class="btn btn-secondary" id="btn-bi-prev" ${bi.step<=1?"disabled":""}>← 上一步</button>
+              <button type="button" class="btn btn-workflow-back btn-sm" id="btn-bi-cancel-foot">← 返回用例集</button>
+            </div>
+            <div class="tools" style="margin:0;">
+              <button type="button" class="btn btn-workflow-save btn-sm" id="pause-foot">💾 保存进度，稍后继续</button>
+              <button type="button" class="btn btn-primary" id="btn-bi-next" ${(bi.step===2&&(bi.unsafe||!bi.rows.length))||(bi.step===3&&!validWriteCnt)?"disabled":""}>${bi.step===3?(isolatedCnt?`先写入 ${validWriteCnt} 条有效行（隔离 ${isolatedCnt} 条）`:"确认写入合法用例"):"下一步 →"}</button>
+            </div>
           </div>
         ` : ""}
       </div>
@@ -4097,11 +4617,12 @@
     ));
     const cancel=()=>{state.batchImportState=null;_biBook=null;render();};
     on("btn-bi-cancel",cancel);
+    on("btn-bi-cancel-foot",cancel);
     on("btn-bi-finish",()=>{
       if(bi.writtenTargetId){state.selectedCaseSetId=bi.writtenTargetId;state.caseSetView="detail";}
       state.batchImportState=null;_biBook=null;render();
     });
-    on("pause",()=>{
+    const doPause=()=>{
       const cur=bi.lockedId?getCaseSet(bi.lockedId):(bi.targetMode==="existing"?getCaseSet(bi.targetId):null);
       if(!cur||!readable()||state.demoFlags.sourceLost)return toast("请先选择有权访问的草稿用例集再保存断点");
       state.savedImportDraft=structuredClone({
@@ -4110,7 +4631,9 @@
         pasteText:bi.pasteText,headerRow:bi.headerRow,multi:bi.multiRowMode,skip:bi.skipExisting,program:bi.programVer
       });
       state.batchImportState=null;_biBook=null;render();toast("已保存导入断点，未写入成员");
-    });
+    };
+    on("pause",doPause);
+    on("pause-foot",doPause);
     if(bi.step===1){
       if(bi.targetMode==="new") bindFieldMeta();
       on("bi-target-mode",()=>{bi.targetMode=val("bi-target-mode");render();},"onchange");
@@ -4146,7 +4669,7 @@
       on("btn-bi-prev",()=>{bi.step=1;render();});
       on("btn-bi-next",()=>{recalcBatchImport(bi);if(bi.unsafe||!bi.rows.length)return;bi.step=3;render();});
       const parseTable=()=>{
-        bi.parsed=null;bi.mapping={};bi.warnMsg="";
+        bi.parsed=null;bi.mapping={};bi.warnMsg="";bi.rowEdits={};
         try{
           const n=Number(val("header")||bi.headerRow||1);
           if(!Number.isInteger(n)||n<1)throw Error("表头行须为正整数");
@@ -4156,12 +4679,24 @@
             if(cells.some(x=>x.formulas.length))throw Error("请把公式转为值");
             bi.parsed=CaseFileImport.table(cells.map(r=>r.values));
           }else if(bi.pasteText.trim()){
-            bi.parsed=CaseFileImport.parse(bi.pasteText.split(/\r?\n/).slice(n-1).join("\n"));
+            const cleanText=bi.pasteText.replace(/^\uFEFF/,"");
+            bi.parsed=CaseFileImport.parse(cleanText.split(/\r?\n/).slice(n-1).join("\n"));
           }
           recalcBatchImport(bi);
         }catch(e){bi.warnMsg="解析失败，请检查表头与文件格式";recalcBatchImport(bi);}
         render();
       };
+      const doAutoFixMap=()=>{
+        if(!bi.parsed?.headers?.length)return;
+        bi.mapping=suggestImportMapping(bi.parsed.headers,_caseChoices.map(([k])=>k));
+        recalcBatchImport(bi);render();toast("已按标准规则一键修复列映射冲突与防泄漏映射");
+      };
+      on("btn-bi-autofix-map",doAutoFixMap);
+      on("btn-bi-autofix-map-2",doAutoFixMap);
+      on("btn-bi-reselect-file",()=>{
+        _biBook=null;bi.parsed=null;bi.definitions=null;bi.mapping={};bi.rows=[];bi.pasteText="";bi.sheetNames=[];bi.selectedSheet="";bi.warnMsg="";bi.rowEdits={};
+        render();toast("已清空待读文件，目标草稿集保持不变，可重新上传或粘贴");
+      });
       on("paste",()=>{bi.pasteText=by("paste").value;_biBook=null;bi.sheetNames=[];parseTable();},"oninput");
       on("sheet",()=>{bi.selectedSheet=val("sheet");parseTable();},"onchange");
       on("header",()=>{bi.headerRow=Number(val("header"))||1;parseTable();},"onchange");
@@ -4203,6 +4738,47 @@
       },"onchange");
     }else if(bi.step===3){
       on("btn-bi-prev",()=>{bi.step=2;render();});
+      on("bi-conflict-mode",()=>{
+        bi.conflictMode=val("bi-conflict-mode");
+        bi.skipExisting=bi.conflictMode==="skip";
+        recalcBatchImport(bi);render();
+      },"onchange");
+      on("btn-bi-export-errors",()=>{
+        const badRows=bi.rows.filter(r=>r.error);
+        if(!badRows.length)return toast("当前无隔离错误行");
+        const csvLines=[
+          "code,title,input,steps,expected,校验失败原因,修改建议",
+          ...badRows.map(r=>{
+            const advice=r.error.includes("重号")?"修改为唯一用例编号或在核对表点击「一键顺延改号」":"补充完整用例标题后重新上传";
+            return [r.code,r.title,r.input,r.steps,r.expected,r.error,advice].map(v=>`"${String(v||"").replace(/"/g,'""')}"`).join(",");
+          })
+        ];
+        downloadTemplateFile("cases-import-errors.csv","\uFEFF"+csvLines.join("\n")+"\n","text/csv;charset=utf-8");
+      });
+      all("[data-bi-renumber]").forEach(btn=>{
+        btn.onclick=()=>{
+          const idx=Number(btn.dataset.biRenumber);
+          const row=bi.rows.find(r=>r._srcIdx===idx);
+          if(!row)return;
+          bi.rowEdits||={};
+          const base=String(row.code||"CASE").replace(/-R\d+$/,"");
+          let seq=2;
+          const allCodes=new Set(bi.rows.map(r=>r.code));
+          while(allCodes.has(`${base}-R${seq}`)) seq++;
+          bi.rowEdits[idx]={...(bi.rowEdits[idx]||{}),code:`${base}-R${seq}`};
+          recalcBatchImport(bi);render();toast(`已顺延改号为 ${base}-R${seq}`);
+        };
+      });
+      all("[data-bi-fix-title]").forEach(btn=>{
+        btn.onclick=()=>{
+          const idx=Number(btn.dataset.biFixTitle);
+          const row=bi.rows.find(r=>r._srcIdx===idx);
+          if(!row)return;
+          bi.rowEdits||={};
+          bi.rowEdits[idx]={...(bi.rowEdits[idx]||{}),title:`补齐标题 · ${row.code}`};
+          recalcBatchImport(bi);render();toast(`已为 ${row.code} 补齐标题，可继续调整后写入`);
+        };
+      });
       on("btn-bi-next",()=>{
         if(!readable()||state.demoFlags.sourceLost){state.savedImportDraft=null;state.batchImportState=null;render();return toast(denied);}
         if(!writer()||state.demoFlags.versionChanged){bi.warnMsg=changed;render();return;}
@@ -4211,10 +4787,26 @@
         let target=bi.lockedId?getCaseSet(bi.lockedId):(bi.targetMode==="existing"?getCaseSet(bi.targetId):newSet(bi.newMetaData));
         if(bi.targetMode==="existing"&&!writable(target,bi.targetRow)){bi.warnMsg=changed;render();return;}
         const refs=[], members=structuredClone(target.members||[]);
-        for(const {op,ref,...m} of bi.rows){
+        for(const rawRow of bi.rows){
+          const {op,ref,_srcIdx,branches,input_files,recommended_metrics,...m}=rawRow;
           if(!["新增","更新"].includes(op))continue;
           const prev=members.find(z=>z.code===m.code);
-          const rec={...prev,...m,member_id:prev?.member_id||uid("M"),importHash:hash(m),elements:prev?.elements||["basic"],execMode:prev?.automationRef?"待试跑":"人工执行",aiConfirmed:false,missing_fields:[]};
+          const elems=new Set(prev?.elements||["basic"]);
+          const branchList=branches?String(branches).split(/[,，、;；]/).map(s=>s.trim()).filter(Boolean):[];
+          if(branchList.length) elems.add("multi_turn");
+          const attList=input_files?String(input_files).split(/[,，;；]/).map(s=>s.trim()).filter(Boolean).map(s=>{const [fn,rl]=s.split(/[:：]/);return {name:fn.trim(),size:"导入引用",role:(rl||"待审材料").trim(),source:"导入声明"};}):[];
+          if(attList.length) elems.add("tool_file");
+          const recM=recommended_metrics?String(recommended_metrics).split(/[,，、;；]/).map(s=>s.trim()).filter(Boolean):[];
+          if(recM.length) elems.add("rec_metrics");
+          const rec={
+            ...prev,...m,
+            member_id:prev?.member_id||uid("M"),importHash:importContentHash(rawRow),
+            elements:Array.from(elems),
+            ...(branchList.length?{multiTurn:{branches:branchList,script:""}}:{}),
+            ...(attList.length?{attachments:attList}:{}),
+            ...(recM.length?{recommendedMetrics:recM}:{}),
+            execMode:prev?.automationRef?"待试跑":"人工执行",aiConfirmed:false,missing_fields:[]
+          };
           if(prev)Object.assign(prev,rec);else members.push(rec);
           if(ref){const bytes=new TextEncoder().encode(ref);refs.push([reference(target,m.code,bytes,"v"+(1+(target.row||0))),bytes]);}
         }
@@ -4238,13 +4830,13 @@
     if(!readable()||state.demoFlags.sourceLost){return done(denied);}
     if(!writer())return toast(denied);
     let book,parsed=null,rows=[],mapping={},generation=0;
-    const template="sample_id,input,gold_answer_page\nD-01,问题,合成答案";
-    const link=(ext,s)=>`<a download="template.${ext}" href="data:text/plain;charset=utf-8,${encodeURIComponent(s)}">下载 ${ext} 模板</a>`;
+    const template="sample_id,input,context,input_attachments,slice_tag,gold_answer_page\nD-01,核对合同第 4 页违约金上限,标准采购合同节选,contract-demo.pdf,合同审查,第 4 页上限 200 万元";
+    const link=(ext,s)=>`<a download="dataset-template.${ext}" href="data:text/plain;charset=utf-8,${encodeURIComponent(s)}">下载 ${ext} 模板</a>`;
     dialog("批量导入数据集",`
       <div class="muted" style="margin-bottom:8px;">仅用合成材料，刷新重置。每批最多 500 行、文件 2 MB。首屏仅需填写数据集名称，高频合规属性已默认预填并折叠。</div>
-      ${state.aiEnabled ? `<div class="ai-card"><div class="ai-card-header"><span class="ai-badge">✦ 智能列映射与防泄漏提示</span></div><div class="muted">检测到 <span class="mono">gold / 参考答案</span> 表头自动推荐映射至「独立封存参考」，误映到执行输入将整批阻断。</div></div>` : ""}
+      ${state.aiEnabled ? `<div class="ai-card"><div class="ai-card-header"><span class="ai-badge">✦ 智能列映射与防泄漏提示</span></div><div class="muted">检测到 <span class="mono">gold / 参考答案</span> 表头自动推荐映射至「独立封存参考」，误映到执行输入将整批阻断；标准 6 列数据集模板（含输入附件与业务切片标签）自动零冲突对齐。</div></div>` : ""}
       ${fieldMeta()}
-      ${bar(link("csv",template),link("jsonl",JSON.stringify(CaseFileImport.parse(template).rows[0])))}
+      ${bar(link("csv","\uFEFF"+template),link("jsonl",JSON.stringify(CaseFileImport.parse(template).rows[0])),`<button type="button" class="btn btn-workflow-save btn-sm" id="btn-ds-autofix-map">一键按建议修复映射</button>`)}
       <div id="uploads">${input("file","表格或定义文件（.xlsx / .csv / .jsonl）","","file")}
       <div id="sheetOptions">${grid(select("sheet","工作表",[]),input("header","表头行",1,"number"))}
       <label class="field">粘贴表格或逐行数据<textarea id="paste"></textarea></label></div></div>
@@ -4253,22 +4845,35 @@
     `,"确认写入草稿数据集",commit);
     bindFieldMeta();
     function columns(){
-      const choices=[["skip","忽略"],["code","编号"],["input","执行输入"],["context","上下文"],["meta","外发元数据"],["ref","独立封存参考"]];
+      const choices=_dsChoices;
+      const suggested=suggestImportMapping(parsed?.headers||[],choices.map(([k])=>k));
       by("mapping").innerHTML=(parsed?.headers||[]).map((h,i)=>{
-        const key=_importHeaders.ref.test(h)?"ref":Object.keys(_importHeaders).find(k=>_importHeaders[k].test(h))||"skip";
-        return select("col"+i,h,choices,mapping[i]||key);
+        return select("col"+i,h,choices,mapping[i]||suggested[i]||"skip");
       }).join("");
       calculate();
     }
+    on("btn-ds-autofix-map",()=>{
+      if(!parsed?.headers?.length)return toast("请先上传或粘贴数据集表格");
+      mapping=suggestImportMapping(parsed.headers,_dsChoices.map(([k])=>k));
+      columns();toast("已按建议修复数据集列映射");
+    });
     function calculate(){
-      rows=[];warn("");let unsafe=false;
+      rows=[];warn("");let unsafe=false;const leakCols=[],dupCols=[];
       if(parsed){
+        const counts=new Map();
         const keys=parsed.headers.map((h,i)=>{
           const k=val("col"+i);mapping[i]=k;
-          const leak=_importHeaders.ref.test(h)&&!["ref","skip"].includes(k);
-          by("col"+i).setAttribute("aria-invalid",String(leak));unsafe||=leak;return k;
+          if(k!=="skip") counts.set(k,(counts.get(k)||0)+1);
+          return k;
         });
-        const used=keys.filter(k=>k!=="skip");unsafe||=new Set(used).size!==used.length;
+        keys.forEach((k,i)=>{
+          const h=parsed.headers[i];
+          const leak=_importRefRe.test(h)&&!["ref","skip"].includes(k);
+          const dup=k!=="skip"&&(counts.get(k)||0)>1;
+          by("col"+i)?.setAttribute("aria-invalid",String(leak||dup));
+          if(leak){leakCols.push(h);unsafe=true;}
+          if(dup){dupCols.push(_choiceLabelMap[k]||k);unsafe=true;}
+        });
         rows=parsed.rows.map(r=>Object.fromEntries(parsed.headers.map((h,i)=>[keys[i],String(r[h]??"").trim()]).filter(([k])=>k!=="skip")));
       }
       const seen=new Map();
@@ -4281,7 +4886,13 @@
         m.op=m.error?"隔离":"新增";
         return true;
       });
-      if(unsafe){rows=[];warn("金标禁止进入执行侧，映射目标不可重复");}
+      if(unsafe){
+        rows=[];
+        const msgs=[];
+        if(leakCols.length) msgs.push(`封存参考防泄漏拦截：列「${leakCols.join("、")}」禁映至执行侧，请改选「独立封存参考」或「忽略」`);
+        if(dupCols.length) msgs.push(`列映射重复冲突：目标「${[...new Set(dupCols)].join("、")}」不可重复`);
+        warn(msgs.join("；"));
+      }
       by("review-submit").disabled=!rows.some(m=>!m.error);
       by("reviewRows").innerHTML=`<p>${["新增","更新","跳过","隔离"].map(op=>op+" "+rows.filter(m=>m.op===op).length).join(" · ")}</p>`+table("处理|样本编号|输入|来自|缺什么",rows.map(m=>[badgeHtml(m.op,m.op==="新增"?"success":"danger"),esc(m.code),esc(m.input),esc(m.from),esc(m.error||"—")]));
     }
@@ -4293,7 +4904,7 @@
           const cells=book.read(val("sheet")).filter(x=>x.number>=n);
           if(cells.some(x=>x.formulas.length))throw Error("请把公式转为值");
           parsed=CaseFileImport.table(cells.map(r=>r.values));
-        }else if(val("paste")) parsed=CaseFileImport.parse(val("paste").split(/\r?\n/).slice(n-1).join("\n"));
+        }else if(val("paste")) parsed=CaseFileImport.parse(val("paste").replace(/^\uFEFF/,"").split(/\r?\n/).slice(n-1).join("\n"));
         columns();
       }catch(e){columns();warn("解析失败，请检查表头与文件格式");}
     }
@@ -4489,9 +5100,9 @@
       if(!obj.status.includes("就绪"))return "请先完成对象接入验证";
       if(!state.executors.some(e=>selectable(e)&&e.category===obj.category&&(!t.executorId||e.id===t.executorId)))return "请先绑定适配器";
     }else if(!t.preparation?.trim())return path===paths[1]?"请填写步骤、人员及证据":"请填写来源、版本及授权依据";
-    const ids=[t.datasetId,t.caseSetId,...t.metricIds];
-    const dsObj=currentAsset(t.datasetId), csObj=currentAsset(t.caseSetId);
-    if(!t.metricIds.length||!selectable(dsObj)||!selectable(csObj)||!assetCompatibleWithObject(dsObj,obj)||!assetCompatibleWithObject(csObj,obj)||t.metricIds.some(id=>!selectable(currentAsset(id))||currentAsset(id).category!==obj.category))return "请核对固定版本、发布状态与被测对象兼容关系";
+    const dsObj=t.datasetId?currentAsset(t.datasetId):null, csObj=t.caseSetId?currentAsset(t.caseSetId):null;
+    if(!t.datasetId&&!t.caseSetId)return "数据集与用例集至少选择一项";
+    if(!t.metricIds.length||(dsObj&&(!selectable(dsObj)||!assetCompatibleWithObject(dsObj,obj)))||(csObj&&(!selectable(csObj)||!assetCompatibleWithObject(csObj,obj)))||(t.datasetId&&!dsObj)||(t.caseSetId&&!csObj)||t.metricIds.some(id=>!selectable(currentAsset(id))||currentAsset(id).category!==obj.category))return "请核对固定版本、发布状态与被测对象兼容关系";
     for(const id of t.metricIds){
       const plan=t.scoring?.[id]||{mode:"自动",scorer:"默认"};
       if(plan.mode!=="自动"&&!plan.protocol)return "人工评分须指定协议与证据";
@@ -4501,8 +5112,35 @@
   }
   function pathPanel(t){
     const p=pathOf(t),drafts=state.datasets.filter(d=>!published(d)&&d.category===getObject(t.objectId).category);
-    return panel("执行路径",grid(select("path","执行路径",paths,p),p===paths[0]?'<p>预检对象就绪、适配器与受控环境</p>':input("prepare",p===paths[1]?"步骤、人员与取证说明":"来源、版本与授权说明",t.preparation))+
-      (drafts.length?'<p>有待完善的数据集草稿，请发布后再绑定。</p>':""));
+    const frozen=t.planStatus==="已冻结";
+    const cards=[
+      {k:paths[0], title:"平台自动执行", badge:"自动驱动", desc:"平台通过已发布适配器或绑定脚本自动调用被测对象，预检对象就绪、适配器与受控环境。"},
+      {k:paths[1], title:"人工执行", badge:"线下取证", desc:"由指派人员按用例步骤线下执行并上传原始证据，进入独立评分或双盲人工复核。"},
+      {k:paths[2], title:"离线评测（数据回灌）", badge:"外部回传", desc:"无需平台调用被测对象，由评测负责人上传外部已有执行记录包，经异步核验后统一评分。"},
+    ];
+    return `
+      <section class="card" id="path-panel">
+        <div class="card-header" style="margin-bottom:8px;">
+          <h2 class="card-title">执行路径 ${helpTip("平台自动执行 / 人工执行 / 离线评测（数据回灌）决定预检要求与运行方式")} ${askAiBtn("如何选择执行路径")}</h2>
+        </div>
+        <select id="path" class="sr-only" aria-label="执行路径" ${frozen?"disabled":""}>
+          ${paths.map(v=>`<option value="${esc(v)}" ${v===p?"selected":""}>${esc(v)}</option>`).join("")}
+        </select>
+        <div class="grid-3">
+          ${cards.map(c=>`
+            <div class="option-card ${p===c.k?"selected":""}" ${frozen?'aria-disabled="true" style="opacity:.75;pointer-events:none;"':`data-path-card="${esc(c.k)}"`} role="radio" aria-checked="${p===c.k}" tabindex="0">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <strong>${esc(c.title)}</strong>
+                ${badgeHtml(c.badge, p===c.k?"primary":"neutral")}
+              </div>
+              <div class="muted" style="margin-top:4px;font-size:12.5px;">${esc(c.desc)}</div>
+            </div>
+          `).join("")}
+        </div>
+        ${p!==paths[0] ? `<div style="margin-top:10px;">${input("prepare",p===paths[1]?"线下执行步骤、人员与取证说明":"离线数据来源、对象版本与授权依据",t.preparation,"text",true)}</div>` : ""}
+        ${drafts.length?`<div class="muted" style="margin-top:8px;">提示：当前类别存在 ${drafts.length} 份待完善的数据集草稿，正式/专项评测须发布后再绑定。</div>`:""}
+      </section>
+    `;
   }
   const gateLabels={accThreshold:"准确率（%）",fatalMax:"致命上限",severeMax:"严重上限",generalCloseMin:"一般关闭率（%）",placeholder:"产物占位符上限"};
   function gateForm(t){
@@ -4561,7 +5199,22 @@
       });
     }
     on("path",()=>{if(canEdit){t.path=t.executionMode=val("path");t.preparation="";clearConfirmations(t);render();}},"onchange");
-    on("prepare",()=>{if(canEdit){t.preparation=val("prepare");clearConfirmations(t);}},"oninput");
+    all("[data-path-card]").forEach(el=>{
+      const pick=()=>{if(canEdit){t.path=t.executionMode=el.dataset.pathCard;t.preparation="";clearConfirmations(t);render();}};
+      el.onclick=pick;
+      el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick();}};
+    });
+    const syncStep1Gate = () => {
+      const ok = Boolean(t.name?.trim() && t.objectId && (pathOf(t) === paths[0] || t.preparation?.trim()));
+      const nb = by("btn-wiz-next");
+      if (nb && state.wizardStep === 1) {
+        nb.disabled = !ok;
+        nb.title = ok ? "" : "请先填写任务名称（及非自动路径准备说明）";
+      }
+      const gh = by("wiz-next-gate-hint");
+      if (gh && state.wizardStep === 1) gh.hidden = ok;
+    };
+    on("prepare",()=>{if(canEdit){t.preparation=val("prepare");clearConfirmations(t);syncStep1Gate();}},"oninput");
     on("gateForm",()=>{
       if(!canEdit)return;
       const g={accOp:val("accOp")},raw={...g},scoring={};let error="";
@@ -4587,7 +5240,7 @@
     on("newRecord",()=>openManifest(t));
     on("editData",()=>leave(()=>{state.topModule="assets";state.assetCat="data";state.assetSub="datasets";render();}));
     if(t.path===paths[2])for(const k of ["btn-start-run","btn-enter-running","btn-finish-run"])by(k)?.remove();
-    if(t.runStatus.includes("RECONCILING")){
+    if(isReconciling(t)){
       for(const id of ["btn-enter-running","btn-start-run","btn-new-plan-rev"]){
         const action=by(id);
         if(action?.disabled)action.title="异常核查未核清，请先到异常对账台核实外部动作结果";
@@ -4604,23 +5257,96 @@
       const suffix=t.id.replace("TASK-",""),flow="FLOW-"+suffix+"-0"+n;
       return {t,flow,manifest:(t.tier==="explore"?"EXP-":"MNF-")+suffix,rev:"REV-"+suffix+"-"+t.revision,attempt:"ATT-"+flow};
     }));
-    dialog("导入外部回传包",grid(select("flow","任务、修订与流程归属",[["","从清单唯一识别"],...contexts.map(k=>[k.flow,k.t.id+" · "+k.rev+" · "+k.flow])]),select("sourceKind","回传来源",["按清单识别","外部已有记录","受派外部执行"]),select("parser","解析与映射版本",["知行记录与办公材料 1.0","尚未配置"]),input("attempt","受派执行尝试"),input("key","防重提交标识",receipt),input("manifestFile","上传清单（JSON）","","file"),input("outputFile","核对合成产物（默认随附示例）","","file"))+
-      '<label class="field">粘贴清单<textarea id="manifestText"></textarea></label><div id="report" role="status"></div>',"提交核验",submit);
+    const demoCtx = contexts[0];
+    const sampleManifestJson = JSON.stringify({
+      schema_version: "record-manifest/v2",
+      task_id: demoCtx?.t.id || "TASK-2026-003",
+      plan_revision_id: demoCtx?.rev || "REV-2026-003-r1",
+      manifest_id: demoCtx?.manifest || "MNF-2026-003",
+      flow_id: demoCtx?.flow || "FLOW-2026-003-01",
+      object_version_id: demoCtx ? (getObject(demoCtx.t.objectId).id + "@" + getObject(demoCtx.t.objectId).swVersion) : "OBJ-OFFICE-01@zhixing-v2.4.1",
+      eval_tier: (demoCtx?.t.tier || "formal").toUpperCase(),
+      source_kind: "EXISTING_EXTERNAL_RECORD",
+      parser_ref: parser,
+      mapping_ref: mapping,
+      records: [{
+        sample_or_case_ref: (demoCtx && getCaseSet(demoCtx.t.caseSetId)?.members?.[0]?.code) || "CASE-GEN-001",
+        input_ref: "s3://intranet-ai-eval/inputs/demo.json",
+        output_ref: "s3://intranet-ai-eval/outputs/demo.txt",
+        trace_ref: "s3://intranet-ai-eval/traces/demo.log",
+        output_sha256: WalkthroughContracts.sha256(new TextEncoder().encode("合成回传产物，仅供本地演示。\n"))
+      }]
+    }, null, 2);
+    dialog("导入离线／回灌数据",`
+      <div class="muted" style="margin-bottom:8px;">用于离线评测（数据回灌）：上传或粘贴结果清单（JSON）后进入异步核验，核验通过后方可评分。${helpTip("底层协议兼容既有回传契约，前台仅展示直白中文与必要字段；公网 URL 强制 403 拦截。")}</div>
+      <div class="tools" style="margin:0 0 8px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-dl-manifest-tpl">下载标准模板（JSON）</button>
+        <button type="button" class="btn btn-workflow-save btn-sm" id="btn-fill-manifest-demo">填入合成示例</button>
+      </div>
+      <div class="form-grid">
+        ${input("manifestFile","上传导入结果清单（JSON）","","file")}
+        <div class="form-field">
+          <label for="flow">关联评测任务与批次 ${helpTip("默认按结果清单中的任务与批次自动唯一识别；也可手动指定核对")}</label>
+          <select id="flow">
+            <option value="">按清单自动识别</option>
+            ${contexts.map(k=>`<option value="${esc(k.flow)}">${esc(k.t.id)} · ${esc(k.rev)} · ${esc(k.flow)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="sourceKind">数据来源 ${helpTip("离线历史结果：团队离线跑完直接回灌；平台派单回传：平台派发外部执行后回传")}</label>
+          <select id="sourceKind">
+            <option value="按清单自动识别">按清单自动识别</option>
+            <option value="离线历史结果">离线历史结果</option>
+            <option value="平台派单回传">平台派单回传</option>
+          </select>
+        </div>
+        <div class="form-field" id="attempt-wrap" hidden>
+          <label for="attempt">${reqLabel("平台派单执行号",true)} ${helpTip("仅当数据来源为「平台派单回传」时必填，须与平台派发记录一致")}</label>
+          <input type="text" id="attempt" placeholder="例如：ATT-FLOW-2026-003-01" />
+        </div>
+      </div>
+      <label class="field" style="margin:8px 0;"><span>${reqLabel("导入结果清单（JSON）",true)} ${helpTip("可直接上传上方 JSON 文件或在此粘贴")}</span><textarea id="manifestText" aria-required="true" placeholder="上传或粘贴 JSON 清单，或点击上方「填入合成示例」"></textarea></label>
+      <details class="collapsible-box" id="manifest-adv-box">
+        <summary>
+          <span>高级校核项（已按默认预填，点击展开调整）</span>
+          <span class="collapsible-summary-tags">数据解析模板 1.0 · 防重复导入编号 · 本地结果文件校验</span>
+        </summary>
+        <div class="collapsible-body">
+          <div class="form-grid">
+            ${select("parser","数据解析模板",["知行记录与办公材料 1.0","尚未配置"])}
+            ${input("key","防重复导入编号",receipt)}
+            ${input("outputFile","本地结果文件校验（默认随附合成示例）","","file")}
+          </div>
+        </div>
+      </details>
+      <div id="report" role="status" class="usage" style="margin-top:8px;"></div>
+    `,"提交核验",submit);
     let packet,serial=0;
+    on("btn-dl-manifest-tpl",()=>downloadTemplateFile("offline-eval-manifest-template.json",sampleManifestJson,"application/json;charset=utf-8"));
+    on("btn-fill-manifest-demo",()=>{by("manifestText").value=sampleManifestJson;parse();});
+    function syncAttemptVis(parsedJson){
+      const sk=val("sourceKind");
+      const show=sk==="平台派单回传"||parsedJson?.source_kind==="DISPATCHED_EXTERNAL_EXECUTION";
+      if(by("attempt-wrap")) by("attempt-wrap").hidden=!show;
+    }
     async function parse(){
       const seq=++serial;packet=null;const report=by("report");report.textContent="有效记录 0 条";by("review-submit").disabled=true;
       try{
-        if(!val("manifestText"))return;
-        const m=JSON.parse(val("manifestText")),ctx=contexts.find(x=>x.flow===(m.flow_id||val("flow")));
+        if(!val("manifestText")){syncAttemptVis(null);return;}
+        const m=JSON.parse(val("manifestText"));
+        syncAttemptVis(m);
+        const ctx=contexts.find(x=>x.flow===(m.flow_id||val("flow")));
         if(!ctx||val("flow")&&ctx.flow!==val("flow"))throw "流程缺失或归属冲突";
         const {t,flow,manifest,rev,attempt}=ctx,obj=getObject(t.objectId);
         if(isTaskRevoked(t.id)||!ownsTask(t,"evalOwner")||!writer())throw denied;
         if(m.task_id!==t.id||m.manifest_id!==manifest||m.plan_revision_id!==rev||m.object_version_id!==obj.id+"@"+obj.swVersion||m.eval_tier!==t.tier.toUpperCase())throw "任务、修订、档位、对象版本或清单不符";
         if(m.schema_version!=="record-manifest/v2"||m.parser_ref!==parser||m.mapping_ref!==mapping||val("parser")==="尚未配置")throw "解析或映射版本不符";
-        const source={EXISTING_EXTERNAL_RECORD:"外部已有记录",DISPATCHED_EXTERNAL_EXECUTION:"受派外部执行"}[m.source_kind];
-        if(!source||val("sourceKind")!=="按清单识别"&&source!==val("sourceKind"))throw "来源不符";
+        const source={EXISTING_EXTERNAL_RECORD:"离线历史结果",DISPATCHED_EXTERNAL_EXECUTION:"平台派单回传"}[m.source_kind];
+        const skVal=val("sourceKind");
+        const normSk={外部已有记录:"离线历史结果",受派外部执行:"平台派单回传",按清单识别:"按清单自动识别"}[skVal]||skVal;
+        if(!source||normSk!=="按清单自动识别"&&source!==normSk)throw "来源不符";
         if(m.attempt_id && val("attempt") && m.attempt_id!==val("attempt"))throw "执行尝试冲突";
-        if(source==="受派外部执行"&&((m.attempt_id||val("attempt"))!==attempt||!t.attempts?.includes(attempt)))throw "缺少真实匹配的执行尝试";
+        if(source==="平台派单回传"&&((m.attempt_id||val("attempt"))!==attempt||!t.attempts?.includes(attempt)))throw "缺少真实匹配的执行尝试";
         if(!val("key")||m.idempotency_key&&m.idempotency_key!==val("key"))throw "防重标识不一致";
         const items=m.records;if(!items?.length||items.some(r=>!getCaseSet(t.caseSetId)?.members.some(v=>v.code===r.sample_or_case_ref)&&!getDataset(t.datasetId)?.rows?.some(v=>v.code===r.sample_or_case_ref)))throw "样本编号无效";
         const refs=items.flatMap(r=>[r.input_ref,r.output_ref,r.trace_ref]).concat((m.large_attachments||[]).map(x=>x.ref));
@@ -4642,6 +5368,7 @@
       state.topModule="eval";state.evalTab="runs";done("已受理，待核验");
     }
     for(const id of ["flow","sourceKind","attempt","parser","key","outputFile"])on(id,parse,"oninput");
+    on("sourceKind",()=>{syncAttemptVis(null);parse();},"onchange");
     on("manifestText",()=>{by("manifestFile").value="";parse();},"oninput");
     on("manifestFile",async e=>{const token=++serial,el=by("manifestText");packet=null;el.value="";by("report").textContent="有效记录 0 条";const text=await e.target.files[0]?.text();if(token===serial&&el.isConnected){el.value=text||"";parse();}},"onchange");
     parse();
@@ -4769,7 +5496,13 @@
           </div>
           ${badgeHtml("仅独立质审可签发","primary")}
         </div>
-        ${grid(select("gold","独立金标集",["独立办公金标 v1 · 200 题","独立办公金标 v2 · 200 题"]),select("judge","裁判版本",pairs(state.scorers.filter(x=>x.type==="模型裁判"&&x.category==="office"))),input("model","裁判模型","办公判定 v1","text",true),input("temperature","推理温度",s.temp??0.2,"text",true),select("standard","预先批准标准",["办公标准 v1 · 一致率 ≥ 90% · 严重误放行 ≤ 0","办公标准 v2 · 一致率 ≥ 95% · 严重误放行 ≤ 0"]))}
+        ${grid(
+          select("gold","独立金标集",["独立办公金标 v1 · 200 题","独立办公金标 v2 · 200 题"]),
+          select("judge","待校准裁判（评分器版本）",pairs(state.scorers.filter(x=>x.type==="模型裁判"&&x.category==="office"))),
+          select("model","底层裁判模型（内网白名单）",["Intranet-Qwen2.5-72B@v2026.01","Intranet-DeepSeek-R1-Distill-70B@v2026.01","Intranet-GLM4-Plus@v2026.01"],"Intranet-Qwen2.5-72B@v2026.01",true),
+          input("temperature","推理温度",s.temp??0.2,"text",true),
+          select("standard","预先批准标准",["办公标准 v1 · 一致率 ≥ 90% · 严重误放行 ≤ 0","办公标准 v2 · 一致率 ≥ 95% · 严重误放行 ≤ 0"])
+        )}
         <div class="tools">${button("运行 200 题正式校准","calibrate",writer()?"":"需独立于签发人的评测负责人",true)}</div>
       </div>
       <div class="card">
@@ -4825,7 +5558,7 @@
   }
   function renderEnvsInner(){
     return `
-      <div class="alert alert-info"><div><strong>职责分离说明：</strong>资产侧管理环境规格、开放窗口与排期预约（区间按起点含、终点不含校验），取消预约绝不释放正在运行的真实租约；异常隔离与初态核验释放由平台运维在「平台管理 → 运行保障与审计」执行。</div></div>
+      <div class="alert alert-info"><div><strong>两层分工说明：</strong>平台运维在「平台管理 → 运行保障与审计」纳管物理/云端执行节点与台架池；评测团队在此登记环境规格、对接已纳管节点并排期预约（区间按起点含、终点不含校验），取消预约绝不释放正在运行的真实租约；异常隔离与初态核验释放由运维执行。</div></div>
       <div class="card">
         <div class="card-header">
           <div>
@@ -4834,9 +5567,9 @@
           </div>
           ${button("+ 登记环境规格","addEnv",writer()?"":"需评测负责人",true)}
         </div>
-        ${table("环境资源|规格与开放时段|占用主体|清理状态|操作",state.opsLeases.map((l,i)=>[
-          `<strong>${esc(l.name)}</strong><div class="muted mono">${esc(l.id)}</div>`,
-          esc(l.spec+" · "+l.start+"–"+l.end+" 时"),
+        ${table("环境资源与类型|已纳管节点与开放时段|占用主体|清理状态|操作",state.opsLeases.map((l,i)=>[
+          `<strong>${esc(l.name)}</strong><div class="badge-group" style="margin-top:3px;">${badgeHtml(l.envType||"云端受控容器","info")}<span class="muted mono">${esc(l.id)}</span></div>`,
+          `<div>${esc(l.nodeName||"内网 K8s 受控推理池 A")}</div><div class="muted">${esc(l.spec+" · "+l.start+"–"+l.end+" 时")}</div>`,
           esc(l.owner),
           badgeHtml(l.cleanStatus,l.isolated||l.cleanStatus!=="已清理"?"danger":"success"),
           button("预约时段","book"+i,l.isolated||l.cleanStatus!=="已清理"?"需运维清理":"",!(l.isolated||l.cleanStatus!=="已清理"))
@@ -4852,32 +5585,164 @@
     `;
   }
   function bindEnvironment(){
-    on("addEnv",()=>dialog("登记规格",grid(input("resName","资源名"),input("spec","台架规格"),input("start","开放小时",8),input("end","截止小时",20)),"登记",()=>{
-      const start=+val("start"),end=+val("end");
-      if(!writer()||!val("resName")||!val("spec")||!(0<=start&&start<end&&end<=24))return warn("请补齐规格与 0～24 小时内的开放窗口");
-      state.opsLeases.push({id:uid("ENV"),name:val("resName"),spec:val("spec"),start,end,owner:"空闲",cleanStatus:"已清理"});done("已登记");
-    }));
+    on("addEnv",()=>{
+      const nodes = state.managedNodes || [];
+      dialog("登记环境规格（对接平台已纳管节点）",`
+        <div class="form-grid">
+          ${input("resName","环境名称","","text",true)}
+          ${select("envType","环境类型",["云端受控容器","GPU与端侧设备","车载 SIL·HIL 台架","获准测试实车"],"云端受控容器",true)}
+        </div>
+        <div class="form-field">
+          <label for="envNode">${reqLabel("对接方式与已纳管节点",true)} ${helpTip("节点池由平台运维在「平台管理 → 运行保障与审计」统一纳管")}</label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="envNode" aria-required="true" style="flex:1 1 240px;">
+              <option value="">请选择已纳管节点或通道</option>
+              ${nodes.map(n=>`<option value="${esc(n.id)}">${esc(n.name)}（${esc(n.type)} · ${esc(n.status)}）</option>`).join("")}
+            </select>
+            <button type="button" class="btn btn-workflow-save btn-sm" id="btn-env-probe">一键连通与复位检测</button>
+          </div>
+        </div>
+        <div id="env-probe-msg" class="muted" style="margin-bottom:8px;"></div>
+        <details class="collapsible-box">
+          <summary><span>开放时段与规格备注（已按默认预填，点击展开修改）</span><span class="collapsible-summary-tags">08:00–20:00 · 隔离环境 · 单用户</span></summary>
+          <div class="collapsible-body">
+            ${grid(input("spec","规格备注","隔离环境 · 单用户"),input("start","开放开始小时",8,"number"),input("end","开放截止小时",20,"number"))}
+          </div>
+        </details>
+      `,"登记环境规格",()=>{
+        const start=+val("start")||8,end=+val("end")||20;
+        if(!writer())return warn(denied);
+        if(!val("resName"))return fieldErr("resName","请填写环境名称");
+        if(!val("envType"))return fieldErr("envType","请选择环境类型");
+        if(!val("envNode"))return fieldErr("envNode","请选择平台已纳管节点或实车外部排期通道");
+        if(!(0<=start&&start<end&&end<=24))return fieldErr("start","开放时段须满足 0 ≤ 开始 < 截止 ≤ 24");
+        const node=nodes.find(n=>n.id===val("envNode"));
+        state.opsLeases.push({id:uid("ENV"),name:val("resName"),envType:val("envType"),nodeId:node?.id||"",nodeName:node?.name||"",spec:val("spec")||"隔离环境 · 单用户",start,end,owner:"空闲",cleanStatus:"已清理"});
+        done("已登记环境规格并关联已纳管节点");
+      });
+      on("btn-env-probe",()=>{
+        const node=nodes.find(n=>n.id===val("envNode"));
+        if(!node) return fieldErr("envNode","请先选择已纳管节点后再执行连通检测");
+        if(by("env-probe-msg")) by("env-probe-msg").innerHTML=`<span style="color:var(--success);font-weight:600;">✓ 连通检测通过：</span>${esc(node.name)}（${esc(node.addr)}）· 复位能力：${esc(node.resetCap)}`;
+      });
+    });
     state.opsLeases.forEach((l,i)=>{
-      on("book"+i,()=>dialog("今日预约 · "+l.name,grid(input("start","开始小时",9),input("end","结束小时",10)),"确认预约",()=>{
+      on("book"+i,()=>dialog("今日预约 · "+l.name,grid(input("start","开始小时",9,"number",true),input("end","结束小时",10,"number",true)),"确认预约",()=>{
         const start=+val("start"),end=+val("end");
-        if(!writer()||l.isolated||l.cleanStatus!=="已清理"||!val("start")||!(l.start<=start&&start<end&&end<=l.end)||state.reservations.some(o=>o.id===l.id&&!o.cancelled&&o.start<end&&start<o.end))return warn("无权预约、超出开放时段或时间冲突");
+        if(!val("start"))return fieldErr("start","请填写开始小时");
+        if(!val("end"))return fieldErr("end","请填写结束小时");
+        if(!writer()||l.isolated||l.cleanStatus!=="已清理"||!(l.start<=start&&start<end&&end<=l.end)||state.reservations.some(o=>o.id===l.id&&!o.cancelled&&o.start<end&&start<o.end))return warn("无权预约、超出开放时段或时间冲突");
         state.reservations.push({id:l.id,name:l.name,actor:getRoleObj().name,start,end});done("预约成功");
       }));
       on("isolate"+i,()=>{if(roleIs("admin")){l.isolated=true;l.cleanStatus="待清理";render();}});
     });
     state.reservations.forEach((o,i)=>on("cancel"+i,()=>{if(o.actor===getRoleObj().name){o.cancelled=true;render();}}));
-    all("[data-release-lease]").forEach(b=>b.onclick=()=>dialog("复位核验",input("resetEvidence","初态核验记录"),"核验并释放",()=>{
-      if(!val("resetEvidence")||!roleIs("admin"))return warn("需运维身份与复位证据");
+    all("[data-release-lease]").forEach(b=>b.onclick=()=>dialog("复位核验",input("resetEvidence","初态核验记录","","text",true),"核验并释放",()=>{
+      if(!roleIs("admin"))return warn("需运维身份");
+      if(!val("resetEvidence"))return fieldErr("resetEvidence","请填写初态复位核验记录（需运维身份与复位证据）");
       const l=state.opsLeases[b.dataset.releaseLease];l.isolated=false;l.cleanStatus="已清理";l.owner="空闲";l.lastCheck=val("resetEvidence");audit("初态核验",l.id+" · "+l.lastCheck);done("已释放");
     }));
   }
   function renderQualityModule(){
     const tab=state.qualityTab;
     const nav=`<h1 class="page-title">质量运营</h1><div class="module-tabs">${[["compare","实验与选型对比"],["diagnosis","问题诊断"],["continuous","持续评测与趋势"]].map(([k,t])=>`<button data-quality-tab="${k}" class="module-tab ${tab===k?"active":""}">${t}</button>`).join("")}</div>`;
-    if(tab!=="compare"){
-      const diag=tab==="diagnosis";
-      const steps=diag?["样本定位 · 合同第 4 页","归因 · 跨页提取遗漏","回归候选 · 校验引用页","关联修订 r2 · 复验通过，页码已恢复"]:["固定套件 · 办公文档 v1.2","触发记录 · 每周一 09:00","趋势 · 拦截 → 暂不能判定 → 通过。排除探索结果"];
-      return nav+panel(diag?"结构预览，操作不会向外部系统派单":"结构预览，操作不会创建真实订阅","合成示例"+steps.map((s,i)=>`<details class="advanced-box"><summary>${i+1} · ${s.split(" · ")[0]}</summary><p>${s}</p></details>`).join(""));
+    if(tab==="diagnosis"){
+      const failRows = state.tasks.filter(t=>!isTaskRevoked(t.id)).flatMap(t=>(t.samples||[]).map((s,idx)=>({t,s,idx})).filter(({s})=>s.currScore.includes("不通过")||s.validity==="UNKNOWN"||s.validity.includes("待")));
+      const filtered = failRows.filter(({s})=>{
+        const cat = s.source.includes("数据集")?"数据集样本":"用例集成员";
+        const sev = s.currScore.includes("不通过")?"严重／强制失败":"待补证／待锁";
+        if(state.diagFilterCat && cat!==state.diagFilterCat) return false;
+        if(state.diagFilterSev && sev!==state.diagFilterSev) return false;
+        return true;
+      });
+      return nav+`
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">失败与异常样本聚类诊断（${filtered.length}）</h2>
+              <div class="muted">动态汇总所有可见评测任务的失败、强制拦截及待补证样本；支持一键下钻判定依据与回收至回归用例集。</div>
+            </div>
+            <div class="tools" style="margin:0;">
+              <select id="diag-cat" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12.5px;">
+                <option value="">全部来源</option>
+                <option value="数据集样本" ${state.diagFilterCat==="数据集样本"?"selected":""}>数据集样本</option>
+                <option value="用例集成员" ${state.diagFilterCat==="用例集成员"?"selected":""}>用例集成员</option>
+              </select>
+              <select id="diag-sev" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12.5px;">
+                <option value="">全部级别</option>
+                <option value="严重／强制失败" ${state.diagFilterSev==="严重／强制失败"?"selected":""}>严重／强制失败</option>
+                <option value="待补证／待锁" ${state.diagFilterSev==="待补证／待锁"?"selected":""}>待补证／待锁</option>
+              </select>
+            </div>
+          </div>
+          ${table("失败样本与任务|分类与级别|判定依据摘要|操作", filtered.map(({t,s,idx})=>[
+            `<strong>${esc(s.title)}</strong><div class="muted mono">${esc(s.id)} · ${esc(t.id)}</div>`,
+            `<div class="badge-group">${badgeHtml(s.source,"neutral")}${badgeHtml(s.currScore,verdictTone(s.currScore))}</div>`,
+            esc(s.reason),
+            `<div class="tools" style="margin:0;"><button type="button" class="text-btn" data-diag-evidence="${esc(t.id)}::${idx}">下钻判定依据</button><button type="button" class="text-btn" data-diag-recycle="${esc(t.id)}::${idx}">回收到回归用例集</button></div>`
+          ]))}
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">本地缺陷交接单台账（${state.defectHandoffs.length}）</h2>
+              <div class="muted">演示模式：仅保留本地交接单与复验追踪，不直连外部缺陷管理系统。</div>
+            </div>
+          </div>
+          ${state.defectHandoffs.map(d=>`
+            <details class="advanced-box" style="margin-top:6px;">
+              <summary>${esc(d.id)} · ${esc(d.title)}（${esc(d.status)} · 责任人 ${esc(d.owner)}）</summary>
+              <p class="muted" style="margin:6px 0 0;">来源任务 <span class="mono">${esc(d.taskId)}</span> · 样本 <span class="mono">${esc(d.sampleId)}</span> · 级别：${esc(d.severity)} · 闭环说明：${esc(d.note)}</p>
+            </details>
+          `).join("")}
+        </div>
+      `;
+    }
+    if(tab==="continuous"){
+      const formalSnaps = state.tasks.filter(t=>hasSnapshot(t)&&t.tier!=="explore"&&!isTaskRevoked(t.id)).flatMap(t=>t.snapshots.map(s=>({t,s})));
+      return nav+`
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">固定套件定期评测计划台账（${state.recurringPlans.length}）</h2>
+              <div class="muted">基于已发布固定套件按周期触发正式／专项回归；仅纳入正式与专项不可变快照，显式排除探索评测结果。</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-new-recurring-plan">+ 新建定期评测计划</button>
+          </div>
+          ${table("计划编号与名称|固定套件与档位|触发周期与下次计划|最近运行结果|状态与操作", state.recurringPlans.map((pl,idx)=>{
+            const st=getSuite(pl.suiteId);
+            return [
+              `<strong>${esc(pl.name)}</strong><div class="muted mono">${esc(pl.id)}</div>`,
+              `<div>${esc(st?st.name+" "+st.version:pl.suiteId)}</div><div class="badge-group" style="margin-top:3px;">${badgeHtml(pl.tier==="special"?"专项验证":"正式评测","primary")}</div>`,
+              `<div>${esc(pl.cron)}</div><div class="muted">下次：${esc(pl.nextRun)}</div>`,
+              esc(pl.lastRun),
+              `<div class="tools" style="margin:0;">${badgeHtml(pl.active?"运行中":"已暂停",pl.active?"success":"neutral")}<button type="button" class="btn btn-secondary btn-sm" data-toggle-plan="${idx}">${pl.active?"暂停":"启用"}</button></div>`
+            ];
+          }))}
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">正式／专项质量趋势演进（排除探索评测）</h2>
+              <div class="muted">共纳入 ${formalSnaps.length} 份不可变正式／专项快照，支持追溯门禁状态由拦截／暂不能判定到通过的演进过程。</div>
+            </div>
+          </div>
+          ${table("快照编号与任务|档位|有效样本覆盖|总体结论|操作", formalSnaps.map(({t,s})=>{
+            const valid=s.samples.filter(x=>x.validity==="有效").length;
+            return [
+              `<strong>${esc(t.name)}</strong><div class="muted mono">${esc(s.id)}</div>`,
+              badgeHtml(t.tier==="special"?"专项验证":"正式评测","primary"),
+              `${valid} / ${s.samples.length}`,
+              badgeHtml(t.verdict,verdictTone(t.verdict)),
+              `<button type="button" class="text-btn" data-open-task="${esc(t.id)}" data-open-step="6">查看快照 →</button>`
+            ];
+          }))}
+          <details class="advanced-box" style="margin-top:8px;">
+            <summary>趋势口径与演进说明（已排除探索评测结果）</summary>
+            <p class="muted" style="margin:6px 0 0;">固定套件例行回归演进：拦截 → 暂不能判定（人工必测待锁） → 通过。所有探索档快跑结果均不进入趋势曲线与质量基线统计。</p>
+          </details>
+        </div>
+      `;
     }
     const data=state.tasks.filter(t=>hasSnapshot(t)&&t.tier!=="explore"&&!isTaskRevoked(t.id)).flatMap(t=>t.snapshots.map(s=>{
       const valid=s.samples.filter(x=>x.validity==="有效");
@@ -4885,13 +5750,48 @@
     }));
     const ref=data.find(x=>x.id===state.compareBase)||data[0];if(!ref)return nav+panel("暂缺可比材料","请先完成正式任务");
     const variable=state.variable||"对象版本";
-    return nav+panel("快照差异",grid(select("base","参照快照",pairs(data),ref.id),select("variable","声明变量",["对象版本","数据集"],variable),select("compare","加入快照",pairs(data)))+button("加入对比","addCompare")+
-      table("快照|通过率差|时延与费用差|可比性与配对|操作",data.filter(d=>d!==ref&&(state.compareIds||data.map(x=>x.id)).includes(d.id)).map(d=>{
-        const paired=d.samples.filter(s=>ref.samples.some(x=>x.id===s.id)).length,duplicate=d.samples.length-new Set(d.samples.map(x=>x.id)).size;
-        const difference=variable!=="数据集"&&d.ds!==ref.ds?"数据集不同":variable!=="对象版本"&&d.obj!==ref.obj?"对象版本不同":"";
-        const diff=k=>d[k]==null||ref[k]==null?"待核实":(d[k]-ref[k]).toFixed(2);
-        return [esc(d.name),diff("rate")+" 个百分点",diff("latency")+" ms / "+diff("cost")+" 元",esc((difference||"声明外条件一致")+" · 未知 "+d.missing+" · 重复 "+duplicate+" · 未配对 "+(d.samples.length+ref.samples.length-2*paired)+" · 仅描述，不排名"),button("移除","remove"+d.id)];
-      })));
+    const rows=data.filter(d=>d!==ref&&(state.compareIds||data.map(x=>x.id)).includes(d.id));
+    return nav+`
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">快照横向对比（仅描述差异，不自动排名） ${askAiBtn("对比口径与混杂变量说明")}</h2>
+            <div class="muted">选定一份「参照快照」与本次「声明对比变量」，系统自动校验其余条件是否一致并按样本号配对展示差异。</div>
+          </div>
+        </div>
+        <div class="fields">
+          <label class="field"><span>参照快照 ${helpTip("作为基准对照的正式／专项不可变快照，其余快照均与其计算差值")}</span><select id="base">${pairs(data).map(([v,l])=>`<option value="${esc(v)}" ${v===ref.id?"selected":""}>${esc(l)}</option>`).join("")}</select></label>
+          <label class="field"><span>声明对比变量 ${helpTip("本次实验刻意改变的唯一变量；若声明外条件（如数据集或对象）也不同，系统将标示「存在混杂变量」")}</span><select id="variable">${["对象版本","数据集"].map(v=>`<option value="${esc(v)}" ${v===variable?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
+          <label class="field"><span>加入对比快照</span><select id="compare">${pairs(data).map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></label>
+        </div>
+        <div class="tools">${button("加入对比","addCompare","",true)}</div>
+        ${table("对比快照|通过率差|时延与费用差|可比性与配对明细|操作", rows.map(d=>{
+          const pairedList=d.samples.filter(s=>ref.samples.some(x=>x.id===s.id));
+          const paired=pairedList.length, duplicate=d.samples.length-new Set(d.samples.map(x=>x.id)).size;
+          const unpaired=d.samples.length+ref.samples.length-2*paired;
+          const difference=variable!=="数据集"&&d.ds!==ref.ds?"数据集不同":variable!=="对象版本"&&d.obj!==ref.obj?"对象版本不同":"";
+          const diff=k=>d[k]==null||ref[k]==null?"待核实":(d[k]-ref[k]).toFixed(2);
+          const isCand=state.candidateBaselines.includes(d.id);
+          return [
+            `<strong>${esc(d.name)}</strong>${isCand?`<div style="margin-top:3px;">${badgeHtml("候选基线（待业务审批，不自动替换生产基线）","ai")}</div>`:""}`,
+            diff("rate")+" 个百分点",
+            diff("latency")+" ms / "+diff("cost")+" 元",
+            `<div class="badge-group">
+              ${difference?badgeHtml("存在混杂变量："+difference,"warning"):badgeHtml("可比（声明外条件一致）","success")}
+              ${badgeHtml("已配对 "+paired,"info")}
+              ${badgeHtml("未配对 "+unpaired,unpaired?"warning":"neutral")}
+              ${badgeHtml("未知 "+d.missing,d.missing?"warning":"neutral")}
+              ${duplicate?badgeHtml("重复 "+duplicate,"danger"):""}
+              ${badgeHtml("仅描述，不排名","neutral")}
+            </div>
+            <details style="margin-top:6px;"><summary style="cursor:pointer;font-size:12px;color:var(--primary);">展开样本级配对差异（${paired} 条）</summary>
+              <div class="muted" style="font-size:12px;margin-top:4px;">${pairedList.length ? pairedList.map(s=>{const rs=ref.samples.find(x=>x.id===s.id);return `<div><span class="mono">${esc(s.id)}</span> ${esc(s.title)}：参照 ${esc(rs.currScore)} → 当前 ${esc(s.currScore)}</div>`;}).join("") : "两份快照暂无相同编号样本，无法逐例配对（已标注未配对）。"}</div>
+            </details>`,
+            `<div class="tools" style="margin:0;"><button type="button" class="btn btn-secondary btn-sm" data-mark-baseline="${esc(d.id)}">${isCand?"取消候选基线":"标记为候选基线"}</button>${button("移除","remove"+d.id)}</div>`
+          ];
+        }))}
+      </div>
+    `;
   }
   const scenarios=["E01 选择座舱宠物出行需求","E02 登记座舱版本","E03 选择携宠出行场景","E04 核对空调初态","E05 观察温度与提醒","E06 复核记录与回归","办公 PDF 问答","办公文件生成","RAG 检索问答","车载事件探针","模型分类","工作流合同审批"];
   function help(){
@@ -4920,14 +5820,17 @@
           <div class="alert alert-info"><div>职责分离规则：一评与二评仅可分派给具备资格的独立领域专家（陈工、李工），系统自动排除评测负责人（林工）与被测系统技术负责人（王工）；分歧仲裁专属质量审核人（周经理）。</div></div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>匿名样本与批次</th><th>一评指派</th><th>二评指派</th><th>仲裁与锁定责任人</th><th>利益隔离检查</th></tr></thead>
+              <thead><tr><th>批次名称与匿名样本</th><th>一评指派</th><th>二评指派</th><th>仲裁与锁定责任人</th><th>利益隔离与通知</th></tr></thead>
               <tbody>
                 ${visibleBatches.map((hb,idx)=>{
                   const quick=hb.mode.includes("探索");
                   const same=!quick&&hb.assignedRater1Id&&hb.assignedRater1Id===hb.assignedRater2Id;
                   return `
-                    <tr>
-                      <td><strong>${esc(blindId(hb))}</strong><div class="muted mono">${esc(hb.id)}</div></td>
+                    <tr class="${hb.isNew?"row-highlight-new":""}">
+                      <td>
+                        <div><strong>${esc(hb.title || "独立人工评测批次")}</strong> ${hb.isNew?badgeHtml("新建","primary"):""}</div>
+                        <div class="muted">${esc(blindId(hb))} · <span class="mono">${esc(hb.id)}</span>${hb.taskId?` · 任务 ${esc(hb.taskId)}`:" · 独立批次"}</div>
+                      </td>
                       <td>
                         <select data-assign-r1="${esc(hb.id)}" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;">
                           <option value="reviewer" ${hb.assignedRater1Id==="reviewer"?"selected":""}>陈工（领域专家 · 已获资格）</option>
@@ -4943,7 +5846,12 @@
                         `}
                       </td>
                       <td>周经理（质量审核人）</td>
-                      <td class="col-nowrap">${same?badgeHtml("同人冲突（拦截）","danger"):badgeHtml("已排除林工/王工 · 合规","success")}</td>
+                      <td class="col-nowrap">
+                        <div class="tools" style="margin:0;">
+                          ${same?badgeHtml("同人冲突（拦截）","danger"):badgeHtml("已排除林工/王工 · 合规","success")}
+                          ${!hb.lockedBy?larkNudgeBtn("hb-assign-"+hb.id, hb.assignedRater1Id==="reviewer2"?"李工":"陈工", `${hb.id} 人工盲评分派待评`, "内部"):""}
+                        </div>
+                      </td>
                     </tr>
                   `;
                 }).join("")}
@@ -4958,19 +5866,23 @@
           <div class="card-header"><h2 class="card-title">质量审核抽检与批次进度（${visibleBatches.length}）</h2></div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>匿名样本</th><th>双盲完成进度</th><th>分歧／仲裁状态</th><th>质审抽检结论</th><th>操作</th></tr></thead>
+              <thead><tr><th>批次名称与匿名样本</th><th>双盲完成进度</th><th>分歧／仲裁状态</th><th>质审抽检结论</th><th>操作</th></tr></thead>
               <tbody>
                 ${visibleBatches.map(hb=>{
                   const quick=hb.mode.includes("探索"), submitted=Object.keys(hb.ratings||{}).length, ready=submitted>=(quick?1:2);
                   return `
-                    <tr>
-                      <td><strong>${esc(blindId(hb))}</strong><div class="muted mono">${esc(hb.id)}</div></td>
+                    <tr class="${hb.isNew?"row-highlight-new":""}">
+                      <td>
+                        <div><strong>${esc(hb.title || "独立人工评测批次")}</strong> ${hb.isNew?badgeHtml("新建","primary"):""}</div>
+                        <div class="muted">${esc(blindId(hb))} · <span class="mono">${esc(hb.id)}</span></div>
+                      </td>
                       <td>${hb.rater1Id?"一评已交":"待一评"} ／ ${quick?"单人快评":(hb.rater2Id?"二评已交":"待二评")}</td>
                       <td class="col-nowrap">${hb.needArbitration?badgeHtml("存在分歧 · 待周经理仲裁","danger"):hb.arbiterVerdict?badgeHtml("已仲裁（"+hb.arbiterVerdict+"）","success"):badgeHtml("无分歧（无需仲裁）","neutral")}</td>
                       <td class="col-nowrap">${badgeHtml(hb.spotCheckStatus||"待抽检",statusTone(hb.spotCheckStatus||"待抽检"))}</td>
                       <td class="col-actions">
                         <div class="tools" style="margin:0;">
                           ${qualityRole()&&ready&&!hb.needArbitration&&!hb.lockedBy?button("抽检通过","spot"+hb.id,"",true)+button("打回重评","spotRej"+hb.id):`<span class="muted">${hb.lockedBy?"已锁定":qualityRole()?"待双评/仲裁完成":"仅周经理可抽检"}</span>`}
+                          ${!hb.lockedBy&&ready?larkNudgeBtn("hb-qa-"+hb.id,"周经理",`${hb.id} 质审抽检与锁定`,"机密"):""}
                         </div>
                       </td>
                     </tr>
@@ -4987,25 +5899,28 @@
           <div class="alert alert-info"><div>可从平台运行、人工执行或已有记录直接发起；<strong>纯人工评测不依赖自动评分或来源运行</strong>。一评与二评仅向指派评审员开放（全程匿名盲评隔离，隐藏被测对象身份与他人初评结论）；仅两评存在分歧时开启独立仲裁，且仅质量审核人（周经理）可仲裁、抽检与锁定。</div></div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>匿名样本</th><th>协议档位</th><th>双盲与仲裁进度</th><th>状态</th><th>操作</th></tr></thead>
+              <thead><tr><th>批次名称与匿名样本</th><th>协议档位</th><th>双盲与仲裁进度</th><th>状态</th><th>操作</th></tr></thead>
               <tbody>
                 ${visibleBatches.map(b=>{
                   const id=b.id, quick=b.mode.includes("探索"), submitted=Object.keys(b.ratings).length, ready=submitted>=(quick?1:2), qa=qualityRole();
                   const rater=[b.assignedRater1Id,...quick?[]:[b.assignedRater2Id]].includes(state.currentRole);
                   const statusText=b.lockedBy?"已锁定":b.needArbitration?"待独立仲裁":ready?(b.spotCheckStatus||"待抽检"):"已提交 "+submitted;
                   return `
-                    <tr>
-                      <td><strong>${esc(blindId(b))}</strong><div class="muted mono">${esc(id)}</div></td>
+                    <tr class="${b.isNew?"row-highlight-new":""}">
+                      <td>
+                        <div><strong>${esc(b.title || "独立人工评测批次")}</strong> ${b.isNew?badgeHtml("新建","primary"):""}</div>
+                        <div class="muted">${esc(blindId(b))} · <span class="mono">${esc(id)}</span>${b.taskId?` · 任务 ${esc(b.taskId)}`:" · 独立批次"}</div>
+                      </td>
                       <td class="col-nowrap">${quick?badgeHtml("探索单人快评 · 非正式","info"):badgeHtml("正式双盲","primary")}</td>
                       <td>
-                        <div>已提交 <strong>${submitted}</strong> / ${quick?1:2} 份独立盲评（盲评期间隐藏他人意见）</div>
+                        <div>已提交 <strong>${submitted}</strong> / ${quick?1:2} 份独立盲评（盲评隐匿被测对象身份与同侪意见，不隐匿批次名）</div>
                         <div class="muted">仲裁：${b.needArbitration?"存在分歧 · 待周经理仲裁":b.arbiterVerdict?"已完成独立仲裁":"无需仲裁"} · 抽检：${esc(b.spotCheckStatus||"待抽检")}</div>
                       </td>
                       <td class="col-nowrap">${badgeHtml(statusText,statusTone(statusText))}</td>
                       <td class="col-actions">
                         <div class="tools" style="margin:0;">
                           ${button("查看材料与评分","rate"+id,rater&&!b.ratings[state.currentRole]&&!b.lockedBy?"":"限未提交的指派评审员",rater&&!b.ratings[state.currentRole]&&!b.lockedBy)}
-                          ${b.needArbitration?button("独立仲裁","arb"+id,qa?"":"需独立质审",qa):ready&&!b.lockedBy?button("抽检通过","spot"+id,qa?"":"需质量审核人")+button("批次锁定","lock"+id,qa&&b.spotCheckStatus==="抽检通过"?"":"需抽检通过及质量审核人",qa&&b.spotCheckStatus==="抽检通过"):""}
+                          ${b.needArbitration?button("独立仲裁","arb"+id,qa?"":"需独立质审",qa)+larkNudgeBtn("hb-arb-"+id,"周经理",`${id} 存在分歧待独立仲裁`,"机密"):ready&&!b.lockedBy?button("抽检通过","spot"+id,qa?"":"需质量审核人")+button("批次锁定","lock"+id,qa&&b.spotCheckStatus==="抽检通过"?"":"需抽检通过及质量审核人",qa&&b.spotCheckStatus==="抽检通过"):""}
                         </div>
                       </td>
                     </tr>
@@ -5181,22 +6096,23 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">执行器与适配器（${state.executors.length}）</h2>
-            <div class="muted">由技术负责人／平台研发登记与自检，经独立审核发布后方可被正式任务选用；严禁输出映射为输入或传入独立参考。</div>
+            <div class="muted">区分「对象适配器（连接被测对象）」与「受控执行器（运行自动化脚本/框架）」；自检后须经独立审核发布，严禁将参考答案传入执行侧。</div>
           </div>
           <button class="btn btn-primary btn-sm" id="btn-new-executor">+ 新建执行器／适配器</button>
         </div>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>执行器／适配器与实现地址</th><th>接入方式</th><th>输入／输出契约</th><th>取消与副作用声明</th><th>状态</th><th>操作</th></tr></thead>
+            <thead><tr><th>名称与内网服务地址</th><th>能力类型与接入方式</th><th>允许传入数据与返回产物</th><th>取消与异常核查说明</th><th>状态</th><th>操作</th></tr></thead>
             <tbody>
               ${state.executors.map((e, idx) => {
                 const canReview = e.status === "待独立审核" && (role.id === "qa_auditor" || role.id === "admin") && role.name !== e.createdBy;
+                const capShort = (e.capabilityType || "").includes("适配器") ? "对象适配器" : "受控执行器";
                 return `
                   <tr>
                     <td><strong>${esc(e.name)}</strong><div class="muted mono">${esc(e.id)} · ${esc(e.implRef)}</div></td>
-                    <td class="col-nowrap">${badgeHtml(e.accessType, "info")}</td>
-                    <td><div>输入：<span class="mono">${esc(e.inputSchema)}</span></div><div class="muted">输出：<span class="mono">${esc(e.outputSchema)}</span></div></td>
-                    <td><div>${esc(e.cancelSupport)}</div><div class="muted">${esc(e.sideEffect)}</div></td>
+                    <td class="col-nowrap"><div class="badge-group">${badgeHtml(capShort, capShort==="对象适配器"?"primary":"ai")}${badgeHtml(e.accessType, "info")}</div></td>
+                    <td><div>传入：${esc(e.inputSchema)}</div><div class="muted">返回：${esc(e.outputSchema)}</div></td>
+                    <td><div>${esc((e.cancelSupport||"").replace(/RECONCILING/g,"异常核查"))}</div><div class="muted">${esc(e.sideEffect)}</div></td>
                     <td class="col-nowrap">${badgeHtml(e.status === "已发布" ? "已自检 · 已发布" : e.status, e.status === "已发布" ? "success" : "warning")}</td>
                     <td class="col-nowrap">
                       ${e.status === "待独立审核"
@@ -5217,8 +6133,8 @@
       return renderTaskWizard();
     }
     const tabs = [
-      { k: "tasks", label: "评测任务（唯一台账）" },
-      { k: "runs", label: "运行与回传证据" },
+      { k: "tasks", label: "评测任务" },
+      { k: "runs", label: "运行记录与离线回灌" },
       { k: "human_eval", label: "人工评测" },
     ];
     let inner = "";
@@ -5230,14 +6146,14 @@
         <div>
           <div class="breadcrumb">评测中心 / ${esc(tabs.find((t) => t.k === state.evalTab)?.label || "")}</div>
           <h1 class="page-title">评测中心</h1>
-          <p class="page-desc">单套任务台账、唯一六步向导、外部已有记录回传包核验与独立人工评测闭环。</p>
+          <p class="page-desc">评测任务六步向导、运行记录与离线回灌核验、独立人工盲评闭环。</p>
         </div>
         <div class="header-actions">
           ${state.evalTab === "tasks" ? `
             <button class="btn btn-secondary" id="btn-new-explore">发起探索快跑</button>
             <button class="btn btn-primary" id="btn-new-formal">+ 新建正式评测</button>
           ` : state.evalTab === "runs" ? `
-            <button class="btn btn-primary" id="btn-sim-import">+ 导入外部回传包</button>
+            <button class="btn btn-primary" id="btn-sim-import">+ 导入离线／回灌数据</button>
           ` : `
             <button class="btn btn-primary" id="btn-new-hb">+ 新建独立人工批次</button>
           `}
@@ -5275,7 +6191,7 @@
                       <div style="display:flex;gap:4px;flex-wrap:wrap;">
                         ${revoked ? badgeHtml("已撤权（403 阻断）", "danger") : `
                           ${badgeHtml(t.planStatus, t.planStatus === "已冻结" ? "success" : "neutral")}
-                          ${badgeHtml(t.runStatus, verdictTone(t.runStatus))}
+                          ${badgeHtml(displayRunStatus(t.runStatus), verdictTone(displayRunStatus(t.runStatus)))}
                           ${badgeHtml(t.verdict, verdictTone(t.verdict))}
                         `}
                       </div>
@@ -5502,7 +6418,7 @@
                 const p = pathOf(t);
                 const csObj = getCaseSet(t.caseSetId);
                 const hasBoundScript = csObj && (csObj.members||[]).some(m => m.automationRef);
-                if (p === "已有记录接收") return `${badgeHtml("外部回传接收","primary")} 无需平台调用被测对象，由评测负责人上传或回传外部执行记录包，经异步核验通过后进入统一评分与快照。`;
+                if (p === "已有记录接收") return `${badgeHtml("外部回传接收","primary")} 离线评测（数据回灌）：无需平台调用被测对象，由评测负责人导入外部已有执行记录包，经异步核验通过后进入统一评分与快照。`;
                 if (p === "人工执行") return `${badgeHtml("人工执行","warning")} 由指派人员按用例步骤线下执行并上传原始证据，进入独立评分或双盲人工复核。`;
                 if (hasBoundScript) return `${badgeHtml("绑定脚本自动跑","primary")} 平台调用所选固定程序版本的已绑定自动化脚本驱动「${esc(obj.name)}」，脚本通过/失败仅作原始记录，最终由规则门禁与评分器裁决。`;
                 return `${badgeHtml("通用适配器自动跑","info")} 平台通过已发布适配器自动调用「${esc(obj.name)}」（${esc(obj.access||"API")}），无需单独编写测试脚本，按所选指标与裁判自动评分。`;
@@ -5529,6 +6445,11 @@
       `;
     } else if (step === 2) {
       const gr = t.gateRule || { accOp: ">", accThreshold: 70, fatalMax: 0, severeMax: 0, generalCloseMin: 95 };
+      const selDsObj = t.datasetId ? getDataset(t.datasetId) : null;
+      const selCsObj = t.caseSetId ? getCaseSet(t.caseSetId) : null;
+      const dsItemCnt = selDsObj ? (selDsObj.samples || selDsObj.rows?.length || 0) : 0;
+      const csItemCnt = selCsObj ? (selCsObj.members?.length || 0) : 0;
+      const totalFrozenCnt = dsItemCnt + csItemCnt;
       stepBody = `
         <div class="card">
           <div class="card-header">
@@ -5541,22 +6462,32 @@
               const v = catalogAsset(id);
               return badgeHtml(id + " · " + (v?.version || v?.hash || "v1"), "info");
             }).join(" ")}</div></div></div>` : ""}
+          <div class="alert alert-info" style="margin-bottom:10px;">
+            <div>
+              <strong>灵活组合评测：</strong>支持单评数据集、单评用例集或组合同评，分项计覆盖率、互不稀释（两者至少选一项）
+              ${helpTip("可仅选数据集（用例集选不使用）、仅选用例集（数据集选不使用）或同时选用；报告将分别统计数据集与用例集覆盖率，互不稀释。")}
+            </div>
+            ${askAiBtn("数据集与用例集如何组合")}
+          </div>
           <div class="form-grid">
             <div class="form-field">
-              <label for="wiz-dataset">1. 输入数据集</label>
-              <select id="wiz-dataset" ${isFrozen ? "disabled" : ""}>
-                ${!t.datasetId ? `<option selected disabled value="">请先选择可用版本</option>` : ""}
+              <label for="wiz-dataset">1. 输入数据集（可单选或选「不使用」）</label>
+              <select id="wiz-dataset" aria-invalid="${!t.datasetId && !t.caseSetId}" ${isFrozen ? "disabled" : ""}>
+                <option value="" ${!t.datasetId ? "selected" : ""}>不使用（仅评另一项）</option>
                 ${filteredDatasets.map(d => datasetOption(d, t.datasetId)).join("")}
               </select>
             </div>
             <div class="form-field">
-              <label for="wiz-caseset">2. 固定版本用例集</label>
-              <select id="wiz-caseset" ${isFrozen ? "disabled" : ""}>
-                ${!t.caseSetId ? `<option selected disabled value="">请先选择可用版本</option>` : ""}
+              <label for="wiz-caseset">2. 固定版本用例集（可单选或选「不使用」）</label>
+              <select id="wiz-caseset" aria-invalid="${!t.datasetId && !t.caseSetId}" ${isFrozen ? "disabled" : ""}>
+                <option value="" ${!t.caseSetId ? "selected" : ""}>不使用（仅评另一项）</option>
                 ${filteredCaseSets.map((c) => `<option value="${c.id}" ${t.caseSetId === c.id ? "selected" : ""} ${retired(c) || (t.tier !== "explore" && c.status !== "已发布") ? "disabled" : ""}>${esc(c.name)}${availabilityLabel(c)} ${esc(c.version)}（${esc(c.status)} · ${c.members.length} 条）</option>`).join("")}
               </select>
             </div>
           </div>
+          ${(!t.datasetId && !t.caseSetId)
+            ? `<div class="alert alert-danger" id="wiz-asset-total" role="alert"><div><strong>至少选择一项评测内容：</strong>数据集与用例集不能同时为「不使用」，请至少选择其一后再继续。</div></div>`
+            : `<div class="usage" id="wiz-asset-total" style="margin-top:0;">本次冻结必测合计：<strong>${dsItemCnt}</strong> 条数据集样本 ＋ <strong>${csItemCnt}</strong> 条用例集成员（共 <strong>${totalFrozenCnt}</strong> 项）</div>`}
           <div class="form-field">
             <label>3. 评测指标（仅列出适用于「${esc(obj.name)}」的指标）</label>
             <div class="grid-3">
@@ -5594,13 +6525,22 @@
         </div>
       `;
     } else if (step === 3) {
+      const tr = trialValidForCurrent ? (t.trialReceipt || {
+        sampleCode: getCaseSet(t.caseSetId)?.members?.[0]?.code || "SMP-TRIAL-01",
+        inputSummary: getCaseSet(t.caseSetId)?.members?.[0]?.title || "抽样首条输入（合成合同第 4 页核验）",
+        outputSummary: `${obj.name}（${obj.swVersion}）返回结构化结论并附出处定位，格式合法`,
+        metricResult: `${(t.metricIds||[]).map(id=>currentAsset(id)?.name||id).join("、") || "默认检查包"}：全部通过（0 异常）`,
+        durationMs: "1,280 ms",
+        verdict: "试评通过",
+        time: "已验证"
+      }) : null;
       stepBody = `
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">③ 检查与试评（短指纹：${esc(currHash)} · 仅展示，按完整摘要与依赖有效性复核）</h2>
           </div>
           ${t.tier === "explore" ? `
-            <div class="alert alert-info"><div><strong>探索评测模式：</strong>免试评与双签冻结，可直接进入第⑤步运行。</div><button class="btn btn-primary btn-sm" id="btn-explore-skip-run">直接去运行 →</button></div>
+            <div class="alert alert-info"><div><strong>探索评测模式（探索档免此步）：</strong>免试评与双签冻结，可直接进入第⑤步运行。</div><button class="btn btn-primary btn-sm" id="btn-explore-skip-run">直接去运行 →</button></div>
           ` : `
             <div class="dual-check-grid">
               <div class="kpi-card">
@@ -5611,11 +6551,26 @@
               ${state.aiEnabled ? `
                 <div class="ai-card" style="margin:0;">
                   <strong style="font-size:13px;color:var(--ai);">✦ AI 检查解释（只提示，不修改门禁）</strong>
-                  <div class="muted" style="margin-top:4px;">${state.demoFlags.qualExpired ? "检测到内网裁判资格已过期，请前往「评分与判定 → 裁判资格校准」重新校准。" : blockedRefs ? "请更换已停用的依赖版本。" : problem ? esc(problem) : "依赖资产版本与对象类别匹配。"}</div>
+                  <div class="muted" style="margin-top:4px;">${state.demoFlags.qualExpired ? "检测到内网裁判资格已过期，请前往「评分与判定 → 裁判资格校准」重新校准。" : blockedRefs ? "请更换已停用的依赖版本。" : problem ? esc(problem) : "依赖资产版本与对象类别匹配，建议点击下方执行本地试评查看抽样回执。"}</div>
                 </div>
               ` : `<div class="kpi-card"><div class="kpi-label">AI 检查</div><div class="muted">已关闭（手动降级）</div></div>`}
             </div>
-            <button class="btn btn-primary" id="btn-run-trial" ${isFrozen ? 'disabled title="方案已冻结，请新建修订后试评"' : state.demoFlags.qualExpired ? 'disabled title="评分器资格已过期，请重新校准"' : ""}>执行本地试评（抽取首条验证）</button>
+            <div class="tools" style="margin-top:8px;">
+              <button class="btn btn-primary" id="btn-run-trial" ${isFrozen ? 'disabled title="方案已冻结，请新建修订后试评"' : state.demoFlags.qualExpired ? 'disabled title="评分器资格已过期，请重新校准"' : ""}>执行本地试评（抽取首条验证）</button>
+              ${askAiBtn("试评验证哪些内容")}
+            </div>
+            ${tr ? `
+              <div class="trial-receipt-card" id="trial-receipt-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                  <strong style="color:var(--success);">✓ 试评明细回执卡（已绑定短指纹 ${esc(currHash)}）</strong>
+                  <span class="muted">耗时 ${esc(tr.durationMs)} · ${esc(tr.time)} · ${badgeHtml(tr.verdict, "success")}</span>
+                </div>
+                <div class="grid-2" style="gap:8px;font-size:12.5px;">
+                  <div><strong>抽样编号：</strong><span class="mono">${esc(tr.sampleCode)}</span><br/><strong>输入摘要：</strong>${esc(tr.inputSummary)}</div>
+                  <div><strong>被测对象实际输出摘要：</strong>${esc(tr.outputSummary)}<br/><strong>指标／裁判试算结果：</strong>${esc(tr.metricResult)}</div>
+                </div>
+              </div>
+            ` : ""}
           `}
         </div>
       `;
@@ -5631,25 +6586,31 @@
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">④ 确认冻结（身份强制 · 冻结与启动分离）</h2>
-            ${badgeHtml(t.planStatus, isFrozen ? "success" : "warning")}
+            ${badgeHtml(isFrozen ? "已冻结" : (t.bizConfirmed && t.techConfirmed && (!special(t) || t.qaConfirmed) ? "已双签·待冻结" : trialValidForCurrent ? "已试评·待确认" : "草稿"), isFrozen ? "success" : "warning")}
           </div>
-          ${t.tier === "explore" ? `<div class="alert alert-info"><div>探索模式免冻结，请直接进入第⑤步执行。</div></div>` : `
+          ${t.tier === "explore" ? `<div class="alert alert-info"><div><strong>探索档免此步：</strong>探索评测免双签与冻结，请直接进入第⑤步执行。</div><button class="btn btn-primary btn-sm" data-goto-step="5">前往第⑤步运行 →</button></div>` : `
             ${state.demoFlags.versionChanged ? `<div class="alert alert-danger"><div><strong>暂时无法冻结：</strong>依赖资产版本变化，请返回第③步重做试评。</div></div>` : ""}
-            ${!trialValidForCurrent ? `<div class="alert alert-warning"><div><strong>试评未就绪：</strong>当前完整配置摘要尚无有效试评或依赖已失效，冻结按钮已禁用（请返回第③步完成试评或改回已通过试评配置）。</div></div>` : `<div class="alert alert-info"><div><strong>试评有效：</strong>当前完整配置摘要已通过试评且全部依赖有效（展示短指纹 <span class="mono">${esc(currHash)}</span>）。</div></div>`}
+            ${!trialValidForCurrent ? `<div class="alert alert-warning"><div><strong>前置条件未达标（试评未就绪）：</strong>当前完整配置摘要尚无有效试评或依赖已失效，冻结按钮已禁用。</div><button class="btn btn-secondary btn-sm" data-goto-step="3">← 返回第③步完成试评</button></div>` : `<div class="alert alert-info"><div><strong>试评有效：</strong>当前完整配置摘要已通过试评且全部依赖有效（展示短指纹 <span class="mono">${esc(currHash)}</span>）。</div></div>`}
             ${t.bizInheritedFromSuite && !t.acceptanceRuleModified ? `<div class="alert alert-success"><div><strong>业务确认已自动继承（来源套件 ${esc(t.suiteId)}）：</strong>复用已发布套件且验收标准与适用范围均未变更、授权有效，免重复打扰业务负责人（${esc(t.bizOwnerName)}）；技术确认仍须本人完成。</div></div>` : ""}
             <div class="grid-2">
               <div class="kpi-card">
-                <div class="kpi-label">业务负责人确认（绑定人：${esc(t.bizOwnerName)}）</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <div class="kpi-label" style="margin:0;">业务负责人确认（绑定人：${esc(t.bizOwnerName)}）</div>
+                  ${!t.bizConfirmed ? larkNudgeBtn("task-biz-"+t.id, t.bizOwnerName, `${t.id} 第④步业务方案确认`, "内部") : ""}
+                </div>
                 <div style="margin:8px 0;">${t.bizConfirmed ? badgeHtml(t.bizInheritedFromSuite ? "已继承套件确认（" + t.bizOwnerName + " · " + t.suiteId + "）" : "已本人确认（" + t.bizOwnerName + "）", "success") : badgeHtml("待 " + t.bizOwnerName + " 本人确认", "warning")}</div>
-                ${!t.bizConfirmed ? (canBiz ? `<button class="btn btn-primary btn-sm" id="btn-confirm-biz">以 ${esc(role.name)} 身份确认</button>` : `<div class="muted">当前为 ${esc(role.name)}，不可代签。</div>`) : `<div class="muted">${esc(t.acceptanceRule)}</div>`}
+                ${!t.bizConfirmed ? (canBiz ? `<button class="btn btn-primary btn-sm" id="btn-confirm-biz">以 ${esc(role.name)} 身份确认</button>` : `<div class="muted">当前为 ${esc(role.name)}，不可代签（可点右上角「发飞书提醒」催办，须回内网本人签署）。</div>`) : `<div class="muted">${esc(t.acceptanceRule)}</div>`}
               </div>
               <div class="kpi-card">
-                <div class="kpi-label">评测负责人本人技术确认（绑定人：${esc(t.evalOwnerName)} · 不可继承）</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <div class="kpi-label" style="margin:0;">评测负责人本人技术确认（绑定人：${esc(t.evalOwnerName)} · 不可继承）</div>
+                  ${!t.techConfirmed ? larkNudgeBtn("task-tech-"+t.id, t.evalOwnerName, `${t.id} 第④步技术方案确认`, "内部") : ""}
+                </div>
                 <div style="margin:8px 0;">${t.techConfirmed ? badgeHtml("已本人确认（" + t.evalOwnerName + "）", "success") : badgeHtml("待 " + t.evalOwnerName + " 本人确认", "warning")}</div>
                 ${!t.techConfirmed ? (canTech ? `<button class="btn btn-primary btn-sm" id="btn-confirm-tech">以 ${esc(role.name)} 身份确认</button>` : `<div class="muted">当前为 ${esc(role.name)}，不可代签。</div>`) : `<div class="muted mono">展示短指纹 ${esc(currHash)}（绑定完整摘要）</div>`}
               </div>
             </div>
-            ${special(t)?panel("质量审核 · 须三人独立，回避被测方",t.qaConfirmed?"周经理已确认":button("质量审核人确认","confirmQA",qualityRole()&&independent(t)&&trialValidForCurrent&&!isFrozen?"":"需独立质量审核人、有效试评且无利益冲突")):""}
+            ${special(t)?panel("质量审核 · 须三人独立，回避被测方",t.qaConfirmed?"周经理已确认":bar(button("质量审核人确认","confirmQA",qualityRole()&&independent(t)&&trialValidForCurrent&&!isFrozen?"":"需独立质量审核人、有效试评且无利益冲突"), larkNudgeBtn("task-qa-"+t.id,"周经理",`${t.id} 专项验证第④步质量审核确认`,"机密"))):""}
             <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
               <button class="btn btn-primary" id="btn-freeze-plan" ${freezeReason ? `disabled title="${esc(freezeReason)}"` : ""}>${isFrozen ? "方案已冻结（只读）" : "确认并冻结方案（不直接启动运行）"}</button>
               ${isFrozen ? `<button class="btn btn-secondary" id="btn-new-plan-rev">新建方案修订</button>` : ""}
@@ -5658,32 +6619,68 @@
         </div>
       `;
     } else if (step === 5) {
-      // FIX GAP 6: Real RUNNING -> Cancel -> RECONCILING state transitions!
+      const selDsObj = t.datasetId ? getDataset(t.datasetId) : null;
+      const selCsObj = t.caseSetId ? getCaseSet(t.caseSetId) : null;
+      const dsItemCnt = selDsObj ? (selDsObj.samples || selDsObj.rows?.length || 0) : 0;
+      const csItemCnt = selCsObj ? (selCsObj.members?.length || 0) : 0;
+      const totalItems = Math.max(1, dsItemCnt + csItemCnt);
+      const isRunDone = t.runStatus === "已完成";
+      const isRunning = t.runStatus === "运行中";
+      const isRec = isReconciling(t);
+      const doneCnt = isRunDone ? totalItems : isRunning ? Math.max(1, Math.floor(totalItems * 0.6)) : 0;
+      const pct = Math.round(doneCnt * 100 / totalItems);
+      const runItems = [
+        ...(selDsObj ? [{ code: `${selDsObj.id}-S01`, src: "数据集样本", title: `${selDsObj.name}（抽样首条）`, status: isRunDone ? "已完成" : isRunning ? "评分中" : isRec ? "已中止·待核查" : "待执行", elapsed: isRunDone ? "1.4s" : isRunning ? "0.9s" : "—" }] : []),
+        ...((selCsObj?.members || []).slice(0, 4).map((m, idx) => ({ code: m.code, src: "用例集成员", title: m.title, status: isRunDone ? "已完成" : (isRunning && idx === 0 ? "已完成" : isRunning ? "排队运行中" : isRec ? "已中止·待核查" : "待执行"), elapsed: isRunDone ? `${(1.1 + idx * 0.3).toFixed(1)}s` : (isRunning && idx === 0 ? "1.2s" : "—") })))
+      ];
       stepBody = `
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">⑤ 运行与评分（支持运行中取消与异常核查）</h2>
-            ${badgeHtml(t.runStatus, verdictTone(t.runStatus))}
+            ${badgeHtml(isRunning ? `运行中（${doneCnt}/${totalItems}）` : displayRunStatus(t.runStatus), verdictTone(displayRunStatus(t.runStatus)))}
           </div>
-          ${t.tier !== "explore" && !isFrozen ? `<div class="alert alert-warning"><div>正式评测须先在第④步完成冻结。</div></div>` : `
-            ${t.runStatus === "异常核查（RECONCILING）" ? `
+          ${t.tier !== "explore" && !isFrozen ? `
+            <div class="alert alert-warning" id="step5-prereq-gate">
+              <div>
+                <strong>前置条件未完成，暂不可启动正式运行：</strong>
+                <ul style="margin:6px 0 0 18px;padding:0;">
+                  <li>${!problem ? "✓" : "✕"} 第①②步：资产与评价方式配置（${problem ? esc(problem) : "已就绪"}）</li>
+                  <li>${trialValidForCurrent ? "✓" : "✕"} 第③步：本地有效试评（${trialValidForCurrent ? "已通过" : "尚未通过有效试评"}）</li>
+                  <li>${t.bizConfirmed && t.techConfirmed && (!special(t) || t.qaConfirmed) ? "✓" : "✕"} 第④步：责任人确认（业务：${t.bizConfirmed?"已确认":"待确认"}；评测：${t.techConfirmed?"已确认":"待确认"}${special(t)?`；质审：${t.qaConfirmed?"已确认":"待确认"}`:""}）</li>
+                  <li>✕ 第④步：冻结方案（尚未冻结）</li>
+                </ul>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-goto-step4-freeze" data-goto-step="4">← 前往第④步完成冻结</button>
+            </div>
+          ` : `
+            ${isRec ? `
               <div class="alert alert-warning">
-                <div><strong>已停止新派发，进入异常核查（RECONCILING）：</strong>取消进程不等于已发出的外部写动作已回滚。核查完成前禁止发起新运行，请先前往异常对账台核实外部终态。</div>
+                <div><strong>已停止新派发，进入异常核查 ${helpTip("底层状态码：RECONCILING")}：</strong>取消进程不等于已发出的外部写动作已回滚。核查完成前禁止发起新运行，请先前往异常对账台核实外部终态。</div>
                 <button class="btn btn-primary btn-sm" id="btn-goto-reconcile">去异常对账台核查 →</button>
               </div>
             ` : ""}
-            <div class="grid-2">
-              <div class="kpi-card"><div class="kpi-label">执行方式</div><strong>${esc(t.executionMode)}</strong><div class="muted">${esc(obj.name)}（${esc(obj.swVersion)}）</div></div>
+            <div class="grid-3" style="margin-bottom:10px;">
+              <div class="kpi-card"><div class="kpi-label">执行方式</div><strong>${esc(t.executionMode === "已有记录接收" ? "离线评测（数据回灌）" : t.executionMode)}</strong><div class="muted">${esc(obj.name)}（${esc(obj.swVersion)}）</div></div>
+              <div class="kpi-card"><div class="kpi-label">本次待执行清单摘要</div><strong>${dsItemCnt} 样本 ＋ ${csItemCnt} 用例</strong><div class="muted">共 ${totalItems} 项必测 · 已完成 ${doneCnt}/${totalItems}（${pct}%）</div></div>
               <div class="kpi-card"><div class="kpi-label">环境清理态（独立于运行态）</div><strong>${esc(t.cleanStatus)}</strong><div class="muted">${t.evidenceImportId ? "关联回传包：" + esc(t.evidenceImportId) : "运行完成自动核验清理"}</div></div>
             </div>
-            <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-              ${t.runStatus === "运行中" ? `
-                <button class="btn btn-danger-outline" id="btn-cancel-run">取消运行（转入 RECONCILING 核查）</button>
+            <div class="run-progress-bar" aria-label="运行进度 ${pct}%"><div class="run-progress-fill" style="width:${pct}%;"></div></div>
+            <div style="margin:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              ${isRunning ? `
+                <button class="btn btn-danger-outline" id="btn-cancel-run">取消运行（转入异常核查）</button>
                 <button class="btn btn-primary" id="btn-finish-run">运行完成并生成快照</button>
               ` : `
-                <button class="btn btn-secondary" id="btn-enter-running" ${t.runStatus === "异常核查（RECONCILING）" ? "disabled" : ""}>启动正式运行</button>
-                <button class="btn btn-primary" id="btn-start-run" ${t.runStatus === "异常核查（RECONCILING）" ? "disabled" : ""}>运行完成并生成评分快照</button>
+                <button class="btn btn-secondary" id="btn-enter-running" ${isRec ? "disabled" : ""}>启动正式运行</button>
+                <button class="btn btn-primary" id="btn-start-run" ${isRec ? "disabled" : ""}>运行完成并生成评分快照</button>
               `}
+            </div>
+            <div class="table-wrap" style="margin-top:8px;">
+              <table class="data-table">
+                <thead><tr><th>样本／用例编号</th><th>来源</th><th>标题</th><th>执行状态</th><th>耗时</th></tr></thead>
+                <tbody>
+                  ${runItems.map(it => `<tr><td class="mono col-nowrap">${esc(it.code)}</td><td class="col-nowrap">${esc(it.src)}</td><td>${esc(it.title)}</td><td class="col-nowrap">${badgeHtml(it.status, it.status==="已完成"?"success":it.status.includes("待核查")?"danger":"info")}</td><td class="mono col-nowrap">${esc(it.elapsed)}</td></tr>`).join("")}
+                </tbody>
+              </table>
             </div>
           `}
         </div>
@@ -5784,7 +6781,10 @@
           <div class="card">
             <div class="card-header">
               <h2 class="card-title">业务验收决定（绑定业务负责人：${esc(t.bizOwnerName)}）</h2>
-              ${t.acceptanceDecision ? badgeHtml("已保存：" + t.acceptanceDecision + "（" + t.acceptanceBy + "）", "success") : badgeHtml("待 " + t.bizOwnerName + " 验收", "warning")}
+              <div class="tools" style="margin:0;">
+                ${!t.acceptanceDecision ? larkNudgeBtn("task-acc-"+t.id, t.bizOwnerName, `${t.id} 第⑥步业务验收待确认`, "内部") : ""}
+                ${t.acceptanceDecision ? badgeHtml("已保存：" + t.acceptanceDecision + "（" + t.acceptanceBy + "）", "success") : badgeHtml("待 " + t.bizOwnerName + " 验收", "warning")}
+              </div>
             </div>
             ${!canAccept ? `
               <div class="alert alert-warning" style="margin:0;"><div><strong>只读保护（职责分离）：</strong>当前身份「${esc(role.name)}」无权代填，请切换为「${esc(t.bizOwnerName)}·业务负责人」。</div></div>
@@ -5817,34 +6817,67 @@
         ` : ""}
       `;
     }
+    const wizDsCnt = t.datasetId ? (getDataset(t.datasetId)?.samples || getDataset(t.datasetId)?.rows?.length || 0) : 0;
+    const wizCsCnt = t.caseSetId ? (getCaseSet(t.caseSetId)?.members?.length || 0) : 0;
+    const wizTotalCnt = wizDsCnt + wizCsCnt;
+    const isExpTier = t.tier === "explore";
+    const step1Done = Boolean(t.name?.trim() && t.objectId && (pathOf(t) === paths[0] || t.preparation?.trim()));
+    const step2Done = Boolean((t.datasetId || t.caseSetId) && t.metricIds?.length && !problem && !blockedRefs);
+    const step3Done = isExpTier ? true : trialValidForCurrent;
+    const step4Done = isExpTier ? true : isFrozen;
+    const step5Done = t.runStatus === "已完成" || hasSnapshot(t);
+    const step6Done = hasSnapshot(t) && Boolean(t.acceptanceDecision);
+    const stepMeta = [
+      { done: step1Done, locked: false, exempt: false, tip: "填写任务名称、档位、被测对象与执行路径" },
+      { done: step2Done, locked: !step1Done, exempt: false, tip: !step1Done ? "请先在第①步补齐任务名称与执行路径准备说明" : "选择数据集/用例集（至少其一）与评测指标" },
+      { done: !isExpTier && step3Done, locked: !isExpTier && !step2Done, exempt: isExpTier, tip: isExpTier ? "探索档免此步，可直接前往第⑤步运行" : !step2Done ? "需先在第②步完成有效资产与指标配置" : "执行本地试评并生成抽样回执" },
+      { done: !isExpTier && step4Done, locked: !isExpTier && !step3Done, exempt: isExpTier, tip: isExpTier ? "探索档免此步，无需双签冻结" : !step3Done ? "需先在第③步完成有效本地试评" : "由绑定责任人本人确认并冻结方案" },
+      { done: step5Done, locked: !isExpTier && !isFrozen, exempt: false, tip: !isExpTier && !isFrozen ? "需先在第④步完成方案冻结后才可启动正式运行" : "执行评测并生成结果快照" },
+      { done: step6Done, locked: !hasSnapshot(t) && !(isExpTier && t.runStatus === "已完成"), exempt: false, tip: !hasSnapshot(t) ? "需先在第⑤步运行完成并生成结果快照" : "查看快照报告并提交业务验收决定" },
+    ];
+    let nextBlockedReason = "";
+    if (step === 1 && !step1Done) nextBlockedReason = "请先填写任务名称（及非自动路径准备说明）";
+    else if (step === 2 && !step2Done) nextBlockedReason = problem || (blockedRefs ? "存在已停用依赖资产，请更换版本" : "数据集与用例集至少选择一项，并勾选指标");
+    else if (step === 3 && !isExpTier && !trialValidForCurrent) nextBlockedReason = "正式／专项评测须先完成有效本地试评才可进入第④步";
+    else if (step === 4 && !isExpTier && !isFrozen) nextBlockedReason = "正式／专项评测须先完成双签并冻结方案才可进入第⑤步";
+    else if (step === 5 && !hasSnapshot(t) && !(isExpTier && t.runStatus === "已完成")) nextBlockedReason = "须先完成运行并生成结果快照才可进入第⑥步";
+    const planStateText = isFrozen ? "已冻结" : (t.bizConfirmed && t.techConfirmed && (!special(t) || t.qaConfirmed) ? "已双签·待冻结" : trialValidForCurrent ? "已试评·待确认" : "草稿");
+    const runStateText = t.runStatus === "运行中" ? `运行中（${Math.max(1, Math.floor(Math.max(1, wizTotalCnt) * 0.6))}/${Math.max(1, wizTotalCnt)}）` : displayRunStatus(t.runStatus);
+    const nextStepTarget = (isExpTier && step === 2) ? 5 : step + 1;
     return `
       <div class="page-header">
         <div>
           <div class="breadcrumb">评测中心 / 评测任务 / ${esc(t.name || "新建任务")}（${esc(t.revision)}）</div>
           <h1 class="page-title">${esc(t.name || "新建评测任务")}</h1>
         </div>
-        <button class="btn btn-secondary" id="btn-back-task-list">← 返回任务列表</button>
+        <button class="btn btn-workflow-back" id="btn-back-task-list">← 返回任务列表</button>
       </div>
-      <div class="usage">合成演练 · 预计用量 ${getDataset(t.datasetId)?.samples??"待核实"} 条 · 估算费用未定价 · 实际 ${esc(state.usageRecords.find(x=>x.taskId===t.id)?.amount||"待核实")}</div>
+      <div class="usage">合成演练 · 预计用量 ${wizTotalCnt ? `${wizTotalCnt} 条（数据集 ${wizDsCnt} ＋ 用例集 ${wizCsCnt}）` : "待核实"} · 估算费用未定价 · 实际 ${esc(state.usageRecords.find(x=>x.taskId===t.id)?.amount||"待核实")}</div>
       <div class="state-strip">
-        <div class="state-cell"><div class="state-cell-label">方案状态</div>${badgeHtml(t.planStatus, isFrozen ? "success" : "neutral")}</div>
-        <div class="state-cell"><div class="state-cell-label">运行状态</div>${badgeHtml(t.runStatus, verdictTone(t.runStatus))}</div>
+        <div class="state-cell"><div class="state-cell-label">方案状态</div>${badgeHtml(planStateText, isFrozen ? "success" : planStateText.includes("待冻结") ? "info" : "neutral")}</div>
+        <div class="state-cell"><div class="state-cell-label">运行状态</div>${badgeHtml(runStateText, verdictTone(displayRunStatus(t.runStatus)))}</div>
         <div class="state-cell"><div class="state-cell-label">环境清理</div>${badgeHtml(t.cleanStatus, "neutral")}</div>
         <div class="state-cell"><div class="state-cell-label">质量结论</div>${badgeHtml(t.verdict, verdictTone(t.verdict))}</div>
       </div>
       <div class="stepper">
-        ${STEP_NAMES.map((name, i) => `<button class="step-item ${step === i + 1 ? "active" : (i + 1 < step ? "done" : "")}" data-goto-step="${i + 1}"><span class="step-num">第 ${i + 1} 步</span><span class="step-name">${esc(name)}</span></button>`).join("")}
+        ${STEP_NAMES.map((name, i) => {
+          const sm = stepMeta[i];
+          const cls = step === i + 1 ? "active" : sm.exempt ? "exempt" : sm.done ? "done" : sm.locked ? "locked" : "";
+          const prefix = sm.done ? "✓ " : sm.exempt ? "免 · " : sm.locked ? "🔒 " : "";
+          return `<button class="step-item ${cls}" data-goto-step="${i + 1}" title="${esc(sm.tip)}"><span class="step-num">${prefix}第 ${i + 1} 步${sm.exempt?"（探索免）":""}</span><span class="step-name">${esc(name)}</span></button>`;
+        }).join("")}
       </div>
       ${blockedRefs ? `<div class="alert alert-warning">${unavailable(t).map(v=>esc(v.name)).join("、")} 已停用，不可新绑定。请在第 1 步更换套件或手动装配。</div>` : ""}
       ${step===1?pathPanel(t):""}
       ${!isFrozen&&planProblem(t)?`<p class="reason">${esc(planProblem(t))}</p>`:""}
-      ${step===5&&(isFrozen||t.tier==="explore")?button("导入外部回传包","newRecord"):""}
+      ${step===5&&(isFrozen||t.tier==="explore")?button("导入离线／回灌数据","newRecord"):""}
       ${stepBody}
       <div class="wizard-footer">
-        <button class="btn btn-secondary" id="btn-wiz-prev" ${step <= 1 ? "disabled" : ""}>← 上一步</button>
-        <div style="display:flex;gap:10px;">
-          <button class="btn btn-secondary" id="btn-wiz-save" ${isFrozen ? "disabled" : ""}>保存草稿</button>
-          ${step < 6 ? `<button class="btn btn-primary" id="btn-wiz-next">下一步：${esc(STEP_NAMES[step])} →</button>` : `<button class="btn btn-secondary" id="btn-wiz-done">返回任务列表</button>`}
+        <button class="btn btn-workflow-back" id="btn-wiz-prev" ${step <= 1 ? "disabled" : ""}>← 上一步</button>
+        <div class="wizard-next-wrap">
+          ${nextBlockedReason ? `<span class="wizard-gate-hint" id="wiz-next-gate-hint">${esc(nextBlockedReason)}</span>` : ""}
+          <button class="btn btn-workflow-save" id="btn-wiz-save" ${isFrozen ? "disabled" : ""}>💾 保存草稿</button>
+          ${step < 6 ? `<button class="btn btn-primary" id="btn-wiz-next" data-next-step="${nextStepTarget}" ${nextBlockedReason ? `disabled title="${esc(nextBlockedReason)}"` : ""}>下一步：${esc(STEP_NAMES[nextStepTarget - 1])} →</button>` : `<button class="btn btn-workflow-back" id="btn-wiz-done">← 返回任务列表</button>`}
         </div>
       </div>
     `;
@@ -5854,7 +6887,7 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">外部回传包 · 核验通过后方可评分</h2>
+            <h2 class="card-title">离线评测（数据回灌）记录 · 核验通过后方可评分</h2>
           </div>
         </div>
         <div class="table-wrap">
@@ -5886,7 +6919,7 @@
               ${state.tasks.filter(t => !isTaskRevoked(t.id)).map((t) => `
                 <tr>
                   <td><strong>${esc(t.name)}</strong><div class="muted mono">${esc(t.id)}</div></td>
-                  <td>${badgeHtml(t.runStatus, verdictTone(t.runStatus))}</td>
+                  <td>${badgeHtml(displayRunStatus(t.runStatus), verdictTone(displayRunStatus(t.runStatus)))}</td>
                   <td>${badgeHtml(t.cleanStatus, "neutral")}</td>
                   <td>${badgeHtml(t.verdict, verdictTone(t.verdict))}</td>
                   <td class="col-nowrap">
@@ -5940,29 +6973,67 @@
         </div>
       `;
     } else if (state.adminTab === "usage") {
+      const allU = state.usageRecords || [];
+      const pricedTotal = allU.reduce((sum, u) => {
+        const m = String(u.amount || "").match(/([\d.]+)/);
+        return sum + (u.status === "已计价" && m ? Number(m[1]) : 0);
+      }, 0);
+      const unpricedCnt = allU.filter(u => u.status !== "已计价" || String(u.amount).includes("未定价")).length;
+      const taskSet = [...new Set(allU.map(u => u.taskId))];
+      const filteredU = allU.filter(u => {
+        if (state.usageFilterTask && u.taskId !== state.usageFilterTask) return false;
+        if (state.usageFilterStatus && u.status !== state.usageFilterStatus) return false;
+        return true;
+      });
       inner = `
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div class="kpi-card"><div class="kpi-label">已计价总额</div><div class="kpi-value">¥ ${pricedTotal.toFixed(2)}</div><div class="kpi-sub">仅统计已定价快照费用</div></div>
+          <div class="kpi-card"><div class="kpi-label">未定价项数 ${helpTip("当某项算力或模型尚无生效价格版本时，系统如实标「未定价」而绝不置零，防止把未知成本误报为 0 元")}</div><div class="kpi-value" style="color:${unpricedCnt?"var(--warning)":"var(--success)"};">${unpricedCnt} 项</div><div class="kpi-sub">未知价格绝不置零</div></div>
+          <div class="kpi-card"><div class="kpi-label">统计任务数</div><div class="kpi-value">${taskSet.length}</div><div class="kpi-sub">历史快照价格版本不可篡改</div></div>
+        </div>
         <div class="card">
-          <div class="card-header"><h2 class="card-title">资源用量与价格版本台账（未知价格标「未定价」不置零）</h2></div>
+          <div class="card-header">
+            <h2 class="card-title">资源用量与价格版本台账（${filteredU.length}）</h2>
+            <div class="tools" style="margin:0;">
+              <select id="usage-filter-task" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12.5px;">
+                <option value="">全部任务</option>
+                ${taskSet.map(tid => `<option value="${esc(tid)}" ${state.usageFilterTask===tid?"selected":""}>${esc(tid)}</option>`).join("")}
+              </select>
+              <select id="usage-filter-status" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12.5px;">
+                <option value="">全部状态</option>
+                <option value="已计价" ${state.usageFilterStatus==="已计价"?"selected":""}>已计价</option>
+                <option value="未定价" ${state.usageFilterStatus==="未定价"?"selected":""}>未定价</option>
+              </select>
+              ${role.id === "admin" ? `<button type="button" class="btn btn-primary btn-sm" id="btn-reg-price-ver">+ 登记价格版本</button>` : `<span class="muted">仅管理员可登记新价格版本</span>`}
+            </div>
+          </div>
           <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th>编号</th><th>任务</th><th>计费项</th><th>用量</th><th>价格版本</th><th>金额</th><th>状态</th></tr></thead>
               <tbody>
-                ${state.usageRecords.map((u) => `<tr><td class="mono">${esc(u.id)}</td><td class="mono">${esc(u.taskId)}</td><td><strong>${esc(u.item)}</strong></td><td>${esc(u.qty)}</td><td class="mono">${esc(u.priceVer)}</td><td>${esc(u.amount)}</td><td>${badgeHtml(u.status, u.status === "已计价" ? "success" : "warning")}</td></tr>`).join("")}
+                ${filteredU.map((u) => `<tr><td class="mono">${esc(u.id)}</td><td class="mono">${esc(u.taskId)}</td><td><strong>${esc(u.item)}</strong></td><td>${esc(u.qty)}</td><td class="mono">${esc(u.priceVer)}</td><td>${esc(u.amount)}</td><td>${badgeHtml(u.status, u.status === "已计价" ? "success" : "warning")}</td></tr>`).join("")}
               </tbody>
             </table>
           </div>
         </div>
       `;
     } else {
+      const actors = [...new Set(state.auditLogs.map(a => a.actor))];
+      const filteredAudit = state.auditLogs.filter(a => {
+        if (state.auditFilterActor && a.actor !== state.auditFilterActor) return false;
+        if (state.auditFilterOutcome === "阻断" && !a.outcome.includes("阻断") && !a.outcome.includes("拦截")) return false;
+        if (state.auditFilterOutcome === "成功" && (a.outcome.includes("阻断") || a.outcome.includes("拦截"))) return false;
+        return true;
+      });
       inner = `
         <div class="grid-2">
           <div class="card">
-            <div class="card-header"><h2 class="card-title">外部动作异常对账</h2></div>
+            <div class="card-header"><h2 class="card-title">外部动作异常对账 ${helpTip("对应任务取消后的异常核查（底层状态码 RECONCILING）终态核实")}</h2></div>
             <div class="table-wrap">
               <table class="data-table" style="min-width:420px;">
                 <thead><tr><th>编号</th><th>未决动作</th><th>状态</th><th>操作</th></tr></thead>
                 <tbody>
-                  ${state.opsReconcile.map((r, idx) => `<tr><td class="mono">${esc(r.id)}</td><td><strong>${esc(r.action)}</strong><div class="muted">${esc(r.note)}</div></td><td>${badgeHtml(r.state, r.state === "已核清" ? "success" : "warning")}</td><td>${r.state !== "已核清" ? `<button class="btn btn-primary btn-sm" data-resolve-rec="${idx}">登记核清</button>` : `<span class="muted">已归档</span>`}</td></tr>`).join("")}
+                  ${state.opsReconcile.map((r, idx) => `<tr><td class="mono">${esc(r.id)}</td><td><strong>${esc(r.action)}</strong><div class="muted">${esc((r.note||"").replace(/（底层状态码 RECONCILING）/g,""))}</div></td><td>${badgeHtml(r.state, r.state === "已核清" ? "success" : "warning")}</td><td>${r.state !== "已核清" ? `<button class="btn btn-primary btn-sm" data-resolve-rec="${idx}">登记核清</button>` : `<span class="muted">已归档</span>`}</td></tr>`).join("")}
                 </tbody>
               </table>
             </div>
@@ -5986,12 +7057,58 @@
             </div>
           </div>
         </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">已纳管执行节点 / 台架池（${state.managedNodes.length}）</h2>
+                <div class="muted">由平台运维统一纳管，供「资产与对象 → 环境与台架」登记环境规格时直接对接选择。</div>
+              </div>
+            </div>
+            ${table("节点与类型|内网地址与复位能力|状态与操作", state.managedNodes.map((n, ni) => [
+              `<strong>${esc(n.name)}</strong><div class="badge-group" style="margin-top:3px;">${badgeHtml(n.type,"info")}<span class="muted mono">${esc(n.id)}</span></div>`,
+              `<div class="mono">${esc(n.addr)}</div><div class="muted">${esc(n.capacity)} · ${esc(n.resetCap)}</div>`,
+              `<div class="tools" style="margin:0;">${badgeHtml(n.status,n.status.includes("在线")?"success":"neutral")}<button type="button" class="btn btn-secondary btn-sm" data-probe-node="${ni}">连通自检</button></div>`
+            ]))}
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">外部通知通道配置（飞书机器人 / 院内消息网关）</h2>
+                <div class="muted">纯内网走院内统一消息网关；严禁在飞书卡片携带数据/用例/参考/打分明细，且不提供飞书端直接签字入口。</div>
+              </div>
+              <button type="button" class="btn btn-workflow-save btn-sm" id="btn-test-lark-gw">测试网关连通</button>
+            </div>
+            <div class="switch-row" style="margin-bottom:8px;">
+              <div><label for="chk-lark-enabled">启用跨角色节点飞书提醒</label><div class="muted">网关不可达时自动静默降级为站内通知，绝不阻塞主流程</div></div>
+              <input type="checkbox" id="chk-lark-enabled" ${state.larkConfig.enabled?"checked":""} />
+            </div>
+            <div class="fieldset-box" style="margin-bottom:0;font-size:12.5px;">
+              <div><strong>院内消息网关：</strong><span class="mono">${esc(state.larkConfig.gateway)}</span></div>
+              <div style="margin-top:4px;"><strong>脱敏安全红线：</strong>${esc(state.larkConfig.maskLevel)}</div>
+              <div style="margin-top:4px;"><strong>频控冷却：</strong>单节点 ${state.larkConfig.cooldownSec} 秒防刷屏 · <strong>最近检测：</strong>${esc(state.larkConfig.lastCheck)}</div>
+            </div>
+          </div>
+        </div>
         <div class="card">
-          <div class="card-header"><h2 class="card-title">只追加审计日志与内网外发阻断</h2></div>
+          <div class="card-header">
+            <h2 class="card-title">只追加审计日志与内网外发阻断（${filteredAudit.length}）</h2>
+            <div class="tools" style="margin:0;">
+              <select id="audit-filter-actor" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12.5px;">
+                <option value="">全部主体</option>
+                ${actors.map(ac => `<option value="${esc(ac)}" ${state.auditFilterActor===ac?"selected":""}>${esc(ac)}</option>`).join("")}
+              </select>
+              <select id="audit-filter-outcome" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12.5px;">
+                <option value="">全部结果</option>
+                <option value="成功" ${state.auditFilterOutcome==="成功"?"selected":""}>正常／成功</option>
+                <option value="阻断" ${state.auditFilterOutcome==="阻断"?"selected":""}>阻断／拦截</option>
+              </select>
+            </div>
+          </div>
           <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th>时间</th><th>主体</th><th>动作</th><th>结果</th></tr></thead>
-              <tbody>${state.auditLogs.map((a) => `<tr><td class="mono">${esc(a.time)}</td><td>${esc(a.actor)}</td><td>${esc(a.action)}</td><td>${badgeHtml(a.outcome, a.outcome.includes("阻断") ? "danger" : "success")}</td></tr>`).join("")}</tbody>
+              <tbody>${filteredAudit.map((a) => `<tr><td class="mono">${esc(a.time)}</td><td>${esc(a.actor)}</td><td>${esc(a.action)}</td><td>${badgeHtml(a.outcome, a.outcome.includes("阻断") || a.outcome.includes("拦截") ? "danger" : "success")}</td></tr>`).join("")}</tbody>
             </table>
           </div>
         </div>
@@ -6051,43 +7168,73 @@
   function closeModal(){by("modal-root").classList.add("hidden");by("modal-card").replaceChildren();}
   // FIX GAP 2: New Independent Human Eval Batch + Blind Scoring / Independent Arbitration Modals
   function openNewHumanBatchModal() {
+    const visibleTasks = state.tasks.filter(t => !isTaskRevoked(t.id));
     openModal(`
       <div class="modal-header"><h3>新建独立人工评测批次（无需自动评分作业）</h3><button class="icon-btn" id="m-close">✕</button></div>
+      <div class="muted" style="margin-bottom:10px;">盲评仅隐匿被测对象身份/版本与同侪意见，列表保留批次名称以便查找；独立批次不强绑演示任务，不会受其他任务撤权影响。</div>
       <div class="form-grid">
-        <div class="form-field"><label for="hb-title">批次名称</label><input type="text" id="hb-title" placeholder="例如：知行对标报告独立双盲人工评审" /></div>
+        <div class="form-field"><label for="hb-title">${reqLabel("批次名称",true)}</label><input type="text" id="hb-title" aria-required="true" value="知行对标报告独立双盲人工评审" placeholder="例如：知行对标报告独立双盲人工评审" /></div>
         <div class="form-field">
-          <label for="hb-mode">评测协议档位</label>
-          <select id="hb-mode">
+          <label for="hb-mode">${reqLabel("评测协议档位",true)}</label>
+          <select id="hb-mode" aria-required="true">
             <option value="正式双盲＋独立仲裁＋质审锁定">正式双盲＋独立仲裁＋质审锁定</option>
             <option value="探索单人快评（非正式）">探索单人快评（非正式）</option>
           </select>
         </div>
+        <div class="form-field">
+          <label for="hb-source">材料来源（支持纯人工／离线回灌，不强求来源运行）</label>
+          <select id="hb-source">
+            <option value="外部已有记录材料（无需来源运行）">外部已有记录材料（无需来源运行）</option>
+            <option value="人工执行采集材料">人工执行采集材料</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="hb-task">关联评测任务（选填，默认独立批次）</label>
+          <select id="hb-task">
+            <option value="">不关联评测任务（独立批次，默认）</option>
+            ${visibleTasks.map(t => `<option value="${esc(t.id)}">${esc(t.id)} · ${esc(t.name)}</option>`).join("")}
+          </select>
+        </div>
       </div>
-      <div class="form-field">
-        <label for="hb-source">材料来源（支持纯人工／已有记录，不强求来源运行）</label>
-        <select id="hb-source">
-          <option value="外部已有记录材料（无需来源运行）">外部已有记录材料（无需来源运行）</option>
-          <option value="人工执行采集材料">人工执行采集材料</option>
-        </select>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="hb-material-pick">待评材料选择（已有样本或下方本地上传）</label>
+          <select id="hb-material-pick">
+            <option value="对标策划原始素材包.rar｜要求：输出竞品智能化配置对比 Markdown 报告">合成素材包：对标策划原始素材包.rar</option>
+            <option value="合同副本.pdf｜要求：核对第 4 页补充协议违约金上限">合成材料：合同副本.pdf（第 4 页）</option>
+            <option value="季度汇总.pptx｜要求：核对第二页环比计算与图表">合成材料：季度汇总.pptx（第 2 页）</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="hb-material-file">上传本地待评材料（选填，仅内存合成演示）</label>
+          <input type="file" id="hb-material-file" />
+        </div>
       </div>
+      <div id="review-warning" class="reason" role="alert"></div>
       <div class="modal-footer"><button class="btn btn-secondary" id="m-cancel">取消</button><button class="btn btn-primary" id="m-save">创建独立人工批次</button></div>
     `);
     document.getElementById("m-close").onclick = closeModal;
     document.getElementById("m-cancel").onclick = closeModal;
     document.getElementById("m-save").onclick = () => {
-      const title = document.getElementById("hb-title").value.trim() || "独立人工盲评批次";
+      const title = document.getElementById("hb-title").value.trim();
+      if (!title) return fieldErr("hb-title", "请填写批次名称（必填），盲评列表将展示批次名称以便识别");
+      clearFieldErr("hb-title");
+      const pickedFile = document.getElementById("hb-material-file")?.files?.[0];
+      const matText = pickedFile ? `本地上传材料：${pickedFile.name}（${Math.max(1, Math.round(pickedFile.size/1024))} KB）` : document.getElementById("hb-material-pick").value;
+      const linkedTask = document.getElementById("hb-task").value || null;
+      state.humanBatches.forEach(x => { x.isNew = false; });
       state.humanBatches.unshift({
         id: `HB-2026-00${state.humanBatches.length + 1}`,
-        taskId: "TASK-2026-003",anon:state.humanBatches.length+1,ratings:{},
+        taskId: linkedTask, anon: state.humanBatches.length + 1, ratings: {}, isNew: true,
         caseCode: "MANUAL-IND-01",
         title,
         mode: document.getElementById("hb-mode").value,
         sourceType: document.getElementById("hb-source").value,
         assignedRater1Id: "reviewer",
         assignedRater2Id: "reviewer2",
-        sampleInput: "附件：对标策划原始素材包.rar｜要求：输出竞品智能化配置对比 Markdown 报告",
-        sampleOutput: "已生成 Markdown 报告（含 4 维配置矩阵与 12 条来源标注）。",
-        sampleEvidence: "外部回传摘要 e8a19c34 已校验；原文参照已独立封存供专家核对。",
+        sampleInput: matText,
+        sampleOutput: "已生成待评产物（含结构矩阵与来源标注，匿名盲评隔离）。",
+        sampleEvidence: "材料指纹已校验；原文参照已独立封存供专家核对。",
         rater1Id: null, rater1Verdict: null, rater1: "待一评（指派：陈工）",
         rater2Id: null, rater2Verdict: null, rater2: "待二评（指派：李工）",
         arbiterId: null, arbiterName: null, arbiterVerdict: null, needArbitration: false,
@@ -6095,7 +7242,7 @@
         state: "盲评中（待一评）", lockedBy: null,
       });
       closeModal(); render();
-      toast(`已创建独立人工批次「${title}」（未创建任何自动评分作业）。`);
+      toast(`已创建独立人工批次「${title}」（已置顶高亮，未创建任何自动评分作业）。`);
     };
   }
   // V-03 FIX: Strict blind rater identity check + separate Rater 1 / Rater 2 / QA-only Arbitration + show evaluated material!
@@ -6221,7 +7368,9 @@
       </div>
       <div class="switch-row" style="margin-bottom:8px;">
         <div><label>3. 业务验收标准签认（业务负责人）</label><div class="muted">${s.bizConfirmedBy ? "已由 " + esc(s.bizApprovedBy) + " 本人签认（" + esc(s.bizApprovedAt) + "）" : "待赵经理本人签认（林工不可代签）"}</div></div>
-        ${s.bizConfirmedBy ? badgeHtml("赵经理已签认", "success") : (canBiz ? `<button class="btn btn-primary btn-sm" id="m-st-biz">以赵经理身份本人签认</button>` : badgeHtml("待赵经理本人签认", "warning"))}
+        <div class="tools" style="margin:0;">
+          ${s.bizConfirmedBy ? badgeHtml("赵经理已签认", "success") : (canBiz ? `<button class="btn btn-primary btn-sm" id="m-st-biz">以赵经理身份本人签认</button>` : badgeHtml("待赵经理本人签认", "warning") + larkNudgeBtn("suite-biz-"+s.id,"赵经理",`${s.id} 套件业务标准签认`,"内部"))}
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" id="m-cancel">关闭</button>
@@ -6251,30 +7400,32 @@
       closeModal(); render(); toast(`套件「${s.name}」已正式发布，现可在新建任务中复用！`);
     };
   }
-  // N-01 FIX: New Metric / Check Pack enters "待独立审核" (NOT auto-published!)
   function openNewMetricModal() {
     openModal(`
       <div class="modal-header"><h3>新建指标／检查包（须独立审核后发布）</h3><button class="icon-btn" id="m-close">✕</button></div>
       <div class="form-grid">
-        <div class="form-field"><label for="nm-name">指标名称</label><input type="text" id="nm-name" placeholder="例如：DOCX↔PDF 跨格式条款对齐准确率" /></div>
+        <div class="form-field"><label for="nm-name">${reqLabel("指标名称",true)}</label><input type="text" id="nm-name" aria-required="true" placeholder="例如：DOCX↔PDF 跨格式条款对齐准确率" /></div>
         <div class="form-field">
-          <label for="nm-cat">适用领域</label>
-          <select id="nm-cat"><option value="office">OFFICE（办公 Agent）</option><option value="rag">RAG（企业问答）</option><option value="car">CAR（车载座舱）</option></select>
+          <label for="nm-cat">${reqLabel("适用领域",true)}</label>
+          <select id="nm-cat" aria-required="true"><option value="office">OFFICE（办公 Agent）</option><option value="rag">RAG（企业问答）</option><option value="car">CAR（车载座舱）</option></select>
         </div>
         <div class="form-field">
-          <label for="nm-level">门槛级别</label>
-          <select id="nm-level"><option value="必测门槛">必测门槛</option><option value="强制 BLOCK 红线">强制 BLOCK 红线</option></select>
+          <label for="nm-level">${reqLabel("门槛级别",true)}</label>
+          <select id="nm-level" aria-required="true"><option value="必测门槛">必测门槛</option><option value="强制 BLOCK 红线">强制 BLOCK 红线</option></select>
         </div>
-        <div class="form-field"><label for="nm-scorer">默认权威评分实现</label><input type="text" id="nm-scorer" value="内网大模型事实与引用裁判 v2.0（定位失败转人工）" /></div>
+        <div class="form-field"><label for="nm-scorer">${reqLabel("默认权威评分实现",true)}</label><input type="text" id="nm-scorer" aria-required="true" value="内网大模型事实与引用裁判 v2.0（定位失败转人工）" /></div>
       </div>
-      <div class="form-field"><label for="nm-desc">计算公式、分母与缺失处理说明</label><input type="text" id="nm-desc" value="分母=冻结有效样本数；跨格式定位失败标待核查并自动转人工，不猜测给分" /></div>
+      <div class="form-field"><label for="nm-desc">${reqLabel("计算公式、分母与缺失处理说明",true)}</label><input type="text" id="nm-desc" aria-required="true" value="分母=冻结有效样本数；跨格式定位失败标待核查并自动转人工，不猜测给分" /></div>
+      <div id="review-warning" class="reason" role="alert"></div>
       <div class="modal-footer"><button class="btn btn-secondary" id="m-cancel">取消</button><button class="btn btn-primary" id="m-nm-save">保存并提交独立审核</button></div>
     `);
     document.getElementById("m-close").onclick = closeModal;
     document.getElementById("m-cancel").onclick = closeModal;
     document.getElementById("m-nm-save").onclick = () => {
       const name = document.getElementById("nm-name").value.trim();
-      if (!name) return toast("请输入指标名称");
+      if (!name) return fieldErr("nm-name", "请输入指标名称（必填）");
+      if (!val("nm-scorer")) return fieldErr("nm-scorer", "请填写默认权威评分实现");
+      if (!val("nm-desc")) return fieldErr("nm-desc", "请填写计算公式与缺失处理说明");
       state.metrics.unshift({
         id: `M-CUSTOM-${state.metrics.length + 1}`,
         name,
@@ -6288,38 +7439,39 @@
       closeModal(); render(); toast(`指标「${name}」已保存为「待独立审核」（审核通过前任务不可选）！`);
     };
   }
-  // N-01 FIX: New Scorer enters "待独立审核" (rule/check pack) or "草稿（待校准）" (LLM judge)
   function openNewScorerModal() {
     openModal(`
       <div class="modal-header"><h3>新建评分器（独立审核／正式校准门禁）</h3><button class="icon-btn" id="m-close">✕</button></div>
       <div class="alert alert-info"><div>说明：评分器只定义指标计算实现与输入/参考契约，<strong>通过阈值由门禁资产承载</strong>；确定性评分器新建后须经周经理独立审核发布，模型裁判须经 正式校准签发资格后方可用于正式评分。</div></div>
       <div class="form-grid">
-        <div class="form-field"><label for="sc-name">评分器名称</label><input type="text" id="sc-name" placeholder="例如：Markdown 结构与链接检查包 v1.0" /></div>
+        <div class="form-field"><label for="sc-name">${reqLabel("评分器名称",true)}</label><input type="text" id="sc-name" aria-required="true" placeholder="例如：Markdown 结构与链接检查包 v1.0" /></div>
         <div class="form-field">
-          <label for="sc-type">实现类型</label>
-          <select id="sc-type">
+          <label for="sc-type">${reqLabel("实现类型",true)}</label>
+          <select id="sc-type" aria-required="true">
             <option value="确定性规则">确定性规则（须独立审核发布）</option>
             <option value="检查包">检查包（须独立审核发布）</option>
             <option value="模型裁判">模型裁判（须 200 题正式校准）</option>
           </select>
         </div>
-        <div class="form-field"><label for="sc-impl">实现引用（implementation_ref）</label><input type="text" id="sc-impl" value="pkg://md-structure-checker-v1.0" /></div>
+        <div class="form-field"><label for="sc-impl">${reqLabel("实现引用标识",true)}</label><input type="text" id="sc-impl" aria-required="true" value="pkg://md-structure-checker-v1.0" /></div>
         <div class="form-field">
-          <label for="sc-metric">绑定指标版本（metric_versions[]）</label>
-          <select id="sc-metric">
+          <label for="sc-metric">${reqLabel("绑定指标版本",true)}</label>
+          <select id="sc-metric" aria-required="true">
             ${state.metrics.map((m) => `<option value="${m.id}">${esc(m.id)} · ${esc(m.name)}</option>`).join("")}
           </select>
         </div>
-        <div class="form-field"><label for="sc-in">必需评测输入字段</label><input type="text" id="sc-in" value="output_file_ref, question" /></div>
-        <div class="form-field"><label for="sc-ref">必需独立参考字段（执行侧不可见）</label><input type="text" id="sc-ref" value="independent_reference.key_points" /></div>
+        <div class="form-field"><label for="sc-in">必需评测输入字段</label><input type="text" id="sc-in" value="产物文件引用、输入问题" /></div>
+        <div class="form-field"><label for="sc-ref">必需独立参考字段（执行侧不可见）</label><input type="text" id="sc-ref" value="受控封存参考关键点" /></div>
       </div>
+      <div id="review-warning" class="reason" role="alert"></div>
       <div class="modal-footer"><button class="btn btn-secondary" id="m-cancel">取消</button><button class="btn btn-primary" id="m-sc-save">保存并提交独立审核／校准</button></div>
     `);
     document.getElementById("m-close").onclick = closeModal;
     document.getElementById("m-cancel").onclick = closeModal;
     document.getElementById("m-sc-save").onclick = () => {
       const name = document.getElementById("sc-name").value.trim();
-      if (!name) return toast("请输入评分器名称");
+      if (!name) return fieldErr("sc-name", "请输入评分器名称（必填）");
+      if (!val("sc-impl")) return fieldErr("sc-impl", "请填写实现引用标识");
       const type = document.getElementById("sc-type").value;
       const id = `SCR-NEW-${state.scorers.length + 1}`;
       state.scorers.unshift({
@@ -6346,22 +7498,29 @@
       toast(type === "模型裁判" ? `评分器「${name}」已保存草稿并加入 正式校准队列！` : `评分器「${name}」已保存为「待独立审核」，待周经理审核通过后发布！`);
     };
   }
-  // N-01 FIX: New Executor / Adapter enters "待独立审核" (NOT auto-published; tasks CANNOT select it until approved!)
   function openNewExecutorModal() {
     openModal(`
       <div class="modal-header"><h3>新建执行器／适配器（自检后须独立审核发布）</h3><button class="icon-btn" id="m-close">✕</button></div>
+      <div class="form-field">
+        <label for="ex-cap-type">${reqLabel("能力类型",true)} ${helpTip("对象适配器用于连接被测模型/Agent；受控执行器用于运行自动化测试脚本或框架")}</label>
+        <select id="ex-cap-type" aria-required="true">
+          <option value="对象适配器（连接被测对象）">对象适配器（连接被测对象）</option>
+          <option value="受控执行器（运行自动化脚本/框架）">受控执行器（运行自动化脚本/框架）</option>
+        </select>
+      </div>
       <div class="form-grid">
-        <div class="form-field"><label for="ex-name">执行器／适配器名称</label><input type="text" id="ex-name" placeholder="例如：知行 RAR→Markdown 受控执行器 v1.0" /></div>
+        <div class="form-field"><label for="ex-name">${reqLabel("名称",true)}</label><input type="text" id="ex-name" aria-required="true" placeholder="例如：知行文档受控适配器 v1.0" /></div>
         <div class="form-field">
-          <label for="ex-type">接入方式</label>
-          <select id="ex-type"><option value="API">API</option><option value="网页">网页</option><option value="容器">容器</option><option value="程序包">可执行程序包</option><option value="SDK">SDK</option></select>
+          <label for="ex-type">${reqLabel("接入方式",true)}</label>
+          <select id="ex-type" aria-required="true"><option value="API">API</option><option value="网页">网页</option><option value="容器">容器</option><option value="程序包">可执行程序包</option><option value="SDK">SDK</option></select>
         </div>
-        <div class="form-field"><label for="ex-impl">实现地址（仅限内网白名单）</label><input type="text" id="ex-impl" value="https://intranet-eval.baic.local/adapters/zhixing-md-v1" /></div>
-        <div class="form-field"><label for="ex-cancel">取消能力声明（不支持必须显式声明）</label><input type="text" id="ex-cancel" value="支持请求取消；外部生成任务不支持自动回滚（转 RECONCILING）" /></div>
-        <div class="form-field"><label for="ex-in">输入 Schema（仅允许读取 inputs.*）</label><input type="text" id="ex-in" value="inputs.rar_file_ref, inputs.prompt" /></div>
-        <div class="form-field"><label for="ex-out">输出 Schema（outputs.*）</label><input type="text" id="ex-out" value="outputs.markdown_ref, outputs.trace_ref" /></div>
+        <div class="form-field"><label for="ex-impl">${reqLabel("内网服务地址（仅限内网白名单）",true)}</label><input type="text" id="ex-impl" aria-required="true" value="https://intranet-eval.baic.local/adapters/zhixing-md-v1" /></div>
+        <div class="form-field"><label for="ex-cancel">取消运行与异常核查说明</label><input type="text" id="ex-cancel" value="支持请求取消；外部生成动作不支持自动回滚，中止后自动转入异常核查" /></div>
+        <div class="form-field"><label for="ex-in">允许传入的数据（仅限输入材料与提问，严禁传参考答案）</label><input type="text" id="ex-in" value="输入文件引用、用户提问与上下文" /></div>
+        <div class="form-field"><label for="ex-out">执行返回的产物说明（供评分读取）</label><input type="text" id="ex-out" value="生成的文档产物引用、执行轨迹摘要" /></div>
       </div>
       <div id="ex-err-box"></div>
+      <div id="review-warning" class="reason" role="alert"></div>
       <div class="modal-footer"><button class="btn btn-secondary" id="m-cancel">取消</button><button class="btn btn-primary" id="m-ex-save">完成自检并提交独立审核</button></div>
     `);
     document.getElementById("m-close").onclick = closeModal;
@@ -6371,27 +7530,30 @@
       const impl = document.getElementById("ex-impl").value.trim();
       const inSch = document.getElementById("ex-in").value.trim();
       const box = document.getElementById("ex-err-box");
-      if (!name) return toast("请输入执行器名称");
+      if (!name) return fieldErr("ex-name", "请输入执行器或适配器名称（必填）");
+      if (!impl) return fieldErr("ex-impl", "请输入内网服务地址（必填）");
       if (!impl.includes(".baic.local") && !impl.includes("10.")) {
+        fieldErr("ex-impl", "仅允许登记院内白名单地址（含 .baic.local 或 10. 网段）");
         box.innerHTML = `<div class="alert alert-danger"><div><strong>内网白名单阻断（403）：</strong>地址「${esc(impl)}」非内网受控地址，禁止登记！</div></div>`;
         return;
       }
-      if (inSch.includes("outputs.") || inSch.includes("reference") || inSch.includes("gold")) {
-        box.innerHTML = `<div class="alert alert-danger"><div><strong>安全契约阻断（422）：</strong>严禁将 outputs 或独立参考（reference/gold）映射为执行器输入！</div></div>`;
+      if (inSch.includes("outputs.") || inSch.includes("reference") || inSch.includes("gold") || inSch.includes("封存参考") || inSch.includes("标准答案")) {
+        fieldErr("ex-in", "严禁将输出或独立封存参考传入执行侧");
+        box.innerHTML = `<div class="alert alert-danger"><div><strong>安全契约阻断（422）：</strong>严禁将返回产物或独立参考映射为执行传入数据！</div></div>`;
         return;
       }
       state.executors.unshift({
         id: `EXE-NEW-${state.executors.length + 1}`,
+        capabilityType: val("ex-cap-type"),
         name, accessType: document.getElementById("ex-type").value, category: "office",
         implRef: impl, inputSchema: inSch, outputSchema: document.getElementById("ex-out").value.trim(),
         cancelSupport: document.getElementById("ex-cancel").value.trim(),
         sideEffect: "已声明外部写副作用边界", verified: true, status: "待独立审核",
         createdBy: getRoleObj().name,
       });
-      closeModal(); render(); toast(`执行器「${name}」已完成契约与冒烟自检，进入「待独立审核」（审核前任务不可选用）！`);
+      closeModal(); render(); toast(`「${name}」已完成契约与冒烟自检，进入「待独立审核」（审核前任务不可选用）！`);
     };
   }
-  // N-05 FIX: P13 Revoke Confirmation Modal with Mandatory Reason & Audit Log
   function openRevokeModal(bindIdx) {
     const b = state.taskBindings[bindIdx];
     if (!b) return;
@@ -6399,9 +7561,10 @@
       <div class="modal-header"><h3>确认撤权（即时生效 · 须填写撤权原因并记审计）</h3><button class="icon-btn" id="m-close">✕</button></div>
       <div class="alert alert-danger"><div><strong>高风险权限操作：</strong>撤销任务 <span class="mono">${esc(b.taskId)}</span> 的绑定权限后，原绑定人员（${esc(b.bizOwner)} / ${esc(b.evalOwner)}）下次访问将立即收到 <code>403</code> 拦截。</div></div>
       <div class="form-field">
-        <label for="rv-reason">撤权原因（必填，将写入只追加审计日志）</label>
-        <input type="text" id="rv-reason" placeholder="例如：项目结束或人员职责调整，即时收回任务访问权限" />
+        <label for="rv-reason">${reqLabel("撤权原因（将写入只追加审计日志）",true)}</label>
+        <input type="text" id="rv-reason" aria-required="true" placeholder="例如：项目结束或人员职责调整，即时收回任务访问权限" />
       </div>
+      <div id="review-warning" class="reason" role="alert"></div>
       <div class="modal-footer">
         <button class="btn btn-secondary" id="m-cancel">取消</button>
         <button class="btn btn-danger-outline" id="m-rv-confirm">确认立即撤权并记入审计</button>
@@ -6411,7 +7574,7 @@
     document.getElementById("m-cancel").onclick = closeModal;
     document.getElementById("m-rv-confirm").onclick = () => {
       const reason = document.getElementById("rv-reason").value.trim();
-      if (!reason) return toast("请填写撤权原因（必填）！");
+      if (!reason) return fieldErr("rv-reason", "请填写撤权原因（必填），将记入只追加审计日志");
       b.active = false;
       state.auditLogs.unshift({
         time: "刚刚", actor: getRoleObj().name,
@@ -6423,51 +7586,118 @@
   }
   // V-08 FIX: P13 Bind / Change Task Members with Pre-Change Impact Preview!
   function openBindMembersModal(bindIdx) {
-    const b = bindIdx !== null && bindIdx !== undefined ? state.taskBindings[bindIdx] : state.taskBindings[0];
-    const tk = getTask(b.taskId);
-    const isFrozen = tk && tk.planStatus === "已冻结";
+    const isRowEdit = bindIdx !== null && bindIdx !== undefined;
+    const existing = isRowEdit ? state.taskBindings[bindIdx] : null;
+    const unboundFirst = state.tasks.find(tk => !state.taskBindings.some(x => x.taskId === tk.id));
+    const initTaskId = existing ? existing.taskId : (unboundFirst?.id || state.tasks[0]?.id || "");
+    const initPack = existing ? existing.pack : "企业研发正式评测包";
+    const initBiz = existing ? existing.bizOwner : "赵经理";
+    const initEval = existing ? existing.evalOwner : "林工";
+    const initQa = existing ? (existing.qaOwner || "周经理") : "周经理";
     openModal(`
-      <div class="modal-header"><h3>任务人员绑定与变更（变更前影响预览）</h3><button class="icon-btn" id="m-close">✕</button></div>
+      <div class="modal-header"><h3>${isRowEdit ? "变更任务人员绑定" : "新增／变更任务人员绑定"}（变更前影响预览）</h3><button class="icon-btn" id="m-close">✕</button></div>
       <div class="form-grid">
-        <div class="form-field"><label>目标任务</label><input type="text" value="${esc(b.taskId)} · ${esc(tk ? tk.name : "")}" disabled /></div>
-        <div class="form-field"><label>当前权限包</label><input type="text" value="${esc(b.pack)}" disabled /></div>
         <div class="form-field">
-          <label for="bm-biz">绑定业务负责人</label>
-          <select id="bm-biz">
-            <option value="赵经理" ${b.bizOwner === "赵经理" ? "selected" : ""}>赵经理（业务负责人）</option>
-            <option value="孙经理" ${b.bizOwner === "孙经理" ? "selected" : ""}>孙经理（业务负责人·接替）</option>
+          <label for="bm-task">${reqLabel("目标任务",true)}</label>
+          <select id="bm-task" aria-required="true" ${isRowEdit ? "disabled" : ""}>
+            <option value="">请选择目标评测任务</option>
+            ${state.tasks.map(tk => {
+              const hasB = state.taskBindings.some(x => x.taskId === tk.id);
+              return `<option value="${esc(tk.id)}" ${tk.id === initTaskId ? "selected" : ""}>${esc(tk.id)} · ${esc(tk.name)}（${hasB ? "已绑定·可变更" : "未绑定·可新增"}）</option>`;
+            }).join("")}
           </select>
         </div>
         <div class="form-field">
-          <label for="bm-eval">绑定评测负责人</label>
-          <select id="bm-eval">
-            <option value="林工" ${b.evalOwner === "林工" ? "selected" : ""}>林工（评测负责人）</option>
-            <option value="马工" ${b.evalOwner === "马工" ? "selected" : ""}>马工（评测负责人·接替）</option>
+          <label for="bm-pack">${reqLabel("权限包",true)}</label>
+          <select id="bm-pack" aria-required="true">
+            ${[...new Set(["基础评测权限包 v1.0","企业研发正式评测包","车载座舱受控专项包","企业知识库 RAG 评测包","探索快跑基础包",initPack].filter(Boolean))].map(p => `<option value="${esc(p)}" ${p === initPack ? "selected" : ""}>${esc(p)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="bm-biz">${reqLabel("绑定业务负责人",true)}</label>
+          <select id="bm-biz" aria-required="true">
+            <option value="">请选择业务负责人</option>
+            <option value="赵经理" ${initBiz === "赵经理" ? "selected" : ""}>赵经理（业务负责人）</option>
+            <option value="孙经理" ${initBiz === "孙经理" ? "selected" : ""}>孙经理（业务负责人·接替）</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="bm-eval">${reqLabel("绑定评测负责人",true)}</label>
+          <select id="bm-eval" aria-required="true">
+            <option value="">请选择评测负责人</option>
+            <option value="林工" ${initEval === "林工" ? "selected" : ""}>林工（评测负责人）</option>
+            <option value="马工" ${initEval === "马工" ? "selected" : ""}>马工（评测负责人·接替）</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="bm-qa">质量审核人（专项验证与仲裁强制独立）</label>
+          <select id="bm-qa">
+            <option value="周经理" ${initQa === "周经理" ? "selected" : ""}>周经理（质量审核人）</option>
+            <option value="吴经理" ${initQa === "吴经理" ? "selected" : ""}>吴经理（质量审核人·备选）</option>
           </select>
         </div>
       </div>
-      <div class="alert alert-warning">
-        <div>
-          <strong>变更前影响预览：</strong>
-          <ul style="margin:6px 0 0 18px;padding:0;">
-            <li>${isFrozen ? "目标任务已冻结：禁止热切换原冻结快照责任人；本次变更将记录审计日志并仅作用于后续新修订（r2）及未来待办。" : "目标任务未冻结：变更业务负责人将<strong>自动作废该任务第④步已有业务确认</strong>，新业务负责人须重新本人确认。"}</li>
-            <li>工作概览待办与权限校验将即时按新绑定生效，旧人员自动丧失该任务写权限。</li>
-          </ul>
-        </div>
-      </div>
-      <div class="modal-footer"><button class="btn btn-secondary" id="m-cancel">取消</button><button class="btn btn-primary" id="m-bm-save">确认变更并写入审计日志</button></div>
+      <div id="bm-impact-preview" class="alert alert-warning"></div>
+      <div id="review-warning" class="reason" role="alert"></div>
+      <div class="modal-footer"><button class="btn btn-secondary" id="m-cancel">取消</button><button class="btn btn-primary" id="m-bm-save">确认绑定／变更并写入审计日志</button></div>
     `);
+    const updatePreview = () => {
+      const tid = val("bm-task");
+      const tk = getTask(tid);
+      const curB = state.taskBindings.find(x => x.taskId === tid);
+      const isFrz = tk && tk.planStatus === "已冻结";
+      const box = by("bm-impact-preview");
+      if (!box) return;
+      if (!tid) {
+        box.innerHTML = `<div>请选择目标任务以预览权限与待办影响。</div>`;
+        return;
+      }
+      box.innerHTML = `<div><strong>变更前影响预览（${esc(tid)} · ${curB ? "更新已有绑定" : "新增任务绑定"}）：</strong>
+        <ul style="margin:6px 0 0 18px;padding:0;">
+          <li>${isFrz ? "目标任务已冻结：禁止热切换原冻结快照责任人；本次变更将记入审计并仅作用于后续新修订及未来待办。" : "目标任务未冻结：变更业务/评测负责人将<strong>自动作废第④步已有确认</strong>，须由新绑定人重新本人确认。"}</li>
+          <li>工作概览待办与权限校验将即时按新绑定生效，旧人员自动丧失该任务写权限。</li>
+        </ul></div>`;
+    };
+    on("bm-task", () => {
+      const curB = state.taskBindings.find(x => x.taskId === val("bm-task"));
+      if (curB && !isRowEdit) {
+        const packEl = by("bm-pack");
+        if (packEl && curB.pack) {
+          if (!Array.from(packEl.options).some(o => o.value === curB.pack)) packEl.add(new Option(curB.pack, curB.pack));
+          packEl.value = curB.pack;
+        }
+        if (by("bm-biz")) by("bm-biz").value = curB.bizOwner || "赵经理";
+        if (by("bm-eval")) by("bm-eval").value = curB.evalOwner || "林工";
+        if (by("bm-qa")) by("bm-qa").value = curB.qaOwner || "周经理";
+      }
+      updatePreview();
+    }, "onchange");
+    updatePreview();
     document.getElementById("m-close").onclick = closeModal;
     document.getElementById("m-cancel").onclick = closeModal;
     document.getElementById("m-bm-save").onclick = () => {
-      const newBiz = document.getElementById("bm-biz").value;
-      const newEval = document.getElementById("bm-eval").value;
-      b.bizOwner = newBiz; b.evalOwner = newEval;
-      if (tk && !isFrozen) {
+      const tid = val("bm-task");
+      const pack = val("bm-pack");
+      const newBiz = val("bm-biz");
+      const newEval = val("bm-eval");
+      const newQa = val("bm-qa") || "周经理";
+      if (!tid) return fieldErr("bm-task", "请选择目标评测任务");
+      if (!pack) return fieldErr("bm-pack", "请选择权限包");
+      if (!newBiz) return fieldErr("bm-biz", "请选择绑定业务负责人");
+      if (!newEval) return fieldErr("bm-eval", "请选择绑定评测负责人");
+      const tk = getTask(tid);
+      const isFrz = tk && tk.planStatus === "已冻结";
+      let targetBind = existing || state.taskBindings.find(x => x.taskId === tid);
+      if (targetBind) {
+        targetBind.pack = pack; targetBind.bizOwner = newBiz; targetBind.evalOwner = newEval; targetBind.qaOwner = newQa; targetBind.active = true;
+      } else {
+        state.taskBindings.unshift({ taskId: tid, pack, bizOwner: newBiz, evalOwner: newEval, qaOwner: newQa, active: true });
+      }
+      if (tk && !isFrz) {
         tk.bizOwnerName = newBiz; tk.evalOwnerName = newEval; clearConfirmations(tk);
       }
-      state.auditLogs.unshift({ time: "刚刚", actor: "张工", action: `变更任务 ${b.taskId} 绑定人员为 业务:${newBiz} / 评测:${newEval}`, outcome: "成功（已同步权限与待办）" });
-      closeModal(); render(); toast(`已更新任务 ${b.taskId} 绑定人员并记入审计日志！`);
+      state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `${existing ? "变更" : "绑定"}任务 ${tid} 人员为 业务:${newBiz} / 评测:${newEval} / 质审:${newQa}`, outcome: "成功（已同步权限与待办）" });
+      closeModal(); render(); toast(`已更新任务 ${tid} 绑定人员（业务:${newBiz} / 评测:${newEval} / 质审:${newQa}）并记入审计日志！`);
     };
   }
   function openEvidenceModal(sample) {
@@ -6567,7 +7797,7 @@
     if (t && state.topModule === "eval" && state.evalTab === "tasks" && (state.activeTaskId || state.isCreatingDraft)) {
       const backBtn = document.getElementById("btn-back-task-list"); if (backBtn) backBtn.onclick = () => { state.activeTaskId = null; state.isCreatingDraft = false; render(); };
       const revBtn = document.getElementById("btn-new-plan-rev");
-      if (revBtn) revBtn.disabled=!writer()||!ownsTask(t,"evalOwner")||t.runStatus.includes("RECONCILING");
+      if (revBtn) revBtn.disabled=!writer()||!ownsTask(t,"evalOwner")||isReconciling(t);
       if (revBtn) revBtn.onclick = () => {
         if (revBtn.disabled||isTaskRevoked(t.id))return;
         const cloned = JSON.parse(JSON.stringify(t));
@@ -6601,8 +7831,12 @@
         toast("已基于已冻结方案创建新修订（原冻结版本与历史快照只读保留）！");
       };
       main.querySelectorAll("[data-goto-step]").forEach((b) => { b.onclick = () => { state.wizardStep = Number(b.dataset.gotoStep); render(); }; });
-      const prevBtn = document.getElementById("btn-wiz-prev"); if (prevBtn) prevBtn.onclick = () => { if (state.wizardStep > 1) { state.wizardStep--; render(); } };
-      const nextBtn = document.getElementById("btn-wiz-next"); if (nextBtn) nextBtn.onclick = () => { if (state.wizardStep < 6) { state.wizardStep++; render(); } };
+      const prevBtn = document.getElementById("btn-wiz-prev"); if (prevBtn) prevBtn.onclick = () => { if (state.wizardStep > 1) { state.wizardStep = (t.tier === "explore" && state.wizardStep === 5) ? 2 : state.wizardStep - 1; render(); } };
+      const nextBtn = document.getElementById("btn-wiz-next"); if (nextBtn) nextBtn.onclick = () => {
+        if (nextBtn.disabled) return;
+        const target = Number(nextBtn.dataset.nextStep || (state.wizardStep + 1));
+        if (target <= 6) { state.wizardStep = target; render(); }
+      };
       const saveBtn = document.getElementById("btn-wiz-save"); if (saveBtn) saveBtn.onclick = () => { saveDraftTaskIfNeeded(false); render(); };
       const doneBtn = document.getElementById("btn-wiz-done"); if (doneBtn) doneBtn.onclick = () => { state.activeTaskId = null; state.isCreatingDraft = false; render(); };
       const aiApply = document.getElementById("btn-step1-ai-apply");
@@ -6616,7 +7850,17 @@
       main.querySelectorAll("[data-set-tier]").forEach((c) => {
         c.onclick = () => selectTier(t, c.dataset.setTier);
       });
-      const wName = document.getElementById("wiz-name"); if (wName) wName.oninput = (e) => { t.name = e.target.value; };
+      const wName = document.getElementById("wiz-name"); if (wName) wName.oninput = (e) => {
+        t.name = e.target.value;
+        const ok = Boolean(t.name?.trim() && t.objectId && (pathOf(t) === paths[0] || t.preparation?.trim()));
+        const nb = by("btn-wiz-next");
+        if (nb && state.wizardStep === 1) {
+          nb.disabled = !ok;
+          nb.title = ok ? "" : "请先填写任务名称（及非自动路径准备说明）";
+        }
+        const gh = by("wiz-next-gate-hint");
+        if (gh && state.wizardStep === 1) gh.hidden = ok;
+      };
       const wTpl = document.getElementById("wiz-template"); if (wTpl) wTpl.onchange = (e) => {
         t.template = e.target.value;
         if (t.template.includes("Office 文件生成")) {
@@ -6643,8 +7887,16 @@
       const s2Pick = document.getElementById("btn-step2-pick-suite"); if (s2Pick) s2Pick.onclick = () => { state.wizardStep = 1; render(); };
       const wDs = document.getElementById("wiz-dataset");
       if (wDs) wDs.onchange = (e) => {
-        const dataset = getDataset(e.target.value);
-        if (wDs.disabled || !selectable(dataset) || !assetCompatibleWithObject(dataset, getObject(t.objectId))) {
+        if (wDs.disabled) return;
+        const valId = e.target.value;
+        if (!valId) {
+          t.datasetId = "";
+          syncSuiteInheritance(t);
+          render();
+          return;
+        }
+        const dataset = getDataset(valId);
+        if (!selectable(dataset) || !assetCompatibleWithObject(dataset, getObject(t.objectId))) {
           wDs.value = t.datasetId;
           return toast("请选择已发布、未停用且兼容当前被测对象的数据集");
         }
@@ -6653,8 +7905,21 @@
         render();
       };
       const wCs = document.getElementById("wiz-caseset"); if (wCs) wCs.onchange = (e) => {
-        t.caseSetId = e.target.value;
-        const addedRec = applyCaseSetRecommendedMetrics(t, getCaseSet(t.caseSetId));
+        if (wCs.disabled) return;
+        const valId = e.target.value;
+        if (!valId) {
+          t.caseSetId = "";
+          syncSuiteInheritance(t);
+          render();
+          return;
+        }
+        const csObj = getCaseSet(valId);
+        if ((t.tier !== "explore" && !selectable(csObj)) || retired(csObj) || !assetCompatibleWithObject(csObj, getObject(t.objectId))) {
+          wCs.value = t.caseSetId;
+          return toast("请选择已发布、未停用且兼容当前被测对象的用例集");
+        }
+        t.caseSetId = valId;
+        const addedRec = applyCaseSetRecommendedMetrics(t, csObj);
         syncSuiteInheritance(t);
         render();
         if (addedRec > 0) toast(`已自动带出用例集预挂的 ${addedRec} 项推荐指标（已校验发布状态与资格）`);
@@ -6676,7 +7941,28 @@
         render();
       };
       const btnSkip = document.getElementById("btn-explore-skip-run"); if (btnSkip) btnSkip.onclick = () => { saveDraftTaskIfNeeded(true); state.wizardStep = 5; render(); };
-      const btnTrial = document.getElementById("btn-run-trial"); if (btnTrial) btnTrial.onclick = () => { if (!canBind(t)) return; if(planProblem(t)||!writer())return toast(planProblem(t)||denied);saveDraftTaskIfNeeded(true);t.trialPassed = true; t.trialPassedHash = computeConfigHash(t); t.trialPassedFullDigest = computeFullConfigDigest(t); render(); toast("本地试评通过（已绑定完整配置摘要）！"); };
+      const btnTrial = document.getElementById("btn-run-trial"); if (btnTrial) btnTrial.onclick = () => {
+        if (!canBind(t)) return;
+        if(planProblem(t)||!writer())return toast(planProblem(t)||denied);
+        saveDraftTaskIfNeeded(true);
+        const o = getObject(t.objectId);
+        const firstMem = t.caseSetId ? getCaseSet(t.caseSetId)?.members?.[0] : null;
+        const dsObj = t.datasetId ? getDataset(t.datasetId) : null;
+        t.trialPassed = true;
+        t.trialPassedHash = computeConfigHash(t);
+        t.trialPassedFullDigest = computeFullConfigDigest(t);
+        t.trialReceipt = {
+          sampleCode: firstMem?.code || (dsObj ? `${dsObj.id}-S01` : "SMP-TRIAL-01"),
+          inputSummary: firstMem?.title || (dsObj ? `${dsObj.name} · 抽样首条` : "首条抽样输入"),
+          outputSummary: `${o.name}（${o.swVersion}）已返回结构化响应并附出处定位`,
+          metricResult: `${(t.metricIds||[]).map(id=>currentAsset(id)?.name||id).join("、")}：试算全部通过`,
+          durationMs: "1,180 ms",
+          verdict: "试评通过",
+          time: clock(),
+        };
+        render();
+        toast("本地试评通过（已生成试评明细回执卡并绑定完整配置摘要）！");
+      };
       function confirmPlan(owner, field) {
         if(planProblem(t)||t.trialPassedFullDigest!==computeFullConfigDigest(t)||t.planStatus === "已冻结" || !ownsTask(t,owner) || !canBind(t)) return;
         syncSuiteInheritance(t);
@@ -6704,30 +7990,28 @@
       if (btnGoRec) btnGoRec.onclick = () => { state.topModule = "admin"; state.adminOpen = true; state.adminTab = "ops"; render(); };
       const btnEntRun = document.getElementById("btn-enter-running");
       if (btnEntRun) btnEntRun.onclick = () => {
-        if (t.runStatus === "异常核查（RECONCILING）") return toast("异常核查（RECONCILING）未核清前禁止发起新运行！");
-        if(t.runStatus.includes("RECONCILING")||!writer()||t.tier==="explore"&&(!canBind(t)||planProblem(t)))return toast("请先核查运行与准入条件");
+        if (isReconciling(t)) return toast("异常核查未核清前禁止发起新运行，请先前往异常对账台核清！");
+        if(!writer()||t.tier==="explore"&&(!canBind(t)||planProblem(t)))return toast("请先核查运行与准入条件");
         const sv = saveDraftTaskIfNeeded(true); sv.runStatus = "运行中";
         sv.attempts=["ATT-FLOW-"+sv.id.replace("TASK-","")+"-01"]; sv.verdict = "待运行"; render(); toast("任务已进入运行中。");
       };
       const btnCancRun = document.getElementById("btn-cancel-run");
       if (btnCancRun) btnCancRun.onclick = () => {
-        t.runStatus = "异常核查（RECONCILING）"; t.verdict = "待核查";
-        state.opsReconcile.unshift({ id: `REC-0${state.opsReconcile.length + 1}`, taskId: t.id, runId: `RUN-${t.id}`, action: `任务 ${t.id} 运行中取消后的未决外部动作核查`, state: "待人工核实", owner: "林工 / 运维", note: "已停止新派发，待确认已发出请求终态" });
-        render(); toast("已取消运行并转入 RECONCILING 异常核查（已锁定禁止发起新运行）！");
+        t.runStatus = "异常核查"; t.verdict = "待核查";
+        state.opsReconcile.unshift({ id: `REC-0${state.opsReconcile.length + 1}`, taskId: t.id, runId: `RUN-${t.id}`, action: `任务 ${t.id} 运行中取消后的未决外部动作核查`, state: "待人工核实", owner: "林工 / 运维", note: "已停止新派发，待确认已发出请求终态（底层状态码 RECONCILING）" });
+        render(); toast("已取消运行并转入异常核查（已锁定禁止发起新运行）！");
       };
       const completeRun = () => {
-        if(t.runStatus.includes("RECONCILING")||!writer()||t.tier==="explore"&&(!canBind(t)||planProblem(t)))return toast("请先核查运行与准入条件");
+        if(isReconciling(t)||!writer()||t.tier==="explore"&&(!canBind(t)||planProblem(t)))return toast("请先核查运行与准入条件");
         const sv = saveDraftTaskIfNeeded(true);
         if (sv.tier !== "explore" && sv.planStatus !== "已冻结") return;
         sv.runStatus = "已完成";
         if (sv.tier !== "explore") sv.samples = [];
-        sv.cleanStatus = sv.executionMode.includes("已有记录") ? "不适用（外部已有记录）" : "已清理";
+        sv.cleanStatus = sv.executionMode.includes("已有记录") ? "不适用（离线评测数据回灌）" : "已清理";
         if (sv.runFixture && sv.datasetId === "DS-OFFICE-GEN") sv.samples = structuredClone(sv.runFixture);
         if (!sv.samples.length) {
-          sv.samples = [
-            { id: "SMP-NEW-01", source: "数据集样本", title: "常规样本主链路验证", prevScore: "不通过", currScore: "通过", diffType: "fixed", validity: "有效", reason: "全部必测指标达标。", evidence: "运行回执 #RUN-NEW-01" },
-            { id: "CASE-NEW-01", source: "用例集成员（自动）", title: "固定用例集回归检查", prevScore: "通过", currScore: "通过", diffType: "unchanged", validity: "有效", reason: "结构与事实全部通过。", evidence: "检查包回执 #CHK-NEW-01" },
-          ];
+          if (sv.datasetId) sv.samples.push({ id: "SMP-NEW-01", source: "数据集样本", title: "常规样本主链路验证", prevScore: "不通过", currScore: "通过", diffType: "fixed", validity: "有效", reason: "全部必测指标达标。", evidence: "运行回执 #RUN-NEW-01" });
+          if (sv.caseSetId) sv.samples.push({ id: "CASE-NEW-01", source: "用例集成员（自动）", title: "固定用例集回归检查", prevScore: "通过", currScore: "通过", diffType: "unchanged", validity: "有效", reason: "结构与事实全部通过。", evidence: "检查包回执 #CHK-NEW-01" });
           // Build the required manual item from the frozen case definition, never an earlier run.
           const manual = getCaseSet(sv.caseSetId)?.members.find(m => m.code === "CASE-OFF-002");
           if (manual && sv.tier !== "explore") {
@@ -6774,7 +8058,7 @@
     }
     // Quality, Admin, Roadmap
     const btnJumpRM = document.getElementById("btn-jump-rm"); if (btnJumpRM) btnJumpRM.onclick = () => { state.topModule = "roadmap"; render(); };
-    const btnBindNew = document.getElementById("btn-open-bind-new"); if (btnBindNew) btnBindNew.onclick = () => openBindMembersModal(0);
+    const btnBindNew = document.getElementById("btn-open-bind-new"); if (btnBindNew) btnBindNew.onclick = () => openBindMembersModal(null);
     main.querySelectorAll("[data-edit-bind]").forEach((b) => { b.onclick = () => openBindMembersModal(Number(b.dataset.editBind)); });
     main.querySelectorAll("[data-toggle-bind]").forEach((b) => {
       b.onclick = () => {
@@ -6795,12 +8079,12 @@
         rec.state = "已核清";
         if (rec.taskId) {
           const tk = getTask(rec.taskId);
-          if (tk && tk.runStatus === "异常核查（RECONCILING）") {
+          if (tk && isReconciling(tk)) {
             tk.runStatus = "已核清（可重跑）";
           }
         }
         state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `完成异常对账 ${rec.id}（${rec.runId}）`, outcome: "已核清" });
-        render(); toast("异常对账已核清，关联任务已解除 RECONCILING 锁定！");
+        render(); toast("异常对账已核清，关联任务已解除异常核查锁定！");
       };
     });
     const rmMod = document.getElementById("rm-mod"); if (rmMod) rmMod.onchange = (e) => { state.roadmapFilterMod = e.target.value; render(); };
@@ -6862,6 +8146,27 @@
       bd.classList.toggle("hidden", !sb.classList.toggle("open"));
     });
     document.getElementById("sidebar-backdrop").addEventListener("click", closeMobileSidebar);
+    document.addEventListener("click", (e) => {
+      const larkBtn = e.target.closest("[data-lark-key]");
+      if (larkBtn) {
+        e.stopPropagation();
+        const k = larkBtn.dataset.larkKey;
+        sendLarkNudge(k, larkBtn.dataset.larkTo, larkBtn.dataset.larkSum, larkBtn.dataset.larkLvl);
+        if (larkBtn.isConnected && state.larkNudges[k]) {
+          const span = document.createElement("span");
+          span.className = "lark-sent-tag";
+          span.textContent = state.larkNudges[k].label;
+          span.title = state.larkNudges[k].detail || "";
+          larkBtn.replaceWith(span);
+        }
+        return;
+      }
+      const askBtn = e.target.closest("[data-ask-ai]");
+      if (askBtn) {
+        e.stopPropagation();
+        openCopilotWithQuestion(askBtn.dataset.askAi);
+      }
+    });
     render();
   }
   window.addEventListener("DOMContentLoaded", init);

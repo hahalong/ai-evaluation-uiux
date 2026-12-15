@@ -576,7 +576,7 @@ def w10():
     step(5)
     btn("btn-enter-running")
     btn("btn-cancel-run")
-    assertText("RECONCILING", "main")
+    assertText("异常核查", "main")
 
     def locked(id):
         control = L("#" + id)
@@ -1042,11 +1042,12 @@ def w18():
             check("overview")
             click("#btn-ai-toggle");check("assistant")
             click("#ai-act-plan-draft");check("assistantPlan")
-            click("#ai-act-forbid-pub");check("assistantPublish")
-            click("#ai-act-forbid-ref");check("assistantReference")
             click("#btn-ai-toggle")
             click("#btn-demo-drawer");check("demo")
+            click("#ai-act-forbid-pub");check("assistantPublish")
+            click("#ai-act-forbid-ref");check("assistantReference")
             click(".drawer-footer [data-close]")
+            click("#btn-close-ai")
             tab("assets")
             for(const [k,subs] of Object.entries({objects:[],cases:["casesets","templates"],data:["datasets","references"],scoring:["metrics","scorers","judge","calibration"],suites:["suite_list","executors","envs"]})){
                 click('[data-asset-cat="'+k+'"]');check(k)

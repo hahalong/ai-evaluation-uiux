@@ -60,7 +60,7 @@ def visible_required_count(page, container="#modal-card"):
 
 def assert_clean_ui(page, label):
     txt = page.locator("body").inner_text()
-    bad = re.findall(r"AIEV-\d+|§\d+|（A[1-6]）|source_case_id|interaction_stop|op011|reason_codes|MISSING_REQUIRED_RESULT|MANDATORY_FAILURE_PRESENT|case-def/v1|record-manifest/v2|适用对象(?!类型)|评测对象", txt)
+    bad = re.findall(r"AIEV-\d+|§\d+|（A[1-6]）|source_case_id|interaction_stop|op011|reason_codes|MISSING_REQUIRED_RESULT|MANDATORY_FAILURE_PRESENT|case-def/v1|record-manifest/v2|RECONCILING|适用对象(?!类型)|评测对象", txt)
     assert not bad, f"[{label}] UI noise or R-03 term violation: {bad}"
 
 
