@@ -158,33 +158,37 @@ test('89 个子视图在现有页面内以页签挂载，19 个入口路由都�
   }
 });
 
-test('dist/ 保留原版，仅允许版本切换、定义包扩展及两套候选',t=>{
+test('dist/ 切换默认入口为 V1.4-R1 并完整归档原版至 dist/r11-legacy.html',t=>{
   let out;
   try{ out=cp.execFileSync('git',['ls-tree','-r','--format=%(objectname) %(path)','origin/main','--','dist'],{cwd:path.join(__dirname,'..'),encoding:'utf8'}); }
   catch{ return t.skip('无 git 或无 origin/main，跳过树比对'); }
   const before=new Map(out.trim().split('\n').map(l=>{const i=l.indexOf(' ');return [l.slice(i+1),l.slice(0,i)];}));
   const after=new Map(cp.execFileSync('git',['ls-tree','-r','--format=%(objectname) %(path)','HEAD','--','dist'],{cwd:path.join(__dirname,'..'),encoding:'utf8'}).trim().split('\n').map(l=>{const i=l.indexOf(' ');return [l.slice(i+1),l.slice(0,i)];}));
-  // PR #7 switch and W-03 archive support. Compare the full files after
-  // undoing only those edits and the three existing title changes in PR #10.
   const blob=id=>cp.execFileSync('git',['cat-file','blob',id],{cwd:path.join(__dirname,'..'),encoding:'utf8'});
-  const normalize={
-    'dist/index.html':s=>s
-      .replace('\n  <link rel="stylesheet" href="./version-tabs.css" />\n','')
-      .replace(`
+  const normalizeLegacy=s=>s
+    .replace('\n  <link rel="stylesheet" href="./version-tabs.css" />\n','')
+    .replace(`
     <nav class="version-tabs" aria-label="原型版本">
-      <span aria-current="page">原版（默认）</span>
-      <a href="./aiev94-v1.4/index.html">V1.4-R1（预览）</a>
+      <a href="./index.html">V1.4-R1（当前默认）</a>
+      <span aria-current="page">原版归档（R11 / R2.1）</span>
     </nav>
 `,'')
-      .replace('<title>AI 评测平台</title>','<title>北汽研究院 · AI 评测平台</title>')
-      .replace("||'AI 评测平台')}","||'AI 评测平台')+' · 北汽研究院'}")
-      .replace('>AI 评测平台建设方案 V2.5','>北汽研究院 AI 评测平台建设方案 V2.5'),
+    .replace('<title>AI 评测平台</title>','<title>北汽研究院 · AI 评测平台</title>')
+    .replace("||'AI 评测平台')}","||'AI 评测平台')+' · 北汽研究院'}")
+    .replace('>AI 评测平台建设方案 V2.5','>北汽研究院 AI 评测平台建设方案 V2.5');
+  const normalize={
     'dist/case-file-import.js':s=>s
       .replace('async function unzip(buffer,definitions=false)','async function unzip(buffer)')
       .replace(String.raw`(definitions?/\.(json|ya?ml)$/i:/\.xml$|\.rels$/i)`,String.raw`/\.xml$|\.rels$/i`),
   };
   for(const [p,h] of before){
-    if(Object.hasOwn(normalize,p)) assert.ok(normalize[p](blob(after.get(p)))===blob(h),'非预期原版差异 '+p);
+    if(p==='dist/index.html'){
+      assert.ok(after.has('dist/r11-legacy.html'),'缺少原版归档 dist/r11-legacy.html');
+      assert.ok(normalizeLegacy(blob(after.get('dist/r11-legacy.html')))===blob(h),'原版归档 dist/r11-legacy.html 与 origin/main:dist/index.html 存在非预期差异');
+      const rootHtml=blob(after.get('dist/index.html'));
+      for(const req of ['./aiev94-v1.4/app.css','./aiev94-v1.4/app.js','./aiev94-v1.4/roadmap-data.js','./case-file-import.js','./walkthrough-contracts.js','./version-tabs.css','./r11-legacy.html','V1.4-R1（当前默认）'])
+        assert.ok(rootHtml.includes(req),'默认入口 dist/index.html 缺少 '+req);
+    }else if(Object.hasOwn(normalize,p)) assert.ok(normalize[p](blob(after.get(p)))===blob(h),'非预期原版差异 '+p);
     else assert.equal(after.get(p),h,'原有文件被修改或移除 '+p);
   }
   const tabs='dist/version-tabs.css';
@@ -194,7 +198,7 @@ test('dist/ 保留原版，仅允许版本切换、定义包扩展及两套候�
   const added=[...after.keys()].filter(p=>!before.has(p));
   const r12=added.filter(p=>p.startsWith('dist/aiev94-candidate/'));
   assert.ok(r12.length>=3,'缺少 R12 候选文件');
-  assert.deepEqual(added.filter(p=>p!==tabs&&!r12.includes(p)&&!v14.includes(p)),[],'候选范围外新增文件');
+  assert.deepEqual(added.filter(p=>p!==tabs&&p!=='dist/r11-legacy.html'&&!r12.includes(p)&&!v14.includes(p)),[],'候选范围外新增文件');
 });
 
 test('R8 关联只接受唯一匹配，输入映射不接受预期或参考',()=>{

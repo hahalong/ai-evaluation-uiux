@@ -23,11 +23,13 @@ test('budget events are idempotent and reservation consumption is not double cou
 test('ordinary asset double confirmation is bound to version and content; old path blocked',()=>{const c=C.create({runs:[],evalTasks:[]}),a=c.adopt({id:'ordinary',version:'r1',kind:'dataset',name:'合成数据',content:'test'});c.validate(a,C.layerNames.map((n,i)=>({ok:i<2})));c.evidence(a,{id:'check',demo:true,digest:C.digest(a),cases:[{actual:'PASS',expected:'PASS'}]});c.submit(a);assert.throws(()=>c.expert(a,'expert'),/普通资产/);c.ordinaryConfirm(a,'business',E.actors.business);assert.throws(()=>c.ordinaryConfirm(a,'technical',E.actors.business),/不同账号/);c.ordinaryConfirm(a,'technical',E.actors.engineer);assert.equal(c.edit(a,{content:'test'}),a);assert.throws(()=>c.publishOrdinary(a,E.actors.admin),/负责人/);c.publishOrdinary(a,E.actors.engineer);const b=c.edit(a,{content:'changed'});assert.equal(a.status,'已发布');assert.notEqual(b.version,a.version);assert.equal(b.governance.validation,null);assert.ok(!b.governance.technical);assert.throws(()=>c.publishOrdinary(b,E.actors.engineer),/齐备/);});
 test('main PRD catalog has 20 cases and exactly 56 independent candidates',()=>{const context={window:{}};vm.runInNewContext(fs.readFileSync('dist/prd-data.js','utf8'),context);const d=context.window.PRD_DATA;assert.equal(d.metrics.length,70);assert.equal(d.metrics.filter(m=>m.independent).length,56);assert.equal(d.cases.length,20);assert.equal(d.sources.length,11);assert.equal(new Set(d.sources.map(s=>s.url)).size,11);assert.equal(d.sources.filter(s=>s.coverage==='已读取全文').length,2);});
 test('all HTML script references exist and JavaScript compiles',()=>{
- const html=fs.readFileSync('dist/index.html','utf8');
- for(const [,source,inline] of html.matchAll(/<script(?:[^>]*src="([^"]+)")?[^>]*>([\s\S]*?)<\/script>/g)){
-  const file=source?.split(/[?#]/,1)[0];
-  const code=file?fs.readFileSync('dist/'+file,'utf8'):inline;
-  assert.doesNotThrow(()=>new vm.Script(code,{filename:file||'inline'}));
+ for(const htmlFile of ['dist/index.html','dist/r11-legacy.html']){
+  const html=fs.readFileSync(htmlFile,'utf8');
+  for(const [,source,inline] of html.matchAll(/<script(?:[^>]*src="([^"]+)")?[^>]*>([\s\S]*?)<\/script>/g)){
+   const file=source?.split(/[?#]/,1)[0];
+   const code=file?fs.readFileSync('dist/'+file,'utf8'):inline;
+   assert.doesNotThrow(()=>new vm.Script(code,{filename:file||htmlFile+':inline'}));
+  }
  }
 });
 

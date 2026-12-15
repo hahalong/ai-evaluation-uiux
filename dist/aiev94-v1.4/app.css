@@ -489,6 +489,7 @@ details.advanced-box summary { cursor: pointer; font-weight: 600; font-size: 13p
   .grid-2, .grid-3, .form-grid, .diff-box, .dual-check-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 480px) {
+  .version-tabs { flex-wrap: wrap; gap: 4px 10px; padding: 4px 8px; }
   .topbar { padding: 8px 10px; height: auto; flex-wrap: wrap; gap: 6px; }
   .topbar-right { width: 100%; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
   .brand-text strong { font-size: 13.5px; }

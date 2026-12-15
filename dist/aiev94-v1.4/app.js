@@ -1786,7 +1786,7 @@
       }
     });
   }
-  const switchKey = "aiev94:v1.4:d1a14bd:" + new URL("./", location.href).pathname;
+  const switchKey = "aiev94:v1.4:d1a14bd:" + new URL("./", location.href).pathname.replace(/aiev94-v1\.4\/$/, "");
   function resumePreview() {
     try {
       const saved = sessionStorage.getItem(switchKey);
