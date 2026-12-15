@@ -345,14 +345,20 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
     decDoc.includes("D-07 / AI Factory"),
     "05-未决项文档 DEC-104-07 引文或外部依赖 D-06/D-07 编号未对齐基线"
   );
-  // R13/R14: B1 separated source/recordId/note receipt ownership guard (no v2 false positive), H5 import-package scoped supplement & provenance preservation (no fake RUN), DEC-104-01 per-access-mode explore warning, AIEV-40 approved decision sync
+  // R13/R14/R15: B1 separated source/recordId/note checks (exclude internal IDs & exact token match A-001 vs A-0012), H5 package-alias & snapshot ownership check (allow IMP-SMP-01), DEC-104-01 immutable explore run access snapshot
   assert.ok(
     appSrc.includes("validateEvidenceReceiptSubmission") &&
     appSrc.includes("isServiceVersionToken") &&
+    appSrc.includes("hasExactReceiptToken") &&
+    appSrc.includes("isPlatformInternalToken") &&
+    appSrc.includes("EVIDENCE_SOURCE_MISSING") &&
+    appSrc.includes("EVIDENCE_INVALID_INTERNAL_ID") &&
     appSrc.includes("EVIDENCE_RECEIPT_RUN_CONFLICT") &&
     appSrc.includes("EVIDENCE_RECORD_ID_MISSING") &&
     appSrc.includes("EVIDENCE_RECEIPT_PACKAGE_CONFLICT") &&
     appSrc.includes("EVIDENCE_PACKAGE_CONFLICT") &&
+    appSrc.includes("findSnapshotRecordById") &&
+    appSrc.includes("exploreRunAccessSnapshot") &&
     appSrc.includes("getObjVersionAccessGap") &&
     appSrc.includes("buildSamplesFromImportPackage") &&
     appSrc.includes("findUnconsumedVerifiedImportsForTask") &&
@@ -365,10 +371,10 @@ test("AIEV-104: P02 细化与 V1.4-R1 裁定约束（RUL-12/RUL-13、R-01~R-06�
     rmSrc.includes("wait_reason") &&
     rmSrc.includes("import_verify_id") &&
     p02Doc.includes("wait_reason=USER_PAUSED") &&
-    p02Doc.includes("EVIDENCE_RECEIPT_RUN_CONFLICT") &&
-    p02Doc.includes("EVIDENCE_RECORD_ID_MISSING") &&
+    p02Doc.includes("EVIDENCE_INVALID_INTERNAL_ID") &&
+    p02Doc.includes("exploreRunAccessSnapshot") &&
     decDoc.includes("01a275b1-0565-714b-b6af-6970ea477f9e") &&
     decDoc.includes("已批准·方案 A"),
-    "R13/R14 缺少来源与记录号分离校验、外部缺项包同包隔离补证与追溯保留、按接入方式告警的 DEC-104-01 探索标注或 AIEV-40 裁定同步"
+    "R13/R14/R15 缺少内部标识排除、完整记录号边界匹配、历史快照归属反查、探索执行时接入态固化或 AIEV-40 裁定同步"
   );
 });

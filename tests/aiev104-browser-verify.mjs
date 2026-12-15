@@ -4286,7 +4286,287 @@ try {
   }
   pass("R14-DEC-104-01-EXPLORE-PER-MODE", "DEC-104-01 按任务实际接入方式判定：完全未验与仅验人工选 EXE-OFFICE-WEB 时正式阻断、探索第①③⑤⑥步全链路告警并标「接入未重验」；补验网页后正式解锁且探索无多余告警");
 
-  // ==================== 50. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
+  // ==================== 50. R15-H5: Paired Inputs ("包号 03", Prior Snapshot r2, "op011") Blocked & Legitimate Current Sample "IMP-SMP-01" Allowed ====================
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="2"]');
+  await setVal("#wiz-dataset", "DS-OFFICE-PDF");
+  await setVal("#wiz-caseset", "CS-OFFICE-01");
+  await click("#btn-wiz-save");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ledger"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-01");
+  await setVal("#import-outcome", "pass");
+  await click("#btn-sim-import");
+  await click('[data-verify-import="IMP-ZX-20261213-02"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run");
+  // Missing 03 -> r2 -> supplement ARC-102 -> r3
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ledger"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-02");
+  await setVal("#import-outcome", "missing");
+  await click("#btn-sim-import");
+  await click('[data-verify-import="IMP-ZX-20261213-03"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run");
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "ARC-102");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "回传包 IMP-ZX-20261213-03 样本 IMP-SMP-01 文件完整可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  // Missing 04 -> r4
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ledger"]');
+  await setVal("#import-task", "TASK-2026-003");
+  await setVal("#import-flow", "FLOW-TASK-2026-003-03");
+  await setVal("#import-outcome", "missing");
+  await click("#btn-sim-import");
+  await click('[data-verify-import="IMP-ZX-20261213-04"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-003"]');
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run");
+  // 50A: "包号 03" MUST be blocked on package 04!
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "ARC-104");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "仅核验包号 03 的归档文件可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  const r15H5WarnAlias = await browser.eval(`document.getElementById('review-warning')?.innerText || ''`);
+  if (!r15H5WarnAlias.includes("指向回传包 03")) {
+    fail("R15-H5-BAOHAO-03", `依据写「包号 03」未拦截：warn=${r15H5WarnAlias}`);
+  }
+  // 50B: Prior snapshot SNAP-TASK-2026-003-r2 (belongs to 03) MUST be blocked on 04!
+  await setVal("#obs-note", "仅核验旧快照 SNAP-TASK-2026-003-r2 对应的回传包，文件完整可读");
+  await click("#review-submit");
+  const r15H5WarnSnap = await browser.eval(`document.getElementById('review-warning')?.innerText || ''`);
+  if (!r15H5WarnSnap.includes("SNAP-TASK-2026-003-r2") || !r15H5WarnSnap.includes("IMP-ZX-20261213-03")) {
+    fail("R15-H5-PRIOR-SNAP-R2", `依据指向旧快照 r2（属包 03）未拦截：warn=${r15H5WarnSnap}`);
+  }
+  // 50C: Interface name "op011" with empty recordId MUST be blocked!
+  await setVal("#obs-source", "op011");
+  await setVal("#obs-record-id", "");
+  await setVal("#obs-note", "文件完整可读");
+  await click("#review-submit");
+  const r15H5WarnOp011 = await browser.eval(`document.getElementById('review-warning')?.innerText || ''`);
+  if (!r15H5WarnOp011.includes("内部样本、作业或接口标识")) {
+    fail("R15-H5-OP011-BLOCK", `仅填接口名 op011 留空记录号未拦截：warn=${r15H5WarnOp011}`);
+  }
+  // 50D: Reverse positive control — legitimate package 04 + current sample IMP-SMP-01 MUST PASS!
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "ARC-104");
+  await setVal("#obs-note", "回传包 IMP-ZX-20261213-04 样本 IMP-SMP-01 文件完整可读");
+  await click("#review-submit");
+  await click("#btn-goto-ci-gate");
+  const r15H5P08Pass = await mainText();
+  if (
+    !r15H5P08Pass.includes('"snapshot_id": "SNAP-TASK-2026-003-r5"') ||
+    !r15H5P08Pass.includes('"import_package_id": "IMP-ZX-20261213-04"') ||
+    !r15H5P08Pass.includes('"import_flow_id": "FLOW-TASK-2026-003-03"') ||
+    !r15H5P08Pass.includes('"import_verify_id": "IMP-VERIFY-IMP-ZX-20261213-04"') ||
+    !r15H5P08Pass.includes('"active_run_id": null') ||
+    !r15H5P08Pass.includes('"gate_pass": true')
+  ) {
+    fail("R15-H5-SAMPLE-ID-ALLOW", `合法同包说明携带当前样本 IMP-SMP-01 被误拦或追溯丢失：${r15H5P08Pass.slice(0, 900)}`);
+  }
+  pass("R15-H5-PAIRED-PACKAGE-OWNERSHIP", "003 外部缺项包拦截「包号 03」、旧快照 r2 与接口名 op011（保持 r4），同时合法同包说明携带当前样本 IMP-SMP-01 正常放行并完整保留包/流水/核验追溯链");
+
+  // ==================== 51. R15-B1: Reject Internal IDs (OBS-004 / JOB-SCR-002), Service Version Field & Empty Source; Allow A-0012 (Exact Token Match vs A-001) ====================
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-004"]');
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "A-001");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "回读记录 A-001，文件完整");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  await click('[data-goto-step="5"]');
+  await click("#btn-enter-running");
+  await click("#btn-finish-run");
+  // Step 6 checks: OBS-004 in source, "归档服务 v2" in recordId, empty source with A-002 -> ALL MUST BLOCK!
+  await click('[data-supplement="0"]');
+  await setVal("#obs-source", "归档服务 / OBS-004");
+  await setVal("#obs-record-id", "");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "已独立回读，文件完整");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  if (!(await browser.eval(`document.getElementById('review-warning')?.innerText || ''`)).includes("内部样本、作业或接口标识")) {
+    fail("R15-B1-S6-OBS004", "第⑥步用样本号 OBS-004 当回执未拦截");
+  }
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "归档服务 v2");
+  await click("#review-submit");
+  if (!(await browser.eval(`document.getElementById('review-warning')?.innerText || ''`)).includes("独立归档记录编号")) {
+    fail("R15-B1-S6-VER-IN-ID", "第⑥步记录号填「归档服务 v2」未拦截");
+  }
+  await setVal("#obs-source", "");
+  await setVal("#obs-record-id", "A-002");
+  await click("#review-submit");
+  if (!(await browser.eval(`document.getElementById('review-warning')?.innerText || ''`)).includes("请填写独立来源系统")) {
+    fail("R15-B1-S6-EMPTY-SRC", "第⑥步独立来源留空仅填 A-002 未拦截");
+  }
+  await click("#review-close");
+  // P06 JOB-SCR-002 checks: OBS-004 in recordId & JOB-SCR-002 in source MUST BLOCK!
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="scoring"]');
+  await click('[data-asset-sub="scorejobs"]');
+  await click('[data-ext-rescore-job="JOB-SCR-002"]');
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "OBS-004");
+  await setVal("#obs-result", "intact");
+  await setVal("#obs-note", "文件完整可读");
+  await browser.eval(`(() => { const c = document.getElementById('obs-verified'); if (c && !c.checked) c.click(); })()`);
+  await click("#review-submit");
+  if (!(await browser.eval(`document.getElementById('review-warning')?.innerText || ''`)).includes("内部样本、作业或接口标识")) {
+    fail("R15-B1-P06-OBS004", "P06 入口记录号填 OBS-004 未拦截");
+  }
+  await setVal("#obs-source", "归档服务 / JOB-SCR-002");
+  await setVal("#obs-record-id", "");
+  await click("#review-submit");
+  if (!(await browser.eval(`document.getElementById('review-warning')?.innerText || ''`)).includes("内部样本、作业或接口标识")) {
+    fail("R15-B1-P06-JOB002", "P06 入口来源填 JOB-SCR-002 未拦截");
+  }
+  // Reverse positive control: A-0012 in recordId AND note ("回读记录 A-0012，文件完整") MUST NOT falsely collide with A-001!
+  await setVal("#obs-source", "归档服务");
+  await setVal("#obs-record-id", "A-0012");
+  await setVal("#obs-note", "回读记录 A-0012，文件完整");
+  await click("#review-submit");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="runs"]');
+  await click('[data-runs-sub="ciapi"]');
+  await setVal("#ext-p08-task", "TASK-2026-004");
+  const r15B1Ci = await mainText();
+  if (!r15B1Ci.includes('"snapshot_id": "SNAP-TASK-2026-004-r4"') || !r15B1Ci.includes('"gate_pass": true')) {
+    fail("R15-B1-A0012-ALLOW", `新号 A-0012 在依据中被误判为 A-001 导致无法放行：${r15B1Ci.slice(0, 700)}`);
+  }
+  pass("R15-B1-INTERNAL-ID-AND-EXACT-TOKEN", "第⑥步与 P06 均拦截样本号 OBS-004、作业号 JOB-SCR-002、服务版本「归档服务 v2」及空来源（保持 r3）；精确词边界匹配正确区分 A-0012 与 A-001");
+
+  // ==================== 52. R15-DEC-104-01: Historical Explore Report Preserves Execution-Time Access State Across Later Verification / Failure ====================
+  // 52A: Run explore while ONLY 人工 verified -> report warns 接入未重验 -> later verify 网页 -> reopen SAME report -> MUST STILL keep 接入未重验 + separate current readiness notice!
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="objects"]');
+  await click('[data-obj-versions="OBJ-OFFICE-01"]');
+  await setVal("#ov-new-ver", "zhixing-v2.5.0-rc1");
+  await setVal("#ov-new-note", "网页 DOM 已变");
+  await click("#ov-add-ver");
+  await click("#m-close");
+  await click('[data-verify-obj="OBJ-OFFICE-01"]');
+  await setVal("#ov-proto", "人工执行入口");
+  await click("#m-ov-run");
+  await click("#m-close");
+  await click('[data-nav-mod="eval"]');
+  await click("#btn-new-explore");
+  await setVal("#wiz-obj-ver", "zhixing-v2.5.0-rc1");
+  await click("#btn-manual-assemble");
+  await setVal("#wiz-exec-mode", "平台执行＋纯自动评分");
+  await setVal("#wiz-dataset", "DS-OFFICE-GEN");
+  await setVal("#wiz-caseset", "CS-OFFICE-GEN-PUB");
+  await setVal("#wiz-executor", "EXE-OFFICE-WEB");
+  await click('[data-goto-step="5"]');
+  if (!(await mainText()).includes("启动探索运行")) {
+    fail("R15-EXPLORE-BTN-COPY", "探索任务第⑤步按钮文案未按档位显示「启动探索运行」");
+  }
+  await click("#btn-start-run");
+  const r15Exp1Before = await browser.eval(`document.getElementById('step6-explore-banner')?.innerText || ''`);
+  if (!r15Exp1Before.includes("接入未重验")) {
+    fail("R15-DEC01-REOPEN-BEFORE", `仅验人工完成探索报告未标接入未重验：${r15Exp1Before}`);
+  }
+  // Now verify 网页 AFTER completion, then reopen the SAME explore task!
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="objects"]');
+  await click('[data-verify-obj="OBJ-OFFICE-01"]');
+  await setVal("#ov-proto", "网页");
+  await click("#m-ov-run");
+  await click("#m-close");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-005"]');
+  await click('[data-goto-step="6"]');
+  const r15Exp1After = await browser.eval(`document.getElementById('step6-explore-banner')?.innerText || ''`);
+  const r15Exp1Live = await browser.eval(`document.getElementById('step6-explore-live-readiness')?.innerText || ''`);
+  if (!r15Exp1After.includes("接入未重验") || !r15Exp1Live.includes("当前对象最新就绪态参考")) {
+    fail("R15-DEC01-REOPEN-KEEP-WARN", `事后补验网页重开旧探索报告竟抹除接入未重验告警或未另示当前就绪态：banner=${r15Exp1After} | live=${r15Exp1Live}`);
+  }
+  // 52B: Reverse control — verify 网页 FIRST -> complete explore (no warning) -> later fail 网页 verification -> reopen SAME report -> banner MUST STAY clean (ZERO 接入未重验)!
+  await resetApp();
+  await setRole("eval_owner");
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="objects"]');
+  await click('[data-obj-versions="OBJ-OFFICE-01"]');
+  await setVal("#ov-new-ver", "zhixing-v2.5.0-rc1");
+  await setVal("#ov-new-note", "网页 DOM 已变");
+  await click("#ov-add-ver");
+  await click("#m-close");
+  await click('[data-verify-obj="OBJ-OFFICE-01"]');
+  await setVal("#ov-proto", "网页");
+  await click("#m-ov-run");
+  await click("#m-close");
+  await click('[data-nav-mod="eval"]');
+  await click("#btn-new-explore");
+  await setVal("#wiz-obj-ver", "zhixing-v2.5.0-rc1");
+  await click("#btn-manual-assemble");
+  await setVal("#wiz-exec-mode", "平台执行＋纯自动评分");
+  await setVal("#wiz-dataset", "DS-OFFICE-GEN");
+  await setVal("#wiz-caseset", "CS-OFFICE-GEN-PUB");
+  await setVal("#wiz-executor", "EXE-OFFICE-WEB");
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run");
+  const r15Exp2Before = await browser.eval(`document.getElementById('step6-explore-banner')?.innerText || ''`);
+  if (r15Exp2Before.includes("接入未重验")) {
+    fail("R15-DEC01-REV-BEFORE", `已验网页完成探索报告误标接入未重验：${r15Exp2Before}`);
+  }
+  // Trigger subsequent web verification failure!
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="objects"]');
+  await click('[data-verify-obj="OBJ-OFFICE-01"]');
+  await setVal("#ov-proto", "网页");
+  await setVal("#ov-url", "");
+  await click("#m-ov-run");
+  await click("#m-close");
+  await click('[data-nav-mod="eval"]');
+  await click('[data-eval-tab="tasks"]');
+  await click('strong[data-open-task="TASK-2026-005"]');
+  await click('[data-goto-step="6"]');
+  const r15Exp2After = await browser.eval(`document.getElementById('step6-explore-banner')?.innerText || ''`);
+  const r15Exp2Live = await browser.eval(`document.getElementById('step6-explore-live-readiness')?.innerText || ''`);
+  if (r15Exp2After.includes("接入未重验") || !r15Exp2Live.includes("当前对象最新就绪态参考")) {
+    fail("R15-DEC01-REV-NO-RETRO-WARN", `事后网页验证失败竟回溯给旧探索报告新增接入未重验告警：banner=${r15Exp2After} | live=${r15Exp2Live}`);
+  }
+  pass("R15-DEC-104-01-EXPLORE-IMMUTABLE-REOPEN", "探索报告严格固化执行当时的接入验证状态：仅验人工完跑后补验网页重开仍保留「接入未重验」，已验网页完跑后验证失败重开不回溯新增告警，当前最新就绪态另栏提示");
+
+  // ==================== 53. AU14: 320px Zero Horizontal Overflow Across ALL 89 Pages ====================
   await resetApp();
   await browser.viewport(320, 740);
   const all89Refs = await browser.eval(`(window.AI_EVAL_ALL_89 || []).map(x => x.ref)`);
@@ -4314,7 +4594,7 @@ try {
 
   fs.writeFileSync(
     path.join(OUT_DIR, "walkthrough-results.json"),
-    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R14", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
+    JSON.stringify({ verifiedAt: new Date().toISOString(), round: "R15", totalChecks: results.length, passed: results.filter((r) => r.status === "PASS").length, failed: 0, results }, null, 2) + "\n"
   );
   console.log(`\nALL ${results.length} END-TO-END CHECKS PASSED!`);
 } finally {

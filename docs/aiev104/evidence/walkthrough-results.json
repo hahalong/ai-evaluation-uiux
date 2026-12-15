@@ -1,8 +1,8 @@
 {
-  "verifiedAt": "2026-12-15T05:53:39.549Z",
-  "round": "R14",
-  "totalChecks": 53,
-  "passed": 53,
+  "verifiedAt": "2026-12-15T06:13:18.232Z",
+  "round": "R15",
+  "totalChecks": 56,
+  "passed": 56,
   "failed": 0,
   "results": [
     {
@@ -259,6 +259,21 @@
       "id": "R14-DEC-104-01-EXPLORE-PER-MODE",
       "status": "PASS",
       "detail": "DEC-104-01 按任务实际接入方式判定：完全未验与仅验人工选 EXE-OFFICE-WEB 时正式阻断、探索第①③⑤⑥步全链路告警并标「接入未重验」；补验网页后正式解锁且探索无多余告警"
+    },
+    {
+      "id": "R15-H5-PAIRED-PACKAGE-OWNERSHIP",
+      "status": "PASS",
+      "detail": "003 外部缺项包拦截「包号 03」、旧快照 r2 与接口名 op011（保持 r4），同时合法同包说明携带当前样本 IMP-SMP-01 正常放行并完整保留包/流水/核验追溯链"
+    },
+    {
+      "id": "R15-B1-INTERNAL-ID-AND-EXACT-TOKEN",
+      "status": "PASS",
+      "detail": "第⑥步与 P06 均拦截样本号 OBS-004、作业号 JOB-SCR-002、服务版本「归档服务 v2」及空来源（保持 r3）；精确词边界匹配正确区分 A-0012 与 A-001"
+    },
+    {
+      "id": "R15-DEC-104-01-EXPLORE-IMMUTABLE-REOPEN",
+      "status": "PASS",
+      "detail": "探索报告严格固化执行当时的接入验证状态：仅验人工完跑后补验网页重开仍保留「接入未重验」，已验网页完跑后验证失败重开不回溯新增告警，当前最新就绪态另栏提示"
     },
     {
       "id": "AU14-320PX",

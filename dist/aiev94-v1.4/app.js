@@ -1052,7 +1052,14 @@
     document.getElementById("review-close").onclick = closeModal;
     if (action) document.getElementById("review-submit").onclick = submit;
   }
-  function warn(msg) { document.getElementById("review-warning").textContent = msg; }
+  function warn(msg) {
+    const el = document.getElementById("review-warning");
+    if (!el) return;
+    el.textContent = msg;
+    el.setAttribute("tabindex", "-1");
+    try { el.scrollIntoView({ block: "nearest", behavior: "instant" }); } catch (_) {}
+    try { el.focus({ preventScroll: true }); } catch (_) {}
+  }
   function showImpact(id, confirm = false) {
     const item = catalogAsset(id);
     if (!published(item)) return;
@@ -1210,80 +1217,153 @@
   function isServiceVersionToken(tok) {
     return /^v\d+(?:\.\d+)*(?:-(?:rc|alpha|beta)\d*)?$/i.test(String(tok || "").trim());
   }
+  function stripServiceVersionTokens(str) {
+    return String(str || "").replace(/(?<![A-Za-z0-9_-])v\d+(?:\.\d+)*(?:-(?:rc|alpha|beta)\d*)?(?![A-Za-z0-9_-])/gi, " ");
+  }
+  function hasExactReceiptToken(text, token) {
+    const escaped = String(token || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (!escaped) return false;
+    return new RegExp(`(?<![A-Za-z0-9_-])${escaped}(?![A-Za-z0-9_-])`, "i").test(String(text || ""));
+  }
+  function collectPlatformInternalIdSet(t) {
+    const ids = new Set();
+    const add = (v) => { if (v) ids.add(String(v).trim().toUpperCase()); };
+    add(t?.id);
+    (t?.samples || []).forEach((s) => add(s?.id));
+    (t?.frozenSamplesManifest || []).forEach((s) => add(s?.id));
+    [...(t?.historySnapshots || []), ...(t?.snapshots || [])].forEach((sn) => {
+      add(sn?.id);
+      add(sn?.runId);
+      add(sn?.importPackageId);
+      add(sn?.importFlowId);
+      add(sn?.importVerifyId);
+      (sn?.samples || []).forEach((s) => add(s?.id));
+    });
+    (state?.tasks || []).forEach((tk) => {
+      add(tk?.id);
+      (tk?.samples || []).forEach((s) => add(s?.id));
+    });
+    (state?.evidenceImports || []).forEach((im) => { add(im?.id); add(im?.flowId); });
+    (state?.objects || []).forEach((o) => add(o?.id));
+    (state?.executors || []).forEach((e) => add(e?.id));
+    (state?.datasets || []).forEach((d) => add(d?.id));
+    (state?.caseSets || []).forEach((c) => add(c?.id));
+    (state?.suites || []).forEach((s) => add(s?.id));
+    (state?.opsReconcile || []).forEach((r) => { add(r?.id); add(r?.runId); });
+    const extState = window.AI_EVAL_EXT_MODULE?.getState?.();
+    (extState?.p06Jobs || []).forEach((j) => add(j?.id));
+    (extState?.p10Issues || []).forEach((d) => add(d?.id));
+    return ids;
+  }
+  function isPlatformInternalToken(tok, internalSet) {
+    const u = String(tok || "").trim().toUpperCase();
+    if (!u) return false;
+    if (internalSet && internalSet.has(u)) return true;
+    return /^(?:OBS|SMP|CASE|CHK|GEN|RAG|SPEC|TASK|RUN|SNAP|JOB|IMP|FLOW|OBJ|EXE|ST|DS|CS|SCR|HB|HBK|DIAG|CLU|RC|SUB|EXP|QASC)-?[A-Z0-9_-]*\d[A-Z0-9_-]*$/i.test(u) ||
+      /^OP-?\d{2,4}$/i.test(u);
+  }
   function stripScopeIdPrefixes(str) {
     return String(str || "")
       .replace(/RUN-[A-Z0-9-]+/gi, " ")
       .replace(/TASK-[A-Z0-9-]+/gi, " ")
       .replace(/SNAP-[A-Z0-9-]+/gi, " ")
       .replace(/IMP-VERIFY-[A-Z0-9-]+/gi, " ")
-      .replace(/IMP-[A-Z0-9-]+/gi, " ")
+      .replace(/IMP-(?!SMP-|CASE-)[A-Z0-9-]+/gi, " ")
       .replace(/FLOW-[A-Z0-9-]+/gi, " ");
   }
-  function extractStructuredReceiptIds(str, allowBareCode = false) {
-    const cleaned = stripScopeIdPrefixes(str);
+  function extractStructuredReceiptIds(str, allowPureRecordId = false, internalSet = null) {
+    const cleaned = stripServiceVersionTokens(stripScopeIdPrefixes(str));
     const found = new Set();
+    const rejectedInternal = new Set();
+    const pushIfValid = (rawTok) => {
+      const norm = String(rawTok || "").replace(/^#+/, "").trim().toUpperCase();
+      if (!norm || isServiceVersionToken(norm)) return;
+      if (isPlatformInternalToken(norm, internalSet)) {
+        rejectedInternal.add(norm);
+        return;
+      }
+      found.add(norm);
+    };
     const hyphenMatches = cleaned.match(/[A-Za-z][A-Za-z0-9#_-]*[-_#][A-Za-z0-9_-]*\d[A-Za-z0-9_-]*/g) || [];
-    for (const m of hyphenMatches) {
-      const norm = m.replace(/^#+/, "").toUpperCase();
-      if (norm && !isServiceVersionToken(norm)) found.add(norm);
-    }
+    for (const m of hyphenMatches) pushIfValid(m);
     const compactMatches = cleaned.match(/\b[A-Za-z]{1,10}\d{2,}[A-Za-z0-9_-]*\b/g) || [];
-    for (const m of compactMatches) {
-      const norm = m.toUpperCase();
-      if (norm && !isServiceVersionToken(norm)) found.add(norm);
-    }
+    for (const m of compactMatches) pushIfValid(m);
     const extraMatches = cleaned.match(/(?:#\d{2,}|[\u4e00-\u9fa5]{1,6}[-_#]\d{2,})/g) || [];
-    for (const m of extraMatches) {
-      found.add(m.replace(/^#+/, "").toUpperCase());
-    }
-    if (allowBareCode) {
+    for (const m of extraMatches) pushIfValid(m);
+    if (allowPureRecordId) {
       const trimmed = cleaned.trim();
-      if (trimmed && !isServiceVersionToken(trimmed) && /\d/.test(trimmed)) {
-        found.add(trimmed.replace(/^#+/, "").toUpperCase());
+      if (trimmed && /^[A-Za-z0-9#_-]+$/.test(trimmed) && /\d/.test(trimmed)) {
+        pushIfValid(trimmed);
       }
     }
-    return Array.from(found);
+    return { codes: Array.from(found), rejectedInternal: Array.from(rejectedInternal) };
   }
-  function extractImportPkgIds(str) {
-    const matches = String(str || "").match(/IMP-(?!VERIFY-)[A-Z0-9-]+/gi) || [];
-    return Array.from(new Set(matches.map((x) => x.toUpperCase())));
+  function extractImportPkgIds(str, t) {
+    const sampleIds = new Set([...(t?.samples || []), ...(t?.frozenSamplesManifest || [])].map((s) => String(s?.id || "").toUpperCase()));
+    const matches = String(str || "").match(/IMP-(?!VERIFY-|SMP-|CASE-)[A-Z0-9-]+/gi) || [];
+    return Array.from(new Set(matches.map((x) => x.toUpperCase()).filter((x) => !sampleIds.has(x))));
   }
   function extractImportFlowIds(str) {
     const matches = String(str || "").match(/FLOW-[A-Z0-9-]+/gi) || [];
     return Array.from(new Set(matches.map((x) => x.toUpperCase())));
   }
-  function extractImportPackageTailNums(str) {
-    const matches = Array.from(String(str || "").matchAll(/(?:回传包|记录包|包)\s*#?\s*0?(\d{1,3})/g));
-    return Array.from(new Set(matches.map((m) => Number(m[1])).filter((n) => Number.isFinite(n))));
+  function extractSnapshotIds(str) {
+    const matches = String(str || "").match(/SNAP-[A-Z0-9-]+-r\d+/gi) || [];
+    return Array.from(new Set(matches.map((x) => x.toUpperCase())));
   }
-  function parseSourceSystemLabel(source, recordIdInput) {
+  function findSnapshotRecordById(snapIdUpper) {
+    for (const tk of (state?.tasks || [])) {
+      const allSnaps = [...(tk.historySnapshots || []), ...(tk.snapshots || [])];
+      const hit = allSnaps.find((s) => String(s?.id || "").toUpperCase() === snapIdUpper);
+      if (hit) return { task: tk, snap: hit };
+    }
+    return null;
+  }
+  function extractImportPackageTailNums(str) {
+    const nums = new Set();
+    const text = stripScopeIdPrefixes(str);
+    const pat1 = Array.from(text.matchAll(/(?:回传包|记录包|数据包|包|批次|尾号)(?:号|编号|尾号|ID)?\s*[:：#]?\s*0?(\d{1,3})(?!\d)/gi));
+    for (const m of pat1) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n)) nums.add(n);
+    }
+    const pat2 = Array.from(text.matchAll(/(?:第\s*)?0?(\d{1,3})\s*号(?:回传|记录|数据)?包/g));
+    for (const m of pat2) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n)) nums.add(n);
+    }
+    return Array.from(nums);
+  }
+  function parseSourceSystemLabel(source, recordIdInput, internalSet) {
     const parts = String(source || "").split(/[\/／|｜]+/).map((p) => p.trim()).filter(Boolean);
     if (parts.length > 1) {
-      const sysParts = parts.filter((p) => !/^RUN-[A-Z0-9-]+$/i.test(p) && extractStructuredReceiptIds(p).length === 0);
+      const sysParts = parts.filter((p) => !/^RUN-[A-Z0-9-]+$/i.test(p) && extractStructuredReceiptIds(p, false, internalSet).codes.length === 0);
       return sysParts.join(" / ") || parts[0];
     }
     if (recordIdInput && source) return source.trim();
-    if (extractStructuredReceiptIds(source).length === 0) return String(source || "").trim();
+    if (extractStructuredReceiptIds(source, false, internalSet).codes.length === 0) return String(source || "").trim();
     return "独立归档服务";
   }
-  function parseEvidenceReceiptFields(source, recordIdInput, note, priorRescores) {
-    const explicitCodes = extractStructuredReceiptIds(recordIdInput, true);
-    const sourceCodes = extractStructuredReceiptIds(source, false);
-    const boundCodes = Array.from(new Set([...explicitCodes, ...sourceCodes]));
-    const noteCodes = extractStructuredReceiptIds(note, false);
-    const noteUpper = String(note || "").toUpperCase();
+  function parseEvidenceReceiptFields(t, source, recordIdInput, note, priorRescores) {
+    const internalSet = collectPlatformInternalIdSet(t);
+    const explicitRes = extractStructuredReceiptIds(recordIdInput, true, internalSet);
+    const sourceRes = extractStructuredReceiptIds(source, false, internalSet);
+    const boundCodes = Array.from(new Set([...explicitRes.codes, ...sourceRes.codes]));
+    const rejectedInternal = Array.from(new Set([...explicitRes.rejectedInternal, ...sourceRes.rejectedInternal]));
+    const noteRes = extractStructuredReceiptIds(note, false, internalSet);
+    const noteCodes = [...noteRes.codes];
     for (const r of (priorRescores || [])) {
-      const pCodes = Array.isArray(r.receiptCodes) && r.receiptCodes.length ? r.receiptCodes : extractStructuredReceiptIds(r.source, false);
+      const pCodes = Array.isArray(r.receiptCodes) && r.receiptCodes.length ? r.receiptCodes : extractStructuredReceiptIds(r.source, false, internalSet).codes;
       for (const pc of pCodes) {
-        if (pc && noteUpper.includes(pc) && !noteCodes.includes(pc)) noteCodes.push(pc);
+        if (pc && hasExactReceiptToken(note, pc) && !noteCodes.includes(pc)) noteCodes.push(pc);
       }
     }
     const allCodes = Array.from(new Set([...boundCodes, ...noteCodes]));
-    const sourceSystem = parseSourceSystemLabel(source, recordIdInput);
+    const sourceSystem = parseSourceSystemLabel(source, recordIdInput, internalSet);
     const displaySource = recordIdInput
-      ? (source && !normalizeReceiptSource(source).includes(normalizeReceiptSource(recordIdInput)) ? `${source} / ${recordIdInput}` : recordIdInput)
+      ? (source && !hasExactReceiptToken(source, recordIdInput) ? `${source} / ${recordIdInput}` : recordIdInput)
       : source;
-    return { sourceSystem, displaySource, boundCodes, noteCodes, allCodes };
+    return { sourceSystem, displaySource, boundCodes, noteCodes, allCodes, rejectedInternal, internalSet };
   }
   function validateEvidenceReceiptSubmission(t, sampleId, scope, source, recordIdInput, note) {
     const isImportScope = scope.kind === "import_package";
@@ -1295,9 +1375,19 @@
       }
       return Boolean(r.runId && r.runId !== scope.runId);
     });
-    const parsed = parseEvidenceReceiptFields(source, recordIdInput, note, priorRescores);
+    const parsed = parseEvidenceReceiptFields(t, source, recordIdInput, note, priorRescores);
     const combinedText = `${source} ${recordIdInput} ${note}`;
     const mentionedRunIds = extractReceiptRunIds(combinedText);
+    const mentionedSnapIds = extractSnapshotIds(combinedText);
+
+    if (!source) {
+      return {
+        ok: false,
+        code: "EVIDENCE_SOURCE_MISSING",
+        auditDetail: `EVIDENCE_SOURCE_MISSING / 422 · 独立来源为空（记录号「${recordIdInput || "空"}」），缺少可核验的来源系统`,
+        message: `请填写独立来源系统（如「归档服务」或「归档服务 / ${isImportScope ? "ARC-104" : "A-002"}」），未写明独立来源时无法采信。`,
+      };
+    }
 
     if (isImportScope) {
       if (mentionedRunIds.length) {
@@ -1311,7 +1401,7 @@
       const curPkgUpper = String(scope.importPackageId || "").toUpperCase();
       const curFlowUpper = String(scope.importFlowId || "").toUpperCase();
       const curPkgTail = parseRunSeqFromId(scope.importPackageId);
-      const mentionedPkgs = extractImportPkgIds(combinedText);
+      const mentionedPkgs = extractImportPkgIds(combinedText, t);
       const wrongPkg = mentionedPkgs.find((p) => p !== curPkgUpper);
       if (wrongPkg) {
         return {
@@ -1331,8 +1421,19 @@
           message: `这份回执指向流水 ${wrongFlow}，与当前采信包 ${scope.importPackageId}（流水 ${scope.importFlowId}）不符；请补充属于当前包的独立归档记录，或通过 op011 补交核验新回传包。`,
         };
       }
+      for (const snapIdUpper of mentionedSnapIds) {
+        const hit = findSnapshotRecordById(snapIdUpper);
+        if (hit && ((hit.snap.importPackageId && String(hit.snap.importPackageId).toUpperCase() !== curPkgUpper) || hit.task.id !== t.id)) {
+          return {
+            ok: false,
+            code: "EVIDENCE_PACKAGE_CONFLICT",
+            auditDetail: `EVIDENCE_PACKAGE_CONFLICT / 409 · 回执指向历史快照 ${hit.snap.id}（归属 ${hit.snap.importPackageId || hit.task.id}），与当前采信包 ${scope.importPackageId} 不符`,
+            message: `这份回执指向历史快照 ${hit.snap.id}（归属回传包 ${hit.snap.importPackageId || hit.task.id}），与当前采信包 ${scope.importPackageId}（流水 ${scope.importFlowId || "—"}）不符；请补充属于 ${scope.importPackageId} 的独立归档记录，或通过 op011 补交核验新回传包。`,
+          };
+        }
+      }
       for (const r of priorRescores) {
-        const priorCodes = Array.isArray(r.receiptCodes) && r.receiptCodes.length ? r.receiptCodes : extractStructuredReceiptIds(r.source, false);
+        const priorCodes = Array.isArray(r.receiptCodes) && r.receiptCodes.length ? r.receiptCodes : extractStructuredReceiptIds(r.source, false, parsed.internalSet).codes;
         const codeOverlap = parsed.allCodes.find((c) => priorCodes.includes(c));
         const exactSameWithCodes = Boolean(parsed.boundCodes.length && normalizeReceiptSource(parsed.displaySource) === normalizeReceiptSource(r.source));
         if (codeOverlap || exactSameWithCodes) {
@@ -1359,11 +1460,19 @@
         };
       }
       if (!parsed.boundCodes.length) {
+        if (parsed.rejectedInternal.length) {
+          return {
+            ok: false,
+            code: "EVIDENCE_INVALID_INTERNAL_ID",
+            auditDetail: `EVIDENCE_INVALID_INTERNAL_ID / 422 · 「${parsed.rejectedInternal[0]}」属于平台内部样本/作业/接口标识，不可充当独立回执编号`,
+            message: `「${parsed.rejectedInternal[0]}」属于平台内部样本、作业或接口标识，不能充当独立归档回执编号；请填写独立来源系统与归属回传包 ${scope.importPackageId} 的独立归档记录号（如 归档服务 / ARC-104）。`,
+          };
+        }
         return {
           ok: false,
           code: "EVIDENCE_RECORD_ID_MISSING",
           auditDetail: `EVIDENCE_RECORD_ID_MISSING / 422 · 仅填来源「${source}」，缺少可绑定当前回传包 ${scope.importPackageId} 的独立记录号`,
-          message: `请提供可核验的独立归档记录编号（如 ARC-104，可在「独立记录号」填写或在「独立来源」中以「归档服务 / ARC-104」写明），仅填来源系统名称无法证明归属回传包 ${scope.importPackageId}。`,
+          message: `请提供可核验的独立归档记录编号（如 ARC-104，可在「独立记录号」填写或在「独立来源」中以「归档服务 / ARC-104」写明），仅填来源系统名称或版本号无法证明归属回传包 ${scope.importPackageId}。`,
         };
       }
       return { ok: true, parsed };
@@ -1382,8 +1491,20 @@
         message: `这份回执属于第 ${oldRound} 次运行（${wrongRunId}），请补充第 ${curRound} 次运行（${scope.runId}）的归档记录。`,
       };
     }
+    for (const snapIdUpper of mentionedSnapIds) {
+      const hit = findSnapshotRecordById(snapIdUpper);
+      if (hit && ((hit.snap.runId && String(hit.snap.runId).toUpperCase() !== curRunUpper) || hit.task.id !== t.id)) {
+        const oldRound = parseRunSeqFromId(hit.snap.runId) || 1;
+        return {
+          ok: false,
+          code: "EVIDENCE_RECEIPT_RUN_CONFLICT",
+          auditDetail: `EVIDENCE_RECEIPT_RUN_CONFLICT / 409 · 回执指向历史快照 ${hit.snap.id}（归属 ${hit.snap.runId || hit.task.id}），拒绝绑定至 ${scope.runId}`,
+          message: `这份回执指向历史快照 ${hit.snap.id}（属于第 ${oldRound} 次运行 ${hit.snap.runId || ""}），请补充第 ${curRound} 次运行（${scope.runId}）的新归档记录号。`,
+        };
+      }
+    }
     for (const r of priorRescores) {
-      const priorCodes = Array.isArray(r.receiptCodes) && r.receiptCodes.length ? r.receiptCodes : extractStructuredReceiptIds(r.source, false);
+      const priorCodes = Array.isArray(r.receiptCodes) && r.receiptCodes.length ? r.receiptCodes : extractStructuredReceiptIds(r.source, false, parsed.internalSet).codes;
       const codeOverlap = parsed.allCodes.find((c) => priorCodes.includes(c));
       const exactSameWithCodes = Boolean(parsed.boundCodes.length && normalizeReceiptSource(parsed.displaySource) === normalizeReceiptSource(r.source));
       if (codeOverlap || exactSameWithCodes) {
@@ -1408,11 +1529,19 @@
       };
     }
     if (!parsed.boundCodes.length) {
+      if (parsed.rejectedInternal.length) {
+        return {
+          ok: false,
+          code: "EVIDENCE_INVALID_INTERNAL_ID",
+          auditDetail: `EVIDENCE_INVALID_INTERNAL_ID / 422 · 「${parsed.rejectedInternal[0]}」属于平台内部样本/作业/接口标识，不可充当独立回执编号`,
+          message: `「${parsed.rejectedInternal[0]}」属于平台内部样本、作业或接口标识，不能充当独立归档回执编号；请填写独立来源系统与第 ${curRound} 次运行（${scope.runId}）的独立归档记录号（如 归档服务 / A-002）。`,
+        };
+      }
       return {
         ok: false,
         code: "EVIDENCE_RECORD_ID_MISSING",
-        auditDetail: `EVIDENCE_RECORD_ID_MISSING / 422 · 仅填来源「${source}」，缺少可绑定至 ${scope.runId} 的独立归档记录号`,
-        message: `请提供可核验的独立归档记录编号（如 A-002，可在「独立记录号」填写或在「独立来源」中以「归档服务 / A-002」写明），仅填来源系统名称无法证明归属第 ${curRound} 次运行（${scope.runId}）。`,
+        auditDetail: `EVIDENCE_RECORD_ID_MISSING / 422 · 仅填来源「${source}」（记录号「${recordIdInput || "空"}」），缺少可绑定至 ${scope.runId} 的独立归档记录号`,
+        message: `请提供可核验的独立归档记录编号（如 A-002，可在「独立记录号」填写或在「独立来源」中以「归档服务 / A-002」写明），仅填来源系统名称或服务版本号无法证明归属第 ${curRound} 次运行（${scope.runId}）。`,
       };
     }
     return { ok: true, parsed };
@@ -1463,8 +1592,13 @@
         const recordIdInput = (document.getElementById("obs-record-id")?.value || "").trim();
         const note = document.getElementById("obs-note").value.trim();
         const result = document.getElementById("obs-result").value;
-        if ((!source && !recordIdInput) || !note || !result || !document.getElementById("obs-verified").checked)
+        if (!source || !note || !result || !document.getElementById("obs-verified").checked) {
+          if (!source && recordIdInput) {
+            audit(`阻断缺来源的补证回执 ${t.id} / ${sample.id}`, `EVIDENCE_SOURCE_MISSING / 422 · 独立来源为空（记录号「${recordIdInput}」）`);
+            return warn(`请填写独立来源系统（如「归档服务」或「归档服务 / ${isImportTask ? "ARC-104" : "A-002"}」），未写明独立来源时无法采信。`);
+          }
           return warn("请填全来源、观察结果及补证依据，并勾选核验。");
+        }
         const check = validateEvidenceReceiptSubmission(t, sample.id, scope, source, recordIdInput, note);
         if (!check.ok) {
           audit(`阻断非法或跨范围补证回执 ${t.id} / ${sample.id}`, check.auditDetail);
@@ -4750,7 +4884,7 @@
                 <button class="btn btn-primary" id="btn-resume-run" ${!canOperateRun ? "disabled" : ""}>恢复运行</button>
                 <button class="btn btn-danger-outline" id="btn-cancel-run" ${!canOperateRun ? "disabled" : ""}>取消运行</button>
               ` : `
-                <button class="btn btn-secondary" id="btn-enter-running" ${runStartBlocked ? `disabled title="${isImportMode ? "外部已有记录接收模式不直接驱动被测对象执行，禁止虚构独立运行" : "当前未满足启动运行条件"}"` : ""}>${alreadyCompletedSameRun || awaitingRerunAfterReconcile ? "发起新一轮独立运行" : "启动正式运行"}</button>
+                <button class="btn btn-secondary" id="btn-enter-running" ${runStartBlocked ? `disabled title="${isImportMode ? "外部已有记录接收模式不直接驱动被测对象执行，禁止虚构独立运行" : "当前未满足启动运行条件"}"` : ""}>${t.tier === "explore" ? (t.runStatus === "已完成" ? "发起新一轮探索运行" : "启动探索运行") : (alreadyCompletedSameRun || awaitingRerunAfterReconcile ? "发起新一轮独立运行" : "启动正式运行")}</button>
                 <button class="btn btn-primary" id="btn-start-run" ${runCompleteBlocked ? `disabled title="${completeBtnTitle}"` : ""}>${completeBtnLabel}</button>
                 ${t.runStatus === "异常核查（RECONCILING）" ? `<span class="muted" style="color:var(--danger);font-weight:600;">上次取消运行的核对尚未完成，核对完成前不能重跑</span>` : ""}
               `}
@@ -4806,12 +4940,28 @@
             <div><strong>历史快照结论与本轮运行限制分离：</strong>下方展示的是已发布历史快照 <span class="mono">${esc(t.snapshotId)}</span> 的不可变结论（${esc(step6Verdict)}）；但任务当前存在未出报的新一轮运行（${esc(activeRestriction.label)}），当前轮 CI 门禁与业务验收暂不放行，请待第⑤步新运行完成出报后再更新放行状态。</div>
           </div>
         ` : ""}
-        ${t.tier === "explore" ? `
-          <div class="alert ${objVerAccessGap ? "alert-warning" : "alert-info"}" id="step6-explore-banner">
-            <div><strong>非正式研发结果${objVerAccessGap ? " · 接入未重验" : ""}：</strong>本报告来自「探索评测」，不可用于正式验收或发版放行。${objVerAccessGap ? `【接入未重验 · 已批准 DEC-104-01 方案 A】${esc(objVerAccessGap.summary)}；探索模式允许带警告快跑并在报告标注「接入未重验」，转正式或专项任务前须完成对应接入方式重验。` : ""}</div>
+        ${t.tier === "explore" ? (() => {
+          const runAccessSnap = t.exploreRunAccessSnapshot || null;
+          const reportHadGap = runAccessSnap ? Boolean(runAccessSnap.hadAccessGap) : Boolean(objVerAccessGap);
+          const reportGapSummary = runAccessSnap ? (runAccessSnap.gapSummary || "") : (objVerAccessGap?.summary || "");
+          const liveHasGap = Boolean(objVerAccessGap);
+          const readinessChanged = Boolean(runAccessSnap && liveHasGap !== reportHadGap);
+          return `
+          <div class="alert ${reportHadGap ? "alert-warning" : "alert-info"}" id="step6-explore-banner">
+            <div><strong>非正式研发结果${reportHadGap ? " · 接入未重验" : ""}：</strong>本报告来自「探索评测」，不可用于正式验收或发版放行。${reportHadGap
+              ? `【执行当时状态 · 接入未重验（已批准 DEC-104-01 方案 A）】本次探索运行（${esc(runAccessSnap?.runId || "本次执行")} · ${esc(runAccessSnap?.objectVersion || curObjVer)}）执行当时：${esc(reportGapSummary)}；该标注按执行当时固化保留，不随事后接入验证状态改写，转正式或专项任务前须完成对应接入方式重验。`
+              : `（本次探索运行 ${esc(runAccessSnap?.runId || "本次执行")} 执行当时，所选版本 ${esc(runAccessSnap?.objectVersion || curObjVer)} 的「${esc(runAccessSnap?.reqMode || "当前")}」接入方式已验证通过，报告结论与当时标记保持固化不变。）`}</div>
             <button class="btn btn-primary btn-sm" id="btn-promote-formal">一键转为正式评测任务</button>
           </div>
-        ` : ""}
+          ${readinessChanged ? `
+            <div class="alert alert-info" id="step6-explore-live-readiness">
+              <div><strong>当前对象最新就绪态参考（不改写上方历史报告标注）：</strong>${reportHadGap && !liveHasGap
+                ? `版本 ${esc(curObjVer)} 的「${esc(runAccessSnap.reqMode || "当前")}」接入现已完成重验并就绪；上方历史报告仍保留执行当时的未重验记录，如需生成已重验的新探索结果，请在第⑤步重新发起探索运行。`
+                : `版本 ${esc(curObjVer)} 后续发生了接入校验变更（当前 ${esc(objVerAccessGap?.exLabel || "所选接入方式")} 需重新核验），仅影响后续新运行或转正式任务，不回溯改写上方已完成探索报告当时的已验记录。`}</div>
+            </div>
+          ` : ""}
+        `;
+        })() : ""}
         ${missingCount > 0 && blockFailCount > 0 ? `
           <div class="alert alert-warning" id="coexist-verdict-alert" data-error-code="${esc(reasonCodes.join(","))}">
             <div><strong>当前有 ${blockFailCount} 项未通过，另有 ${missingCount} 项等待人工评审锁定或补充结果：</strong>${step6Verdict === "暂不能判定" ? "本次评测暂不能判定且暂不能放行，请先完成待处理项；若补齐后仍有未通过项，本次评测将被拦截。" : "按该任务历史冻结规则，本次评测结论为「拦截（不通过）」，禁止放行。"}</div>
@@ -7364,7 +7514,7 @@
         cloned.planStatus = cloned.tier === "explore" ? "探索免冻结" : "草稿";
         cloned.runStatus = "未开始"; cloned.cleanStatus = "未开始"; cloned.verdict = "待运行";
         cloned.samples = []; cloned.snapshots = []; cloned.historySnapshots = []; cloned.snapshotId = null;
-        cloned.rescores = []; cloned.attempts = []; cloned.importVerifyRecords = []; cloned.deliveryReceipt = null; cloned.evidenceImportId = null; cloned.consumedImportIds = []; cloned.supersededImportMap = {}; cloned.selectedImportId = null; cloned.runWaitReason = null;
+        cloned.rescores = []; cloned.attempts = []; cloned.importVerifyRecords = []; cloned.deliveryReceipt = null; cloned.evidenceImportId = null; cloned.consumedImportIds = []; cloned.supersededImportMap = {}; cloned.selectedImportId = null; cloned.runWaitReason = null; cloned.exploreRunAccessSnapshot = null;
         cloned.autoScoreAttempt = 0; cloned.lastRescoredSnapId = null;
         cloned.runSeq = 0; cloned.activeRunId = null; cloned.lastCompletedRunId = null; cloned.cancelledRunId = null; cloned.lastReconciledRunId = null; cloned.frozenSamplesManifest = null;
         cloned.manualCaseDone = false;
@@ -7688,7 +7838,7 @@
         cloned.name = `${t.name.split("（新修订")[0]}（新修订 ${cloned.revision}）`;
         cloned.historySnapshots = [...t.historySnapshots, ...t.snapshots];
         cloned.samples = []; cloned.snapshots = []; cloned.snapshotId = null;
-        cloned.rescores = []; cloned.attempts = []; cloned.importVerifyRecords = []; cloned.evidenceImportId = null; cloned.consumedImportIds = []; cloned.supersededImportMap = {}; cloned.selectedImportId = null; cloned.runWaitReason = null;
+        cloned.rescores = []; cloned.attempts = []; cloned.importVerifyRecords = []; cloned.evidenceImportId = null; cloned.consumedImportIds = []; cloned.supersededImportMap = {}; cloned.selectedImportId = null; cloned.runWaitReason = null; cloned.exploreRunAccessSnapshot = null;
         cloned.autoScoreAttempt = 0; cloned.lastRescoredSnapId = null;
         cloned.runSeq = 0; cloned.activeRunId = null; cloned.lastCompletedRunId = null; cloned.cancelledRunId = null; cloned.lastReconciledRunId = null; cloned.frozenSamplesManifest = null;
         cloned.manualCaseDone = false;
@@ -8056,7 +8206,9 @@
         sv.runStatus = "运行中"; sv.verdict = "待运行";
         (sv.attempts ||= []).push({
           id: sv.activeRunId,
-          note: nextSeq > 1 ? "发起新一轮独立运行（按冻结清单逐项核对，历史独立回读证据不跨运行复用）" : "启动正式运行",
+          note: sv.tier === "explore"
+            ? (nextSeq > 1 ? "发起新一轮探索运行（独立记录执行当时接入校验状态）" : "启动探索运行")
+            : (nextSeq > 1 ? "发起新一轮独立运行（按冻结清单逐项核对，历史独立回读证据不跨运行复用）" : "启动正式运行"),
           status: "运行中",
         });
         if (sv.tier === "special") ensureSpecialHumanBatch(sv);
@@ -8258,7 +8410,26 @@
             evidence: `P07 ${specHb?.id || "—"}（第 ${roundNum} 轮｜一评 ${specHb?.rater1Verdict} / 二评 ${specHb?.rater2Verdict} / 仲裁 ${specHb?.arbiterVerdict || "一致"} / 锁定 ${specHb?.lockedBy}）＋ 跨环境验收（${sv.specialCrossEnvBy}）`,
           });
         }
-        if (sv.tier === "explore") sv.samples.forEach(sample => { sample.validity = "有效（非正式）"; });
+        if (sv.tier === "explore") {
+          sv.samples.forEach(sample => { sample.validity = "有效（非正式）"; });
+          const execObjVer = sv.objectVersion || getObject(sv.objectId)?.swVersion || "";
+          const execMeta = getObjVersionMeta(sv.objectId, execObjVer);
+          const execVerifiedModes = Array.isArray(execMeta?.verifiedModes)
+            ? [...execMeta.verifiedModes]
+            : (execMeta?.verified ? [getObject(sv.objectId)?.access || "API"] : []);
+          const execGap = getObjVersionAccessGap(sv.objectId, execObjVer, sv);
+          sv.exploreRunAccessSnapshot = {
+            runId: sv.activeRunId || curRunId,
+            objectId: sv.objectId,
+            objectVersion: execObjVer,
+            reqMode: getRequiredAccessModeForTask(sv),
+            executorId: sv.executorId || null,
+            verifiedModesAtRun: execVerifiedModes,
+            hadAccessGap: Boolean(execGap),
+            gapKind: execGap?.kind || null,
+            gapSummary: execGap?.summary || null,
+          };
+        }
         if (!isImportMode) {
           sv.lastCompletedRunId = sv.activeRunId || curRunId;
           const firstRunRec = (sv.attempts || []).find((a) => a.id === sv.lastCompletedRunId);
