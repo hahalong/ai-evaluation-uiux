@@ -1,0 +1,62 @@
+﻿操作ID,HTTP方法,OpenAPI路径,契约所属模块,P02-BL-1.1技术分层,归属父任务与Owner,子任务或规划归口,生效批次,基线契约与规则要点
+op011,POST,/api/v1/record-imports,数据处理,Part A（L1 控制层）,AIEV-5（龙海燕）,待明确承接增量（A-NEW-05；不沿用 AIEV-28 仅授 op084–087 原授权）,B1,外部已有记录回传唯一公开入口（RUL-12，record-manifest/v2，无 run/attempt；含受派执行回传分支；冻结前预核验/采信/AC-09行级补传参数待与数据处理&方案管理 Owner 共同评审）
+op015,POST,/api/v1/tasks,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-26（WP-14）,B1,创建统一评测任务，内嵌需求受理与同源查重（AU16）
+op016,GET,/api/v1/tasks,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-26（WP-14）,B1,任务台账列表查询（按档位/状态/权限域过滤，默认过滤示例）
+op017,GET,/api/v1/tasks/{id},流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-26（WP-14）,B1,任务详情与聚合投影查询
+op018,PUT,/api/v1/tasks/{task_id}/plan,方案管理,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-34（WP-14）,B1,方案继承展开、批量覆盖与配置摘要重算（R-03、复合门禁）
+op019,POST,/api/v1/plans/{id}/preflight,方案管理,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-26（WP-15）,B1,6 维只读预检矩阵（不占设备不预留预算，绑定 configFullDigest）
+op020,POST,/api/v1/plans/{id}/confirmations,方案管理,Part A（L1 控制层）,AIEV-5（龙海燕）,A-NEW-01（WP-15）,B1,业务/技术/质审确认与套件继承（DEC-104-02/07 方案 A）
+op021,POST,/api/v1/plans/{id}/freeze,方案管理,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-26（WP-15）,B1,原子冻结生成不可变 run_manifest（固定 verdict_rule_version）
+op022,POST,/api/v1/tasks/{id}/starts,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-26（WP-16）,B1,启动运行与另起新运行（与冻结分离；受理前经 AIEV-5→AIEV-4/registry 就绪查询 Port 实时复核接入就绪、权限与预算，正式/专项「需重验」拒收，探索带警告并固化启动态；202 返回异步 Receipt{operation_id}，须查 operations/{id} 与 op119 获取权威投影）
+op023,POST,/api/v1/runs/{id}/cancel,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-27（WP-16）,B1,取消运行（进 CANCELLING→RECONCILING，下发心跳取消，禁直接完成）
+op024,POST,/api/v1/runtime-checkpoints/{id}:resume,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-27（WP-16）,B1,人工检查点恢复（仅真实检查点使用，必传 checkpoint_id/resume_key/expected_version/input_evidence_refs；无尝试用户暂停/预算等待恢复见 A8-07 待差异评审）
+op051,POST,/internal/v1/actions/prepare,流程编排,Part A 控制账本 / Part B 调用,AIEV-5（龙海燕）,AIEV-27（WP-16）,B1,外部副作用动作准备落账（先落账再调用）
+op052,POST,/internal/v1/actions/{id}/receipts,流程编排,Part A 控制账本 / Part B 调用,AIEV-5（龙海燕）,AIEV-27（WP-16）,B1,外部动作真实回执回写（接口字段保存 raw_state，领域展示另做中文映射）
+op072,GET,/api/v1/tasks/{id}/plan,方案管理,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-26（WP-14）,B1,查询任务当前方案修订与继承/缺口详情
+op079,POST,/api/v1/tasks/{id}/cancel,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-27（WP-16）,B1,任务级取消请求受理（同 op023 核清闭环）
+op080,POST,/api/v1/pilots,方案管理,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-29（WP-15）,B1,发起试评（按 WA-03 拆 EXECUTE/SCORE 段或人工试评）
+op081,GET,/api/v1/pilots/{id},方案管理,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-29（WP-15）,B1,查询试评进度与结果
+op082,POST,/api/v1/pilots/{id}/completions,方案管理,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-29（WP-15）,B1,试评完成确认与完整摘要绑定
+op084,POST,/api/v1/trials/{id}/manual-executions,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-28（WP-17）,B1,创建人工现场采集执行单（不派计算 Worker）
+op085,POST,/api/v1/manual-executions/{id}/start,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-28（WP-17）,B1,启动人工现场采集
+op086,POST,/api/v1/manual-executions/{id}/steps,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-28（WP-17）,B1,提交人工现场采集分步回执与附件
+op087,POST,/api/v1/manual-executions/{id}/complete,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-28（WP-17）,B1,完成人工现场采集并转入证据核验
+op107,POST,/api/v1/attempts/{id}/reconciliations,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-27（WP-16）,B1,按 attempt 追加核查事实（多尝试部分核清保持 RECONCILING、排队无尝试由 workflow 核清直终、迟到回执不清除新轮 active_run_id；全部收齐才原子置 CANCELLED）
+op118,GET,/api/v1/runs,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,A-NEW-02（FE09 全局台账）,B1,全局跨任务运行台账查询（UX-P1-01）
+op119,GET,/api/v1/tasks/{id}/runtime-records,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,A-NEW-02（FE09 记录查询）,B1,任务运行/试验/尝试与回传记录明细查询
+op131,POST,/api/v1/requirements,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,A-NEW-01（WP-14）,B1,需求受理创建（与第①步统一，同源查重）
+op132,GET,/api/v1/requirements/{id},流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,AIEV-26（WP-14）,B1,查询需求详情与修订
+op133,PATCH,/api/v1/requirements/{id},流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,A-NEW-01（WP-14）,B1,需求修订更新（并发版本校验，冲突不覆写）
+op134,POST,/api/v1/requirements/{id}/confirmations,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）,A-NEW-01（WP-14）,B1,需求业务确认（绑定当前需求修订）
+op012,POST,/api/v1/objects,资产管理,Part B（保留 WP-09，写 L4 registry）,AIEV-4（王健）,AIEV-25（WP-09）,B1,登记对象身份与多版本（同 object_key 不重计；含三维预留与依赖清单）
+op013,POST,/api/v1/objects/{id}/access-profiles,资产管理,Part B（保留 WP-09，写 L4 registry）,AIEV-4（王健）,AIEV-25 / AIEV-35（WP-09）,B1,配置对象接入档案（AIEV-35 仅限 credential_ref 脱敏持久化与安全回读）
+op014,POST,/api/v1/access-profiles/{id}/validate,执行器,Part B（L3 执行适配层）,AIEV-4（王健）,B-NEW-01（WP-09/11/12）,B1,受理接入验证（execution 调 registry 公开 Port 创建 validation，派 VALIDATION Worker）
+op070,GET,/api/v1/objects,资产管理,Part B（保留 WP-09，读 L4 registry）,AIEV-4（王健）,AIEV-25（WP-09）,B1,对象目录查询（含业务域隔离与停用筛选）
+op071,GET,/api/v1/objects/{id},资产管理,Part B（保留 WP-09，读 L4 registry）,AIEV-4（王健）,AIEV-25（WP-09）,B1,对象详情、多版本台账与停用影响反查
+op033,GET,/api/v1/results/{snapshot_id},结果与报告,Part C（L4/P08 外部消费契约）,P08 AIEV-10（田庆博）,AIEV-30（历史不挪；增量归 P08）,B1,读取固定不可变结果快照（历史快照与当前运行限制解耦）
+op049,POST,/internal/v1/work/claim,任务调度,Part C（L5 调度基础设施）,P14 AIEV-16 / infra（姜都）,AIEV-122（三仓联调中；AIEV-125 仅应用网关交付，不代表三仓联调完成）,B1,Worker 出站领取作业（核验 ApprovedWorkerRegistration，无匹配 204）
+op050,POST,/internal/v1/work/{id}/heartbeat,任务调度,Part C（L5 调度基础设施）,P14 AIEV-16 / infra（姜都）,AIEV-122（三仓联调中；AIEV-125 仅应用网关交付，不代表三仓联调完成）,B1,Worker 心跳续租与控制指令（带 epoch/generation/递增seq；返回 control.action + control.allowed_actions + 收缩 work_grant；取消在服务端事务即时拒新）
+op053,POST,/internal/v1/uploads,证据管理,Part C（L4 evidence 底座）,P08 AIEV-10 / L4 evidence,AIEV-30（历史不挪）,B1,Worker 内部证据/报告制品预签名上传
+op054,POST,/internal/v1/evidence/commit,证据管理,Part C（L4 evidence 底座）,P08 AIEV-10 / L4 evidence,AIEV-30（历史不挪）,B1,Worker 内部证据 64 位 SHA-256 核验提交
+op055,POST,/internal/v1/evidence/projections,证据管理,Part C（L4 evidence 底座）,P08 AIEV-10 / L4 evidence,Part C（L4 evidence）,B1,证据安全投影查询（按用途授权隔离参考）
+op061,POST,/internal/v1/engine-invocations/{id}/receipts,任务调度,Part C（L5 调度基础设施）,P14 AIEV-16 / infra（姜都）,AIEV-122（WP-10）,B2,框架引擎调用回执登记
+op062,POST,/internal/v1/runtime-checkpoints,任务调度,Part C（L5 调度基础设施）,P14 AIEV-16 / infra（姜都）,AIEV-27 消费 / AIEV-122 提供,B1,运行检查点持久化保存
+op064,POST,/internal/v1/resources/{id}/release,任务调度,Part C（L5 调度基础设施）,P14 AIEV-16 / infra（姜都）,AIEV-122（WP-10）,B1,内部受控资源释放与复位回池（严格对齐 openapi.json#/components/schemas/op064Request，additionalProperties=false：必填 lease_id、resource_epoch、expected_cleanup_revision、reset_evidence_refs、cleanup_evidence_ids，可选核对 work_attempt_id/attempt_id；owner 由 lease_id 实际持有者派生，独立验证定位技术 work_attempt 不伪造正式 attempt，缺证/旧代次/失败拒回池）
+op066,POST,/api/v1/resources,任务调度,Part C（L5 调度基础设施）,P14 AIEV-16 / infra（姜都）,AIEV-36（建议从 AIEV-5 改挂）,B1,受控资源/设备登记与代次管理
+op073,POST,/api/v1/uploads,证据管理,Part C（L4 evidence 底座）,P08 AIEV-10 / L4 evidence,AIEV-30（历史不挪；增量归 P08）,B1,前端受控文件上传初始化
+op074,POST,/api/v1/uploads/{id}/commit,证据管理,Part C（L4 evidence 底座）,P08 AIEV-10 / L4 evidence,AIEV-30 / A-NEW-02 协同,B1,前端受控文件摘要提交与归属核验
+op075,POST,/api/v1/files/{id}/download-tickets,证据管理,Part C（L4 evidence 底座）,P08 AIEV-10 / L4 evidence,AIEV-30（历史不挪）,B1,受控文件下载票据（承载 A8 结果导出下载，实时鉴权）
+op076,GET,/api/v1/resources,任务调度,Part C（L5 调度基础设施）,P14 AIEV-16 / infra（姜都）,AIEV-16 / AIEV-122,B1,受控资源/环境列表与隔离态查询
+op088,POST,/internal/v1/work/{id}/complete,任务调度,Part C 提供 / Part B 消费,P14 AIEV-16 / infra + AIEV-4,AIEV-122 + B-NEW-01,B1,Worker 类型化工作完成提交（VALIDATION/PILOT/EXECUTE，同事务写 Outbox）
+op105,POST,/api/v1/evidence/commit,证据管理,Part C（L4 evidence 底座）,P08 AIEV-10 / L4 evidence,AIEV-30（历史不挪）,B1,外部/人工证据公开提交入口
+op106,POST,/internal/v1/attempts/{id}/completions,任务调度,Part C 提供 / Part B 消费,P14 AIEV-16 / infra + AIEV-4,AIEV-122 + AIEV-27,B1,正式自动执行尝试 attempt 完成事实提交（与 op088 工作完成区分；仅正式执行，不用于独立验证）
+op108,POST,/api/v1/attempts/{id}/cleanup-verifications,任务调度,Part C 提供（P14/dispatch） / Part A 获准用户消费（AIEV-27 现有承接）,P14 AIEV-16 / infra + AIEV-4,AIEV-27（仅限获准用户对真实正式 attempt 追加清理核验；严禁无正式 attempt 的独立验证 Worker 调用）,B1,获准用户对真实正式 attempt 提交清理核验（要求用户身份与真实 attempt_id；无正式尝试的 VALIDATION Worker 改走内部 op064）
+op111,POST,/api/v1/manual-executions/{id}/heartbeat,任务调度,Part C（L5 调度基础设施）,P14 AIEV-16 / infra（姜都）,AIEV-36（建议从 AIEV-5 改挂）,B1,人工现场采集租约心跳续租
+op130,GET,/api/v1/uploads/{id},证据管理,Part C（L4 evidence 底座）,P08 AIEV-10 / L4 evidence,AIEV-30（历史不挪）,B1,上传状态与摘要核验结果查询
+A8-01,MAPPING,POST /objects + POST /objects/{id}/access-profiles（代 POST /objects/{id}/versions）,资产管理,Part B（保留 WP-09）,AIEV-4（王健）,AIEV-25 / AIEV-35,B1（待后续扩充）,A8 待补能力 #1：当前不新增接口，以 op012+op013 表达对象多版本
+A8-02,MAPPING,POST /api/v1/review-assignments/{id}/reassign（代 POST /reviews/{id}/claim）,人工评测,Part C（P07 外部契约）,P07,P07 外部模块,B1（待后续扩充）,A8 待补能力 #2：当前以转派承载，不新增平行路径
+A8-03,MAPPING,POST /api/v1/files/{id}/download-tickets（代 GET /results/{id}/export）,证据管理,Part C（P08 / L4 evidence）,P08 AIEV-10,AIEV-30,B1（待后续扩充）,A8 待补能力 #3：当前以 op075 受控下载票据承载导出
+A8-04,MAPPING,GET /api/v1/budgets（代 GET /runs/{id}/costs）,预算管理,Part C（P14 外部契约）,P14 AIEV-16（姜都）,AIEV-16,B1/B2（待后续扩充）,A8 待补能力 #4：当前以预算查询接口承载用量视图
+A8-05,MAPPING,POST /api/v1/price-rules（待补 GET /price-rules）,预算管理,Part C（P14 外部契约）,P14 AIEV-16（姜都）,AIEV-16,B2（待后续扩充）,A8 待补能力 #5：随 P14 B2 补齐价格规则查询
+A8-06,MAPPING,GET /api/v1/operations/{id} + op119（代 GET /actions/{id}）,运行保障/流程编排,Part A + Part C（P15）,AIEV-5 / P15,A-NEW-02 / P15,B1（待后续扩充）,A8 待补能力 #6：当前以异步操作查询与运行记录明细承载动作详情
+A8-07,GAP_REVIEW,待差异评审：无在途尝试用户暂停命令与三类 WAITING 恢复（不篡改 op024 检查点语义）,流程编排,Part A（L1 控制层）,AIEV-5（龙海燕）＋ 流程编排 Owner,A-NEW-01 / 差异评审增量,B1（差异评审）,覆盖用户暂停命令、持久化位置及 USER_PAUSED / 人工等待 / BUDGET_EXHAUSTED 恢复授权、版本与幂等重放；仅真实检查点沿用 op024

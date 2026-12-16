@@ -1,0 +1,89 @@
+{
+ "figures": [
+  {
+   "figure": "3-1",
+   "file": "图3-1.png",
+   "org_name_in_card": false
+  },
+  {
+   "figure": "3-2",
+   "file": "图3-2.png",
+   "org_name_in_card": false
+  },
+  {
+   "figure": "3-3",
+   "file": "图3-3.png",
+   "org_name_in_card": false
+  },
+  {
+   "figure": "3-4",
+   "file": "图3-4.png",
+   "org_name_in_card": false
+  },
+  {
+   "figure": "3-5",
+   "file": "图3-5.png",
+   "org_name_in_card": false
+  },
+  {
+   "figure": "3-6",
+   "file": "图3-6.png",
+   "org_name_in_card": false
+  },
+  {
+   "figure": "3-7",
+   "file": "图3-7.png",
+   "org_name_in_card": false
+  },
+  {
+   "figure": "3-8",
+   "file": "图3-8.png",
+   "org_name_in_card": false
+  },
+  {
+   "figure": "3-9",
+   "file": "图3-9.png",
+   "org_name_in_card": false
+  },
+  {
+   "figure": "3-10",
+   "file": "图3-10.png",
+   "org_name_in_card": false
+  },
+  {
+   "figure": "3-11",
+   "file": "图3-11.png",
+   "org_name_in_card": false
+  }
+ ],
+ "pages": [
+  {
+   "page": "prd-r4.1",
+   "width": 1440,
+   "console_errors": [],
+   "page_horizontal_overflow": false,
+   "org_name_visible": false
+  },
+  {
+   "page": "prd-r4.1",
+   "width": 320,
+   "console_errors": [],
+   "page_horizontal_overflow": true,
+   "org_name_visible": false
+  },
+  {
+   "page": "prototype-r6",
+   "width": 1440,
+   "console_errors": [],
+   "page_horizontal_overflow": false,
+   "org_name_visible": false
+  },
+  {
+   "page": "prototype-r6",
+   "width": 320,
+   "console_errors": [],
+   "page_horizontal_overflow": false,
+   "org_name_visible": false
+  }
+ ]
+}
