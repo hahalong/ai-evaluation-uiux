@@ -540,6 +540,15 @@ fieldset { border:none; padding:0; margin:0; min-inline-size:0; }
 .data-table .tools {min-width:130px}
 .table-wrap .reason {max-width:195px;white-space:normal}
 #review-warning {position:sticky;bottom:0;background:white}
+/* Keep the import dialog's persistent warning and footer clear of transient notices. */
+#modal-root:has(#manifestText) ~ .toast-root {
+  top: 12px;
+  right: 12px;
+  bottom: auto;
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
+}
+#modal-root:has(#manifestText) ~ .toast-root .toast:not(:last-child) { display:none }
 @media(max-width:1150px){.topbar{height:auto;flex-wrap:wrap;padding:8px 12px}.topbar-right{flex-wrap:wrap}}
 @media(max-width:768px){
 .blind,.grid-2,.grid-3,.grid-4,.form-grid {grid-template-columns:minmax(0,1fr)}

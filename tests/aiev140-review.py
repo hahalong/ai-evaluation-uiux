@@ -506,8 +506,8 @@ def open_003():
     click('button[data-open-task="TASK-2026-003"]')
 
 
-def assigned_import():
-    fresh()
+def assigned_import(width=1280):
+    fresh(width)
     reassign("003")
     open_003()
     click("#btn-confirm-tech")
@@ -522,6 +522,20 @@ def assigned_import():
     click("#btn-go-import-for-task")
     click("#btn-fill-manifest-demo")
     return json.loads(loc("#manifestText").input_value())
+
+
+def assert_import_conflict():
+    warning = loc("#review-warning")
+    notice = loc("#toast-root .toast").last
+    for el in (warning, notice):
+        assert el.is_visible() and el.get_attribute("data-error-code") == "ERR_DIFF_PAYLOAD_409"
+        text = el.inner_text()
+        assert "已用于其他内容" in text and "新的流水号" in text
+        assert not any(code in text for code in ("409", "ERR_", "PAYLOAD", "flow_id", "idempotency_key"))
+    assert warning.inner_text() == notice.inner_text()
+    box = notice.bounding_box()
+    assert box["y"] + box["height"] <= warning.bounding_box()["y"]
+    assert box["x"] >= 0 and box["x"] + box["width"] <= page.viewport_size["width"]
 
 
 def adopt_manifest(m):
@@ -601,7 +615,7 @@ m = assigned_import()
 assert m["flow_id"] != "FLOW-2026-003-01"
 fill("#manifestText", json.dumps(dict(m, flow_id="FLOW-2026-003-01")))
 click("#review-submit")
-assert "409" in loc("#review-warning").inner_text()
+assert_import_conflict()
 shot("R3-P1-seed")
 package = adopt_manifest(m)
 step(5)
@@ -614,19 +628,19 @@ shot("R3-P1-replay")
 m["records"][0]["trace_ref"] = "s3://intranet-ai-eval/traces/new.log"
 fill("#manifestText", json.dumps(m))
 click("#review-submit")
-assert "409" in loc("#review-warning").inner_text()
+assert_import_conflict()
 click("#manifest-quick-box summary")
 select("#import-task", "TASK-2026-003")
 fill("#import-flow", m["flow_id"])
 click("#btn-op011-register")
-assert "409" in loc("#review-warning").inner_text()
+assert_import_conflict()
 shot("R3-P1-cross")
 fill("#import-flow", "FLOW-2026-003-01")
 click("#btn-op011-register")
 assert "003-r1" in loc("#review-warning").inner_text()
 select("#import-outcome", "fail")
 click("#btn-op011-register")
-assert "409" in loc("#review-warning").inner_text()
+assert_import_conflict()
 click("#review-close")
 assert loc("tr").filter(has_text=m["flow_id"]).count() == 1
 open_003()
@@ -670,6 +684,12 @@ go("P12-UI-01")
 click('button[data-open-task="TASK-2026-005"]')
 assert "发起新一轮独立运行" in loc("#missing-evidence-alert").inner_text()
 click("#btn-retry-missing")
+# UX11: the next step must not send the user back to a read-only report.
+advice = loc('[data-error-code="RUN_ALREADY_COMPLETED"]').inner_text()
+assert "缺少回执" in advice and "发起新一轮独立运行" in advice
+assert not any(v in advice for v in ("第⑥步", "补证", "重新评分", "新建方案修订"))
+assert loc("#btn-enter-running").is_enabled()
+shot("R4-UX11-step5")
 click("#btn-enter-running")
 assert not loc("#omit-rag-receipt").is_checked()
 shot("R3-UX11-run")
@@ -678,6 +698,83 @@ assert "152/152" in loc("#coverage").inner_text()
 data = gate()
 assert data["gate_pass"] and data["snapshot_revision"] == "r3"
 shot("R3-UX11-pass")
+shot("R4-UX11-recovered")
+
+
+# UX12: both conflict routes preserve the accepted package, including on a phone.
+for width in (320, 1440):
+    demo = assigned_import(width)
+    first_flow = "FLOW-2026-003-01"
+    click("#manifest-quick-box summary")
+    select("#import-task", "TASK-2026-003")
+    fill("#import-flow", first_flow)
+    click("#btn-op011-register")
+    assert "003-r1" in loc("#review-warning").inner_text()
+    select("#import-outcome", "fail")
+    click("#btn-op011-register")
+    assert_import_conflict()
+    shot(f"R4-UX12-quick-{width}")
+    click("#review-close")
+    open_003()
+    step(5)
+    click("#newRecord")
+    fill("#manifestText", json.dumps(dict(demo, flow_id=first_flow)))
+    click("#review-submit")
+    assert_import_conflict()
+    shot(f"R4-UX12-file-{width}")
+    click("#review-close")
+    assert loc("#btn-start-run").is_disabled()
+    step(6)
+    assert "4/4" in loc("#coverage").inner_text()
+    data = check_003()
+    assert data["snapshot_revision"] == "r1" and data["import_flow_id"] == first_flow
+    assert data["import_package_id"] == "IMP-ZX-20261213-01" and data["gate_pass"]
+
+# UX14: explain why the former owner cannot supply missing records.
+m = assigned_import()
+m["records"] = [m["records"][1]]
+partial = adopt_manifest(m)
+role("eval_owner")
+supplement = loc("#btn-go-import-for-task")
+assert supplement.is_disabled()
+reason_id = supplement.get_attribute("aria-describedby")
+assert "仅当前绑定的评测负责人可补交" in loc("#" + reason_id).inner_text()
+loc("#" + reason_id).focus()
+shot("R4-UX14-denied")
+role("eval_successor")
+assert supplement.is_enabled()
+supplement.focus()
+shot("R4-UX14-allowed")
+
+# PM P2 and UX13: the last viewed runs tab was CI. Follow the new package through verification.
+assert check_003()["snapshot_revision"] == "r2"
+open_003()
+step(5)
+click("#newRecord")
+click("#btn-fill-manifest-demo")
+full = json.loads(loc("#manifestText").input_value())
+click("#review-submit")
+assert loc('[data-runs-sub="ledger"]').evaluate("el => el.classList.contains('active')")
+assert not loc("[data-gate-payload]").count()
+row = loc("tr").filter(has_text=full["flow_id"])
+verify = row.locator("[data-verify-import]")
+accepted = verify.get_attribute("data-verify-import")
+assert accepted != partial and verify.evaluate("el => el === document.activeElement")
+assert "待核验" in row.inner_text() and "TASK-2026-003" in row.inner_text()
+shot("R4-PM-ledger")
+verify.click()
+notice = loc("#toast-root .toast").last.inner_text()
+assert accepted in notice and "第⑤步" in notice and "③" not in notice
+shot("R4-UX13-verified")
+open_003()
+step(5)
+assert loc("#btn-start-run").is_enabled() and accepted in body()
+shot("R4-UX13-step5")
+click("#btn-start-run")
+assert "4/4" in loc("#coverage").inner_text()
+data = check_003()
+assert data["snapshot_revision"] == "r3" and data["import_package_id"] == accepted and data["gate_pass"]
+shot("R4-PM-r3")
 
 
 browser.close()

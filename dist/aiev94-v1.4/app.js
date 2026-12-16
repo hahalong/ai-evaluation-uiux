@@ -2457,9 +2457,11 @@
     document.getElementById("review-close").onclick = closeModal;
     if (action) document.getElementById("review-submit").onclick = submit;
   }
-  function warn(msg) {
+  function warn(msg, code = "") {
     const el = document.getElementById("review-warning");
     if (!el) return;
+    if (code) el.dataset.errorCode = code;
+    else delete el.dataset.errorCode;
     el.textContent = msg;
     el.setAttribute("tabindex", "-1");
     try { el.scrollIntoView({ block: "nearest", behavior: "instant" }); } catch (_) {}
@@ -3737,10 +3739,11 @@
   function getCaseSet(id) { return state.caseSets.find((c) => c.id === id); }
   function getSuite(id) { return state.suites.find((s) => s.id === id); }
   function getTask(id) { return state.tasks.find((t) => t.id === id); }
-  function toast(msg) {
+  function toast(msg, code = "") {
     const root = document.getElementById("toast-root");
     const el = document.createElement("div");
     el.className = "toast";
+    if (code) el.dataset.errorCode = code;
     el.textContent = msg;
     root.appendChild(el);
     setTimeout(() => el.remove(), 3400);
@@ -4509,7 +4512,7 @@
     if (old.taskId !== candidate.taskId || (key && key !== old) ||
         old.flowId !== candidate.flowId || old.digest !== candidate.digest ||
         (old.recordOutcome || "pass") !== candidate.recordOutcome) {
-      return {ok: false, code: "ERR_DIFF_PAYLOAD_409", message: "409 · 相同流水号或防重标识对应不同内容，已拒收。请核对后使用新流水号。"};
+      return {ok: false, code: "ERR_DIFF_PAYLOAD_409", message: "流水号或防重复导入编号已用于其他内容，本次未受理。请核对原包，提交新包时请使用新的流水号和防重复导入编号。"};
     }
     const snap = getTask(old.taskId)?.snapshots.find(s => s.importPackageId === old.id);
     return {ok: false, code: "DUPLICATE_IMPORT", importRec: old,
@@ -4638,7 +4641,8 @@
     if (im.bad || state.demoFlags.simulateImportDigestError) {
       im.pending = false;
       im.verified = false;
-      im.status = "核验失败 · 422 产物或附件摘要不一致";
+      im.status = "核验失败 · 产物或附件摘要不一致，请核对文件后使用新流水号提交";
+      im.errorCode = "ERR_DIGEST_422";
       audit(`op011 回传包核验失败 ${im.id}`, "ERR_DIGEST_422 · 摘要校验未通过");
       render();
       toast("回传包摘要校验未通过，无法用于评分。");
@@ -4649,7 +4653,9 @@
     im.status = "核验通过，可进入评分";
     audit(`op011 回传包核验通过 ${im.id}`, `任务 ${tk.id} · 流水 ${im.flowId} · 摘要 ${im.digest}`);
     render();
-    toast(`回传包 ${im.id} 核验通过，现可在任务第③/⑤步选择采信。`);
+    const next = tk.planStatus === "已冻结" || tk.tier === "explore"
+      ? "请到任务第⑤步选择并采信回传包。" : "请到任务第③步完成试评，冻结后再到第⑤步采信。";
+    toast(`回传包 ${im.id} 核验通过。${next}`);
     return true;
   }
 
@@ -7665,9 +7671,28 @@
     }
     return choices;
   }
+  function showImportIssue(result) {
+    warn(result.message, result.code);
+    toast(result.message, result.code);
+  }
+  function openAcceptedImport(im, message) {
+    state.topModule = "eval";
+    state.evalTab = "runs";
+    state.runsSub = "ledger";
+    state.activeTaskId = null;
+    state.isCreatingDraft = false;
+    state.importTargetTaskId = im.taskId;
+    done(message);
+    const verify = document.querySelector(`[data-verify-import="${CSS.escape(im.id)}"]`);
+    if (verify) {
+      verify.focus({preventScroll: true});
+      verify.scrollIntoView({block: "center", inline: "nearest"});
+    }
+  }
   function openManifest(bound){
     const targets = state.tasks.filter(canImportFor);
-    if (!targets.length || (bound && !targets.includes(bound))) return toast(denied);
+    const importDenied = "仅当前绑定的评测负责人可导入回传包，请核对任务授权。";
+    if (!targets.length || (bound && !targets.includes(bound))) return toast(importDenied, "ERR_SCOPE_403");
     const defId = targets.find(t=>t.id===(bound?.id || state.importTargetTaskId))?.id || targets.find(t=>t.tier!=="explore")?.id;
     const parser="zhixing-record-parser@v1.0",mapping="zhixing-office-mapping@v1.0";
     const receipt=uid("包");
@@ -7698,7 +7723,7 @@
       }))
     }, null, 2);
     dialog("导入离线／回灌数据",`
-      <div class="muted" style="margin-bottom:8px;">用于离线评测（数据回灌）：上传或粘贴结果清单（JSON）后进入异步核验，核验通过后方可评分。${helpTip("底层协议兼容既有回传契约，前台仅展示直白中文与必要字段；公网 URL 强制 403 拦截。")}</div>
+      <div class="muted" style="margin-bottom:8px;">用于离线评测（数据回灌）：上传或粘贴结果清单（JSON）后进入异步核验，核验通过后方可评分。${helpTip("底层协议兼容既有回传契约，前台仅展示直白中文与必要字段；请使用获准的内网材料地址。")}</div>
       <div class="tools" style="margin:0 0 8px;">
         <button type="button" class="btn btn-secondary btn-sm" id="btn-dl-manifest-tpl">下载标准模板（JSON）</button>
         <button type="button" class="btn btn-workflow-save btn-sm" id="btn-fill-manifest-demo">填入合成示例</button>
@@ -7786,14 +7811,8 @@
     on("import-task",()=>{by("import-flow").value="FLOW-"+val("import-task")+"-01";},"onchange");
     on("btn-op011-register", () => {
       const res = submitOp011RecordImport(val("import-task"), val("import-flow"), val("import-outcome"));
-      if (!res.ok) {
-        warn(res.message);
-        toast(res.message);
-        return;
-      }
-      closeModal();
-      render();
-      toast(res.message);
+      if (!res.ok) return showImportIssue(res);
+      openAcceptedImport(res.importRec, res.message);
     });
     on("btn-fill-manifest-demo",()=>{by("manifestText").value=sampleManifestJson;parse();});
     function syncAttemptVis(parsedJson){
@@ -7803,6 +7822,9 @@
     }
     async function parse(){
       const seq=++serial;packet=null;const report=by("report");report.textContent="有效记录 0 条";by("review-submit").disabled=true;
+      delete report.dataset.errorCode;
+      by("review-warning").textContent = "";
+      delete by("review-warning").dataset.errorCode;
       try{
         if(!val("manifestText")){syncAttemptVis(null);return;}
         const m=JSON.parse(val("manifestText"));
@@ -7810,7 +7832,7 @@
         const ctx=contexts.find(x=>x.flow===(m.flow_id||val("flow")));
         if(!ctx||val("flow")&&ctx.flow!==val("flow"))throw "流程缺失或归属冲突";
         const {t,flow,manifest,rev,attempt}=ctx,obj=getObject(t.objectId);
-        if(!canImportFor(t))throw denied;
+        if(!canImportFor(t)){report.dataset.errorCode = "ERR_SCOPE_403"; throw importDenied;}
         if(m.task_id!==t.id||m.manifest_id!==manifest||m.plan_revision_id!==rev||m.object_version_id!==obj.id+"@"+(t.objectVersion||obj.swVersion)||m.eval_tier!==t.tier.toUpperCase())throw "任务、修订、档位、对象版本或清单不符";
         if(m.schema_version!=="record-manifest/v2"||m.parser_ref!==parser||m.mapping_ref!==mapping||val("parser")==="尚未配置")throw "解析或映射版本不符";
         const source={EXISTING_EXTERNAL_RECORD:"离线历史结果",DISPATCHED_EXTERNAL_EXECUTION:"平台派单回传"}[m.source_kind];
@@ -7831,7 +7853,10 @@
           return { ...record, itemId: item.id };
         });
         const refs=items.flatMap(r=>[r.input_ref,r.output_ref,r.trace_ref]).concat((m.large_attachments||[]).map(x=>x.ref));
-        if(refs.some(ref=>!ref?.startsWith("s3://intranet-ai-eval/")||ref.includes("..")))throw "403 · 材料超出获准范围";
+        if(refs.some(ref=>!ref?.startsWith("s3://intranet-ai-eval/")||ref.includes(".."))){
+          report.dataset.errorCode = "ERR_SCOPE_403";
+          throw "材料超出获准范围，无法提交。请改用获准的内网材料地址。";
+        }
         const output=by("outputFile").files[0];
         const bytes=output?await output.arrayBuffer():new TextEncoder().encode("合成回传产物，仅供本地演示。\n");
         if(seq!==serial||!report.isConnected)return;
@@ -7842,11 +7867,12 @@
       }catch(e){report.textContent+=" · "+(typeof e==="string"?e:"无法解析，请检查清单");}
     }
     function submit(){
-      if(!packet||!canImportFor(getTask(packet.taskId)))return warn(denied);
+      if(!packet||!canImportFor(getTask(packet.taskId)))return warn(importDenied, "ERR_SCOPE_403");
       const existing = existingImport(packet);
-      if (existing) return warn(existing.message);
-      state.evidenceImports.unshift({...packet,id:uid("IMP"),importedAt:clock(),pending:true,status:"已受理，待核验"});
-      state.topModule="eval";state.evalTab="runs";done("已受理，待核验");
+      if (existing) return showImportIssue(existing);
+      const accepted = {...packet,id:uid("IMP"),importedAt:clock(),pending:true,status:"已受理，待核验"};
+      state.evidenceImports.unshift(accepted);
+      openAcceptedImport(accepted, "已受理，待核验 · " + accepted.id);
     }
     for(const id of ["flow","sourceKind","attempt","parser","key","outputFile"])on(id,parse,"oninput");
     on("sourceKind",()=>{syncAttemptVis(null);parse();},"onchange");
@@ -9511,7 +9537,7 @@
             ${isImportMode && !hasVerifiedImport ? `
               <div class="alert alert-warning">
                 <div><strong>未就绪（缺少核验通过的外部回传记录包）</strong>缺少核验通过的外部回传记录包（当前任务尚未关联核验通过且与当前配置一致的回传包），暂不可试评或冻结。</div>
-                <button class="btn btn-primary btn-sm" id="btn-go-import-for-task" ${!canImportFor(t)?"disabled":""}>前往导入并核验回传包 →</button>
+                <button class="btn btn-primary btn-sm" id="btn-go-import-for-task" ${!canImportFor(t)?'disabled title="仅当前绑定的评测负责人可导入与核验回传包。"':""}>前往导入并核验回传包 →</button>
               </div>
             ` : ""}
             <div class="dual-check-grid">
@@ -9716,7 +9742,9 @@
               </div>
             ` : ""}
             ${!isLegacyArchive && !isImportMode && awaitingRerunAfterReconcile ? `<div class="alert alert-info" data-error-code="CANCELLED_RUN_TERMINATED"><div><strong>异常对账已核清，原已取消运行已终止：</strong>已取消的运行 <span class="mono">${esc(t.lastReconciledRunId || t.cancelledRunId || "原运行")}</span> 不可直接点击完成；如需重新评测，请先点击「发起新一轮独立运行」开启新运行编号，并按冻结清单重新核对证据。</div></div>` : ""}
-            ${!isLegacyArchive && !isImportMode && alreadyCompletedSameRun ? `<div class="alert alert-info" data-error-code="RUN_ALREADY_COMPLETED"><div><strong>当前运行已完成并已发布快照：</strong>运行 ${esc(t.lastCompletedRunId || `RUN-${t.id}-1`)} 已生成不可变快照 <span class="mono">${esc(t.snapshotId)}</span>，禁止对同一次运行重复点击完成或覆盖冻结样本。如需独立重跑，请先点击「发起新一轮独立运行」（仍严格按冻结清单核对全部样本与分母，且需为新运行提供独立回读证据），或前往第⑥步补证、重新评分或新建方案修订。</div></div>` : ""}
+            ${!isLegacyArchive && !isImportMode && alreadyCompletedSameRun ? `<div class="alert alert-info" data-error-code="RUN_ALREADY_COMPLETED"><div><strong>当前运行已完成并已发布快照：</strong>运行 ${esc(t.lastCompletedRunId || `RUN-${t.id}-1`)} 已生成不可变快照 <span class="mono">${esc(t.snapshotId)}</span>，禁止对同一次运行重复点击完成或覆盖冻结样本。${t.samples.some(s => s.missingSource === "run")
+                ? "本轮缺少回执，暂不能放行。请点击「发起新一轮独立运行」，收齐新一轮的全部回执。"
+                : "如需重新评测，请点击「发起新一轮独立运行」，按冻结清单核对全部样本并提供本轮证据。"}</div></div>` : ""}
             ${t.runStatus === "异常核查（RECONCILING）" ? `
               <div class="alert alert-warning" data-error-code="RECONCILING">
                 <div><strong>已停止安排新任务，待完成异常核查：</strong>取消操作不会自动撤回此前已发出的外部操作。请到异常对账台确认此前的操作是否生效，核对完成前不能重跑。</div>
@@ -9871,7 +9899,7 @@
         ${advice ? `
           <div class="alert alert-warning" id="missing-evidence-alert" data-error-code="${esc(reasonCodes.join(","))}">
             <div><strong>缺 ${missingCount} 项，暂不能判定。</strong>${esc(advice)}</div>
-            ${isImportDisplay ? `<button class="btn btn-secondary btn-sm" id="btn-go-import-for-task" ${!canImportFor(t) ? "disabled" : ""}>补交完整回传包</button>` :
+            ${isImportDisplay ? `<button class="btn btn-secondary btn-sm" id="btn-go-import-for-task" ${!canImportFor(t) ? 'disabled title="仅当前绑定的评测负责人可补交完整回传包。"' : ""}>补交完整回传包</button>` :
               `<button class="btn btn-secondary btn-sm" id="btn-retry-missing">返回第⑤步查看运行</button>`}
           </div>
         ` : missingCount > 0 && blockFailCount > 0 ? `
@@ -10114,7 +10142,7 @@
                     <td>${esc(im.sourceSystem)}<div class="muted mono">${esc(im.objectVersion)} · ${esc(im.schemaVersion || "版本缺失")} · ${esc(im.mappingVersion || "缺映射版本")}</div></td>
                     <td>${im.sampleCount} 条<div class="muted">${esc(im.largeRef)}</div></td>
                     <td class="mono">${esc(im.digest)}</td>
-                    <td>
+                    <td${im.errorCode ? ` data-error-code="${esc(im.errorCode)}"` : ""}>
                       ${!im.flowId || !im.mappingVersion ? badgeHtml("拒收 · 缺少唯一归属或映射版本", "danger") :
                         im.pending ? badgeHtml(im.status, "warning") + ` <button class="text-btn" data-verify-import="${esc(im.id)}" ${!canImportFor(tk)?"disabled":""}>完成核验</button>` :
                         badgeHtml(im.status, im.verified === false ? "danger" : "success") +
@@ -11481,7 +11509,7 @@
       if (wRule) wRule.onchange = (e) => { t.acceptanceRule = e.target.value; syncSuiteInheritance(t); render(); };
       const btnGoImp = document.getElementById("btn-go-import-for-task");
       if (btnGoImp) btnGoImp.onclick = () => {
-        if (!canImportFor(t)) return toast(denied);
+        if (!canImportFor(t)) return toast("仅当前绑定的评测负责人可导入与核验回传包。", "ERR_SCOPE_403");
         const sv = saveDraftTaskIfNeeded(true);
         state.topModule = "eval"; state.evalTab = "runs"; state.runsSub = "ledger"; state.activeTaskId = null; state.isCreatingDraft = false;
         render();

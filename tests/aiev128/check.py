@@ -699,7 +699,9 @@ def w12():
         assert L("#review-submit").is_disabled()
     m = json.loads((samples / "manifest.json").read_text())
     f("manifestText", json.dumps(m).replace("s3://", "https://"))
-    assertText("403", "#report")
+    assert L("#report").get_attribute("data-error-code") == "ERR_SCOPE_403"
+    assertText("材料超出获准范围", "#report")
+    assert "403" not in L("#report").inner_text() and L("#review-submit").is_disabled()
     dispatch = dict(
         m, source_kind="DISPATCHED_EXTERNAL_EXECUTION", attempt_id="ATT-" + m["flow_id"]
     )
@@ -722,6 +724,8 @@ def w12():
         shot("12-pending")
         c("[data-verify-import]")
     assertText("核验失败", "main")
+    failed = L('[data-error-code="ERR_DIGEST_422"]').inner_text()
+    assert "产物或附件摘要不一致" in failed and "422" not in failed
     assertText("核验通过，可进入评分", "main")
     shot("12-verification")
     assert p.locator("[id^=scoreIMP]").count() == 1
