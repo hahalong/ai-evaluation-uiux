@@ -596,11 +596,15 @@ def switch_drift(task_id=task):
     click("#btn-wiz-save")
     click("#btn-back-task-list")
     role("qa_auditor")
+    if loc("#btn-mobile-nav").is_visible():
+        click("#btn-mobile-nav")
     click('[data-nav-mod="assets"]')
     click('[data-asset-cat="scoring"]')
     click('[data-asset-sub="drift"]')
     click("#ext-p06-toggle-susp")
     role("eval_owner")
+    if loc("#btn-mobile-nav").is_visible():
+        click("#btn-mobile-nav")
     click('[data-nav-mod="eval"]')
     open_task(task_id)
     step(3)
@@ -704,6 +708,107 @@ def selected_judge():
             assert loc("#btn-run-trial").is_enabled()
             step(4)
             assert loc("#btn-freeze-plan").is_enabled()
+
+
+def default_judge():
+    for width in (320, 1440):
+        start_pdf(width)
+        step(2)
+        batch("人工")
+        hint = loc("#judge-M-FACT")
+        assert not hint.is_visible()
+        select("#mode-M-FACT", "自动")
+        assert hint.is_visible() and "SCR-OFFICE-GEN-JUDGE@v1.0" in hint.inner_text()
+        shot(f"default-judge-{width}")
+        select("#score-M-FACT", "SCR-LLM-FACT-01")
+        assert not hint.is_visible()
+        select("#score-M-FACT", "默认")
+        step(3)
+        click("#btn-run-trial")
+        sign()
+        switch_drift("TASK-2026-005")
+        assert loc("#btn-run-trial").is_disabled()
+        assert "资格已暂停，影响 M-FACT 关键事实与数字准确率" in loc("#main-content").inner_text()
+        shot(f"default-blocked-{width}")
+
+
+def pdf_scope():
+    for kind, cases, omit, valid in [
+        ("manual", False, False, 0),
+        ("manual", True, False, 0),
+        ("auto", False, False, 120),
+        ("auto", True, False, 121),
+        ("auto", False, True, 119),
+        ("mixed", False, False, 0),
+    ]:
+        start_pdf()
+        if kind == "manual":
+            step(1)
+            click('[data-path-card="人工执行"]')
+            fill("#prepare", "双盲评审 · 每份文档独立记录依据")
+        step(2)
+        if not cases:
+            select("#wiz-caseset", "")
+        if kind == "manual":
+            mode("纯人工执行＋独立评审")
+            no_scorers(3)
+        elif kind == "mixed":
+            select("#mode-M-FACT", "混合")
+            select("#protocol-M-FACT", "双盲 v1 · 页码与依据")
+        step(3)
+        click("#btn-run-trial")
+        freeze()
+        step(5)
+        ids = [f"DS-OFFICE-PDF-S{i:02}" for i in range(1, 121)]
+        if cases:
+            ids += ["CASE-OFF-001", "CASE-OFF-002"]
+        total = len(ids)
+        label = f"pdf-{kind}-{total}" + ("-omit" if omit else "")
+        assert f"0/{total}" in loc("#main-content").inner_text()
+        click("#btn-enter-running")
+        if omit:
+            loc("#omit-rag-receipt").check()
+        click("#btn-finish-run")
+        coverage = loc("#coverage").inner_text()
+        loc("#coverage").scroll_into_view_if_needed()
+        page.screenshot(path=out / (label + ".png"))
+        rows = loc("tr:has([data-view-evidence]) td:first-child").all_inner_texts()
+        click("#snapshot-export")
+        with page.expect_download() as dl:
+            click("#review-submit")
+        report = dl.value.path().read_text()
+        click("#btn-goto-ci-gate")
+        select("#ext-p08-task", "TASK-2026-005")
+        payload = loc("[data-gate-payload]")
+        data = json.loads(payload.get_attribute("data-gate-payload"))
+        payload.scroll_into_view_if_needed()
+        page.screenshot(path=out / (label + "-gate.png"))
+        assert not errors, errors
+        assert rows == ids, (coverage, rows[:3], data["gate_pass"])
+        assert [s.split(" | ")[0] for s in report.splitlines() if " | " in s] == ids
+        assert f"{valid}/{total}" in coverage and f"必测有效覆盖：{valid}/{total}" in report
+        verdict = "通过" if valid == total else "暂不能判定"
+        assert "总体结论：" + verdict in report and data["verdict"] == verdict
+        assert data["manual_batch_id"] is None and data["missing_count"] == total - valid
+        assert data["gate_pass"] == data["snapshot_gate_pass"] == (valid == total)
+        assert data["dataset_coverage"] == f"{min(valid, 120)}/120"
+        assert data["caseset_coverage"] == (f"{max(valid-120, 0)}/2" if cases else "0/0")
+        print("PASS", label, coverage, data["gate_pass"])
+        if omit or (kind == "manual" and not cases):
+            click('[data-nav-mod="eval"]')
+            click('[data-eval-tab="tasks"]')
+            open_task("TASK-2026-005")
+            step(5)
+            click("#btn-enter-running")
+            click("#btn-finish-run")
+            assert loc("tr:has([data-view-evidence]) td:first-child").all_inner_texts() == ids
+            click("#btn-goto-ci-gate")
+            select("#ext-p08-task", "TASK-2026-005")
+            again = json.loads(payload.get_attribute("data-gate-payload"))
+            assert again["snapshot_id"] == "SNAP-TASK-2026-005-r2"
+            assert again["missing_count"] == (0 if omit else 120)
+            assert again["gate_pass"] == omit
+            print("PASS", label + "-rerun", again["dataset_coverage"], again["gate_pass"])
 
 
 def thresholds():
@@ -847,6 +952,8 @@ with sync_playwright() as pw:
         manual_records,
         manual_expiry,
         selected_judge,
+        default_judge,
+        pdf_scope,
         thresholds,
         actions,
         environment,

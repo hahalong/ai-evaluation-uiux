@@ -930,6 +930,11 @@
     st.tasks.forEach((tk) => {
       tk.snapshots = []; tk.historySnapshots = []; tk.snapshotId = null;
       if (tk.planStatus === "已冻结" && !tk.verdictRuleVersion) tk.verdictRuleVersion = "V1.4 §5.3";
+      // Historical snapshots ship with their original evidence. New plans freeze before running.
+      if (tk.planStatus === "已冻结") {
+        tk.seededEvidence = true;
+        tk.frozenSamplesManifest = structuredClone(tk.samples);
+      }
       publishSnapshot(tk, tk.verdictRuleVersion === "V1.3" ? "历史 V1.3 规则冻结快照（只读不回算）" : "首次运行完成");
       const h = computeConfigHash(tk);
       const full = computeFullConfigDigest(tk);
@@ -1903,17 +1908,19 @@
     return a.qaSpotFlaggedDigest === computeCaseSetFullDigest(a);
   }
   // Execution collects results. Each metric independently chooses how to score them.
-  function isJudgeSuspendedForTask(t) {
+  const officeJudge = "SCR-OFFICE-GEN-JUDGE";
+  const officeJudgeRef = officeJudge + "@v1.0";
+  function isJudgeSuspendedForTask(t, id) {
     if (!window.AI_EVAL_EXT_MODULE?.getState?.()?.p06DriftSuspended) return false;
-    return (t.metricIds || []).some(id => {
-      const row = t.scoring?.[id];
-      if (row?.mode === "人工") return false;
-      const scorerId = !row || row.scorer === "默认" ? currentAsset(id)?.defaultJudgeId : row.scorer;
-      return scorerId === "SCR-OFFICE-GEN-JUDGE";
-    });
+    const row = t.scoring?.[id];
+    if (row?.mode === "人工") return false;
+    const scorerId = !row || row.scorer === "默认" ? currentAsset(id)?.defaultJudgeId : row.scorer;
+    return scorerId === officeJudge;
   }
   function scoringProblem(t) {
-    if (isJudgeSuspendedForTask(t)) return "SCR-OFFICE-GEN-JUDGE@v1.0 资格已暂停，请先复核恢复";
+    const affected = (t.metricIds || []).filter(id => isJudgeSuspendedForTask(t, id));
+    if (affected.length) return officeJudgeRef + " 资格已暂停，影响 " +
+      affected.map(id => id + " " + currentAsset(id)?.name).join("、") + "。请在第②步更换评分器或复核恢复资格";
     for (const id of t.metricIds || []) {
       const plan = t.scoring?.[id] || {mode:"自动", scorer:"默认"};
       if (plan.mode !== "自动" && !plan.protocol) return "人工评分须指定协议与证据";
@@ -2650,6 +2657,8 @@
   }
   const reasonLabel = code => ({ MISSING_REQUIRED_RESULT: "存在未锁定必测项", MANDATORY_FAILURE_PRESENT: "存在有效强制失败项" }[code] || code);
   function recoveryAdvice(samples) {
+    if (samples.some(s => s.missingSource === "manual"))
+      return "人工评审尚未锁定，暂不能放行。须按本轮任务和必测编号逐项核对证据及锁定记录，模拟运行回执不能替代人工评审。";
     if (samples.some(s => s.missingSource === "run"))
       return "本轮缺少回执，暂不能放行。请回到第⑤步，选择「发起新一轮独立运行」并收齐本轮回执。";
     if (samples.some(s => s.missingSource === "manifest"))
@@ -2680,9 +2689,6 @@
         t.runSeq = t.runSeq || 1;
         t.activeRunId = t.activeRunId || `RUN-${t.id}-${t.runSeq}`;
         t.lastCompletedRunId = t.activeRunId;
-      }
-      if (!Array.isArray(t.frozenSamplesManifest) || !t.frozenSamplesManifest.length) {
-        t.frozenSamplesManifest = structuredClone(t.samples);
       }
     } else {
       if (!t.autoScoreAttempt) t.autoScoreAttempt = 1;
@@ -2966,11 +2972,11 @@
   const button=(label,id,reason="",primary=false)=>`<button id="${id}" type="button" class="btn ${primary?'btn-primary':'btn-secondary'} btn-sm" ${reason?'disabled':''}>${esc(label)}</button>${reason?`<small class="reason" tabindex="0">${esc(reason)}${permissionReasons.has(reason)?" · 可向平台管理员申请相应职责":""}</small>`:''}`;
   const reqLabel = (label, required) => esc(label) + (required ? '<span class="req-star" aria-hidden="true">*</span>' : "");
   const input=(id,label,value="",type="text",required=false)=>`<label class="field"><span>${reqLabel(label,required)}</span><input id="${id}" type="${type}" value="${esc(value)}" ${required?'aria-required="true"':''}></label>`;
-  function select(id,label,options,value="",required=false){
+  function select(id,label,options,value="",required=false,hint=""){
     return `<label class="field"><span>${reqLabel(label,required)}</span><select id="${id}" ${required?'aria-required="true"':''}>${options.map(o=>{
       const [k,t]=Array.isArray(o)?o:[o,o];
       return `<option value="${esc(k)}" ${k===value?'selected':''}>${esc(t||"请选择")}</option>`;
-    }).join('')}</select></label>`;
+    }).join('')}</select>${hint}</label>`;
   }
   // R-01: Front-end binary product grouping vs unchanged backend object_type (MODEL / AGENT / APPLICATION)
   function objectTypeCode(cat) {
@@ -4013,7 +4019,7 @@
       return;
     }
     const manualSample = task.samples.find((s) => s.id === "CASE-OFF-002");
-    if (manualSample) {
+    if (manualSample && task.seededEvidence) {
       if (task.manualCaseDone) {
         const linkedHb = state.humanBatches.find((x) => x.taskId === task.id && x.caseCode === "CASE-OFF-002");
         const finalVerdict = linkedHb ? (linkedHb.arbiterVerdict || linkedHb.rater1Verdict || task.manualVerdict || "通过") : (task.manualVerdict || "通过");
@@ -7708,7 +7714,10 @@
       <h3>逐指标评分</h3>${t.metricIds.map(id=>{
         const m=currentAsset(id),s=t.scoring?.[id]||{};
         const choices=state.scorers.filter(x=>selectable(x)&&x.category===m?.category&&x.metricIds?.includes(id));
-        return grid(select("mode-"+id,m?.name,["自动","人工","混合"],s.mode),select("score-"+id,"合格评分器",[["默认",m?.scorer||"固定检查包"],...pairs(choices),["","未选择"]],s.scorer??"默认"),select("protocol-"+id,"人工协议与证据",["","双盲 v1 · 页码与依据"],s.protocol));
+        const hint = m?.defaultJudgeId === officeJudge
+          ? `<small class="muted" id="judge-${esc(id)}" style="overflow-wrap:anywhere" ${s.mode === "人工" || (s.scorer ?? "默认") !== "默认" ? "hidden" : ""}>${esc(id)} · 默认依赖 ${officeJudgeRef}</small>`
+          : "";
+        return grid(select("mode-"+id,m?.name,["自动","人工","混合"],s.mode),select("score-"+id,"合格评分器",[["默认",m?.scorer||"固定检查包"],...pairs(choices),["","未选择"]],s.scorer??"默认",false,hint),select("protocol-"+id,"人工协议与证据",["","双盲 v1 · 页码与依据"],s.protocol));
       }).join("")}<code id="fingerprint">${esc(t.configFullDigest)}</code></div>`;
   }
   const edge=g=>"准确率 70% 时"+((g.accOp===">"?70>+g.accThreshold:70>=+g.accThreshold)?"达标":"未达标");
@@ -7792,7 +7801,11 @@
       }
       t.edits=raw;t.invalid=error;by("invalid").textContent=error;
       if(error)return;
-      t.metricIds.forEach(id=>scoring[id]={mode:val("mode-"+id),scorer:val("score-"+id),protocol:val("protocol-"+id)});
+      for (const id of t.metricIds) {
+        const row = scoring[id] = {mode:val("mode-"+id),scorer:val("score-"+id),protocol:val("protocol-"+id)};
+        const hint = by("judge-"+id);
+        if (hint) hint.hidden = row.mode === "人工" || row.scorer !== "默认";
+      }
       const old=computeFullConfigDigest(t);
       t.gateRule=g;t.scoring=scoring;
       if(old!==computeFullConfigDigest(t))trackPlanChanges(t);
@@ -9237,45 +9250,56 @@
       !state.demoFlags.versionChanged;
   }
   // The synthetic dataset stores a count. Allocate its stable row IDs before starting the run.
-  function ragManifest(task) {
+  function runManifest(task) {
+    const requiresManual = pathOf(task) === "人工执行" || task.executionMode.includes("纯人工") ||
+      task.metricIds.some(id => ["人工", "混合"].includes(task.scoring?.[id]?.mode));
     const ds = getDataset(task.datasetId);
     const cases = getCaseSet(task.caseSetId);
     const rows = Array.from({length: ds?.samples || ds?.rows?.length || 0}, (_, i) => ({
       id: ds.rows?.[i]?.code || ds.id + "-S" + String(i + 1).padStart(2, "0"),
       title: ds.rows?.[i]?.title || ds.name + " · 样本 " + (i + 1),
-      source: "数据集样本"
+      source: "数据集样本", requiresManual
     }));
     for (const m of cases?.members || []) {
-      rows.push({ id: m.code, title: m.title, source: "用例集成员（自动）" });
+      const manual = requiresManual || ["人工", "人工执行"].includes(m.execMode);
+      rows.push({ id: m.code, title: m.title, source: manual ? "用例集成员（人工）" : "用例集成员（自动）", requiresManual: manual });
     }
     return rows;
   }
-  function scoreRagRun(task, runId, omitLast) {
+  function scoreFrozenRun(task, runId, omitLast) {
     const manifest = task.frozenSamplesManifest;
     const previous = new Map((task.snapshots.at(-1)?.samples || []).map(s => [s.id, s.currScore]));
     const receipts = new Map();
     for (const item of manifest) {
-      if (omitLast && item === manifest.at(-1)) continue;
+      // Only automated items have simulated receipts. No task-wide flag or prior lock counts.
+      if (item.requiresManual || (omitLast && item === manifest.at(-1))) continue;
       receipts.set(item.id, `合成运行回执 ${runId} · ${item.id}`);
     }
     return manifest.map(item => {
+      if (item.requiresManual) return {
+        ...item, prevScore: previous.get(item.id) || "无", currScore: "未执行（缺失）",
+        missingSource: "manual", validity: "待核查", diffType: "missing",
+        reason: "本轮尚无该项的人工评审锁定记录，仍计入必测总数。",
+        evidence: runId + " · " + item.id + " · 人工评审未锁定"
+      };
       const evidence = receipts.get(item.id);
       return {
         ...item, prevScore: previous.get(item.id) || "无", currScore: evidence ? "通过" : "未执行（缺失）",
         missingSource: evidence ? null : "run", validity: evidence ? "有效" : "待核查", diffType: evidence ? "unchanged" : "missing",
-        reason: evidence ? "检索、引用与拒答规则检查通过。" : "缺少本轮回执，保留在必测分母内。",
+        reason: evidence ? "本轮合成回执与冻结编号匹配，自动检查通过。" : "缺少本轮回执，保留在必测分母内。",
         evidence: evidence || `${runId} 未收到 ${item.id} 的结果`
       };
     });
   }
   function freezePlan(task) {
+    delete task.seededEvidence;
     if (task.executionMode.includes("已有记录")) {
       const {id, precheckId, digest} = planMaterial(task);
       task.frozenMaterial = {id, precheckId, digest};
       task.frozenSamplesManifest = importScope(task);
-    }
-    if (task.suiteId === "ST-RAG-STD" && !task.executionMode.includes("已有记录")) {
-      task.frozenSamplesManifest = ragManifest(task);
+    } else {
+      task.manualCaseDone = false;
+      task.frozenSamplesManifest = runManifest(task);
     }
     task.planStatus = "已冻结";
     task.verdictRuleVersion = "V1.4 §5.3";
@@ -9477,7 +9501,7 @@
     const p02PrecheckBlock = Boolean(dupReqTask || objVerRetired || (t.tier !== "explore" && objVerAccessGap) || (isImportMode && !hasVerifiedImport) || scoreIssue);
     const revokedTrial = t.suiteId && state.demoFlags.suiteSignerRevoked && t.trialPassedAuthState !== "revalidated_after_revoke";
     const trialValidForCurrent = !revokedTrial && !problem && !blockedRefs && !p02PrecheckBlock && trialDigestMatch && !state.demoFlags.versionChanged;
-    const fixedScope = isFrozen && (isImportDisplay || t.suiteId === "ST-RAG-STD") && t.frozenSamplesManifest;
+    const fixedScope = isFrozen && !t.seededEvidence && t.frozenSamplesManifest;
     const canEditTask = !isFrozen && ownsTask(t, "evalOwner");
     let stepBody = "";
     if (step === 1) {
@@ -9874,13 +9898,15 @@
       const isRunning = t.runStatus === "运行中";
       const isPaused = t.runStatus === "已暂停" || t.runStatus === "已暂停（PAUSED）";
       const isRec = isReconciling(t);
-      const doneCnt = isRunDone ? (fixedScope ? t.samples.filter(item => item.validity === "有效").length : totalItems) : (isRunning || isPaused) ? Math.max(1, Math.floor(totalItems * 0.6)) : 0;
+      const doneCnt = fixedScope
+        ? (isRunDone ? fixedScope.filter((_, i) => t.samples[i]?.validity === "有效").length : 0)
+        : isRunDone ? totalItems : (isRunning || isPaused) ? Math.max(1, Math.floor(totalItems * 0.6)) : 0;
       const pct = Math.round(doneCnt * 100 / totalItems);
       const runItems = fixedScope ? fixedScope.map((item, index) => {
         const complete = isRunDone ? t.samples[index]?.validity === "有效" : index < doneCnt;
         return {
           code: item.id, src: item.source, title: item.title,
-          status: complete ? "已完成" : isRunDone ? "缺少回执" : isRunning ? "评分中" : displayRunStatus(t.runStatus),
+          status: complete ? "已完成" : item.requiresManual ? "待人工锁定" : isRunDone ? "缺少回执" : isRunning ? "评分中" : displayRunStatus(t.runStatus),
           elapsed: complete && !isImportDisplay ? "1.2s" : "—"
         };
       }) : [
@@ -10008,7 +10034,7 @@
               <div class="kpi-card"><div class="kpi-label">本次待执行清单摘要</div><strong>${dsItemCnt} 样本 ＋ ${csItemCnt} 用例</strong><div class="muted">共 ${totalItems} 项必测 · 已完成 ${doneCnt}/${totalItems}（${pct}%）</div></div>
               <div class="kpi-card"><div class="kpi-label">环境清理态（独立于运行态）</div><strong>${esc(t.cleanStatus)}</strong><div class="muted">${t.evidenceImportId ? "关联回传包：" + esc(t.evidenceImportId) : "运行完成自动核验清理"}</div></div>
             </div>
-            ${fixedScope && isRunning && canOperateRun ? `<label><input type="checkbox" id="omit-rag-receipt"> 演练最后一项缺少本轮回执（保留必测分母，不放行）</label>` : ""}
+            ${fixedScope && !isImportMode && fixedScope.at(-1)?.requiresManual === false && isRunning && canOperateRun ? `<label><input type="checkbox" id="omit-rag-receipt"> 演练最后一项缺少本轮回执（保留必测分母，不放行）</label>` : ""}
             <div class="run-progress-bar" aria-label="运行进度 ${pct}%"><div class="run-progress-fill" style="width:${pct}%;"></div></div>
             <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
               ${t.runStatus === "运行中" ? `
@@ -12215,6 +12241,8 @@
         if (!sv || (sv.tier !== "explore" && sv.planStatus !== "已冻结")) return;
         const isImportMode = (sv.executionMode || "").includes("已有记录");
         const isLegitRerun = sv.tier !== "explore" && sv.snapshots.length > 0;
+        if (sv.tier !== "explore" && !sv.frozenSamplesManifest?.length)
+          return toast("冻结清单缺失，不能生成报告。请重新核对方案。");
         if (isImportMode && isLegitRerun) {
           const newImp = findUnconsumedVerifiedImportForTask(sv);
           if (!newImp) {
@@ -12274,21 +12302,9 @@
         sv.runStatus = "已完成";
         sv.runWaitReason = null;
         sv.cleanStatus = isImportMode ? "不适用（外部已有记录）" : "已清理";
-        if (sv.suiteId === "ST-RAG-STD" && sv.frozenSamplesManifest?.length && !isImportMode && sv.tier !== "explore") {
-          sv.samples = scoreRagRun(sv, curRunId, by("omit-rag-receipt")?.checked);
-          sv.lastCompletedRunId = curRunId;
-          const attempt = sv.attempts?.find(a => a.id === curRunId);
-          if (attempt) attempt.status = "已完成";
-          recomputeTaskVerdict(sv);
-          publishSnapshot(sv, "按冻结套件逐项核对 " + curRunId, {
-            triggerType: isLegitRerun ? "rerun" : "initial_run", incrementAutoAttempt: isLegitRerun
-          });
-          audit("完成固定套件运行 " + curRunId, sv.snapshotId + " · " + sv.verdict);
-          state.wizardStep = 6;
-          render();
-          return toast("已按冻结清单生成报告 · " + sv.verdict);
-        }
-        if (isLegitRerun) {
+        // Historical readback runs use the seeded evidence rules below.
+        const frozenRun = sv.tier !== "explore" && !isImportMode && !sv.seededEvidence;
+        if (isLegitRerun && !frozenRun) {
           // Real rerun on an already-frozen task MUST preserve frozen sample scope & denominator AND require fresh per-run independent readback evidence (never reuse prior round's evidence)!
           const latestFrozen = sv.snapshots.at(-1)?.samples || sv.frozenSamplesManifest || sv.samples || [];
           const manifestById = new Map((sv.frozenSamplesManifest || []).map((m) => [m.id, m]));
@@ -12342,17 +12358,12 @@
           sv.activeRunId = null;
           sv.lastCompletedRunId = null;
           sv.samples = buildSamplesFromImportPackage(sv, matchedImp, []);
-        } else if (sv.runFixture && sv.datasetId === "DS-OFFICE-GEN") {
-          sv.samples = structuredClone(sv.runFixture);
+        } else if (frozenRun) {
+          sv.samples = scoreFrozenRun(sv, curRunId, by("omit-rag-receipt")?.checked);
         }
-        if (!sv.samples.length) {
+        if (sv.tier === "explore" && !sv.samples.length) {
           if (sv.datasetId) sv.samples.push({ id: "SMP-NEW-01", source: "数据集样本", title: "常规样本主链路验证", prevScore: "不通过", currScore: "通过", diffType: "fixed", validity: "有效", reason: "全部必测指标达标。", evidence: `运行回执 #${curRunId || "RUN-NEW-01"}` });
           if (sv.caseSetId) sv.samples.push({ id: "CASE-NEW-01", source: "用例集成员（自动）", title: "固定用例集回归检查", prevScore: "通过", currScore: "通过", diffType: "unchanged", validity: "有效", reason: "结构与事实全部通过。", evidence: `检查包回执 #CHK-${curRunId || "01"}` });
-          const manual = getCaseSet(sv.caseSetId)?.members.find(m => m.code === "CASE-OFF-002");
-          if (manual && sv.tier !== "explore") {
-            sv.manualCaseDone = false;
-            sv.samples.push({id:manual.code, title:manual.title, source:"用例集成员（人工）", prevScore:"无"});
-          }
         }
         if (sv.tier === "special") {
           const specHb = findSpecialHumanBatch(sv);
@@ -12418,12 +12429,13 @@
         }
         recomputeTaskVerdict(sv);
         publishSnapshot(sv, isImportMode && firstMatchedImp ? `外部回传包核验入评（${firstMatchedImp.id} · ${firstMatchedImp.flowId} · 摘要 ${firstMatchedImp.digest}）` : "运行完成", {
-          triggerType: isImportMode ? "import_package_verify" : "initial_run",
-          incrementAutoAttempt: false,
+          triggerType: isImportMode ? "import_package_verify" : isLegitRerun ? "rerun" : "initial_run",
+          incrementAutoAttempt: isLegitRerun,
           importFlowId: firstMatchedImp?.flowId || null,
           importVerifyId: firstVerifyId,
           importDigest: firstMatchedImp?.digest || null,
         });
+        if (frozenRun) audit("按冻结清单完成运行 " + curRunId, sv.snapshotId + " · " + sv.verdict);
         if (isImportMode && firstMatchedImp) {
           // Only mark pre-seeded earlier fixture packages (e.g. IMP-ZX-20261213-01) as explicitly superseded when a newer round is adopted on first publish; never silently consume user-imported packages!
           findVerifiedImportsForTask(sv).forEach((other) => {

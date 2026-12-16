@@ -3345,7 +3345,9 @@ try {
   await setVal("#ext-p09-c-var", "提示词版本");
   await click("#ext-p09-create-submit");
   const p09TwinsList = await mainText();
-  if (!p09TwinsList.includes("部分可比（归因受限）") || p09TwinsList.includes("100.0%（2/2，另 1 项未知）") === false || p09TwinsList.includes("暂不能判定 → 暂不能判定")) {
+  // Both clones now freeze 120 PDF samples and both cases. The manual case stays unknown.
+  const twinsRow = await browser.eval(`document.querySelector('[data-ext-p09-open="EXP-2026-03"]').closest('tr').innerText`);
+  if (!p09TwinsList.includes("部分可比（归因受限）") || twinsRow.split("100.0%（121/121，另 1 项未知）").length !== 3 || p09TwinsList.includes("暂不能判定 → 暂不能判定")) {
     fail("R11-H2-TWINS-LIST", `双 001 克隆列表可比性或准确率展示异常：${p09TwinsList.slice(0, 600)}`);
   }
   await click('[data-ext-p09-open="EXP-2026-03"]');
@@ -3376,7 +3378,38 @@ try {
   if (!(await mainText()).includes("解析器 v1.1 → v1.3")) {
     fail("R11-H2-EXP02-DRIFT", "原有 EXP-2026-02 真实解析器漂移对照丢失");
   }
-  pass("R11-H2-REAL-METADATA-COMPARABILITY", "P09 严格按快照元数据判定可比性：双 001 克隆仅因待人工项标「部分可比（归因受限）」且无虚假解析器漂移，列表显示实算通过率，双 004 克隆判可比、EXP-2026-02 保留真实漂移");
+  // Preserve the three-item pass-rate check on a real two-sample, one-manual-case plan.
+  await click('[data-nav-mod="assets"]');
+  await click('[data-asset-cat="objects"]');
+  await click("#taskOBJ-MODEL-01");
+  await setVal("#wiz-name", "模型三项覆盖对照");
+  await click('[data-goto-step="2"]');
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
+  await click("#btn-wiz-save");
+  await setRole("biz_owner");
+  await click("#btn-confirm-biz");
+  await setRole("eval_owner");
+  await click("#btn-freeze-plan");
+  await click('[data-goto-step="5"]');
+  await click("#btn-start-run");
+  await click("#btn-back-task-list");
+  await cloneAndRun("TASK-2026-009");
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="compare"]');
+  await click('[data-quality-sub="P09-UI-01"]');
+  await click("#ext-p09-new");
+  await setVal("#ext-p09-c-base", "SNAP-TASK-2026-009-r1");
+  await setVal("#ext-p09-c-cand", "SNAP-TASK-2026-010-r1");
+  await setVal("#ext-p09-c-var", "提示词版本");
+  await click("#ext-p09-create-submit");
+  const modelRow = await browser.eval(`document.querySelector('[data-ext-p09-open="EXP-2026-05"]').closest('tr').innerText`);
+  if (!modelRow.includes("部分可比（归因受限）") || modelRow.split("100.0%（2/2，另 1 项未知）").length !== 3 || modelRow.includes("暂不能判定 → 暂不能判定")) {
+    fail("R11-H2-THREE-ITEMS", `模型两条样本与一条待人工用例的通过率异常：${modelRow}`);
+  }
+  pass("R11-H2-REAL-METADATA-COMPARABILITY", "P09 双 001 克隆各 121/121 另 1 项未知，模型对照各 2/2 另 1 项未知，均部分可比，无虚假解析器漂移。双 004 克隆可比，EXP-2026-02 保留真实漂移");
 
   // ==================== 38. R11-H3 (AU09/AU02): Calibrated DIAG-2026-001 & Real Frozen Sample Evidence Lookup ====================
   await resetApp();
