@@ -500,6 +500,185 @@ for width in (320, 820, 1280):
     click('strong[data-open-task="TASK-2026-001"]')
     assert "3/4" in loc("#coverage").inner_text()
 
+# Follow-up review of f3489e2
+def open_003():
+    go("P12-UI-01")
+    click('button[data-open-task="TASK-2026-003"]')
+
+
+def assigned_import():
+    fresh()
+    reassign("003")
+    open_003()
+    click("#btn-confirm-tech")
+    role("biz_successor")
+    click("#btn-confirm-biz")
+    role("eval_successor")
+    click("#btn-freeze-plan")
+    step(5)
+    click("#btn-start-run")
+    assert "4/4" in loc("#coverage").inner_text()
+    step(5)
+    click("#btn-go-import-for-task")
+    click("#btn-fill-manifest-demo")
+    return json.loads(loc("#manifestText").input_value())
+
+
+def adopt_manifest(m):
+    fill("#manifestText", json.dumps(m))
+    assert loc("#review-submit").is_enabled(), loc("#report").inner_text()
+    click("#review-submit")
+    row = loc("tr").filter(has_text=m["flow_id"])
+    assert row.count() == 1
+    package = row.locator("td").first.inner_text()
+    row.locator("[data-verify-import]").click()
+    open_003()
+    step(5)
+    click("#btn-start-run")
+    return package
+
+
+def check_003():
+    go("P08-UI-07")
+    select("#ext-p08-task", "TASK-2026-003")
+    return json.loads(loc("[data-gate-payload]").get_attribute("data-gate-payload"))
+
+
+# PM P0: a lone case must not borrow any other item from the previous snapshot.
+m = assigned_import()
+m["flow_id"] = "FLOW-2026-003-02"
+record = dict(m["records"][0], sample_or_case_ref="CASE-FILE-002",
+              output_ref="s3://intranet-ai-eval/outputs/only-markdown.md")
+m["records"] = [record, dict(record, sample_or_case_ref="GEN-MD-02")]
+fill("#manifestText", json.dumps(m))
+assert loc("#review-submit").is_disabled() and "重复回传" in body()
+m["records"] = [record]
+package = adopt_manifest(m)
+assert "1/4" in loc("#coverage").inner_text()
+assert "缺 3 项" in body() and "补交完整回传包" in body()
+assert not loc("[data-supplement]").count()
+shot("R3-P0-report")
+for index in range(4):
+    click(f'[data-view-evidence="{index}"]')
+    detail = loc("#modal-card").inner_text()
+    if index == 1:
+        assert package in detail and "CASE-FILE-002" in detail and "only-markdown.md" in detail
+        assert "benchmark_plan.md" not in detail
+        shot("R3-P0-match")
+    else:
+        assert "未回传" in detail and package not in detail and "86.5" not in detail
+        if not index:
+            shot("R3-P0-absent")
+    click("#m-close")
+click("#snapshot-export")
+with page.expect_download() as dl:
+    click("#review-submit")
+report = dl.value.path().read_text()
+assert "必测有效覆盖：1/4" in report and "3 项缺测" in report and "86.5" not in report
+assert "补交完整回传包" in report and package in report and "暂不能判定" in report
+step(5)
+assert "已完成 1/4" in body() and "32/32" not in body()
+shot("R3-P0-progress")
+data = check_003()
+assert data["snapshot_revision"] == "r2" and data["import_package_id"] == package
+assert not data["gate_pass"] and data["missing_count"] == 3
+assert data["dataset_coverage"] == "0/2" and data["caseset_coverage"] == "1/2"
+assert "MISSING_REQUIRED_RESULT" in data["reason_codes"]
+shot("R3-P0-gate")
+open_003()
+click("#btn-go-import-for-task")
+click("#btn-fill-manifest-demo")
+full = json.loads(loc("#manifestText").input_value())
+assert full["flow_id"] not in (m["flow_id"], "FLOW-2026-003-01")
+restored = adopt_manifest(full)
+assert "4/4" in loc("#coverage").inner_text() and package != restored
+data = check_003()
+assert data["gate_pass"] and data["snapshot_revision"] == "r3" and data["import_package_id"] == restored
+shot("R3-P0-recovery")
+
+# PM P1: flow identity is shared by file and quick registration.
+m = assigned_import()
+assert m["flow_id"] != "FLOW-2026-003-01"
+fill("#manifestText", json.dumps(dict(m, flow_id="FLOW-2026-003-01")))
+click("#review-submit")
+assert "409" in loc("#review-warning").inner_text()
+shot("R3-P1-seed")
+package = adopt_manifest(m)
+step(5)
+click("#btn-go-import-for-task")
+fill("#manifestText", json.dumps(dict(reversed(list(m.items())))))
+click("#review-submit")
+warning = loc("#review-warning").inner_text()
+assert "未重复写入" in warning and package in warning and "003-r2" in warning
+shot("R3-P1-replay")
+m["records"][0]["trace_ref"] = "s3://intranet-ai-eval/traces/new.log"
+fill("#manifestText", json.dumps(m))
+click("#review-submit")
+assert "409" in loc("#review-warning").inner_text()
+click("#manifest-quick-box summary")
+select("#import-task", "TASK-2026-003")
+fill("#import-flow", m["flow_id"])
+click("#btn-op011-register")
+assert "409" in loc("#review-warning").inner_text()
+shot("R3-P1-cross")
+fill("#import-flow", "FLOW-2026-003-01")
+click("#btn-op011-register")
+assert "003-r1" in loc("#review-warning").inner_text()
+select("#import-outcome", "fail")
+click("#btn-op011-register")
+assert "409" in loc("#review-warning").inner_text()
+click("#review-close")
+assert loc("tr").filter(has_text=m["flow_id"]).count() == 1
+open_003()
+step(5)
+assert loc("#btn-start-run").is_disabled()
+data = check_003()
+assert data["snapshot_revision"] == "r2" and data["import_package_id"] == package
+shot("R3-P1-unchanged")
+
+# UX11: follow the displayed action after a missing receipt.
+fresh()
+role("admin")
+go("P11-UI-03")
+click('[data-ext-trg-retry="TRG-103"]')
+role("eval_owner")
+go("P11-UI-04")
+click('[data-open-task="TASK-2026-005"]')
+click("#btn-finish-run")
+step(5)
+click("#btn-enter-running")
+loc("#omit-rag-receipt").check()
+click("#btn-finish-run")
+assert "151/152" in loc("#coverage").inner_text()
+assert not gate()["gate_pass"]
+go("P11-UI-04")
+click('[data-open-task="TASK-2026-005"]')
+# The index defaults to 001. Open 005 through the ledger to inspect the shared report.
+assert "发起新一轮独立运行" in loc("#missing-evidence-alert").inner_text()
+assert "补充归档记录后重新评分" not in body() and not loc("[data-supplement]").count()
+shot("R3-UX11-advice")
+click('[data-view-evidence="151"]')
+assert "CASE-RAG-002" in loc("#modal-card").inner_text() and "未收到" in loc("#modal-card").inner_text()
+shot("R3-UX11-readonly")
+click("#m-close")
+click("#snapshot-export")
+with page.expect_download() as dl:
+    click("#review-submit")
+report = dl.value.path().read_text()
+assert "发起新一轮独立运行" in report and "151/152" in report
+go("P12-UI-01")
+click('button[data-open-task="TASK-2026-005"]')
+assert "发起新一轮独立运行" in loc("#missing-evidence-alert").inner_text()
+click("#btn-retry-missing")
+click("#btn-enter-running")
+assert not loc("#omit-rag-receipt").is_checked()
+shot("R3-UX11-run")
+click("#btn-finish-run")
+assert "152/152" in loc("#coverage").inner_text()
+data = gate()
+assert data["gate_pass"] and data["snapshot_revision"] == "r3"
+shot("R3-UX11-pass")
+
 
 browser.close()
 pw.stop()

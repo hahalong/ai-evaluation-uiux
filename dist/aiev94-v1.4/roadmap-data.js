@@ -822,6 +822,8 @@
 
   function formatSampleScoreForUi(sm) {
     if (!sm) return "—";
+    if (sm.missingSource === "run") return "缺少本轮回执，请回第⑤步发起新一轮独立运行";
+    if (sm.missingSource === "manifest") return "未回传，请补交完整回传包";
     const raw = String(sm.currScore || "").trim();
     const val = String(sm.validity || "").trim();
     if (raw === "UNKNOWN" || val === "UNKNOWN") {

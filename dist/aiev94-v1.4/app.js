@@ -652,7 +652,7 @@
           schemaVersion: "标准回传包 v2 · 解析器 v1.0", mappingVersion:"映射 v1.0",
           sourceSystem: "知行专项评测流水线 v3.2",
           objectVersion: "zhixing-v2.4.1",
-          sampleCount: 18,
+          sampleCount: 4,
           largeRef: "总布置参考模板.pptx（162 MB · 内网对象存储直传）",
           digest: "e8a19c34",
           status: "核验通过（已入库评分）",
@@ -946,11 +946,43 @@
   }
 
   // ================= AIEV-104 INTEGRATED HELPERS (69 FUNCTIONS + R16 ROUND-TRIP TRACKER) =================
+  // Freeze identities only. Scores and evidence belong to a single accepted package.
+  function importScope(t) {
+    if (t.runFixture && t.datasetId === "DS-OFFICE-GEN" && t.caseSetId === "CS-OFFICE-GEN-PUB") {
+      const refs = { "GEN-PPTX-01": "CASE-FILE-001", "GEN-MD-02": "CASE-FILE-002" };
+      return t.runFixture.map(({id, source, title}) => ({ id, source, title, ref: refs[id] || id }));
+    }
+    const ds = getDataset(t.datasetId), cs = getCaseSet(t.caseSetId);
+    return [
+      ...(ds ? [{ id: "IMP-SMP-01", ref: ds.rows?.[0]?.code || "IMP-SMP-01", source: "数据集样本（离线评测 回传）", title: "已核验回传样本" }] : []),
+      ...(cs ? [{ id: "IMP-CASE-01", ref: cs.members?.[0]?.code || "IMP-CASE-01", source: "用例集成员（自动 · 回传）", title: "外部回传包结构与必测项核验" }] : [])
+    ];
+  }
+  function scoreManifest(scope, imp, prevById) {
+    const records = new Map(imp.records.map(r => [r.itemId, r]));
+    return scope.map(item => {
+      const record = records.get(item.id);
+      const prevScore = prevById.get(item.id)?.currScore || "无";
+      if (!record) return {
+        ...item, prevScore, currScore: "未执行（缺失）", validity: "未回传", diffType: "missing",
+        missingSource: "manifest", reason: "当前包没有对应记录，请补交完整回传包。",
+        evidence: item.id + " 未回传，无可用证据。"
+      };
+      return {
+        ...item, prevScore, currScore: "通过（合成回传校验）", validity: "有效", diffType: "unchanged",
+        importPackageId: imp.id, importFlowId: imp.flowId,
+        reason: "本包记录 " + record.sample_or_case_ref + " 与冻结项匹配，合成产物摘要核验通过。",
+        evidence: ["回传包 " + imp.id, "流水 " + imp.flowId, record.sample_or_case_ref,
+          record.input_ref, record.output_ref, record.trace_ref, record.output_sha256].join(" · ")
+      };
+    });
+  }
   function buildSamplesFromImportPackage(sv, imp, prevSamples) {
     const outcome = imp.recordOutcome || "pass";
     const prevList = Array.isArray(prevSamples) ? prevSamples : [];
     const prevById = new Map(prevList.map((s) => [s.id, s]));
-    const useGenFixture = Boolean(sv.runFixture && sv.datasetId === "DS-OFFICE-GEN" && sv.id === "TASK-2026-003");
+    if (imp.records) return scoreManifest(sv.frozenSamplesManifest || importScope(sv), imp, prevById);
+    const useGenFixture = Boolean(sv.runFixture && sv.datasetId === "DS-OFFICE-GEN" && sv.caseSetId === "CS-OFFICE-GEN-PUB");
     if (useGenFixture) {
       const baseList = structuredClone(sv.runFixture);
       return baseList.map((base, idx) => {
@@ -1575,6 +1607,7 @@
   }
   function getImportOutcomeLabel(outcome) {
     if (outcome === "fail") return "含 1 项强制失败（拦截不通过）";
+    if (outcome === "partial") return "回传记录不全（暂不能判定）";
     if (outcome === "missing") return "含 1 项缺可核验证据（暂不能判定）";
     return "全部必测项达标（通过）";
   }
@@ -2485,6 +2518,13 @@
     t.acceptanceDecision = null; t.acceptanceBy = null; t.acceptanceNote = ""; t.acceptanceSnapshotId = null;
   }
   const reasonLabel = code => ({ MISSING_REQUIRED_RESULT: "存在未锁定必测项", MANDATORY_FAILURE_PRESENT: "存在有效强制失败项" }[code] || code);
+  function recoveryAdvice(samples) {
+    if (samples.some(s => s.missingSource === "run"))
+      return "本轮缺少回执，暂不能放行。请回到第⑤步，选择「发起新一轮独立运行」并收齐本轮回执。";
+    if (samples.some(s => s.missingSource === "manifest"))
+      return "本包缺少必测记录，暂不能放行。请使用新流水号补交完整回传包，核验后在第⑤步采信。";
+    return "";
+  }
   function verdictStats(samples, valid = s => s.validity === "有效") {
     const missingCount = samples.filter(s => !valid(s)).length;
     const blockFailCount = samples.filter(s => valid(s) && s.currScore.includes("不通过")).length;
@@ -2765,11 +2805,12 @@
           : "全部必测项均已通过且结果有效，可按流程推进业务验收与放行。"));
     const gateAdvice = activeRestriction
       ? `历史快照 ${snap.id} 质量结论为「${snap.verdict}」；但当前存在未出报的新一轮运行（${activeRestriction.label}），本轮暂不放行，请待新运行完成并发布新快照后再行放行。`
-      : baseGateAdvice;
+      : recoveryAdvice(snap.samples) || baseGateAdvice;
     const report = ["AI 评测平台 · 离线模拟业务报告", "水印：" + mark, "任务：" + t.id, "总体结论：" + snap.verdict,
       ...(snap.importPackageId ? [`回传来源：${snap.importPackageId}${snap.importFlowId ? `（流水 ${snap.importFlowId}${snap.importVerifyId ? ` · 核验记录 ${snap.importVerifyId}` : ""}）` : ""}（授权视图可按快照号 ${snap.id} 反查完整追溯链）`] : []),
       ...(activeRestriction ? ["当前轮运行限制：" + activeRestriction.reason] : []),
       "冻结规则：" + ruleLabel(snap.verdictRuleVersion),
+      "必测有效覆盖：" + (snap.samples.length - missCnt) + "/" + snap.samples.length,
       "未通过项 / 缺测待处理项：" + failCnt + " 项未通过 / " + missCnt + " 项缺测或待锁定",
       "放行结果与处理建议：" + gateAdvice,
       "不含封存参考或原始材料", ...snap.samples.map(s => [s.id, displaySampleScore(s.currScore), displaySampleValidity(s.validity), mark].join(" | "))];
@@ -4459,6 +4500,30 @@
     }
     return true;
   }
+  // Both registration routes share the same flow and request-key ledger.
+  function existingImport(candidate) {
+    const flow = state.evidenceImports.find(x => x.flowId === candidate.flowId);
+    const key = candidate.key && state.evidenceImports.find(x => x.key === candidate.key);
+    const old = flow || key;
+    if (!old) return null;
+    if (old.taskId !== candidate.taskId || (key && key !== old) ||
+        old.flowId !== candidate.flowId || old.digest !== candidate.digest ||
+        (old.recordOutcome || "pass") !== candidate.recordOutcome) {
+      return {ok: false, code: "ERR_DIFF_PAYLOAD_409", message: "409 · 相同流水号或防重标识对应不同内容，已拒收。请核对后使用新流水号。"};
+    }
+    const snap = getTask(old.taskId)?.snapshots.find(s => s.importPackageId === old.id);
+    return {ok: false, code: "DUPLICATE_IMPORT", importRec: old,
+      message: "同包已受理，未重复写入 · " + old.id + " · " + (snap?.id || old.status)};
+  }
+  function manifestDigest(manifest, bytes) {
+    // JSON object order and a fresh transport key do not change the evidence.
+    const normalized = { ...manifest };
+    delete normalized.idempotency_key;
+    const canonical = JSON.stringify(normalized, (_, v) =>
+      v && typeof v === "object" && !Array.isArray(v)
+        ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
+    return hash([canonical, WalkthroughContracts.sha256(bytes)]);
+  }
   function submitOp011RecordImport(taskId, flowRaw, outcomeMode) {
     const targetTask = taskId ? getTask(taskId) : null;
     if (!targetTask || isTaskRevoked(taskId)) {
@@ -4545,22 +4610,17 @@
       audit(`op011 错任务/错版本/错集回传拒收 ${flowId}`, `FLOW_OWNERSHIP_MISMATCH / 409 · 包固定归属 ${pkg.taskId}/${pkg.objectVersion}/${pkg.datasetId || "无"}/${pkg.caseSetId || "无"}，拒绝错挂至 ${targetTask.id}/${targetObjVer}/${targetTask.datasetId || "无"}/${targetTask.caseSetId || "无"}`);
       return { ok: false, code: "FLOW_OWNERSHIP_MISMATCH", message: `导入未通过：该数据包（${flowId}）归属于 ${pkg.taskId}（${pkg.objectVersion} · ${pkg.datasetId || "无"}/${pkg.caseSetId || "无"}），与当前所选任务配置不一致，请选择匹配当前配置的新回传包。` };
     }
-    if (state.evidenceImports.some((im) => im.flowId === flowId && im.taskId !== targetTask.id)) {
-      audit(`op011 流程 ${flowId} 已被其他任务占用`, "FLOW_ALREADY_BOUND / 409 冲突拦截");
-      return { ok: false, code: "FLOW_ALREADY_BOUND", message: `导入未通过：该流水号（${flowId}）已绑定到其他任务，不能重复挂载，请使用新的回传流水号。` };
-    }
-    if (state.evidenceImports.some((im) => im.taskId === targetTask.id && im.flowId === flowId)) {
-      return { ok: false, code: "DUPLICATE_IMPORT", message: "同包已受理或已归属原流程，不重复入评" };
-    }
+    const existing = existingImport({taskId, flowId, digest: pkg.digest, recordOutcome});
+    if (existing) return existing;
     const rec = {
       id: `IMP-ZX-20261213-0${state.evidenceImports.length + 1}`,
       taskId: pkg.taskId, revision: pkg.revision, tier: pkg.tier, objectId: pkg.objectId,
       datasetId: pkg.datasetId || "", caseSetId: pkg.caseSetId || "",
       flowId, mappingVersion: pkg.mappingVersion, simulated: true, pending: true, verified: false, scored: false,
       schemaVersion: pkg.schemaVersion, sourceSystem: pkg.sourceSystem,
-      objectVersion: pkg.objectVersion, sampleCount: pkg.sampleCount,
+      objectVersion: pkg.objectVersion, sampleCount: importScope(targetTask).length,
       largeRef: pkg.largeRef, digest: pkg.digest,
-      recordOutcome: pkg.recordOutcome || recordOutcome || "pass",
+      recordOutcome,
       status: "已受理 · 待核验", importedAt: clock(),
     };
     state.evidenceImports.unshift(rec);
@@ -7591,6 +7651,20 @@
   function canImportFor(t) {
     return Boolean(t && t.verdictRuleVersion !== "V1.3" && taskWriter(t));
   }
+  function availableFlows(t) {
+    const prefix = "FLOW-" + t.id.replace("TASK-", "") + "-";
+    const used = new Set(state.evidenceImports.map(x => x.flowId));
+    const reserved = new Set((t.externalDispatches || []).map(x => x.flow));
+    const choices = [];
+    // Retain occupied IDs for explicit retries, plus two unused IDs for new files.
+    for (let n = 1, free = 0; free < 2; n++) {
+      const flow = prefix + String(n).padStart(2, "0");
+      const available = !used.has(flow) && !reserved.has(flow);
+      choices.push({flow, available});
+      if (available) free++;
+    }
+    return choices;
+  }
   function openManifest(bound){
     const targets = state.tasks.filter(canImportFor);
     if (!targets.length || (bound && !targets.includes(bound))) return toast(denied);
@@ -7598,11 +7672,12 @@
     const parser="zhixing-record-parser@v1.0",mapping="zhixing-office-mapping@v1.0";
     const receipt=uid("包");
     const allowed=targets.filter(t=>(!bound||bound.id===t.id)&&(t.tier==="explore"||t.planStatus==="已冻结"||(bound && t.executionMode?.includes("已有记录"))));
-    const contexts=allowed.flatMap(t=>[1,2].map(n=>{
-      const suffix=t.id.replace("TASK-",""),flow="FLOW-"+suffix+"-0"+n;
-      return {t,flow,manifest:(t.tier==="explore"?"EXP-":"MNF-")+suffix,rev:"REV-"+suffix+"-"+t.revision,attempt:"ATT-"+flow};
+    const contexts = allowed.flatMap(t => availableFlows(t).map(({flow, available}) => {
+      const suffix = t.id.replace("TASK-", "");
+      return {t, flow, available, manifest:(t.tier==="explore"?"EXP-":"MNF-")+suffix,rev:"REV-"+suffix+"-"+t.revision,attempt:"ATT-"+flow};
     }));
-    const demoCtx = contexts[0];
+    const demoCtx = contexts.find(c => c.available && c.t.id === defId) || contexts.find(c => c.available);
+    const demoScope = demoCtx ? demoCtx.t.frozenSamplesManifest || importScope(demoCtx.t) : [];
     const sampleManifestJson = JSON.stringify({
       schema_version: "record-manifest/v2",
       task_id: demoCtx?.t.id || "TASK-2026-003",
@@ -7614,13 +7689,13 @@
       source_kind: "EXISTING_EXTERNAL_RECORD",
       parser_ref: parser,
       mapping_ref: mapping,
-      records: [{
-        sample_or_case_ref: (demoCtx && getCaseSet(demoCtx.t.caseSetId)?.members?.[0]?.code) || "CASE-GEN-001",
-        input_ref: "s3://intranet-ai-eval/inputs/demo.json",
-        output_ref: "s3://intranet-ai-eval/outputs/demo.txt",
-        trace_ref: "s3://intranet-ai-eval/traces/demo.log",
+      records: demoScope.map(item => ({
+        sample_or_case_ref: item.ref || item.id,
+        input_ref: "s3://intranet-ai-eval/inputs/" + item.id + ".json",
+        output_ref: "s3://intranet-ai-eval/outputs/" + item.id + ".txt",
+        trace_ref: "s3://intranet-ai-eval/traces/" + item.id + ".log",
         output_sha256: WalkthroughContracts.sha256(new TextEncoder().encode("合成回传产物，仅供本地演示。\n"))
-      }]
+      }))
     }, null, 2);
     dialog("导入离线／回灌数据",`
       <div class="muted" style="margin-bottom:8px;">用于离线评测（数据回灌）：上传或粘贴结果清单（JSON）后进入异步核验，核验通过后方可评分。${helpTip("底层协议兼容既有回传契约，前台仅展示直白中文与必要字段；公网 URL 强制 403 拦截。")}</div>
@@ -7745,22 +7820,31 @@
         if(m.attempt_id && val("attempt") && m.attempt_id!==val("attempt"))throw "执行尝试冲突";
         if(source==="平台派单回传"&&((m.attempt_id||val("attempt"))!==attempt||!t.externalDispatches?.some(x=>x.flow===flow&&x.attempt===attempt&&x.revision===t.revision)))throw "缺少真实匹配的执行尝试";
         if(!val("key")||m.idempotency_key&&m.idempotency_key!==val("key"))throw "防重标识不一致";
-        const items=m.records;if(!items?.length||items.some(r=>!getCaseSet(t.caseSetId)?.members.some(v=>v.code===r.sample_or_case_ref)&&!getDataset(t.datasetId)?.rows?.some(v=>v.code===r.sample_or_case_ref)))throw "样本编号无效";
+        const scope = t.frozenSamplesManifest || importScope(t);
+        if (!Array.isArray(m.records) || !m.records.length) throw "样本编号无效";
+        const seen = new Set();
+        const items = m.records.map(record => {
+          const item = scope.find(row => row.id === record.sample_or_case_ref || row.ref === record.sample_or_case_ref);
+          if (!item) throw "样本编号无效，未匹配冻结清单";
+          if (seen.has(item.id)) throw "同一冻结项不能重复回传";
+          seen.add(item.id);
+          return { ...record, itemId: item.id };
+        });
         const refs=items.flatMap(r=>[r.input_ref,r.output_ref,r.trace_ref]).concat((m.large_attachments||[]).map(x=>x.ref));
         if(refs.some(ref=>!ref?.startsWith("s3://intranet-ai-eval/")||ref.includes("..")))throw "403 · 材料超出获准范围";
         const output=by("outputFile").files[0];
         const bytes=output?await output.arrayBuffer():new TextEncoder().encode("合成回传产物，仅供本地演示。\n");
         if(seq!==serial||!report.isConnected)return;
         const bad=items.some(r=>r.output_sha256!==WalkthroughContracts.sha256(bytes))||m.large_attachments?.some(a=>!a.purpose||!a.length||!/^[a-f0-9]{64}$/.test(a.sha256)||!a.ref?.startsWith("s3://intranet-"));
-        const request={task_id:t.id,plan_revision_id:rev,manifest_id:manifest,flow_id:flow,source_kind:m.source_kind,record_manifest:m};
-        packet={taskId:t.id,objectId:t.objectId,revision:t.revision,tier:t.tier,datasetId:t.datasetId,caseSetId:t.caseSetId,flowId:flow,key:val("key"),digest:hash(request),sampleCount:items.length,sourceSystem:source,mappingVersion:"办公映射 1.0",schemaVersion:"知行记录 1.0",objectVersion:t.objectVersion||obj.swVersion,largeRef:"附件 "+(m.large_attachments?.length||0),bad};
-        report.textContent=[t.id,rev,manifest,flow,source,"有效记录 "+items.length+" 条",packet.largeRef,bad?"产物摘要待复核":"已解析"].join(" · ");by("review-submit").disabled=false;
+        const digest = manifestDigest({...m,flow_id:flow,attempt_id:m.attempt_id || val("attempt")}, bytes);
+        packet={taskId:t.id,objectId:t.objectId,revision:t.revision,tier:t.tier,datasetId:t.datasetId,caseSetId:t.caseSetId,flowId:flow,key:val("key"),digest,records:items,sampleCount:items.length,recordOutcome:items.length < scope.length ? "partial" : "pass",sourceSystem:source,mappingVersion:"办公映射 1.0",schemaVersion:"知行记录 1.0",objectVersion:t.objectVersion||obj.swVersion,largeRef:"附件 "+(m.large_attachments?.length||0),bad};
+        report.textContent=[t.id,rev,manifest,flow,source,"有效记录 "+items.length+" 条",packet.largeRef,items.length < scope.length ? "缺 "+(scope.length-items.length)+" 项，采信后暂不能放行" : "清单完整",bad?"产物摘要待复核":"已解析"].join(" · ");by("review-submit").disabled=false;
       }catch(e){report.textContent+=" · "+(typeof e==="string"?e:"无法解析，请检查清单");}
     }
     function submit(){
       if(!packet||!canImportFor(getTask(packet.taskId)))return warn(denied);
-      const old=state.evidenceImports.find(x=>x.key===packet.key||x.digest===packet.digest);
-      if(old)return warn(old.digest===packet.digest?"同包已受理，未重复写入":"409 · 同一防重标识对应不同内容");
+      const existing = existingImport(packet);
+      if (existing) return warn(existing.message);
       state.evidenceImports.unshift({...packet,id:uid("IMP"),importedAt:clock(),pending:true,status:"已受理，待核验"});
       state.topModule="eval";state.evalTab="runs";done("已受理，待核验");
     }
@@ -8957,13 +9041,14 @@
       const evidence = receipts.get(item.id);
       return {
         ...item, prevScore: previous.get(item.id) || "无", currScore: evidence ? "通过" : "未执行（缺失）",
-        validity: evidence ? "有效" : "待核查", diffType: evidence ? "unchanged" : "missing",
+        missingSource: evidence ? null : "run", validity: evidence ? "有效" : "待核查", diffType: evidence ? "unchanged" : "missing",
         reason: evidence ? "检索、引用与拒答规则检查通过。" : "缺少本轮回执，保留在必测分母内。",
         evidence: evidence || `${runId} 未收到 ${item.id} 的结果`
       };
     });
   }
   function freezePlan(task) {
+    if (task.executionMode.includes("已有记录")) task.frozenSamplesManifest = importScope(task);
     if (task.suiteId === "ST-RAG-STD" && !task.executionMode.includes("已有记录")) {
       task.frozenSamplesManifest = ragManifest(task);
     }
@@ -9162,7 +9247,7 @@
     const p02PrecheckBlock = Boolean(dupReqTask || objVerRetired || (t.tier !== "explore" && objVerAccessGap) || (isImportMode && !hasVerifiedImport) || judgeSuspended);
     const revokedTrial = t.suiteId && state.demoFlags.suiteSignerRevoked && t.trialPassedAuthState !== "revalidated_after_revoke";
     const trialValidForCurrent = !revokedTrial && !problem && !blockedRefs && !p02PrecheckBlock && trialDigestMatch && !state.demoFlags.qualExpired && !state.demoFlags.versionChanged;
-    const fixedScope = isFrozen && t.suiteId === "ST-RAG-STD" && !isImportDisplay && t.frozenSamplesManifest;
+    const fixedScope = isFrozen && (isImportDisplay || t.suiteId === "ST-RAG-STD") && t.frozenSamplesManifest;
     const canEditTask = !isFrozen && ownsTask(t, "evalOwner");
     let stepBody = "";
     if (step === 1) {
@@ -9540,12 +9625,14 @@
       const isRec = isReconciling(t);
       const doneCnt = isRunDone ? (fixedScope ? t.samples.filter(item => item.validity === "有效").length : totalItems) : (isRunning || isPaused) ? Math.max(1, Math.floor(totalItems * 0.6)) : 0;
       const pct = Math.round(doneCnt * 100 / totalItems);
-      const runItems = fixedScope ? fixedScope.map((item, index) => ({
-        code: item.id, src: item.source, title: item.title,
-        status: isRunDone && t.samples[index]?.validity !== "有效" ? "缺少回执" :
-          index < doneCnt ? "已完成" : isRunning ? "评分中" : displayRunStatus(t.runStatus),
-        elapsed: index < doneCnt ? "1.2s" : "—"
-      })) : [
+      const runItems = fixedScope ? fixedScope.map((item, index) => {
+        const complete = isRunDone ? t.samples[index]?.validity === "有效" : index < doneCnt;
+        return {
+          code: item.id, src: item.source, title: item.title,
+          status: complete ? "已完成" : isRunDone ? "缺少回执" : isRunning ? "评分中" : displayRunStatus(t.runStatus),
+          elapsed: complete && !isImportDisplay ? "1.2s" : "—"
+        };
+      }) : [
         ...(selDsObj ? [{ code: `${selDsObj.id}-S01`, src: "数据集样本", title: `${selDsObj.name}（抽样首条）`, status: isRunDone ? "已完成" : isRunning ? "评分中" : isPaused ? "已暂停" : isRec ? "已中止·待核查" : "待执行", elapsed: isRunDone ? "1.4s" : isRunning ? "0.9s" : "—" }] : []),
         ...((selCsObj?.members || []).slice(0, 4).map((m, idx) => ({ code: m.code, src: "用例集成员", title: m.title, status: isRunDone ? "已完成" : (isRunning && idx === 0 ? "已完成" : isRunning ? "排队运行中" : isPaused ? "已暂停" : isRec ? "已中止·待核查" : "待执行"), elapsed: isRunDone ? `${(1.1 + idx * 0.3).toFixed(1)}s` : (isRunning && idx === 0 ? "1.2s" : "—") })))
       ];
@@ -9736,6 +9823,7 @@
       const validDs = dsSamples.filter(valid).length;
       const validCs = csSamples.filter(valid).length;
       const {missingCount,blockFailCount,reasonCodes} = t.tier === "explore" ? coverage : snap?.reasonCodes ? snap : verdictStats([]);
+      const advice = recoveryAdvice(step6Samples);
       const canAccept = ownsTask(t,"bizOwner") && hasSnapshot(t) && !activeRestriction;
       const rescore = t.rescores?.find(x => x.snapshotId === t.snapshotId);
       const regressed = step6Samples.filter((s) => s.diffType === "regressed");
@@ -9780,7 +9868,13 @@
             <div><strong>历史快照结论与本轮运行限制分离：</strong>下方展示的是已发布历史快照 <span class="mono">${esc(t.snapshotId)}</span> 的不可变结论（${esc(step6Verdict)}）；但任务当前存在未出报的新一轮运行（${esc(activeRestriction.label)}），当前轮 CI 门禁与业务验收暂不放行，请待第⑤步新运行完成出报后再更新放行状态。</div>
           </div>
         ` : ""}
-        ${missingCount > 0 && blockFailCount > 0 ? `
+        ${advice ? `
+          <div class="alert alert-warning" id="missing-evidence-alert" data-error-code="${esc(reasonCodes.join(","))}">
+            <div><strong>缺 ${missingCount} 项，暂不能判定。</strong>${esc(advice)}</div>
+            ${isImportDisplay ? `<button class="btn btn-secondary btn-sm" id="btn-go-import-for-task" ${!canImportFor(t) ? "disabled" : ""}>补交完整回传包</button>` :
+              `<button class="btn btn-secondary btn-sm" id="btn-retry-missing">返回第⑤步查看运行</button>`}
+          </div>
+        ` : missingCount > 0 && blockFailCount > 0 ? `
           <div class="alert alert-warning" id="coexist-verdict-alert" data-error-code="${esc(reasonCodes.join(","))}">
             <div><strong>当前有 ${blockFailCount} 项未通过，另有 ${missingCount} 项等待人工评审锁定或补充结果：</strong>${step6Verdict === "暂不能判定" ? "本次评测暂不能判定且暂不能放行，请先完成待处理项；若补齐后仍有未通过项，本次评测将被拦截。" : "按该任务历史冻结规则，本次评测结论为「拦截（不通过）」，禁止放行。"}</div>
             ${step6Samples.some(s => s.id === "CASE-OFF-002" && s.validity !== "有效") ? `<button class="btn btn-primary btn-sm" id="btn-go-manual-todo">去人工评测完成锁定 →</button>` : ""}
@@ -11258,6 +11352,7 @@
         render();
         toast("已基于已冻结方案创建新修订（原冻结版本与历史快照只读保留）！");
       };
+      on("btn-retry-missing", () => { state.wizardStep = 5; render(); });
       main.querySelectorAll("[data-goto-step]").forEach((b) => { b.onclick = () => { state.wizardStep = Number(b.dataset.gotoStep); render(); }; });
       const prevBtn = document.getElementById("btn-wiz-prev"); if (prevBtn) prevBtn.onclick = () => { if (state.wizardStep > 1) { state.wizardStep = (t.tier === "explore" && state.wizardStep === 5) ? 2 : state.wizardStep - 1; render(); } };
       const nextBtn = document.getElementById("btn-wiz-next"); if (nextBtn) nextBtn.onclick = () => {
@@ -11472,7 +11567,7 @@
       if (btnResume) btnResume.onclick = () => { if (!guardRunOwner("恢复运行")) return; t.runStatus = "运行中"; t.runWaitReason = null; audit(`恢复任务 ${t.id} 运行`, "RUNNING · 运行中"); render(); toast("已恢复运行。"); };
       on("register-dispatch",()=>{
         if(!taskWriter(t) || !guardRunOwner("登记受派执行号") || t.planStatus!=="已冻结" || t.externalDispatches?.length || hasSnapshot(t)) return;
-        const flow="FLOW-"+t.id.replace("TASK-","")+"-01";
+        const flow = availableFlows(t).filter(c => c.available).at(-1).flow;
         t.externalDispatches=[{flow,attempt:"ATT-"+flow,revision:t.revision}];
         audit("登记外部执行派单",t.id+" · "+flow);
         render();
