@@ -1052,3 +1052,24 @@ fieldset { border:none; padding:0; margin:0; min-inline-size:0; }
   .module-tab, .sub-pill, .state-pill, .badge { white-space: normal; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
   .card-title, .page-title, .breadcrumb, .kpi-card, .option-card { overflow-wrap: anywhere; max-width: 100%; min-width: 0; }
 }
+
+/* Keep each task's identity visible while opening its attempt history on mobile. */
+@media (max-width: 720px) {
+  #global-runs table, #global-runs tbody, #global-runs tr, #global-runs td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #global-runs thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  #global-runs tr { margin: 12px 0; border: 1px solid var(--border); border-radius: 10px; }
+  #global-runs td { padding: 6px 10px; border: 0; }
+  #global-runs td:nth-child(2)::before { content: "运行　"; }
+  #global-runs td:nth-child(3)::before { content: "清理　"; }
+}
+
+/* Transient status text has no actions. Keep the wizard footer clickable. */
+.toast-root { pointer-events: none; max-width: calc(100vw - 40px); }
+.toast-root .toast { overflow-wrap: anywhere; }
+.toast-root .toast:not(:last-child) { display: none; }
