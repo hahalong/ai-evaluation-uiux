@@ -592,6 +592,134 @@ def qualification():
         assert ("资格已过期" if expired else "试评有效（") in status, status
 
 
+def switch_drift(task_id=task):
+    click("#btn-wiz-save")
+    click("#btn-back-task-list")
+    role("qa_auditor")
+    click('[data-nav-mod="assets"]')
+    click('[data-asset-cat="scoring"]')
+    click('[data-asset-sub="drift"]')
+    click("#ext-p06-toggle-susp")
+    role("eval_owner")
+    click('[data-nav-mod="eval"]')
+    open_task(task_id)
+    step(3)
+
+
+def no_scorers(count):
+    batch("人工")
+    controls = loc('#gateForm select[id^="score-"]')
+    assert controls.count() == count
+    for control in controls.all():
+        control.select_option("")
+    assert all(item.input_value() == "" for item in controls.all())
+
+
+def manual_records():
+    for signed, width in [(False, 320), (True, 820), (True, 1440)]:
+        setup()
+        no_scorers(4)
+        click("#btn-wiz-save")
+        click("#btn-back-task-list")
+        open_task()
+        step(3)
+        assert loc("#btn-run-trial").is_disabled()
+        package = upload(7)
+        if signed:
+            click("#btn-run-trial")
+            sign()
+        switch_drift()
+        page.set_viewport_size({"width": width, "height": 1024})
+        assert loc("#material-check").inner_text() == "PRE-" + package
+        shot(f"manual-records-{width}")
+        assert loc("#btn-run-trial").is_enabled()
+        assert "无需自动裁判" in loc(".preflight-grid").inner_text()
+        if not signed:
+            click("#btn-run-trial")
+            sign()
+        else:
+            assert "试评有效（" in loc("#main-content").inner_text()
+            step(4)
+        assert loc("#btn-freeze-plan").is_enabled()
+        click("#btn-freeze-plan")
+        assert "已冻结" in loc(".state-strip").inner_text()
+        step(5)
+        assert loc("#btn-start-run").is_enabled()
+        shot(f"manual-frozen-{width}")
+
+
+def manual_expiry():
+    start_pdf()
+    step(1)
+    click('[data-path-card="人工执行"]')
+    fill("#prepare", "双盲评审 · 每份文档独立记录依据")
+    step(2)
+    mode("纯人工执行＋独立评审")
+    no_scorers(3)
+    select("#protocol-M-FACT", "")
+    step(3)
+    assert "人工评分须指定协议" in loc("#main-content").inner_text()
+    assert loc("#btn-run-trial").is_disabled()
+    shot("manual-missing-protocol")
+    step(2)
+    select("#protocol-M-FACT", "双盲 v1 · 页码与依据")
+    step(3)
+    click("#btn-wiz-save")
+    click("#btn-demo-drawer")
+    click("#flag-qualExpired")
+    click('.drawer-footer [data-close="demo-drawer"]')
+    shot("manual-expired")
+    assert loc("#btn-run-trial").is_enabled()
+    click("#btn-run-trial")
+    sign()
+    save_reopen()
+    step(4)
+    assert loc("#btn-freeze-plan").is_enabled()
+    click("#btn-freeze-plan")
+    assert "已冻结" in loc(".state-strip").inner_text()
+    shot("manual-expired-frozen")
+
+
+def selected_judge():
+    for kind, scorer, blocked in [
+        ("自动", "SCR-OFFICE-GEN-JUDGE", True),
+        ("混合", "SCR-OFFICE-GEN-JUDGE", True),
+        ("自动", "SCR-LLM-FACT-01", False),
+    ]:
+        start_pdf()
+        step(2)
+        no_scorers(3)
+        select("#score-M-FACT", scorer)
+        select("#mode-M-FACT", kind)
+        step(3)
+        click("#btn-run-trial")
+        sign()
+        switch_drift("TASK-2026-005")
+        assert loc("#btn-run-trial").is_disabled() == blocked
+        shot("judge-" + (kind if blocked else "other"))
+        step(4)
+        assert loc("#btn-freeze-plan").is_disabled() == blocked
+        if blocked:
+            switch_drift("TASK-2026-005")
+            assert loc("#btn-run-trial").is_enabled()
+            step(4)
+            assert loc("#btn-freeze-plan").is_enabled()
+
+
+def thresholds():
+    start_pdf()
+    step(2)
+    fill("#accThreshold", "75")
+    step(3)
+    click("#btn-run-trial")
+    freeze()
+    for width in (1440, 820, 320):
+        page.set_viewport_size({"width": width, "height": 1024})
+        assert ">70%" in loc("#plan-business-rule").inner_text()
+        assert "> 75%" in loc("#plan-gate-rule").inner_text()
+        shot(f"thresholds-{width}")
+
+
 def actions():
     fresh()
     open_task()
@@ -716,6 +844,10 @@ with sync_playwright() as pw:
         separate_signatures,
         restored_fields,
         qualification,
+        manual_records,
+        manual_expiry,
+        selected_judge,
+        thresholds,
         actions,
         environment,
         handoff,
