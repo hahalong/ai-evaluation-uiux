@@ -555,6 +555,16 @@ def w10():
                 step(5)
                 assertText("探索", "main")
                 continue
+            if path == "已有记录接收":
+                step(3)
+                assert L("#btn-run-trial").is_disabled()
+                btn("btn-go-import-for-task")
+                c("#manifest-quick-box summary")
+                registered = L("#import-task").input_value()
+                btn("btn-op011-register")
+                c("[data-verify-import]")
+                ev("tasks")
+                c(f'button[data-open-task="{registered}"]')
             trial()
             if tier == "special":
                 assert "已继承套件确认" not in L("main").inner_text()
@@ -564,6 +574,12 @@ def w10():
                     assert L("#btn-freeze-plan").is_disabled()
                     flag(k, False)
             freeze(tier == "special")
+            if tier == "formal" and path == "自动执行":
+                # Both controls are available on a fresh frozen plan. A cancelled
+                # run below instead requires a new round before completion.
+                step(5)
+                for id in ["btn-enter-running", "btn-start-run"]:
+                    assert L("#" + id).is_enabled() and not L("#" + id + " + .reason").count()
             if tier == "special":
                 photo(3)
             step(1)
@@ -603,11 +619,15 @@ def w10():
     ev("tasks")
     c("button[data-open-task=TASK-2026-001]")
     step(5)
-    for id in ["btn-enter-running", "btn-start-run"]:
-        assert L("#" + id).is_enabled() and not L("#" + id + " + .reason").count()
+    # A cancelled run is terminal. Only a new round can enable completion.
+    assert L("#btn-start-run").is_disabled()
+    assert L("#btn-enter-running").is_enabled() and not L("#btn-enter-running + .reason").count()
     shot("reconciled")
     step(2)
     assert L("#btn-new-plan-rev").is_enabled()
+    step(5)
+    btn("btn-enter-running")
+    assert L("#btn-finish-run").is_enabled() and not L("#btn-finish-run + .reason").count()
     return "取消后锁运行与修订，禁用原因可聚焦并指向异常对账台，核清后解锁。三档 × 三路径，专项同人和关联方阻断，无质审不得冻结，冻结只读"
 
 
@@ -666,7 +686,8 @@ def w12():
     role("eval_owner")
     btn("btn-freeze-plan")
     step(5)
-    btn("btn-enter-running")
+    assert L("#btn-enter-running").is_disabled()
+    btn("register-dispatch")
     ev("runs")
     btn("btn-sim-import")
     upload("manifest.json", "manifestFile")

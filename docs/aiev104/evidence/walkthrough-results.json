@@ -1,0 +1,344 @@
+{
+  "verifiedAt": "2026-12-16T01:53:51.976Z",
+  "round": "R16",
+  "totalChecks": 67,
+  "passed": 67,
+  "failed": 0,
+  "results": [
+    {
+      "id": "89-INDEX",
+      "status": "PASS",
+      "detail": "全平台 89 页索引确认 89/89 高保真、剩余线框 = 0"
+    },
+    {
+      "id": "AU01",
+      "status": "PASS",
+      "detail": "OBJ-NEW-5/t-1.8 验证直连第①步：列表与 A5 推荐均排除 ST-OFFICE-PDF，无冲突拦截/采纳双提示，提供转手工装配入口"
+    },
+    {
+      "id": "AU10",
+      "status": "PASS",
+      "detail": "zhixing-v2.5.0-rc1 仅验人工入口后选 EXE-OFFICE-WEB 保持阻断（不替代网页重验），旧版 v2.4.1 对照就绪，完成网页重验后正式解锁"
+    },
+    {
+      "id": "AU16",
+      "status": "PASS",
+      "detail": "乙单同源 REQ-MATCH 阻断误冻结；逐键修改 TEST-REQ-02→03 拦截且原号保持 TEST-REQ-02 不截断；仅指标差异可识别；已冻结 001 新修订与探索转正式均不受父单判重阻断"
+    },
+    {
+      "id": "AU02-IMPORT",
+      "status": "PASS",
+      "detail": "003 错包拒收；005 换用 PDF 数据集/用例集后旧生成包立即失效且重提旧流号 409 拒收；提交新流水号 FLOW-TASK-2026-005-02 核验后解锁；op011 全错码通过"
+    },
+    {
+      "id": "AU02-SPECIAL",
+      "status": "PASS",
+      "detail": "专项打回重评清零当前轮并禁直接重锁，第 2 轮重评后解锁；克隆专项 006 清零跨环境验收，未签阻断，补签后放行且 CI gate_pass=true"
+    },
+    {
+      "id": "AU11",
+      "status": "PASS",
+      "detail": "原套件签认人失权后改回原配置不再复用旧试评，第④步零自相矛盾提示，重签无法跳过重试评，重试评后解锁；P06 裁判暂停联动阻断正常"
+    },
+    {
+      "id": "AU04",
+      "status": "PASS",
+      "detail": "批量导入/模板实例化均真实重算摘要并清空双签（旧签禁发），P10-06 严格按域过滤（禁将 Office RC-01 写入车载草稿），已发布集只读不变"
+    },
+    {
+      "id": "AU06",
+      "status": "PASS",
+      "detail": "评审员陈工在草稿删除、第①②步编辑、第⑤步运行、P06-04 重评分、P10-06 推送与 P11-02 订阅均 403 拦截；P11-02 角色与文档对齐"
+    },
+    {
+      "id": "AU05/AU13-P12",
+      "status": "PASS",
+      "detail": "P12 私有/未加入/加入/移除/转私有全程零泄露（含下一轮约束）；冲突与加载切换真实保留两框草稿，依赖异常支持操作号权威查询；赵经理共享管理对齐"
+    },
+    {
+      "id": "AU13",
+      "status": "PASS",
+      "detail": "P13-04 阻断在途任务 005 且强制逐项预览后方可提交；P14-03 空筛选提示＋一键重置；P03-01 空态展开真实新建表单并落库"
+    },
+    {
+      "id": "AU09/AU12",
+      "status": "PASS",
+      "detail": "JOB-SCR-004 重评分至 #2 后 DIAG-2026-004 仍固化 #1 不变；P11 趋势剔除未发布 003 并标截止时间，三对象与缺快照告警全通过"
+    },
+    {
+      "id": "REG-AU03/07/08",
+      "status": "PASS",
+      "detail": "AU03 仲裁回写、AU12 图/明细/CI 三方一致与 W49 归属统一、RUL-13 V1.3 不回算、AU07 单次结算、AU08 稳定 ID 全回归零退化"
+    },
+    {
+      "id": "R5-B1-POST-RELEASE-RESCORE",
+      "status": "PASS",
+      "detail": "专项 005 出报后打回→第 2 轮仲裁不通过并锁定：追加新快照 r3、失败数=1、round=2、第⑥步与 CI 同源拦截 gate_pass=false，r1 保留只读"
+    },
+    {
+      "id": "R5-B2-INDEPENDENT-ISOLATION",
+      "status": "PASS",
+      "detail": "独立人工批次 HB-2026-005 锁定后绝不替代专项 HB-SPEC-003（仍禁放行）；正对照锁定 HB-SPEC-003 后正确引用放行"
+    },
+    {
+      "id": "R5-B3-R2-UNIQUE-BATCH",
+      "status": "PASS",
+      "detail": "005-R2 与 006-R2 派生唯一批次号 HB-SPEC-005-R2 / HB-SPEC-006-R2，点开与提交一评精确写入 005-R2，006-R2 保持待一评零串写"
+    },
+    {
+      "id": "R5-B4-MULTI-SPOTCHECK",
+      "status": "PASS",
+      "detail": "CS-DRAFT-5 双指纹待办（9d43d0aa vs 477c7a63）按唯一 ID 严格隔离不串办；历史失效版单独留痕不伤新版本；当前版异常退回清空原披露确认并交林工独立复核重签"
+    },
+    {
+      "id": "R5-AU09/AU02-003",
+      "status": "PASS",
+      "detail": "AU09 重评后同快照新建 DIAG-2026-005 仍固守 #1 且 #2 可追溯新快照；预置 003 换 PDF 组合后旧两包拒收、自动生成新流水补交入口且核验后解锁"
+    },
+    {
+      "id": "R6-B1-IMPORT-AUTH",
+      "status": "PASS",
+      "detail": "003 换 PDF 组合后陈工与李工均被阻断于向导跳转、回传提交与核验，首页创建入口同步禁用；林工提交并核验后正常解锁试评"
+    },
+    {
+      "id": "R6-B2-POST-PUB-FLAG",
+      "status": "PASS",
+      "detail": "已发布 CS-DRAFT-5 遭周经理退回后：林工收整改待办、新任务禁选、已双签未冻结草稿 006 立即阻断冻结且不误报有效、历史冻结 005 保留只读、王工禁自签；林工独立复核后恢复引用并解锁冻结"
+    },
+    {
+      "id": "R6-H1-PLAIN-CHINESE",
+      "status": "PASS",
+      "detail": "001 第⑥步、003 第③步、P04-UI-02 依赖异常均为清晰中文业务提示（含失败/缺项数、放行结果与下一步），结构化 reason_codes 仅保留在 P08-UI-07 接口视图"
+    },
+    {
+      "id": "R6-H2-AU12-PUBLISHED-003",
+      "status": "PASS",
+      "detail": "同会话内 003 出报（SNAP-TASK-2026-003-r1）且 001 仲裁（r2）后刷新 90 天趋势：绝不再称 003 为未发布草稿，如实列示「已发布·未入选」及统计口径原因，图表与明细一致"
+    },
+    {
+      "id": "R7-B1-REVOKE-FILTER",
+      "status": "PASS",
+      "detail": "撤销 003 与 001 后回传台账与 P11 趋势图/明细/复算统一过滤受限对象与快照，无可见任务清空选择，恢复权限后原快照与统计完整还原"
+    },
+    {
+      "id": "R7-H1-CLONE-REV-SUSPEND",
+      "status": "PASS",
+      "detail": "已发布用例集被抽检退回后，克隆 006 与新建修订 005-R2 均在写入前清空暂停引用、引用反查仅保留冻结 005；林工复核恢复后再建草稿正常登记合法引用"
+    },
+    {
+      "id": "R7-H2-PLAIN-EXPORT",
+      "status": "PASS",
+      "detail": "取消运行、P12-05 私有拦截、004 缺证据与重评、001/004/000 业务导出均为清晰中文原因与下一步（无 RECONCILING/PRIVATE/UNKNOWN/reason_codes），授权接口 P08-07 与审计日志仍保留原始字段"
+    },
+    {
+      "id": "R8-B1-CROSS-PAGE-REVOKE",
+      "status": "PASS",
+      "detail": "二评前与双评后锁定前撤权均全链路阻断 P07/P06/P10/任务列表读写，仅撤权再恢复快照保持 r1，恢复后正常授权锁定生成 r2 且授权任务 004 不受影响"
+    },
+    {
+      "id": "R8-H1-004-SYNC-IDEMPOTENT",
+      "status": "PASS",
+      "detail": "004 两个入口（P06-04 与第⑥步）统一补证/重评/快照数据源：缺证阻断并引导补证、判负/判通过均同步 r2 与 P08-07、重复重评幂等不超样本总数"
+    },
+    {
+      "id": "R8-H2-NO-UNKNOWN-COPY",
+      "status": "PASS",
+      "detail": "P04-02 车辆回读、P05-01 重排器与 P06-04 评分作业筛选/表头/状态/按钮均已改为业务中文原因与下一步（零 UNKNOWN / RESCORE）"
+    },
+    {
+      "id": "R9-B1-P09-EXP-AUTH",
+      "status": "PASS",
+      "detail": "P09-UI-01 角色与快照授权前置复检通过：李工禁建、撤权 001 禁选 001-r1、全撤阻断且恢复零多余实验、缺变量仅存草稿、林工合法选择两份已发布快照可正常创建"
+    },
+    {
+      "id": "R9-H1-P10-REAL-SOURCE",
+      "status": "PASS",
+      "detail": "P10-UI-01 新建诊断单强制绑定有权已发布真实快照与所属样本，单撤 001 后准确绑定 004/OBS-004，全撤阻断绝不误挂探索任务 002 或 SMP-001"
+    },
+    {
+      "id": "R9-H2-001-RESCORE-SYNC",
+      "status": "PASS",
+      "detail": "001 作业重评（r1 缺人工锁→r2 保留缺项；锁定后 r2→r3 零缺项）均走真实任务快照发布，P06/第⑥步历史/P08 一致可追溯且重复请求幂等不增版"
+    },
+    {
+      "id": "R9-M1-P05-OBS-SYNC",
+      "status": "PASS",
+      "detail": "P05-UI-01 重排器恢复可用并保存重开后状态与说明同步为已补齐核验，再次模拟缺失时同步恢复缺项指引，无自相矛盾提示"
+    },
+    {
+      "id": "R10-B1-STALE-FORM-REVOKE",
+      "status": "PASS",
+      "detail": "P10/P09 打开表单后撤权立即清除失效来源、旧摘要与原默认名（零泄露、禁自动换源写入、直接提交 403 留审计），手工换选同步名称且重选/恢复可正常保存"
+    },
+    {
+      "id": "R10-B2-CROSS-ENTRY-ROLE",
+      "status": "PASS",
+      "detail": "P09-04、P03-03 快捷转单与 P10-02 调整归因统一角色校验：李工全入口禁用且底层 403 留痕零写入，林工合法操作与重开正常"
+    },
+    {
+      "id": "R10-H1-DRAFT-AND-REAL-PAIRING",
+      "status": "PASS",
+      "detail": "P09 按所选快照真实核对固定条件与样本配对：001 vs 004 草稿与正式均按实际 0 配对/6 未配对/2 未知展示并禁正式归因与无所属样本转单；合法 RAG 实验仍正常转单"
+    },
+    {
+      "id": "R10-H2-MANUAL-VS-AUTO-PROVENANCE",
+      "status": "PASS",
+      "detail": "快照版本、自动执行次数与人工轮次严格分离：先人工后自动（r2→自动#1/人工第1轮，r3→自动#2）与先自动后人工（r2→自动#2，r3→自动#2/人工第1轮）全通过，纯人工 CASE-OFF-002 仅追溯人工批次且旧诊断不变"
+    },
+    {
+      "id": "R11-B1-NO-DUP-COMPLETE",
+      "status": "PASS",
+      "detail": "已完成任务 004/001/000 第⑤步禁止重复完成覆盖冻结样本（000 双禁只读），真实重跑严格保留原冻结样本与分母，补证判负与 001 锁定均保持正确拦截"
+    },
+    {
+      "id": "R11-H1-ISOLATE-AUTO-ATTEMPT",
+      "status": "PASS",
+      "detail": "来源 001 推进至 r4/#3 后，克隆任务 005 与新建修订 001-R2 首次运行均独立记为自动执行 #1（P08 auto_score_attempt=1）且完整保留原任务历史"
+    },
+    {
+      "id": "R11-H2-REAL-METADATA-COMPARABILITY",
+      "status": "PASS",
+      "detail": "P09 严格按快照元数据判定可比性：双 001 克隆仅因待人工项标「部分可比（归因受限）」且无虚假解析器漂移，列表显示实算通过率，双 004 克隆判可比、EXP-2026-02 保留真实漂移"
+    },
+    {
+      "id": "R11-H3-DIAG-FROZEN-EVIDENCE",
+      "status": "PASS",
+      "detail": "预置 DIAG-2026-001 已校准绑定 001-r1 真实失败样本 SMP-002 与原始证据，P10-UI-02 第③栏直接反查固化快照样本标题、结论与原始记录"
+    },
+    {
+      "id": "R11-H4-P09-PLAIN-CHINESE-OBS004",
+      "status": "PASS",
+      "detail": "P09-UI-04 在草稿/正式/基线候选互换/李工只读/补证回看旧实验下 OBS-004 均展示中文缺独立证据说明（零 UNKNOWN），旧快照不变且新选 004-r2 显示通过"
+    },
+    {
+      "id": "R12-B1-PER-RUN-EVIDENCE-CANCEL",
+      "status": "PASS",
+      "detail": "004 跨独立运行严禁复用上轮 A-001 放行（-2 缺证在 P06/第⑥步/P08/报告统一拦截，A-002 完整通过/损坏拦截）；取消后核清终止原 -2、禁直接完成且启动 -3 后 -2 不再残留运行中"
+    },
+    {
+      "id": "R12-H3-P10-TO-P01-SYNC",
+      "status": "PASS",
+      "detail": "DIAG-2026-001 → CLU-01 → RC-01 → P01 派生草稿 CS-OFFICE-01-REG-7（REG-RC-01）全链路校准为 SMP-002 安全红线例外回归用例，零残留 PPTX 占位符错题"
+    },
+    {
+      "id": "R12-H5-IMPORT-NO-FAKE-RERUN",
+      "status": "PASS",
+      "detail": "外部已有记录任务 003 严格按 FR-P02-07 禁止凭已消费包虚构独立运行与增版（双禁＋409 拦截保持 r1/#1），导入核验新包 FLOW-TASK-2026-003-01 后可合规发布 r2 并追溯新包"
+    },
+    {
+      "id": "R12-H6-P08-SNAPSHOT-VS-ACTIVE-RUN",
+      "status": "PASS",
+      "detail": "004 重跑中/暂停/取消待核对/核清待重跑四阶段 P08-07、P06、第⑥步与导出报告一致分离历史快照 r2 通过结论与本轮未出报限制码，新轮出报补证通过后恢复放行"
+    },
+    {
+      "id": "R13-B1-RECEIPT-OWNERSHIP-GUARD",
+      "status": "PASS",
+      "detail": "第⑥步与 P06 均拦截跨运行重交已用回执（完整 RUN-...-1/A-001 与简短 A-001），保留表单输入且保持 r3 缺证拦截；补录本轮 A-002 正常通过"
+    },
+    {
+      "id": "R13-H5-IMPORT-REAL-EVIDENCE-MULTI",
+      "status": "PASS",
+      "detail": "003 外部回传包按实际采信包生成单项判定与证据（02/03/04/05 覆盖通过/失败/缺项且旧 r1 保持 02），多包仅消费实际采信包、其余保留待入评去向，第⑤步核验与执行尝试分栏且 P08 active_run_id=null"
+    },
+    {
+      "id": "R13-H6-AND-DEC-SYNC",
+      "status": "PASS",
+      "detail": "001 四阶段第⑥步统一按 V1.4 快照展示暂不能判定（零冲突），004 赵经理验收区准确提示本轮未出报及恢复条件，P08 暂停态映射 WAITING+USER_PAUSED，P01 双签弹窗同步已批准 DEC-104-07 方案 A"
+    },
+    {
+      "id": "R14-B1-SOURCE-RECORD-NOTE-SEPARATION",
+      "status": "PASS",
+      "detail": "第⑥步与 P06 分离校验来源系统、记录号与补证依据：拦截「归档服务」+ 依据 A-001 与无编号提交（保持 r3），同服务版本「归档服务 v2」下新号 A-002 正常通过"
+    },
+    {
+      "id": "R14-H5-IMPORT-MISSING-PACKAGE-ISOLATION",
+      "status": "PASS",
+      "detail": "003 外部缺项包按包/流水/核验记录/样本严格隔离补证：04 复用 03 的 ARC-102 或指向包 03 均拦截保持 r4，合法同包补证正反结果在 P08/P10/审计/导出报告完整保留追溯链且全程零虚构 RUN"
+    },
+    {
+      "id": "R14-DEC-104-01-EXPLORE-PER-MODE",
+      "status": "PASS",
+      "detail": "DEC-104-01 按任务实际接入方式判定：完全未验与仅验人工选 EXE-OFFICE-WEB 时正式阻断、探索第①③⑤⑥步全链路告警并标「接入未重验」；补验网页后正式解锁且探索无多余告警"
+    },
+    {
+      "id": "R15-H5-PAIRED-PACKAGE-OWNERSHIP",
+      "status": "PASS",
+      "detail": "003 外部缺项包拦截「包号 03」、旧快照 r2 与接口名 op011（保持 r4），同时合法同包说明携带当前样本 IMP-SMP-01 正常放行并完整保留包/流水/核验追溯链"
+    },
+    {
+      "id": "R15-B1-INTERNAL-ID-AND-EXACT-TOKEN",
+      "status": "PASS",
+      "detail": "第⑥步与 P06 均拦截样本号 OBS-004、作业号 JOB-SCR-002、服务版本「归档服务 v2」及空来源（保持 r3）；精确词边界匹配正确区分 A-0012 与 A-001"
+    },
+    {
+      "id": "R15-DEC-104-01-EXPLORE-IMMUTABLE-REOPEN",
+      "status": "PASS",
+      "detail": "探索报告严格固化执行当时的接入验证状态：仅验人工完跑后补验网页重开仍保留「接入未重验」，已验网页完跑后验证失败重开不回溯新增告警，当前最新就绪态另栏提示"
+    },
+    {
+      "id": "R16-H5-SAMPLE-OWNERSHIP-AND-BIZ-ACCEPTANCE",
+      "status": "PASS",
+      "detail": "003 PDF 组合拦截 IMP-CASE-01 替代 IMP-SMP-01（保持 r4、赵经理「接受」保持禁用），带背景且明确核验 IMP-SMP-01 正常得 r5 并开放接受；默认组合拦截 GEN-MD-02 替代 GEN-PPTX-01 并放行正确目标样本"
+    },
+    {
+      "id": "R16-B1-SAMPLE-OWNERSHIP-DUAL-ENTRY-AND-BIZ",
+      "status": "PASS",
+      "detail": "004 第⑥步与 P06 双入口拦截仅指向 CHK-004 的补证（保持 r3、P06 1/1、赵经理「接受」禁用），含背景且明确核验 OBS-004 正常放行至 r4 并开放接受"
+    },
+    {
+      "id": "R16-DEC-104-01-MIDRUN-BIDIRECTIONAL-AND-R2",
+      "status": "PASS",
+      "detail": "探索模式按启动时刻固化接入状态：未重验启动+运行中补验保留启动「接入未重验」并分列运行期补验与最新就绪态，已验启动+运行中回退保留启动已验并分列运行期回退；重开稳定，另起 -2 按新启动状态独立记录"
+    },
+    {
+      "id": "R16-ROUNDTRIP-EXPLORE",
+      "status": "PASS",
+      "detail": "R16 非阻塞项闭环：探索同轮「先回退再恢复」与「先补验再失败」往返变更均保留启动态固化与中间往返变更摘要"
+    },
+    {
+      "id": "CF03-SEEDS",
+      "status": "PASS",
+      "detail": "只读归档 000 与 001～004 共五条任务，复验复用 001 权限与快照"
+    },
+    {
+      "id": "CF02-QUALITY",
+      "status": "PASS",
+      "detail": "跨页核对基线申请、诊断交接与定期计划，未签和单签均禁止启用，双签后可启用"
+    },
+    {
+      "id": "CF02-ADMIN",
+      "status": "PASS",
+      "detail": "用量页登记价格版本后可在规则页查到，结算与恢复演练可从目录进入并执行"
+    },
+    {
+      "id": "AU14-1440PX",
+      "status": "PASS",
+      "detail": "1440px 遍历 89/89 页，全部可进入，横向溢出为 0"
+    },
+    {
+      "id": "AU14-1024PX",
+      "status": "PASS",
+      "detail": "1024px 遍历 89/89 页，全部可进入，横向溢出为 0"
+    },
+    {
+      "id": "AU14-820PX",
+      "status": "PASS",
+      "detail": "820px 遍历 89/89 页，全部可进入，横向溢出为 0"
+    },
+    {
+      "id": "AU14-768PX",
+      "status": "PASS",
+      "detail": "768px 遍历 89/89 页，全部可进入，横向溢出为 0"
+    },
+    {
+      "id": "AU14-320PX",
+      "status": "PASS",
+      "detail": "320px 遍历 89/89 页，全部可进入，横向溢出为 0"
+    },
+    {
+      "id": "CONSOLE-ZERO",
+      "status": "PASS",
+      "detail": "全流程控制台零 error、零 uncaught exception"
+    }
+  ]
+}
