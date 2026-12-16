@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P01 模块基线 · P01-BL-1.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#19354c;font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:1050px;margin:auto;padding:24px 22px 60px}
+h1{font-size:30px;margin:18px 0 4px}
+h2{font-size:21px;margin:32px 0 8px}
+p{margin:8px 0}
+header p{color:#597183;margin:0}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;background:#e6f0f7;color:#126298;font-size:13px;font-weight:600}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:14px;margin:10px 0 4px;display:block;overflow-x:auto}
+th,td{border:1px solid #d7e3eb;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef4f9}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.card{display:block;background:#fff;border:1px solid #d7e3eb;border-radius:12px;padding:14px 18px;text-decoration:none;color:inherit}
+.card b{color:#126298}
+.box{background:#fff;border:1px solid #d7e3eb;border-radius:12px;padding:16px 20px;margin:14px 0}
+.warn{background:#fff6e8;border-color:#f0d9b5}
+a{color:#126298}
+.doc-site-nav{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0 16px;margin:0 0 10px;border-bottom:1px solid #d7e3eb;font-size:14px}
+.doc-site-nav a{text-decoration:none}
+a:focus-visible{outline:3px solid #277ba8;outline-offset:4px}
+@media(max-width:650px){h1{font-size:25px}main{padding:18px 14px 48px}}
+</style>
+</head>
+<body>
+<main>
+<nav class="doc-site-nav" aria-label="设计文档导航">
+<a href="../design/documents.html">文档中心</a>
+<a aria-current="page" href="./">P01 基线 BL-1.0</a>
+<a href="../p02-bl-1.1/">P02 基线 BL-1.1（参照样例）</a>
+</nav>
+<header>
+<span class="badge">P01-BL-1.0 · 2026-12-17 · 送共同评审 · PR 待合并</span>
+<h1>P01 评测资产 · 完整细化子 PRD（R16）</h1>
+<p>按龙海燕 2026-12-16 在 AIEV-2 的指示，参照 P02-BL-1.1 样例整理生成 P01 完整细化子 PRD，并对已批准的 R15 正式需求基线查漏补缺。R15 归档保留只读不变。</p>
+</header>
+
+<h2>1. 基线文档</h2>
+<div class="cards">
+<a class="card" href="prd-r16.html"><b>P01 细化子 PRD · R16 →</b><p>8 章结构、6 张设计图、4 条状态线迁移矩阵、Part A／B／C 分层。</p></a>
+<a class="card" href="../../docs/p01-bl-1.0/P01查漏补缺清单_R15到R16.csv"><b>查漏补缺清单（27 项）→</b><p>逐项给出 R15 现状、核对证据、补齐方案与新增验收编号。</p></a>
+<a class="card" href="../../docs/p01-bl-1.0/统一验收追溯矩阵_R16.csv"><b>统一验收追溯矩阵（99 条）→</b><p>70 条 R15 原文抽取 ＋ 9 个验收组 ＋ 20 条查漏补缺新增。</p></a>
+<a class="card" href="../aiev94-v1.4/"><b>整体 UI/UX 原型 →</b><p>唯一交互基线（P01 不再维护分叉的独立离线原型）。</p></a>
+</div>
+
+<h2>2. 本版相对 R15 的主要补齐</h2>
+<div class="box">
+<p><strong>P0（3 项）</strong>：按权威接口目录重写 P01 接口口径并废止 R15 §13.1 不存在的端点表述；新增 10 项后台业务事件契约（严格对齐 <code>events.schema.json</code>）；补齐 <code>op146/op147/op148/op149/op109/op110</code> 六项已属 P01 但未进入功能规格的接口。</p>
+<p><strong>P1（15 项）</strong>：中文白话报错字典、<code>lifecycle</code>／<code>availability</code> 派生投影口径、四条状态线完整迁移矩阵、导入与参考暂存状态线、Part A／B／C 分层与任务挂载、统一验收追溯矩阵、FE 号与路由研发口径、AI 建议状态线、AIEV-138 三项实现衔接差异、统一 NFR 表、失败回收写入方契约、撤权链路落点等。</p>
+<p><strong>P2（9 项）</strong>：未开放类型在 B1 的入口与禁用规范、任务类型只读消费、统一发布门禁 11 项校验清单、验收优先级分层、文字缺陷修订、验证边界与回滚声明、校准金标服务端过滤、模块 DoR／DoD 与送审包清单。</p>
+</div>
+
+<h2>3. 不在基线内</h2>
+<div class="box warn">
+<p>99 条产品用例未执行；未接真实后端、真实鉴权与真实被测对象；200 题裁判校准、撤权实测、六档视口浏览器实测与逐图 PNG 截图均未执行。本版图示以 Mermaid 源码形式提供，未生成 PNG。</p>
+<p>本基线为需求与追溯基线文档，<strong>不构成业务开发授权、业务仓合入、生产发布或最终验收</strong>；AIEV-23／AIEV-24 既有开发授权范围不因本版扩大。</p>
+<p>4 项待共同评审：跨对象拦截错误码登记、大附件内网直传通道归属、资产 payload 与基线写入方归属差异、AIEV-138 三项实现衔接差异最终口径。</p>
+</div>
+
+<h2>4. 批准记录</h2>
+<div class="box">
+<p>2026-12-16 龙海燕在 AIEV-2 指示「参照 p02-bl-1.1 作为样例，整理生成 P01 完整的细化子 PRD，过程中针对原 PRD 进行查漏补缺」。本版据此以独立分支与 Pull Request 入库，<strong>合并前不称已发布</strong>；专业评审通过不等于龙海燕最终批准。</p>
+</div>
+</main>
+</body>
+</html>
