@@ -1836,7 +1836,7 @@
                 <button class="btn btn-secondary btn-sm" id="ext-p08-copy">复制 CI 查询命令</button>
               </div>
             </div>
-            ${!revoked && tk.regression ? `<p class="mono">${esc([tk.regression.subId, tk.regression.triggerId, tk.regression.suite, tk.regression.runId].join(" · "))}</p>` : ""}
+            ${!revoked && tk.regression ? `<p class="mono">${esc([tk.regression.subId, tk.regression.triggerId, tk.regression.suite, "订阅原运行 " + tk.regression.runId].join(" · "))}</p>` : ""}
             ${activeRestriction ? `<div class="alert alert-warning" id="ext-p08-active-restriction" data-error-code="${esc(activeRestriction.code)}"><div><strong>历史快照结论与本轮运行限制分离说明：</strong>已发布历史快照 <span class="mono">${esc(snap.id)}</span> 客观结论保持为「${esc(snapVerdict)}」（<span class="mono">snapshot_gate_pass=${snapshotGatePass}</span>），但当前轮状态为「${esc(activeRestriction.label)}」尚未发布新快照，因此本轮门禁放行返回 <span class="mono">gate_pass=false</span>（限制码 <span class="mono">${esc(activeRestriction.code==="ACTIVE_RUN_RECONCILING"?"异常核查":activeRestriction.code)}</span>）。${esc(activeRestriction.reason)}</div></div>` : ""}
             <div class="code-box" data-gate-payload="${esc(JSON.stringify(payload))}">${esc(JSON.stringify(payload, null, 2).replaceAll("ACTIVE_RUN_RECONCILING","当前运行待异常核查").replaceAll("RECONCILING","异常核查"))}</div>
           </div>
@@ -2295,12 +2295,24 @@
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">固定套件回归运行台账（完整保留拦截与暂不能判定，禁挑选最佳）</h2>${hasHiddenReg ? `<div class="muted">当前按您具备访问权限的可见范围展示，未授权任务已自动过滤。</div>` : ""}</div></div>
             <div class="table-wrap"><table class="data-table">
-              <thead><tr><th>任务编号</th><th>固定套件</th><th>运行状态</th><th>质量结论</th><th>操作</th></tr></thead>
-              <tbody>${visibleRegTasks.length ? visibleRegTasks.map((x) => `<tr>
-                <td class="mono">${esc(x.id)} (${esc(x.revision)})</td><td class="mono">${x.regression ? esc([x.regression.suite, x.regression.subId, x.regression.triggerId, x.regression.runId].join(" · ")) : esc(x.suiteId || "手动装配")}</td>
-                <td>${badge(fmtRunSt(x.runStatus), "info")}</td><td>${badge(x.verdict, x.verdict === "通过" ? "success" : (x.verdict.includes("拦截") || x.verdict.includes("不通过") ? "danger" : "warning"))}</td>
-                <td><button class="text-btn" data-open-task="${esc(x.id)}" data-open-step="${x.snapshots?.length ? 6 : ctx.resumeStep(x)}">${x.snapshots?.length ? "查看快照" : "查看进度"}</button></td>
-              </tr>`).join("") : `<tr><td colspan="5" class="muted">当前可见权限范围内暂无可查看的正式或专项回归任务。</td></tr>`}</tbody>
+              <thead><tr><th>任务编号</th><th>固定套件</th><th>订阅原运行</th><th>当前轮</th><th>本轮结论</th><th>操作</th></tr></thead>
+              <tbody>${visibleRegTasks.length ? visibleRegTasks.map(x => {
+                const origin = x.regression;
+                const currentId = x.activeRunId || x.cancelledRunId || x.lastCompletedRunId;
+                const originalRun = origin && x.attempts?.find(a => a.id === origin.runId);
+                const originalSnap = origin && x.snapshots?.find(s => s.runId === origin.runId);
+                const currentSnap = x.snapshots?.findLast(s => s.runId === (currentId || null));
+                const status = fmtRunSt(x.runStatus);
+                const verdict = currentSnap?.verdict || (x.runStatus === "已完成" ? x.verdict : "本轮未出报");
+                return `<tr>
+                  <td class="mono">${esc(x.id)} (${esc(x.revision)})</td>
+                  <td class="mono">${esc(origin?.suite || x.suiteId || "手动装配")}</td>
+                  <td data-origin-run>${origin ? `${esc(origin.subId)} · ${esc(origin.triggerId)}<br>${esc(origin.runId)}<br>${esc(currentId === origin.runId ? status : fmtRunSt(originalRun?.status || "未完成"))} · ${esc(originalSnap?.id || "未出报")}` : "—"}</td>
+                  <td data-current-run>${esc(currentId || "—")}<br>${badge(status, "info")} · ${esc(currentSnap?.id || "未出报")}</td>
+                  <td>${badge(verdict, verdict === "通过" ? "success" : (verdict.includes("拦截") || verdict.includes("不通过") ? "danger" : "warning"))}</td>
+                  <td><button class="text-btn" data-open-task="${esc(x.id)}" data-open-step="${x.runStatus === "已完成" ? 6 : ctx.resumeStep(x)}">${x.runStatus === "已完成" ? "查看快照" : "查看进度"}</button></td>
+                </tr>`;
+              }).join("") : `<tr><td colspan="6" class="muted">当前可见权限范围内暂无可查看的正式或专项回归任务。</td></tr>`}</tbody>
             </table></div>
           </div>
         `);

@@ -336,5 +336,170 @@ assert cards.all_inner_texts()[1:] == before and len(before) == 6
 assert loc("tr").filter(has_text="表格导入").count() == 3
 assert "C-04" not in body()
 shot("UX10")
+# Follow-up review of ca5b99a
+import json
+
+
+def reassign(number):
+    role("admin")
+    go("P13-UI-04")
+    loc("tr").filter(has_text="TASK-2026-" + number).locator("[data-edit-bind]").click()
+    select("#bm-biz", "孙经理")
+    select("#bm-eval", "马工")
+    click("#m-bm-save")
+    role("eval_successor")
+
+
+def step(n):
+    click(f'[data-goto-step="{n}"]')
+
+
+def gate():
+    go("P08-UI-07")
+    select("#ext-p08-task", "TASK-2026-005")
+    return json.loads(loc("[data-gate-payload]").get_attribute("data-gate-payload"))
+
+
+# PM P0-A
+fresh()
+reassign("001")
+go("P08-UI-04")
+step(4)
+assert "绑定人：林工" in body() and "绑定人：赵经理" in body()
+step(2)
+click("#btn-new-plan-rev")
+step(3)
+click("#btn-run-trial")
+step(4)
+assert "绑定人：马工" in body() and "绑定人：孙经理" in body()
+role("eval_owner")
+assert not loc("#btn-confirm-tech").count()
+role("biz_owner")
+assert not loc("#btn-confirm-biz").count()
+role("eval_successor")
+click("#btn-confirm-tech")
+assert loc("#btn-freeze-plan").is_disabled()
+role("biz_successor")
+click("#btn-confirm-biz")
+role("eval_successor")
+assert "已本人确认（马工）" in body() and "已本人确认（孙经理）" in body()
+click("#btn-freeze-plan")
+assert "已冻结" in loc(".state-strip").inner_text()
+shot("R2-P0-A-revision")
+go("P08-UI-04")
+step(4)
+assert "绑定人：林工" in body() and "绑定人：赵经理" in body()
+shot("R2-P0-A-original")
+
+# PM P0-B and P1-B
+for owner in ("eval_owner", "admin"):
+    fresh()
+    role(owner)
+    go("P11-UI-03")
+    click('[data-ext-trg-retry="TRG-103"]')
+    role("eval_owner")
+    go("P11-UI-04")
+    click('[data-open-task="TASK-2026-005"]')
+    assert "150 样本 ＋ 2 用例" in body() and "CASE-RAG-002" in body()
+    click("#btn-finish-run")
+    assert "152/152" in loc("#coverage").inner_text()
+    assert "CASE-RAG-001" in body() and "CASE-RAG-002" in body() and "SMP-NEW-01" not in body()
+    assert loc("[data-view-evidence]").count() == 152
+    shot("R2-P0-B-report-" + owner)
+    data = gate()
+    assert data["gate_pass"] and data["dataset_coverage"] == "150/150" and data["caseset_coverage"] == "2/2"
+    shot("R2-P0-B-gate-" + owner)
+    go("P11-UI-04")
+    click('[data-open-task="TASK-2026-005"]')
+    step(5)
+    assert "已完成 152/152" in body()
+    click("#btn-enter-running")
+    go("P11-UI-04")
+    row = loc("tr").filter(has_text="TRG-103")
+    original, current = [row.locator(f"[data-{k}-run]").inner_text() for k in ("origin", "current")]
+    assert "RUN-TASK-2026-005-1" in original and "已完成" in original and "005-r1" in original
+    assert "RUN-TASK-2026-005-2" in current and "运行中" in current and "未出报" in current
+    shot("R2-P1-B-live-" + owner)
+    data = gate()
+    assert data["active_run_id"] == "RUN-TASK-2026-005-2" and not data["gate_pass"]
+    go("P11-UI-04")
+    click('[data-open-task="TASK-2026-005"]')
+    loc("#omit-rag-receipt").check()
+    click("#btn-finish-run")
+    assert "151/152" in loc("#coverage").inner_text()
+    data = gate()
+    assert not data["gate_pass"] and data["caseset_coverage"] == "1/2" and data["missing_count"] == 1
+    assert "MISSING_REQUIRED_RESULT" in data["reason_codes"]
+    shot("R2-P0-B-missing-" + owner)
+    go("P11-UI-04")
+    assert "005-r1" in row.locator("[data-origin-run]").inner_text()
+    assert "005-r2" in row.locator("[data-current-run]").inner_text()
+    shot("R2-P1-B-history-" + owner)
+    go("P14-UI-04")
+    assert loc("tr").filter(has_text="RSV-TRG-103").count() == 1
+    assert "RUN-TASK-2026-005-1" in body() and "RUN-TASK-2026-005-2" not in body()
+
+# PM P1-A
+fresh()
+reassign("003")
+go("P12-UI-01")
+click("[data-ov-todo]")
+click("#btn-confirm-tech")
+role("biz_successor")
+click("#btn-confirm-biz")
+role("eval_successor")
+click("#btn-freeze-plan")
+step(5)
+click("#newRecord")
+assert loc("#manifestText").is_visible()
+click("#review-close")
+click("#btn-start-run")
+step(5)
+role("eval_owner")
+assert loc("#btn-go-import-for-task").is_disabled() and loc("#newRecord").is_disabled()
+role("eval_successor")
+click("#btn-go-import-for-task")
+click("#btn-fill-manifest-demo")
+assert loc("#review-submit").is_enabled(), loc("#report").inner_text()
+shot("R2-P1-A-import")
+click("#review-submit")
+verify = loc("[data-verify-import]").first
+assert verify.is_enabled()
+role("eval_owner")
+assert verify.is_disabled()
+shot("R2-P1-A-denied")
+role("eval_successor")
+verify.click()
+assert "核验通过" in body()
+shot("R2-P1-A-verified")
+go("P12-UI-01")
+click('button[data-open-task="TASK-2026-003"]')
+step(5)
+assert loc("#btn-start-run").is_enabled()
+click("#btn-start-run")
+assert "SNAP-TASK-2026-003-r2" in body()
+shot("R2-P1-A-r2")
+
+# UX06 from Recent tasks
+for width in (320, 820, 1280):
+    fresh(width)
+    click("#ov-new-task")
+    fill("#wiz-name", "概览继续装配")
+    click("#btn-manual-assemble")
+    select("#wiz-dataset", "DS-OFFICE-GEN")
+    click("#btn-wiz-save")
+    for tag in ("strong", "button"):
+        go("P12-UI-01")
+        click(f'{tag}[data-open-task="TASK-2026-005"]')
+        assert loc("#wiz-dataset").input_value() == "DS-OFFICE-GEN"
+        shot(f"R2-UX06-{width}-{tag}")
+    go("P12-UI-01")
+    click('button[data-open-task="TASK-2026-003"]')
+    assert loc("#btn-freeze-plan").is_visible()
+    go("P12-UI-01")
+    click('strong[data-open-task="TASK-2026-001"]')
+    assert "3/4" in loc("#coverage").inner_text()
+
+
 browser.close()
 pw.stop()
