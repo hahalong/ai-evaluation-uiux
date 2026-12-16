@@ -1,0 +1,167 @@
+{
+  "version": "V1.4-R1",
+  "whiteboards": [
+    {
+      "slug": "wb-4-1-product-architecture",
+      "title": "4.1 产品架构图",
+      "section": "§4.1 产品架构与用户任务",
+      "v13_reference_token": "XWwZwmvOhhZi8XbTldvcLEMVnuc",
+      "svg": "whiteboards/wb-4-1-product-architecture.svg",
+      "png": "whiteboards/wb-4-1-product-architecture.png",
+      "openapi_json": "whiteboards/wb-4-1-product-architecture.openapi.json",
+      "node_count": 144,
+      "connector_count": 0,
+      "check_errors": 0,
+      "check_warnings": 0,
+      "check_summary": {
+        "textOverflow": 0,
+        "nodeOverlap": 0,
+        "textOcclusion": 0
+      }
+    },
+    {
+      "slug": "wb-4-2-tech-architecture",
+      "title": "4.2 技术架构图",
+      "section": "§4.2 技术架构与职责分层",
+      "v13_reference_token": "KYWlw7Vp9hzkYZbjwg8conK5nOd",
+      "svg": "whiteboards/wb-4-2-tech-architecture.svg",
+      "png": "whiteboards/wb-4-2-tech-architecture.png",
+      "openapi_json": "whiteboards/wb-4-2-tech-architecture.openapi.json",
+      "node_count": 157,
+      "connector_count": 9,
+      "check_errors": 0,
+      "check_warnings": 0,
+      "check_summary": {
+        "textOverflow": 0,
+        "nodeOverlap": 0,
+        "textOcclusion": 0
+      }
+    },
+    {
+      "slug": "wb-4-2-tech-decomposition",
+      "title": "4.2 技术职责分解图",
+      "section": "§4.2 技术架构与职责分层（技术职责分解）",
+      "v13_reference_token": "Tde1wBbqXhaR8kbwYuTcgERintf",
+      "svg": "whiteboards/wb-4-2-tech-decomposition.svg",
+      "png": "whiteboards/wb-4-2-tech-decomposition.png",
+      "openapi_json": "whiteboards/wb-4-2-tech-decomposition.openapi.json",
+      "node_count": 14,
+      "connector_count": 1,
+      "check_errors": 0,
+      "check_warnings": 0,
+      "check_summary": {
+        "textOverflow": 0,
+        "nodeOverlap": 0,
+        "textOcclusion": 0
+      }
+    },
+    {
+      "slug": "wb-4-3-system-context",
+      "title": "4.3 系统上下文图",
+      "section": "§4.3 系统上下文",
+      "v13_reference_token": "H4a7waPw8hTz8wb9UsZcxJYWnBc",
+      "svg": "whiteboards/wb-4-3-system-context.svg",
+      "png": "whiteboards/wb-4-3-system-context.png",
+      "openapi_json": "whiteboards/wb-4-3-system-context.openapi.json",
+      "node_count": 75,
+      "connector_count": 16,
+      "check_errors": 0,
+      "check_warnings": 0,
+      "check_summary": {
+        "textOverflow": 0,
+        "nodeOverlap": 0,
+        "textOcclusion": 0
+      }
+    },
+    {
+      "slug": "wb-4-5-module-collaboration",
+      "title": "4.5 模块协作与交互契约图",
+      "section": "§4.5 模块协作与交互契约",
+      "v13_reference_token": "UnRUwDd41hAlEXbIQjGcNmrSnKd",
+      "svg": "whiteboards/wb-4-5-module-collaboration.svg",
+      "png": "whiteboards/wb-4-5-module-collaboration.png",
+      "openapi_json": "whiteboards/wb-4-5-module-collaboration.openapi.json",
+      "node_count": 75,
+      "connector_count": 14,
+      "check_errors": 0,
+      "check_warnings": 0,
+      "check_summary": {
+        "textOverflow": 0,
+        "nodeOverlap": 0,
+        "textOcclusion": 0
+      }
+    },
+    {
+      "slug": "wb-5-1-e2e-flow",
+      "title": "5.1 端到端评测流程图",
+      "section": "§5.1 一次正式评测与三档分级",
+      "v13_reference_token": "HV4xwsmt1h6vYpb8XXlc7PY6nfe",
+      "svg": "whiteboards/wb-5-1-e2e-flow.svg",
+      "png": "whiteboards/wb-5-1-e2e-flow.png",
+      "openapi_json": "whiteboards/wb-5-1-e2e-flow.openapi.json",
+      "node_count": 60,
+      "connector_count": 18,
+      "check_errors": 0,
+      "check_warnings": 0,
+      "check_summary": {
+        "textOverflow": 0,
+        "nodeOverlap": 0,
+        "textOcclusion": 0
+      }
+    },
+    {
+      "slug": "wb-5-2-state-lines",
+      "title": "5.2 四条状态线与人评批次图",
+      "section": "§5.2 状态分别展示",
+      "v13_reference_token": "K6qgw8fL5hhGVDb65mfcDU0Nnfo",
+      "svg": "whiteboards/wb-5-2-state-lines.svg",
+      "png": "whiteboards/wb-5-2-state-lines.png",
+      "openapi_json": "whiteboards/wb-5-2-state-lines.openapi.json",
+      "node_count": 111,
+      "connector_count": 28,
+      "check_errors": 0,
+      "check_warnings": 0,
+      "check_summary": {
+        "textOverflow": 0,
+        "nodeOverlap": 0,
+        "textOcclusion": 0
+      }
+    },
+    {
+      "slug": "wb-5-3-verdict-decision",
+      "title": "5.3 总体结论判定图",
+      "section": "§5.3 总体结论判定",
+      "v13_reference_token": "ZeTfwrCXKh7eFDb1iHUcEeG5nmb",
+      "svg": "whiteboards/wb-5-3-verdict-decision.svg",
+      "png": "whiteboards/wb-5-3-verdict-decision.png",
+      "openapi_json": "whiteboards/wb-5-3-verdict-decision.openapi.json",
+      "node_count": 39,
+      "connector_count": 6,
+      "check_errors": 0,
+      "check_warnings": 0,
+      "check_summary": {
+        "textOverflow": 0,
+        "nodeOverlap": 0,
+        "textOcclusion": 0
+      }
+    },
+    {
+      "slug": "wb-12-1-entity-relations",
+      "title": "12.1 核心实体关系图",
+      "section": "§12.1 核心实体关系",
+      "v13_reference_token": "SRdaw1svhhbUhvbGy5Pc10HWnXc",
+      "svg": "whiteboards/wb-12-1-entity-relations.svg",
+      "png": "whiteboards/wb-12-1-entity-relations.png",
+      "openapi_json": "whiteboards/wb-12-1-entity-relations.openapi.json",
+      "node_count": 41,
+      "connector_count": 3,
+      "check_errors": 0,
+      "check_warnings": 0,
+      "check_summary": {
+        "textOverflow": 0,
+        "nodeOverlap": 0,
+        "textOcclusion": 0
+      }
+    }
+  ]
+}
