@@ -941,7 +941,6 @@
       tk.configHash = h;
       tk.configFullDigest = full;
       tk.confirmationDigest = full;
-      if (tk.bizConfirmed && tk.techConfirmed) tk.signedPlan = full;
       if (tk.techConfirmed) stampPlan(tk, "evalOwner", getRoleObj(tk.evalOwnerId), "预置确认");
       if (tk.bizConfirmed && !tk.bizInheritedFromSuite) stampPlan(tk, "bizOwner", getRoleObj(tk.bizOwnerId), "预置确认");
       if (tk.trialPassed) {
@@ -1627,12 +1626,7 @@
     if (!previous) return;
     const old = JSON.parse(previous);
     const next = JSON.parse(digest);
-    const fields = {revision:"修订", name:"任务名称", tier:"评测档位", path:"执行路径",
-      preparation:"来源与授权", template:"模板", objectId:"评测对象", objectVersion:"对象版本",
-      executionMode:"执行方式", suiteId:"套件", executorId:"适配器", datasetId:"数据集",
-      caseSetId:"用例集", metricIds:"指标", scoring:"评分方式", gateRule:"指标门槛",
-      acceptanceRule:"验收规则", policy:"策略", environments:"环境计划", checkedDependencies:"依赖版本"};
-    const changes = Object.keys(fields).filter(k => JSON.stringify(old[k]) !== JSON.stringify(next[k]));
+    const changes = changedPlanKeys(old, next);
     // The initial demo packet already represents offline execution. Completing
     // its initially blank source description is not a switch of execution mode.
     const seed = state.evidenceImports.find(im => im.taskId === t.id && im.preSeeded);
@@ -1645,15 +1639,37 @@
       t.selectedImportId = null;
       t.evidenceImportId = null;
     }
-    // Material invalidation follows each edit. The signer sees the net change
-    // since the last complete pair of signatures, including across saves.
-    const base = t.signedPlan ? JSON.parse(t.signedPlan) : old;
-    t.changedFields = Object.keys(fields)
-      .filter(k => JSON.stringify(base[k]) !== JSON.stringify(next[k]))
-      .map(k => fields[k] + "（" + displayChange(base[k]) + " → " + displayChange(next[k]) + "）");
+    t.changedFields = describePlanChanges(old, next);
     if (t.trialPrecheckId) clearImportTrial(t);
     delete t.materialChanged;
     if (t.confirmationDigest !== digest) clearConfirmations(t);
+  }
+  function changedPlanKeys(base, next) {
+    return Object.keys(next).filter(k => JSON.stringify(base[k]) !== JSON.stringify(next[k]));
+  }
+  function describePlanChanges(base, next) {
+    const fields = {revision:"修订", name:"任务名称", tier:"评测档位", path:"执行路径",
+      preparation:"来源与授权", template:"模板", objectId:"评测对象", objectVersion:"对象版本",
+      executionMode:"执行方式", suiteId:"套件", executorId:"适配器", datasetId:"数据集",
+      caseSetId:"用例集", metricIds:"指标", scoring:"评分方式", gateRule:"指标门槛",
+      acceptanceRule:"验收规则", policy:"策略", environments:"环境计划", checkedDependencies:"依赖版本"};
+    return changedPlanKeys(base, next)
+      .map(k => fields[k] + "（" + displayChange(base[k]) + " → " + displayChange(next[k]) + "）");
+  }
+  function reviewChanges(t) {
+    // History is for comparison only. Signing again updates just that role.
+    const records = ["bizOwner", "evalOwner"].flatMap(key => {
+      const record = t.signingHistory?.[key];
+      return record && record.id === t[key + "Id"] && record.revision === t.revision ? [record] : [];
+    });
+    const selected = records.find(record => record.id === state.currentRole) || records[0];
+    const changes = selected
+      ? describePlanChanges(JSON.parse(selected.digest), JSON.parse(computeFullConfigDigest(t)))
+      : [...(t.changedFields || [])];
+    const version = getObject(t.objectId)?.dependencyVersion;
+    if (version && t.checkedDependencies !== version && t.planStatus !== "已冻结")
+      changes.push("依赖已升级至第 " + version + " 版");
+    return changes;
   }
   function displayChange(value) {
     if (Array.isArray(value)) return value.map(id => currentAsset(id)?.name || id).join("、") || "无";
@@ -3862,6 +3878,9 @@
     return "neutral";
   }
   function computeFullConfigDigest(obj) {
+    // The form displays an omitted placeholder limit as zero.
+    const gateRule = {...obj.gateRule};
+    if (gateRule.placeholder === 0) delete gateRule.placeholder;
     return JSON.stringify({
       revision: obj.revision || "r1",
       name: obj.name || "",
@@ -3882,7 +3901,7 @@
       scoring: Object.fromEntries(Object.entries(obj.scoring || {}).filter(([, row]) =>
         row.mode !== "自动" || row.scorer !== "默认" || row.protocol ||
         Object.keys(row).some(key => !["mode","scorer","protocol"].includes(key)))),
-      gateRule: obj.gateRule || {},
+      gateRule,
       acceptanceRule: obj.acceptanceRule || "",
       environments: obj.environments || [],
       checkedDependencies: obj.checkedDependencies || 1,
@@ -3899,9 +3918,9 @@
     }
   }
   function stampPlan(t, key, actor, source) {
-    t[key + "Signature"] = {
-      id: actor.id, name: actor.name, revision: t.revision, digest: computeFullConfigDigest(t), source
-    };
+    const digest = computeFullConfigDigest(t);
+    t[key + "Signature"] = {id: actor.id, name: actor.name, revision: t.revision, digest, source};
+    (t.signingHistory ||= {})[key] = {id: actor.id, revision: t.revision, digest};
   }
   function validPlanSignatures(t) {
     return ["bizOwner", "evalOwner"].every(key => {
@@ -9682,6 +9701,7 @@
         { title: "5. 外部回传核验门禁", ok: !isImportMode || hasVerifiedImport, detail: isImportMode ? (hasVerifiedImport ? `已有核验通过回传包（${findUnconsumedVerifiedImportsForTask(t).length} 包可用）` : "缺少本任务匹配的核验通过回传包") : "平台受控执行（不依赖外部包）" },
         { title: "6. 预算与权限范围", ok: !isTaskRevoked(t.id), detail: "权限与内网合规范围核验通过" },
       ];
+      const expiredReason = state.demoFlags.qualExpired ? "评分器或裁判资格已过期，请重新校准并复核资格" : "";
       const blockTrialDisable = isFrozen ? "方案已冻结，请新建修订后试评"
         : environmentProblem(t) ? environmentProblem(t)
         : needsCaseReplacement(t) ? "原用例集已暂停新引用，请重新选择用例集"
@@ -9689,12 +9709,20 @@
         : objVerRetired ? `对象版本 ${curObjVer} 已停用，请更换版本`
         : (t.tier !== "explore" && objVerAccessGap) ? `接入方式未重验：${objVerAccessGap.summary}`
         : (isImportMode && !hasVerifiedImport && !problem?.includes("发布状态")) ? "请先为当前任务提交并核验通过离线回传包"
+        : expiredReason ? expiredReason
         : judgeSuspended ? "SCR-OFFICE-GEN-JUDGE@v1.0 资格已暂停，请先复核恢复"
-        : state.demoFlags.qualExpired ? "评分器资格已过期，请重新校准"
         : (!t.datasetId && !t.caseSetId) ? "数据集与用例集至少选择一项"
         : (t.caseSetId && isCaseSetQaSuspended(getCaseSet(t.caseSetId))) ? "关联用例集已被抽检退回，待林工独立复核恢复"
         : "";
       const blockTrialReason = blockTrialDisable || (blockedRefs ? "依赖资产已停用或不可用，请更换版本" : problem || "");
+      const trialStatus = trialValidForCurrent ? "试评有效（完整配置摘要一致且依赖有效）"
+        : expiredReason ? expiredReason
+        : blockedRefs ? "依赖资产不可用，原试评不可复用"
+        : revokedTrial ? "套件签认人失权，请重新试评"
+        : !t.trialPassed ? "待执行试评"
+        : !t.trialPassedFullDigest ? "旧草稿缺少完整摘要，请重新试评"
+        : t.trialPassedFullDigest !== currFullDigest ? "配置已变动（完整摘要不符），旧试评失效；改回原配置且依赖有效时恢复复用"
+        : blockTrialReason || "请核对当前材料与依赖，再进行试评";
       stepBody = `
         <div class="card">
           <div class="card-header">
@@ -9723,7 +9751,7 @@
               <div class="kpi-card">
                 <div class="kpi-label">规则预检（权威门禁）</div>
                 <div class="kpi-value" style="font-size:17px;color:${blockTrialReason ? "var(--danger)" : "var(--success)"};">${blockTrialReason ? esc(blockTrialReason) : "就绪"}</div>
-                <div class="kpi-sub">试评状态：${trialValidForCurrent ? "试评有效（完整配置摘要一致且依赖有效）" : (blockedRefs ? "依赖资产不可用，原试评不可复用" : (t.trialPassed && !t.trialPassedFullDigest ? "旧草稿缺少完整摘要，请重新试评" : t.trialPassed ? "配置已变动（完整摘要不符），旧试评失效；改回原配置且依赖有效时恢复复用" : "待执行试评"))}</div>
+                <div class="kpi-sub">试评状态：${esc(trialStatus)}</div>
               </div>
               ${state.aiEnabled ? `
                 <div class="ai-card" style="margin:0;">
@@ -9757,6 +9785,7 @@
     } else if (step === 4) {
       const canBiz = ownsTask(t, "bizOwner");
       const canTech = ownsTask(t, "evalOwner");
+      const differences = !isFrozen && (!t.techConfirmed || !t.bizConfirmed) ? reviewChanges(t) : [];
       const specGaps = special(t) ? getSpecialAcceptanceGaps(t) : []; // SPECIAL_ACCEPTANCE_INCOMPLETE gate
       const specHb = special(t) ? findSpecialHumanBatch(t) : null;
       const freezeReason = isFrozen ? "方案已冻结，修改配置请新建修订"
@@ -9773,7 +9802,7 @@
             ${badgeHtml(isFrozen ? "已冻结" : (t.bizConfirmed && t.techConfirmed && (!special(t) || t.qaConfirmed) ? "已双签·待冻结" : trialValidForCurrent ? "已试评·待确认" : "草稿"), isFrozen ? "success" : "warning")}
           </div>
           ${dupReqTask ? renderDupReqAlertHtml(t, dupReqTask) : ""}
-          ${!isFrozen && t.changedFields?.length && (!t.techConfirmed || !t.bizConfirmed) ? `<div class="alert alert-warning" id="plan-diff"><div>签认需更新<ul>${t.changedFields.map(field => `<li>${esc(field)}</li>`).join("")}</ul></div></div>` : ""}
+          ${differences.length ? `<div class="alert alert-warning" id="plan-diff"><div>签认需更新<ul>${differences.map(field => `<li>${esc(field)}</li>`).join("")}</ul></div></div>` : ""}
           ${t.tier !== "explore" && !isFrozen ? `<p class="usage">${!t.bizConfirmed ? "待 "+esc(t.bizOwnerName)+" 本人确认业务" : !t.techConfirmed ? "业务已确认，待 "+esc(t.evalOwnerName)+" 本人确认技术方案" : "业务与技术已确认"} · 仅绑定本人可签认</p>` : ""}
           ${t.tier === "explore" ? `<div class="alert alert-info"><div><strong>探索档免此步：</strong>探索评测免双签与冻结，请直接进入第⑤步执行。</div><button class="btn btn-primary btn-sm" data-goto-step="5">前往第⑤步运行 →</button></div>` : `
             ${state.demoFlags.versionChanged ? `<div class="alert alert-danger"><div><strong>暂时无法冻结：</strong>依赖资产版本变化，请返回第③步重做试评。</div></div>` : ""}
@@ -10292,7 +10321,7 @@
       ["标准", suite.acceptanceRule === t.acceptanceRule]
     ] : [];
     const gap = items.filter(([,match]) => !match).map(([name]) => name);
-    if (t.changedFields && !t.bizInheritedFromSuite) gap.push(...t.changedFields.map(v=>v.split("（")[0]));
+    if (!t.bizInheritedFromSuite) gap.push(...reviewChanges(t).map(v=>v.split("（")[0]));
     return `${suite ? `<details class="usage" id="inherited">
       <summary>继承自 ${esc(suite.name)} · ${esc(suite.version)} · ${items.filter(([,ok])=>ok).length} 项一致</summary>
       <p>${items.filter(([,ok])=>ok).map(([label])=>label).join("、")} · 来源摘要 ${esc(suite.hash || computeConfigHash(suite))}</p>
@@ -11559,7 +11588,6 @@
       obj.dependencyVersion = (obj.dependencyVersion || 1) + 1;
       for (const t of state.tasks.filter(t=>t.objectId === obj.id && t.planStatus !== "已冻结")) {
         clearConfirmations(t);
-        t.changedFields = ["依赖已升级至第 " + obj.dependencyVersion + " 版"];
       }
       render();
       toast("依赖已升级，相关草稿须核对并重检。已冻结快照保持不变。");
@@ -11711,7 +11739,7 @@
         const cloned = JSON.parse(JSON.stringify(orig));
         cloned.id = nextTaskId();
         delete cloned.materialParent;
-        delete cloned.signedPlan;
+        delete cloned.signingHistory;
         delete cloned.changedFields;
         delete cloned.observedPlan;
         delete cloned.trialPrecheckId;
@@ -11782,7 +11810,7 @@
         while (getTask(root + "-R" + number)) number++;
         cloned.id = root + "-R" + number;
         cloned.materialParent = t.id;
-        delete cloned.signedPlan;
+        delete cloned.signingHistory;
         delete cloned.frozenMaterial;
         delete cloned.materialChanged;
         cloned.materialGeneration = 0;
@@ -11985,7 +12013,6 @@
         stampPlan(t, owner, signer, "本人确认");
         t[field] = true;
         if (t.bizConfirmed && t.techConfirmed && validPlanSignatures(t)) {
-          t.signedPlan = t.confirmationDigest;
           t.changedFields = [];
         }
         audit(`${t.id} · ${t.revision} ${owner === "bizOwner" ? "业务" : "技术"}确认`, signer.name + " · " + computeConfigHash(t));

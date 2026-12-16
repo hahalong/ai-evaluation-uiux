@@ -401,29 +401,36 @@ def frozen_package():
         shot("P1-B-after-adoption")
 
 
+def batch(mode):
+    click("#batch-score")
+    select("#batch-mode", mode)
+    click("#review-submit")
+
+
+def toggle_environment():
+    click('[data-env-plan="ENV-WEB-01"]')
+
+
+def save_reopen():
+    click("#btn-wiz-save")
+    click("#btn-back-task-list")
+    open_task("TASK-2026-005")
+
+
+def start_pdf(width=1440):
+    fresh(width)
+    if loc("#btn-mobile-nav").is_visible():
+        click("#btn-mobile-nav")
+    click('[data-nav-mod="eval"]')
+    click("#btn-new-formal")
+    click('[data-pick-suite="ST-OFFICE-PDF"]')
+    step(3)
+    click("#btn-run-trial")
+
+
 def changes():
-    def batch(mode):
-        click("#batch-score")
-        select("#batch-mode", mode)
-        click("#review-submit")
-
-    def environment():
-        click('[data-env-plan="ENV-WEB-01"]')
-
-    def save_reopen():
-        click("#btn-wiz-save")
-        click("#btn-back-task-list")
-        open_task("TASK-2026-005")
-
     for width, env_first in [(320, False), (820, True), (1440, False)]:
-        fresh(width)
-        if loc("#btn-mobile-nav").is_visible():
-            click("#btn-mobile-nav")
-        click('[data-nav-mod="eval"]')
-        click("#btn-new-formal")
-        click('[data-pick-suite="ST-OFFICE-PDF"]')
-        step(3)
-        click("#btn-run-trial")
+        start_pdf(width)
         sign()
         save_reopen()
         step(2)
@@ -439,10 +446,10 @@ def changes():
         save_reopen()
         step(2)
         if env_first:
-            environment()
+            toggle_environment()
         batch("人工")
         if not env_first:
-            environment()
+            toggle_environment()
         step(3)
         click("#btn-run-trial")
         save_reopen()
@@ -457,12 +464,132 @@ def changes():
         if env_first:
             batch("自动")
         else:
-            environment()
+            toggle_environment()
         save_reopen()
         step(4)
         diff = loc("#plan-diff").inner_text()
         assert ("评分方式" in diff) != env_first and ("环境计划" in diff) == env_first, diff
         shot(f"UX4-undo-{width}")
+
+
+def single_signatures():
+    for signer in ("biz_owner", "eval_owner", "both"):
+        for env_first in (False, True):
+            width = 820 if env_first else 320
+            start_pdf(width)
+            step(4)
+            if signer == "both":
+                sign()
+            else:
+                role(signer)
+                click("#btn-confirm-biz" if signer == "biz_owner" else "#btn-confirm-tech")
+                role("eval_owner")
+                assert loc("#btn-freeze-plan").is_disabled()
+            save_reopen()
+            step(2)
+            if env_first:
+                toggle_environment()
+            batch("人工")
+            if not env_first:
+                toggle_environment()
+            step(3)
+            click("#btn-run-trial")
+            save_reopen()
+            role("eval_owner" if signer == "eval_owner" else "biz_owner")
+            step(4)
+            diff = loc("#plan-diff").inner_text()
+            key = f"sign-{signer}-{width}"
+            shot(key)
+            assert "环境计划" in diff and "评分方式" in diff and diff.count("人工") >= 3, diff
+            assert loc("#btn-freeze-plan").is_disabled()
+            role("eval_owner")
+            step(2)
+            if env_first:
+                batch("自动")
+            else:
+                toggle_environment()
+            save_reopen()
+            role("eval_owner" if signer == "eval_owner" else "biz_owner")
+            step(4)
+            diff = loc("#plan-diff").inner_text()
+            assert ("评分方式" in diff) != env_first and ("环境计划" in diff) == env_first, diff
+            shot(key + "-undo")
+
+
+def separate_signatures():
+    start_pdf()
+    sign()
+    step(2)
+    batch("人工")
+    step(3)
+    click("#btn-run-trial")
+    step(4)
+    role("biz_owner")
+    click("#btn-confirm-biz")
+    role("eval_owner")
+    step(2)
+    toggle_environment()
+    step(3)
+    click("#btn-run-trial")
+    save_reopen()
+    step(4)
+    for signer in ("biz_owner", "eval_owner"):
+        role(signer)
+        diff = loc("#plan-diff").inner_text()
+        assert "环境计划" in diff and ("评分方式" in diff) == (signer == "eval_owner"), diff
+        shot("resign-" + signer)
+    sign()
+    assert not loc("#plan-diff").count()
+
+
+def restored_fields():
+    for key in ("score", "threshold"):
+        start_pdf()
+        sign()
+        step(2)
+        before = loc("#fingerprint").inner_text()
+        if key == "score":
+            select("#score-M-FACT", "SCR-OFFICE-GEN-JUDGE")
+        else:
+            fill("#accThreshold", "75")
+        assert before != loc("#fingerprint").inner_text()
+        step(3)
+        assert "试评有效（" not in loc("#main-content").inner_text()
+        step(2)
+        if key == "score":
+            select("#score-M-FACT", "默认")
+        else:
+            fill("#accThreshold", "70")
+        save_reopen()
+        step(2)
+        restored = loc("#fingerprint").inner_text()
+        step(3)
+        shot("restored-" + key)
+        assert before == restored
+        assert "试评有效（" in loc("#main-content").inner_text()
+        step(4)
+        assert not loc("#plan-diff").count()
+        assert loc("#btn-freeze-plan").is_disabled()
+        sign()
+
+
+def qualification():
+    start_pdf()
+    sign()
+    step(2)
+    batch("人工")
+    batch("自动")
+    step(3)
+    assert "试评有效（" in loc("#main-content").inner_text()
+    for expired in (True, False):
+        click("#btn-demo-drawer")
+        click("#flag-qualExpired")
+        click('.drawer-footer [data-close="demo-drawer"]')
+        status = loc(".kpi-sub").filter(has_text="试评状态").inner_text()
+        shot("qual-expired" if expired else "qual-restored")
+        assert "完整摘要不符" not in status, status
+        assert loc("#btn-run-trial").is_disabled() == expired
+        assert ("资格已过期" if expired else "试评有效（") in status, status
 
 
 def actions():
@@ -585,6 +712,10 @@ with sync_playwright() as pw:
         switch_package,
         frozen_package,
         changes,
+        single_signatures,
+        separate_signatures,
+        restored_fields,
+        qualification,
         actions,
         environment,
         handoff,
