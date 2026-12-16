@@ -3677,6 +3677,13 @@ try {
   await click('[data-eval-tab="tasks"]');
   await click('strong[data-open-task="TASK-2026-003"]');
   await click('[data-goto-step="4"]');
+  if (!(await isDisabledOrMissing("#btn-freeze-plan")) || !(await isDisabledOrMissing("#btn-confirm-tech"))) {
+    fail("R12-H5-STALE-IMPORT", "更换核验包后仍可使用旧试评确认或冻结");
+  }
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
   await setRole("biz_owner");
   await click("#btn-confirm-biz");
   await setRole("eval_owner");
@@ -4862,6 +4869,13 @@ try {
   await click('[data-eval-tab="tasks"]');
   await click('strong[data-open-task="TASK-2026-003"]');
   await click('[data-goto-step="4"]');
+  if (!(await isDisabledOrMissing("#btn-freeze-plan")) || !(await isDisabledOrMissing("#btn-confirm-tech"))) {
+    fail("R16-H5-STALE-IMPORT", "更换核验包后仍可使用旧试评确认或冻结");
+  }
+  await click('[data-goto-step="3"]');
+  await click("#btn-run-trial");
+  await click('[data-goto-step="4"]');
+  await click("#btn-confirm-tech");
   await setRole("biz_owner");
   await click("#btn-confirm-biz");
   await setRole("eval_owner");
