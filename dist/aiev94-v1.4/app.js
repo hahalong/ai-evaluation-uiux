@@ -941,6 +941,7 @@
       tk.configHash = h;
       tk.configFullDigest = full;
       tk.confirmationDigest = full;
+      if (tk.bizConfirmed && tk.techConfirmed) tk.signedPlan = full;
       if (tk.techConfirmed) stampPlan(tk, "evalOwner", getRoleObj(tk.evalOwnerId), "预置确认");
       if (tk.bizConfirmed && !tk.bizInheritedFromSuite) stampPlan(tk, "bizOwner", getRoleObj(tk.bizOwnerId), "预置确认");
       if (tk.trialPassed) {
@@ -1577,6 +1578,31 @@
   function findVerifiedImportForTask(t) {
     return findUnconsumedVerifiedImportForTask(t) || findVerifiedImportsForTask(t).find(im=>!t.supersededImportMap?.[im.id]) || null;
   }
+  // Step 5 may select a supplement. Step 3 and derived revisions always
+  // refer to the material signed at freeze, even after a new report.
+  function planMaterial(t) {
+    if (t.planStatus !== "已冻结") return findVerifiedImportForTask(t);
+    const ref = t.frozenMaterial;
+    if (!ref) return null;
+    return findVerifiedImportsForTask(t).find(im => im.id === ref.id &&
+      im.precheckId === ref.precheckId && im.digest === ref.digest) || null;
+  }
+  function trialMatchesPlan(t) {
+    return t.trialPassed && t.trialPassedFullDigest === computeFullConfigDigest(t) &&
+      (!t.executionMode.includes("已有记录") ||
+        Boolean(t.trialPrecheckId && t.trialPrecheckId === planMaterial(t)?.precheckId));
+  }
+  function invalidateChangedMaterial(t) {
+    if (t.planStatus === "已冻结" || !t.trialPrecheckId ||
+        t.trialPrecheckId === planMaterial(t)?.precheckId) return;
+    t.materialChanged = true;
+    clearImportTrial(t);
+    clearConfirmations(t);
+  }
+  function clearImportTrial(t) {
+    t.trialPassed = false;
+    t.trialPassedFullDigest = t.trialPassedHash = t.trialReceipt = t.trialPrecheckId = null;
+  }
   // Bind at submission, not when a delayed verification finishes. A round trip
   // through another configuration must never reactivate a prior material set.
   function bindMaterials(t, im) {
@@ -1619,18 +1645,22 @@
       t.selectedImportId = null;
       t.evidenceImportId = null;
     }
-    t.changedFields = changes.map(k => fields[k] + "（" + displayChange(old[k]) + " → " + displayChange(next[k]) + "）");
-    if (t.trialPrecheckId) {
-      t.trialPassed = false;
-      t.trialPassedFullDigest = t.trialPassedHash = t.trialReceipt = t.trialPrecheckId = null;
-    }
+    // Material invalidation follows each edit. The signer sees the net change
+    // since the last complete pair of signatures, including across saves.
+    const base = t.signedPlan ? JSON.parse(t.signedPlan) : old;
+    t.changedFields = Object.keys(fields)
+      .filter(k => JSON.stringify(base[k]) !== JSON.stringify(next[k]))
+      .map(k => fields[k] + "（" + displayChange(base[k]) + " → " + displayChange(next[k]) + "）");
+    if (t.trialPrecheckId) clearImportTrial(t);
+    delete t.materialChanged;
     if (t.confirmationDigest !== digest) clearConfirmations(t);
   }
   function displayChange(value) {
     if (Array.isArray(value)) return value.map(id => currentAsset(id)?.name || id).join("、") || "无";
     if (value && typeof value === "object") {
       if (value.accOp) return "准确率 "+value.accOp+" "+value.accThreshold+"%，致命上限 "+value.fatalMax+"，严重上限 "+value.severeMax+"，一般关闭率 "+value.generalCloseMin+"%";
-      return Object.entries(value).map(([id,v]) => (currentAsset(id)?.name || id) + " · " + v.mode + " · " + (v.scorer || "未指定")).join("、") || "默认自动评分";
+      return Object.entries(value).map(([id,v]) => (currentAsset(id)?.name || id) + " · " + v.mode + " · " +
+        (v.scorer || "未指定") + (v.protocol ? " · " + v.protocol : "")).join("、") || "默认自动评分";
     }
     return String(value || "未填写");
   }
@@ -3847,7 +3877,11 @@
       datasetId: obj.datasetId || "",
       caseSetId: obj.caseSetId || "",
       metricIds: [...(obj.metricIds || [])].sort(),
-      scoring: obj.scoring || {},
+      // An untouched automatic row and the same three explicit defaults
+      // describe the same plan. Keep every non-default scorer and protocol.
+      scoring: Object.fromEntries(Object.entries(obj.scoring || {}).filter(([, row]) =>
+        row.mode !== "自动" || row.scorer !== "默认" || row.protocol ||
+        Object.keys(row).some(key => !["mode","scorer","protocol"].includes(key)))),
       gateRule: obj.gateRule || {},
       acceptanceRule: obj.acceptanceRule || "",
       environments: obj.environments || [],
@@ -4035,7 +4069,7 @@
     state.tasks.forEach((t) => {
       if (isTaskRevoked(t.id)) return;
       if (t.tier !== "explore" && t.planStatus !== "已冻结") {
-        const needsConfirmation = t.trialPassed && t.trialPassedFullDigest === computeFullConfigDigest(t) && !environmentProblem(t);
+        const needsConfirmation = trialMatchesPlan(t) && !environmentProblem(t);
         if (needsConfirmation && !t.techConfirmed && ownsTask(t, "evalOwner", getRoleObj(roleId))) {
           todos.push({
             type: "任务方案确认", title: `任务「${t.name}」待技术确认`,
@@ -4735,6 +4769,7 @@
       return false;
     }
     im.verified = true;
+    invalidateChangedMaterial(tk);
     im.status = materialStatus(tk);
     audit(`op011 回传包核验通过 ${im.id}`, `任务 ${tk.id} · 流水 ${im.flowId} · 摘要 ${im.digest}`);
     render();
@@ -7735,7 +7770,7 @@
       by("edge").textContent=edge(g);by("fingerprint").textContent=t.configHash+" · "+t.configFullDigest;
     },"oninput");
     on("btn-wiz-save",()=>{if(!canEdit||state.demoFlags.saveFail||t.invalid)return toast(t.invalid||"保存失败，请检查权限");if(saveDraftTaskIfNeeded(false))backup=null;render();});
-    on("confirmQA",()=>{if(qualityRole()&&special(t)&&!frozen&&independent(t)&&!planProblem(t)&&t.trialPassedFullDigest===computeFullConfigDigest(t)){
+    on("confirmQA",()=>{if(qualityRole()&&special(t)&&!frozen&&independent(t)&&!planProblem(t)&&trialMatchesPlan(t)){
       t.qaConfirmed=true;t.confirmationDigest=computeFullConfigDigest(t);t.qaStamp={name:getRoleObj().name,time:clock(),revision:t.revision,hash:t.confirmationDigest};render();
     }});
     on("newRecord",()=>openManifest(t));
@@ -8978,7 +9013,7 @@
     if (!t.name?.trim() || !t.objectId || findDuplicateReqTask(t) || isObjVersionRetired(t.objectId, t.objectVersion) ||
         (pathOf(t) !== paths[0] && !t.preparation?.trim())) return 1;
     if (t.tier === "explore") return 5;
-    if (t.trialPassed && t.trialPassedFullDigest === computeFullConfigDigest(t) && !planProblem(t) &&
+    if (trialMatchesPlan(t) && !planProblem(t) &&
         !p02Problem(t) && !unavailable(t).length && !state.demoFlags.qualExpired &&
         !(t.suiteId && state.demoFlags.suiteSignerRevoked && t.trialPassedAuthState !== "revalidated_after_revoke")) return 4;
     return 2;
@@ -9149,7 +9184,8 @@
     const firstMem = sv.caseSetId ? getCaseSet(sv.caseSetId)?.members?.[0] : null;
     const dsObj = sv.datasetId ? getDataset(sv.datasetId) : null;
     sv.trialPassedAuthState = state.demoFlags.suiteSignerRevoked ? "revalidated_after_revoke" : "valid";
-    sv.trialPrecheckId = sv.executionMode.includes("已有记录") ? findVerifiedImportForTask(sv)?.precheckId : null;
+    delete sv.materialChanged;
+    sv.trialPrecheckId = sv.executionMode.includes("已有记录") ? planMaterial(sv)?.precheckId : null;
     sv.trialPassed = true;
     sv.trialPassedHash = computeConfigHash(sv);
     sv.trialPassedFullDigest = computeFullConfigDigest(sv);
@@ -9164,12 +9200,10 @@
     };
   }
   function readyToFreeze(t) {
-    if (t.executionMode.includes("已有记录") &&
-        !findVerifiedImportsForTask(t).some(im => im.precheckId === t.trialPrecheckId && !t.supersededImportMap?.[im.id])) return false;
     return !p02Problem(t) && !planProblem(t) && canBind(t) &&
       !(t.suiteId && state.demoFlags.suiteSignerRevoked && t.trialPassedAuthState !== "revalidated_after_revoke") &&
       (!special(t) || t.qaConfirmed) && t.tier !== "explore" && t.planStatus !== "已冻结" &&
-      t.bizConfirmed && t.techConfirmed && validPlanSignatures(t) && t.trialPassed && t.trialPassedFullDigest === computeFullConfigDigest(t) &&
+      t.bizConfirmed && t.techConfirmed && validPlanSignatures(t) && trialMatchesPlan(t) &&
       !state.demoFlags.qualExpired && !state.demoFlags.versionChanged;
   }
   // The synthetic dataset stores a count. Allocate its stable row IDs before starting the run.
@@ -9205,7 +9239,11 @@
     });
   }
   function freezePlan(task) {
-    if (task.executionMode.includes("已有记录")) task.frozenSamplesManifest = importScope(task);
+    if (task.executionMode.includes("已有记录")) {
+      const {id, precheckId, digest} = planMaterial(task);
+      task.frozenMaterial = {id, precheckId, digest};
+      task.frozenSamplesManifest = importScope(task);
+    }
     if (task.suiteId === "ST-RAG-STD" && !task.executionMode.includes("已有记录")) {
       task.frozenSamplesManifest = ragManifest(task);
     }
@@ -9395,14 +9433,15 @@
     const isImportDisplay = Boolean(isImportMode || (t.executionMode || "").includes("已有记录") || pathOf(t) === "已有记录接收");
     trackPlanChanges(t);
     if (step !== 1 && t.preparation?.trim()) t.sourceCompleted = true;
-    const hasVerifiedImport = hasVerifiedImportForTask(t);
+    const material = isImportMode && planMaterial(t);
+    const hasVerifiedImport = Boolean(material);
     const judgeSuspended = isJudgeSuspendedForTask(t);
     const currHash = computeConfigHash(t);
     const currFullDigest = computeFullConfigDigest(t);
     t.configHash = currHash;
     t.configFullDigest = currFullDigest;
     syncSuiteInheritance(t);
-    const trialDigestMatch = Boolean(t.trialPassed && t.trialPassedFullDigest === currFullDigest);
+    const trialDigestMatch = trialMatchesPlan(t);
     const problem = planProblem(t);
     const p02PrecheckBlock = Boolean(dupReqTask || objVerRetired || (t.tier !== "explore" && objVerAccessGap) || (isImportMode && !hasVerifiedImport) || judgeSuspended);
     const revokedTrial = t.suiteId && state.demoFlags.suiteSignerRevoked && t.trialPassedAuthState !== "revalidated_after_revoke";
@@ -9670,7 +9709,8 @@
           ${t.tier === "explore" ? `
             <div class="alert alert-info"><div><strong>探索评测模式（探索档免此步）：</strong>免试评与双签冻结，可直接进入第⑤步运行。</div><button class="btn btn-primary btn-sm" id="btn-explore-skip-run">直接去运行 →</button></div>
           ` : `
-            ${isImportMode && hasVerifiedImport ? `<p class="muted">当前材料核验号 <strong id="material-check">${esc(findVerifiedImportForTask(t).precheckId)}</strong> · ${esc(t.revision)}</p>` : ""}
+            ${isImportMode && hasVerifiedImport ? `<p class="muted" style="overflow-wrap:anywhere">${isFrozen ? "冻结材料核验号" : "当前材料核验号"} <strong id="material-check">${esc(material.precheckId)}</strong> · 摘要 ${esc(material.digest)} · ${esc(t.revision)}</p>` : ""}
+            ${t.materialChanged && hasVerifiedImport ? '<div class="alert alert-warning">材料核验号已变更，原试评和签认已失效。请核对新材料，重新试评并完成签认。</div>' : ""}
             ${revokedTrial ? '<div class="alert alert-warning">原试评结果已失效。套件签认人失权，改回原配置也不能复用旧试评，请重新试评。</div>' : ""}
             ${isImportMode && !hasVerifiedImport ? `
               <div class="alert alert-warning">
@@ -9733,7 +9773,7 @@
             ${badgeHtml(isFrozen ? "已冻结" : (t.bizConfirmed && t.techConfirmed && (!special(t) || t.qaConfirmed) ? "已双签·待冻结" : trialValidForCurrent ? "已试评·待确认" : "草稿"), isFrozen ? "success" : "warning")}
           </div>
           ${dupReqTask ? renderDupReqAlertHtml(t, dupReqTask) : ""}
-          ${!isFrozen && t.changedFields?.length && (!t.techConfirmed || !t.bizConfirmed) ? `<div class="alert alert-warning" id="plan-diff"><div>签认需更新 · ${esc(t.changedFields.join("、"))}</div></div>` : ""}
+          ${!isFrozen && t.changedFields?.length && (!t.techConfirmed || !t.bizConfirmed) ? `<div class="alert alert-warning" id="plan-diff"><div>签认需更新<ul>${t.changedFields.map(field => `<li>${esc(field)}</li>`).join("")}</ul></div></div>` : ""}
           ${t.tier !== "explore" && !isFrozen ? `<p class="usage">${!t.bizConfirmed ? "待 "+esc(t.bizOwnerName)+" 本人确认业务" : !t.techConfirmed ? "业务已确认，待 "+esc(t.evalOwnerName)+" 本人确认技术方案" : "业务与技术已确认"} · 仅绑定本人可签认</p>` : ""}
           ${t.tier === "explore" ? `<div class="alert alert-info"><div><strong>探索档免此步：</strong>探索评测免双签与冻结，请直接进入第⑤步执行。</div><button class="btn btn-primary btn-sm" data-goto-step="5">前往第⑤步运行 →</button></div>` : `
             ${state.demoFlags.versionChanged ? `<div class="alert alert-danger"><div><strong>暂时无法冻结：</strong>依赖资产版本变化，请返回第③步重做试评。</div></div>` : ""}
@@ -10272,7 +10312,8 @@
         t.scoring = pending;
         clearConfirmations(t);
         trackPlanChanges(t);
-        done("已应用评分调整，请重新检查与试评。");
+        done(trialMatchesPlan(t) && !planProblem(t) && !p02Problem(t)
+          ? "已恢复原试评配置，请核对依赖并重新签认。" : "已应用评分调整，请重新检查与试评。");
       });
     function preview() {
       const mode = val("batch-mode");
@@ -10436,6 +10477,7 @@
         row.quarantined = false;
         row.repaired = true;
         im.verified = !im.records.some(r => r.quarantined);
+        if (im.verified) invalidateChangedMaterial(task);
         im.status = im.verified ? materialStatus(task) : "仍有隔离行待补传";
         audit("原位补传 " + im.id + " · " + row.itemId, digest);
         done("条目已原位合并，必测分母不变。");
@@ -10446,8 +10488,8 @@
     const src = getTask(t.materialParent);
     if (!src || !canImportFor(src) || !canImportFor(t) || t.planStatus === "已冻结" ||
         !t.executionMode.includes("已有记录") || hasVerifiedImportForTask(t) || t.materialGeneration) return null;
-    const im = findVerifiedImportForTask(src);
-    if (!im || im.bad || im.attempt || im.attemptId || im.sourceSystem === "平台派单回传") return null;
+    const im = planMaterial(src);
+    if (!im || src.supersededImportMap?.[im.id] || im.bad || im.attempt || im.attemptId || im.sourceSystem === "平台派单回传") return null;
     const comparable = {...t, revision:src.revision, name:src.name};
     return computeFullConfigDigest(comparable) === computeFullConfigDigest(src) ? im : null;
   }
@@ -10511,7 +10553,7 @@
                     <td${im.errorCode ? ` data-error-code="${esc(im.errorCode)}"` : ""}>
                       ${!im.flowId || !im.mappingVersion ? badgeHtml("拒收 · 缺少唯一归属或映射版本", "danger") :
                         disp?.status === "STALE" ? badgeHtml(disp.label, "warning") :
-                        im.pending ? badgeHtml(im.status, "warning") + ` <button class="text-btn" data-verify-import="${esc(im.id)}" ${!canImportFor(tk)?"disabled":""}>完成核验</button>` :
+                        im.pending ? badgeHtml(im.status, "warning") + ` <button class="text-btn" data-verify-import="${esc(im.id)}" ${!canImportFor(tk)?'disabled title="仅当前绑定的评测负责人可核验回传包。"':""}>完成核验</button>` :
                         disp?.status === "PRECHECKED" ? badgeHtml(disp.label,"success") + ` <button class="text-btn" data-open-task="${esc(tk.id)}" data-open-step="3">去检查与试评</button>` :
                         badgeHtml(im.verified && canSupersede ? materialStatus(tk) : im.status, im.verified === false ? "danger" : "success") +
                         (im.verified && disp ? ` ${badgeHtml(disp.label, disp.status==="ADOPTED"?"success":"neutral")}` : "") +
@@ -11668,6 +11710,14 @@
         if (!orig || isTaskRevoked(orig.id)) return;
         const cloned = JSON.parse(JSON.stringify(orig));
         cloned.id = nextTaskId();
+        delete cloned.materialParent;
+        delete cloned.signedPlan;
+        delete cloned.changedFields;
+        delete cloned.observedPlan;
+        delete cloned.trialPrecheckId;
+        delete cloned.trialReceipt;
+        delete cloned.frozenMaterial;
+        delete cloned.materialChanged;
         cloned.revision = "r1";
         cloned.name = `${orig.name.split("（克隆")[0]}（克隆副本）`;
         cloned.reqCode = orig.reqCode ? `${orig.reqCode}-CLONE-${cloned.id.slice(-3)}` : "";
@@ -11704,6 +11754,7 @@
         if(tk.selectedImportId===im.id)tk.selectedImportId=null;
         tk.supersededImportMap ||= {};
         tk.supersededImportMap[im.id] = { by: getRoleObj().name, at: clock(), reason: "评测负责人主动标记作废弃用" };
+        invalidateChangedMaterial(tk);
         im.status = "已作废弃用";
         audit("作废未消费离线回传包", `${im.id}（任务 ${tk.id}）`);
         render(); toast(`已作废回传包 ${im.id}，该包不再供本次评分采信。`);
@@ -11731,6 +11782,9 @@
         while (getTask(root + "-R" + number)) number++;
         cloned.id = root + "-R" + number;
         cloned.materialParent = t.id;
+        delete cloned.signedPlan;
+        delete cloned.frozenMaterial;
+        delete cloned.materialChanged;
         cloned.materialGeneration = 0;
         delete cloned.observedPlan;
         delete cloned.trialReceipt;
@@ -11923,13 +11977,17 @@
         toast("本地试评通过（已生成试评明细回执卡并绑定完整配置摘要）！");
       };
       function confirmPlan(owner, field) {
-        if (p02Problem(t) || planProblem(t) || t.trialPassedFullDigest !== computeFullConfigDigest(t) || t.planStatus === "已冻结" || !ownsTask(t, owner) || !canBind(t)) return;
+        if (p02Problem(t) || planProblem(t) || !trialMatchesPlan(t) || t.planStatus === "已冻结" || !ownsTask(t, owner) || !canBind(t)) return;
         syncSuiteInheritance(t);
         t.confirmationDigest = computeFullConfigDigest(t);
         const signer = getRoleObj();
         if (signer.id !== t[owner + "Id"] || signer.name !== t[owner + "Name"]) return toast("绑定已变更，请重新载入当前修订。");
         stampPlan(t, owner, signer, "本人确认");
         t[field] = true;
+        if (t.bizConfirmed && t.techConfirmed && validPlanSignatures(t)) {
+          t.signedPlan = t.confirmationDigest;
+          t.changedFields = [];
+        }
         audit(`${t.id} · ${t.revision} ${owner === "bizOwner" ? "业务" : "技术"}确认`, signer.name + " · " + computeConfigHash(t));
         render();
       }
@@ -11939,7 +11997,7 @@
       if (btnCT) btnCT.onclick = () => confirmPlan("evalOwner", "techConfirmed");
       const btnCQA = document.getElementById("confirmQA") || document.getElementById("btn-confirm-qa");
       if (btnCQA) btnCQA.onclick = () => {
-        if (!qualityRole() || !independent(t) || t.planStatus === "已冻结" || t.trialPassedFullDigest !== computeFullConfigDigest(t)) return;
+        if (!qualityRole() || !independent(t) || t.planStatus === "已冻结" || !trialMatchesPlan(t)) return;
         t.qaConfirmed = true;
         t.confirmationDigest = computeFullConfigDigest(t);
         t.qaStamp = { name: getRoleObj().name, actor: getRoleObj().name, time: clock(), revision: t.revision, hash: t.confirmationDigest };

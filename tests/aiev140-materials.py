@@ -80,13 +80,18 @@ def upload(n):
     return package
 
 
-def freeze():
+def sign():
     step(4)
     click("#btn-confirm-tech")
     click("#btn-wiz-save")
     role("biz_owner")
     click("#btn-confirm-biz")
     role("eval_owner")
+    assert loc("#btn-freeze-plan").is_enabled()
+
+
+def freeze():
+    sign()
     click("#btn-freeze-plan")
     assert "已冻结" in loc(".state-strip").inner_text()
 
@@ -272,6 +277,194 @@ def revision():
     assert loc("#material-check").inner_text() == original
 
 
+def register(flow, outcome):
+    click("#btn-back-task-list")
+    click('[data-eval-tab="runs"]')
+    click('[data-runs-sub="ledger"]')
+    click("#btn-sim-import")
+    click("#manifest-quick-box summary")
+    select("#import-task", task)
+    fill("#import-flow", flow)
+    select("#import-outcome", outcome)
+    click("#btn-op011-register")
+    return loc("tr").filter(has_text=flow).locator("[data-verify-import]")
+
+
+def reopen():
+    click('[data-eval-tab="tasks"]')
+    open_task()
+    step(3)
+
+
+def switch_package(new_first=False):
+    setup()
+    step(3)
+    if new_first:
+        click("#btn-wiz-save")
+        register("FLOW-2026-003-07", "ok").click()
+        reopen()
+    original = loc("#material-check").inner_text()
+    click("#btn-run-trial")
+    sign()
+    click("#btn-wiz-save")
+    flow = "FLOW-2026-003-08" if new_first else "FLOW-2026-003-02"
+    verify = register(flow, "fail")
+    package = verify.get_attribute("data-verify-import")
+    reopen()
+    assert loc("#material-check").inner_text() == original
+    step(4)
+    assert loc("#btn-freeze-plan").is_enabled()
+    click("#btn-back-task-list")
+    click('[data-eval-tab="runs"]')
+    click('[data-runs-sub="ledger"]')
+    verify.click()
+    reopen()
+    assert loc("#material-check").inner_text() == "PRE-" + package != original
+    name = "P1-A-new" if new_first else "P1-A-seed"
+    if os.getenv("MULTIPACK_BASELINE"):
+        assert "试评有效（" in loc("#main-content").inner_text()
+        step(4)
+        click("#btn-freeze-plan")
+        assert "已冻结" in loc(".state-strip").inner_text()
+    else:
+        assert "试评有效（" not in loc("#main-content").inner_text()
+        assert "材料核验号已变更" in loc("#main-content").inner_text()
+        step(4)
+        assert loc("#btn-freeze-plan").is_disabled()
+        shot(name + "-blocked")
+        step(3)
+        click("#btn-run-trial")
+        step(4)
+        assert loc("#btn-freeze-plan").is_disabled()
+        assert "待 赵经理" in loc("#main-content").inner_text()
+        freeze()
+    step(5)
+    assert loc("#step5-import-select").input_value() == package
+    shot(name + "-frozen")
+
+
+def frozen_package():
+    setup()
+    step(3)
+    original = loc("#material-check").inner_text()
+    original_label = loc("#material-check").locator("..").inner_text()
+    click("#btn-run-trial")
+    freeze()
+    step(5)
+    click("#btn-start-run")
+    assert "4/4" in loc("#coverage").inner_text()
+    step(5)
+    click("#newRecord")
+    click("#btn-fill-manifest-demo")
+    data = json.loads(loc("#manifestText").input_value())
+    data["records"] = [dict(data["records"][0], sample_or_case_ref="CASE-FILE-002")]
+    fill("#manifestText", json.dumps(data))
+    click("#review-submit")
+    verify = loc("tr").filter(has_text=data["flow_id"]).locator("[data-verify-import]")
+    supplement = verify.get_attribute("data-verify-import")
+    verify.click()
+    reopen()
+    baseline = bool(os.getenv("MULTIPACK_BASELINE"))
+    assert loc("#material-check").inner_text() == ("PRE-" + supplement if baseline else original)
+    shot("P1-B-source")
+    step(2)
+    click("#btn-new-plan-rev")
+    step(3)
+    click("#reuse-material")
+    verify = loc("[data-verify-import]")
+    copied = verify.get_attribute("data-verify-import")
+    verify.click()
+    click('[data-eval-tab="tasks"]')
+    open_task(task + "-R2")
+    step(3)
+    assert loc("#material-check").inner_text() == "PRE-" + copied
+    assert "PRE-" + copied not in (original, "PRE-" + supplement)
+    if not baseline:
+        digest = original_label.split("摘要 ")[1].split(" · ")[0]
+        assert digest in loc("#material-check").locator("..").inner_text()
+    click("#btn-run-trial")
+    freeze()
+    step(5)
+    click("#btn-start-run")
+    assert ("1/4" if baseline else "4/4") in loc("#coverage").inner_text()
+    shot("P1-B-revision")
+    click("#btn-back-task-list")
+    open_task()
+    step(6)
+    assert "4/4" in loc("#coverage").inner_text()
+    step(5)
+    click("#btn-start-run")
+    assert "1/4" in loc("#coverage").inner_text()
+    if not baseline:
+        step(3)
+        assert loc("#material-check").inner_text() == original
+        shot("P1-B-after-adoption")
+
+
+def changes():
+    def batch(mode):
+        click("#batch-score")
+        select("#batch-mode", mode)
+        click("#review-submit")
+
+    def environment():
+        click('[data-env-plan="ENV-WEB-01"]')
+
+    def save_reopen():
+        click("#btn-wiz-save")
+        click("#btn-back-task-list")
+        open_task("TASK-2026-005")
+
+    for width, env_first in [(320, False), (820, True), (1440, False)]:
+        fresh(width)
+        if loc("#btn-mobile-nav").is_visible():
+            click("#btn-mobile-nav")
+        click('[data-nav-mod="eval"]')
+        click("#btn-new-formal")
+        click('[data-pick-suite="ST-OFFICE-PDF"]')
+        step(3)
+        click("#btn-run-trial")
+        sign()
+        save_reopen()
+        step(2)
+        batch("人工")
+        batch("自动")
+        step(3)
+        assert "试评有效（" in loc("#main-content").inner_text()
+        step(4)
+        assert loc("#btn-freeze-plan").is_disabled()
+        assert not loc("#plan-diff").count()
+        shot(f"UX2-restored-{width}")
+        sign()
+        save_reopen()
+        step(2)
+        if env_first:
+            environment()
+        batch("人工")
+        if not env_first:
+            environment()
+        step(3)
+        click("#btn-run-trial")
+        save_reopen()
+        role("biz_owner")
+        step(4)
+        diff = loc("#plan-diff").inner_text()
+        assert "环境计划" in diff and "评分方式" in diff and diff.count("人工") >= 3, diff
+        assert loc("#btn-confirm-biz").is_enabled()
+        shot(f"UX4-both-{width}")
+        role("eval_owner")
+        step(2)
+        if env_first:
+            batch("自动")
+        else:
+            environment()
+        save_reopen()
+        step(4)
+        diff = loc("#plan-diff").inner_text()
+        assert ("评分方式" in diff) != env_first and ("环境计划" in diff) == env_first, diff
+        shot(f"UX4-undo-{width}")
+
+
 def actions():
     fresh()
     open_task()
@@ -389,6 +582,9 @@ with sync_playwright() as pw:
         inherited,
         quarantine,
         revision,
+        switch_package,
+        frozen_package,
+        changes,
         actions,
         environment,
         handoff,
@@ -406,4 +602,6 @@ with sync_playwright() as pw:
     for test in cases:
         print(test.__name__)
         test()
+        if test is switch_package:
+            switch_package(new_first=True)
     browser.close()
