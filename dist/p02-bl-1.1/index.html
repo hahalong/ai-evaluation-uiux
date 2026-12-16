@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P02 模块基线 · P02-BL-1.1</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#19354c;font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:1050px;margin:auto;padding:24px 22px 60px}
+h1{font-size:30px;margin:18px 0 4px}
+h2{font-size:21px;margin:32px 0 8px}
+p{margin:8px 0}
+header p{color:#597183;margin:0}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;background:#e6f0f7;color:#126298;font-size:13px;font-weight:600}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:14px;margin:10px 0 4px;display:block;overflow-x:auto}
+th,td{border:1px solid #d7e3eb;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef4f9}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.card{display:block;background:#fff;border:1px solid #d7e3eb;border-radius:12px;padding:14px 18px;text-decoration:none;color:inherit}
+.card b{color:#126298}
+.box{background:#fff;border:1px solid #d7e3eb;border-radius:12px;padding:16px 20px;margin:14px 0}
+.warn{background:#fff6e8;border-color:#f0d9b5}
+a{color:#126298}
+.doc-site-nav{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0 16px;margin:0 0 10px;border-bottom:1px solid #d7e3eb;font-size:14px}
+.doc-site-nav a{text-decoration:none}
+a:focus-visible{outline:3px solid #277ba8;outline-offset:4px}
+@media(max-width:650px){h1{font-size:25px}main{padding:18px 14px 48px}}
+</style>
+</head>
+<body>
+<main>
+<nav class="doc-site-nav" aria-label="设计文档导航">
+<a href="../design/documents.html">文档中心</a>
+<a href="../p02-aiev40-r3-baseline/">P02 基线 BL-1.0</a>
+<a aria-current="page" href="./">P02 基线 BL-1.1</a>
+</nav>
+<header>
+<span class="badge">P02-BL-1.1 · 2026-12-16 · 龙海燕同意作为基线版本 · PR 待合并</span>
+<h1>P02 唯一分层基线（Part A／B／C）</h1>
+<p>按龙海燕 2026-12-16 指示，以详细 PRD 审阅版 R4.1 与 R6 原型作为 P02 细化 PRD 与交互基线。BL-1.0 快照保留不变。</p>
+</header>
+<h2>1. 基线文档</h2>
+<div class="cards">
+<a class="card" href="prd-r4.1.html"><b>P02 细化 PRD · R4.1 →</b><p>Part A／B／C 分层需求，11 张归属标注图，点击可放大。</p></a>
+<a class="card" href="prototype-r6.html"><b>P02 可交互原型 · R6 →</b><p>六步配置、预检、冻结、回传与验收的离线交互。</p></a>
+<a class="card" href="../aiev94-v1.4/"><b>整体 UI/UX 原型 →</b><p>89 页全平台原型（PR #15 <code>b7a8f5b</code>）。</p></a>
+</div>
+<h2>2. 校验值</h2>
+<table>
+<thead><tr><th>基线项</th><th>文件</th><th>SHA-256</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>P02 模块详细 PRD 审阅版 R4.1（在线阅读）</td><td><code>dist/p02-bl-1.1/prd-r4.1.html</code></td><td><code>21b49fba0bf69b8ac851c8976c564f406907f193340120657b5af9fd0922910d</code></td><td>中性措辞</td></tr>
+<tr><td>P02 模块详细 PRD R4.1（Markdown 源）</td><td><code>docs/p02-bl-1.1/P02模块详细PRD_R4.1.md</code></td><td><code>c8cc11d03c5e8df468566368366d2c18e5e8053e5e98123d411edd6dbfb97d49</code></td><td>中性措辞</td></tr>
+<tr><td>P02 模块独立可交互 UI/UX 原型 R6</td><td><code>dist/p02-bl-1.1/prototype-r6.html</code></td><td><code>3a6c86a4ae99596b53b111b5f040f86c33405cb5cc9a7549e26fed09f0e7ec3a</code></td><td>中性措辞</td></tr>
+<tr><td>统一验收追溯矩阵 R4</td><td><code>docs/p02-bl-1.1/统一验收追溯矩阵_R4.csv</code></td><td><code>8174e0ad6efd74f4324e4f2fae3eeea487bfe39c40c209a5221512b4974821e3</code></td><td>原样</td></tr>
+<tr><td>任务挂载与接口操作映射表 R4</td><td><code>docs/p02-bl-1.1/任务挂载与接口操作映射表_R4.csv</code></td><td><code>fe68f59e4b1b96b0933726218bdf8e525d57a8a85de6984c6477411c31f2fd8c</code></td><td>原样</td></tr>
+<tr><td>R4 PM 增量复核记录</td><td><code>docs/p02-bl-1.1/reviews/R4_PM增量复核记录.md</code></td><td><code>d75e9514b3ab47c17e79329603c72353b2aa738869c65cdd6f6a460cbc4175f6</code></td><td>原样</td></tr>
+<tr><td>R6 Architect V5 复核结论</td><td><code>docs/p02-bl-1.1/reviews/R6_Architect_V5复核.md</code></td><td><code>a547d5caeb46fbdba86f4511ac1be5a4901ac17f44eb2325bf60e2d786f10a1b</code></td><td>原样</td></tr>
+<tr><td>R6 Architect V4 意见闭环矩阵</td><td><code>docs/p02-bl-1.1/reviews/R6_ArchitectV4意见闭环矩阵.md</code></td><td><code>343de84119ab677ea28faea8930cc512ae50b08df1bf0ddcffa2b28ce20f3086</code></td><td>原样</td></tr>
+<tr><td>R6 交付校验与 SHA256 清单</td><td><code>docs/p02-bl-1.1/reviews/R6交付校验与SHA256清单.md</code></td><td><code>4ba3156eb9547658632c25d07e1a36a2a36488dfaae080ff9a92db6404cf39c6</code></td><td>原样</td></tr>
+<tr><td>主 PRD V1.4-R1 增量草案（未写回）</td><td><code>docs/p02-bl-1.1/主PRD-V1.4-R1-增量草案-未写回.patch</code></td><td><code>71fc3709ea1eb16a9d3bcf0e38bb483be80b20ac3081faa5d846c5eeb3cb234c</code></td><td>原样</td></tr>
+<tr><td>浏览器走查结果（1440／320）</td><td><code>docs/p02-bl-1.1/walkthrough-results.json</code></td><td><code>4b7fc3e75ce4b205c916ad675c3857333c9cf5f0ff21fd757e0da65be0c9b6af</code></td><td>本次生成</td></tr>
+</tbody>
+</table>
+<p>公开副本仅把机构名称改为中性表述，需求、接口、状态与验收不变；来源校验值与图示截图校验值见仓库文件 <code>docs/p02-bl-1.1/baseline.md</code>。</p>
+<h2>3. 不在基线内</h2>
+<div class="box warn">
+<p>260 条产品用例未全部执行，证据为离线原型与合成数据。主 PRD 飞书版未写回，增量草案待批准。两项非阻断 P2 待后续修正。</p>
+<p>AIEV-4／AIEV-5 开发门禁不变；本基线不构成开发授权、生产发布或最终验收。</p>
+</div>
+<h2>4. 批准记录</h2>
+<div class="box">
+<p>2026-12-16，龙海燕在 AIEV-131 回复“可以，先按照这一版本推送github，作为P02 的细化PRD和交互的基线版本”。合并前不称已发布。</p>
+</div>
+</main>
+</body>
+</html>
