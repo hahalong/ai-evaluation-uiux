@@ -752,7 +752,7 @@ fieldset { border:none; padding:0; margin:0; min-inline-size:0; }
   .topbar-btn { padding: 5px 8px; font-size: 12.5px; }
   .role-box { padding: 3px 7px; }
   .role-label { display: none; }
-  .brand-sub { max-width: 155px; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { white-space: normal; }
 }
 
 /* #6: Primary Sidebar Auto Icon Rail + Manual Toggle */
@@ -903,11 +903,14 @@ fieldset { border:none; padding:0; margin:0; min-inline-size:0; }
   cursor: pointer; white-space: nowrap;
 }
 .ask-ai-pill:hover { background: #ede9fe; }
+.ai-sidebar-body > * { flex-shrink: 0; }
 .copilot-chat-log {
+  min-height: min(200px, 35vh);
   display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto;
   padding: 4px 2px;
 }
 .copilot-msg {
+  flex-shrink: 0;
   padding: 8px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.5;
 }
 .copilot-msg-user {

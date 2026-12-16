@@ -74,7 +74,7 @@
     "P01-UI-05": { topModule: "assets", assetCat: "cases", assetSub: "casesets" },
     "P01-UI-06": { topModule: "assets", assetCat: "cases", assetSub: "casesets" },
     "P01-UI-07": { topModule: "assets", assetCat: "cases", assetSub: "casesets" },
-    "P04-UI-05": { topModule: "eval", evalTab: "tasks", openTask: "TASK-2026-003", step: 6 },
+    "P04-UI-05": { topModule: "eval", evalTab: "tasks", openTask: "TASK-2026-001", step: 6 },
     "P05-UI-02": { topModule: "assets", assetCat: "data", assetSub: "datasets" },
     "P05-UI-03": { topModule: "eval", evalTab: "tasks", openTask: "TASK-2026-002", step: 6 },
     "P05-UI-06": { topModule: "eval", evalTab: "tasks", openTask: "TASK-2026-001", step: 6 },
@@ -369,7 +369,7 @@
       p11Triggers: [
         { id: "TRG-101", subId: "SUB-01", taskId: "TASK-2026-001", eventKey: "evt-release-241", sigOk: "验签通过", dedupe: "首次受理", budgetCheck: "通过（预留 ¥120）", result: "已建回归运行 TASK-2026-001", recoverable: false },
         { id: "TRG-102", subId: "SUB-01", eventKey: "evt-release-241", sigOk: "验签通过", dedupe: "重复事件已去重", budgetCheck: "跳过", result: "已拦截重复派工", recoverable: false },
-        { id: "TRG-103", subId: "SUB-02", eventKey: "evt-kb-v5", sigOk: "验签通过", dedupe: "首次受理", budgetCheck: "周期可用额不足（缺 ¥40）", result: "预算阻塞（可恢复）", recoverable: true },
+        { id: "TRG-103", subId: "SUB-02", budgetId: "BUD-ENT-Q4", estimate: 140, eventKey: "evt-kb-v5", sigOk: "验签通过", dedupe: "首次受理", budgetCheck: "周期可用额不足（缺 ¥40）", result: "预算阻塞（可恢复）", recoverable: true },
       ],
       p11TrendWindow: "30d",
       p11TrendObject: "OBJ-OFFICE-01",
@@ -1788,6 +1788,7 @@
           message: "任务权限包已被管理员实时撤销，拒绝返回快照门禁结论（审计已记录）。",
         } : (tk.tier === "explore" || !snap ? {
           status: 409, error_code: "SNAPSHOT_NOT_PUBLISHED", task_id: tk.id, tier: tk.tier,
+          ...(tk.regression ? { active_run_id: tk.activeRunId, subscription_id: tk.regression.subId, suite: tk.regression.suite } : {}),
           message: "探索任务或未发布正式快照的任务严禁对外提供 CI 门禁结论。",
         } : {
           snapshot_id: snap.id, snapshot_revision: snap.snapshotRevision || "r1",
@@ -1835,6 +1836,7 @@
                 <button class="btn btn-secondary btn-sm" id="ext-p08-copy">复制 CI 查询命令</button>
               </div>
             </div>
+            ${!revoked && tk.regression ? `<p class="mono">${esc([tk.regression.subId, tk.regression.triggerId, tk.regression.suite, tk.regression.runId].join(" · "))}</p>` : ""}
             ${activeRestriction ? `<div class="alert alert-warning" id="ext-p08-active-restriction" data-error-code="${esc(activeRestriction.code)}"><div><strong>历史快照结论与本轮运行限制分离说明：</strong>已发布历史快照 <span class="mono">${esc(snap.id)}</span> 客观结论保持为「${esc(snapVerdict)}」（<span class="mono">snapshot_gate_pass=${snapshotGatePass}</span>），但当前轮状态为「${esc(activeRestriction.label)}」尚未发布新快照，因此本轮门禁放行返回 <span class="mono">gate_pass=false</span>（限制码 <span class="mono">${esc(activeRestriction.code==="ACTIVE_RUN_RECONCILING"?"异常核查":activeRestriction.code)}</span>）。${esc(activeRestriction.reason)}</div></div>` : ""}
             <div class="code-box" data-gate-payload="${esc(JSON.stringify(payload))}">${esc(JSON.stringify(payload, null, 2).replaceAll("ACTIVE_RUN_RECONCILING","当前运行待异常核查").replaceAll("RECONCILING","异常核查"))}</div>
           </div>
@@ -2295,9 +2297,9 @@
             <div class="table-wrap"><table class="data-table">
               <thead><tr><th>任务编号</th><th>固定套件</th><th>运行状态</th><th>质量结论</th><th>操作</th></tr></thead>
               <tbody>${visibleRegTasks.length ? visibleRegTasks.map((x) => `<tr>
-                <td class="mono">${esc(x.id)} (${esc(x.revision)})</td><td class="mono">${esc(x.suiteId || "手动装配")}</td>
+                <td class="mono">${esc(x.id)} (${esc(x.revision)})</td><td class="mono">${x.regression ? esc([x.regression.suite, x.regression.subId, x.regression.triggerId, x.regression.runId].join(" · ")) : esc(x.suiteId || "手动装配")}</td>
                 <td>${badge(fmtRunSt(x.runStatus), "info")}</td><td>${badge(x.verdict, x.verdict === "通过" ? "success" : (x.verdict.includes("拦截") || x.verdict.includes("不通过") ? "danger" : "warning"))}</td>
-                <td><button class="text-btn" data-open-task="${esc(x.id)}" data-open-step="6">查看快照</button></td>
+                <td><button class="text-btn" data-open-task="${esc(x.id)}" data-open-step="${x.snapshots?.length ? 6 : ctx.resumeStep(x)}">${x.snapshots?.length ? "查看快照" : "查看进度"}</button></td>
               </tr>`).join("") : `<tr><td colspan="5" class="muted">当前可见权限范围内暂无可查看的正式或专项回归任务。</td></tr>`}</tbody>
             </table></div>
           </div>
@@ -2615,7 +2617,8 @@
           </div>
         `);
 
-      case "P13-UI-05":
+      case "P13-UI-05": {
+        const error = ext.p13DiagOut && ctx.taskPermissionError(ext.p13DiagTask, ext.p13DiagRole, ext.p13DiagAction);
         return wrapSixState("P13-UI-05", "授权诊断", "B2", "FR-P13-04 / AC-10", {}, `
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">服务端逐层授权诊断（隐藏菜单绝不替代鉴权）</h2></div></div>
@@ -2623,6 +2626,8 @@
               <div class="form-field"><label for="ext-p13-dr">诊断角色</label><select id="ext-p13-dr">
                 <option value="eval_owner" ${ext.p13DiagRole === "eval_owner" ? "selected" : ""}>林工（评测负责人）</option>
                 <option value="biz_owner" ${ext.p13DiagRole === "biz_owner" ? "selected" : ""}>赵经理（业务负责人）</option>
+                <option value="eval_successor" ${ext.p13DiagRole === "eval_successor" ? "selected" : ""}>马工（接替评测负责人）</option>
+                <option value="biz_successor" ${ext.p13DiagRole === "biz_successor" ? "selected" : ""}>孙经理（接替业务负责人）</option>
                 <option value="sys_tech" ${ext.p13DiagRole === "sys_tech" ? "selected" : ""}>王工（被测系统技术负责人）</option>
                 <option value="admin" ${ext.p13DiagRole === "admin" ? "selected" : ""}>张工（平台管理员）</option>
               </select></div>
@@ -2637,10 +2642,11 @@
               </select></div>
             </div>
             <button class="btn btn-primary btn-sm" id="ext-p13-run-diag">执行服务端授权诊断</button>
-            ${ext.p13DiagOut ? `<div class="alert ${ext.p13DiagOut.includes("不通过") || ext.p13DiagOut.includes("无权") || ext.p13DiagOut.includes("撤销") ? "alert-danger" : "alert-success"}" style="margin-top:10px;"><div>${esc(ext.p13DiagOut)}</div></div>` : ""}
+            ${ext.p13DiagOut ? `<div class="alert ${error ? "alert-danger" : "alert-success"}" style="margin-top:10px;"><div>${error ? "校验不通过：" + esc(error) : "校验通过：当前指派允许此操作，执行时另校验任务状态。"}</div></div>` : ""}
           </div>
         `);
 
+      }
       case "P13-UI-06":
         return wrapSixState("P13-UI-06", "共享与撤权", "B1/B2", "FR-P13-05/06 / AC-10", {}, `
           <div class="card">
@@ -3887,9 +3893,37 @@
           audit(`越权恢复已撤权任务触发记录 ${t.id}（${t.taskId} / ${role.name}）`, "PERMISSION_DENIED / 403 阻断");
           return toast("关联任务的访问权限已撤销，无法操作该触发记录。");
         }
-        t.budgetCheck = "复检通过（已预留 ¥140）"; t.result = "已恢复并建回归运行"; t.recoverable = false;
-        audit(`恢复预算阻塞触发 ${t.id}`, "已触发");
-        render(); toast("预算复检通过，已恢复回归触发。");
+        const sub = ext.p11Subs.find(s => s.id === t.subId);
+        const deny = reason => {
+          audit(`拒绝恢复触发 ${t.id} / ${t.subId}`, reason);
+          toast(reason);
+        };
+        if (!["eval_owner", "admin"].includes(state.currentRole) || state.demoFlags.noWrite || state.demoFlags.noRead)
+          return deny("403 仅评测负责人或平台管理员可复检。");
+        if (!sub?.enabled || !sub.evalAuth || !sub.bizAuth)
+          return deny("订阅已暂停或双签失效，请完成双签并启用后重试。");
+        if (!t.recoverable || t.taskId || ext.p11Triggers.some(x => x.taskId && x.subId === t.subId && x.eventKey === t.eventKey))
+          return deny("触发事件已处理，不重复预留或派工。");
+        const budget = ext.p14Budgets.find(b => b.id === t.budgetId);
+        const available = budget && budget.total - budget.confirmed - budget.provisional - budget.reserved;
+        const cap = Number(sub.budgetCap.match(/\d+(?:\.\d+)?/)?.[0]);
+        const amount = t.estimate;
+        if (t.sigOk !== "验签通过" || !(amount > 0 && cap >= amount && available >= amount))
+          return deny("事件验签或预算复检未通过，仍保留阻塞记录。");
+        const task = ctx.dispatchRegression(t, sub);
+        if (!task) return deny("固定套件、对象或授权不可用，仍保留阻塞记录。");
+        budget.reserved += amount;
+        ext.p14Reservations.unshift({
+          id: "RSV-" + t.id, taskId: task.id, stage: "订阅回归 · " + task.activeRunId,
+          token: "fence-" + t.id, est: amount, used: 0, remain: amount, status: "占用中"
+        });
+        t.taskId = task.id;
+        t.budgetCheck = `复检通过（已预留 ¥${amount}）`;
+        t.result = "已建回归运行 " + task.activeRunId + " · " + sub.suite;
+        t.recoverable = false;
+        sub.lastRun = task.activeRunId;
+        audit(`恢复预算阻塞触发 ${t.id} / ${sub.id}`, t.result);
+        render(); toast(t.result);
       };
     });
     const p11o = document.getElementById("ext-p11-obj");
@@ -4068,22 +4102,14 @@
       render();
     };
     const p13rd = document.getElementById("ext-p13-run-diag");
+    main.querySelectorAll("#ext-p13-dr,#ext-p13-dt,#ext-p13-da").forEach(el => {
+      el.onchange = () => { ext.p13DiagOut = false; p13rd.nextElementSibling?.remove(); };
+    });
     if (p13rd) p13rd.onclick = () => {
       ext.p13DiagRole = document.getElementById("ext-p13-dr").value;
       ext.p13DiagTask = document.getElementById("ext-p13-dt").value;
       ext.p13DiagAction = document.getElementById("ext-p13-da").value;
-      const rev = ctx.isTaskRevoked(ext.p13DiagTask);
-      if (rev) {
-        ext.p13DiagOut = `校验不通过：任务 ${ext.p13DiagTask} 的权限绑定已被管理员撤销，当前身份无法访问。`;
-      } else if (ext.p13DiagAction === "sealed_ref" && ["sys_tech", "admin"].includes(ext.p13DiagRole)) {
-        ext.p13DiagOut = "校验不通过：被测系统技术负责人与平台管理员均无权查看封存参考数据。";
-      } else if (ext.p13DiagAction === "freeze" && ext.p13DiagRole !== "eval_owner") {
-        ext.p13DiagOut = "校验不通过：仅该任务绑定的评测负责人（林工）可以冻结评测方案。";
-      } else if (ext.p13DiagAction === "accept" && ext.p13DiagRole !== "biz_owner") {
-        ext.p13DiagOut = "校验不通过：仅该任务绑定的业务负责人（赵经理）可以提交业务验收。";
-      } else {
-        ext.p13DiagOut = `校验通过：账号有效、任务指派匹配、权限包允许此操作且业务域隔离合规。`;
-      }
+      ext.p13DiagOut = true;
       render();
     };
     main.querySelectorAll("[data-ext-shr-ok]").forEach((b) => {

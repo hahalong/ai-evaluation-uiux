@@ -8,6 +8,8 @@
     { id: "reviewer", name: "陈工", title: "领域专家／一评评审员", domain: "enterprise" },
     { id: "reviewer2", name: "李工", title: "领域专家／二评评审员", domain: "enterprise" },
     { id: "admin", name: "张工", title: "平台管理员", domain: "all" },
+    { id: "biz_successor", name: "孙经理", title: "业务负责人·接替", domain: "enterprise" },
+    { id: "eval_successor", name: "马工", title: "评测负责人·接替", domain: "enterprise" },
   ];
   const QUALITY_HOME = { compare: "P09-UI-01", diagnosis: "P10-UI-01", continuous: "P11-UI-02" };
   const STEP_NAMES = [
@@ -1300,7 +1302,7 @@
   }
   function extCtx() {
     return {
-      state, role: getRoleObj(), render, toast, audit, isTaskRevoked, navigateToPage, startNewTask,
+      state, role: getRoleObj(), render, toast, audit, isTaskRevoked, navigateToPage, startNewTask, dispatchRegression, taskPermissionError, resumeStep,
       onCaseSetMembersMutated, computeCaseSetHash, findSpecialHumanBatch, getSpecialAcceptanceGaps, isSpecialCrossEnvValid, isSpecialDoubleBlindValid,
       getTaskActiveRunRestriction, displayRunStatus, getRunBackendState,
       openSupplementEvidence: (taskId, idx) => {
@@ -1795,11 +1797,13 @@
     return Boolean(x && ["运行中", "已暂停", "已暂停（PAUSED）", "异常核查（RECONCILING）"].includes(x.runStatus));
   }
   function isTaskMigratable(x) {
-    return Boolean(x && x.planStatus !== "已冻结" && !isTaskInFlight(x));
+    return Boolean(x && x.planStatus !== "已冻结" && !isTaskInFlight(x) && !isReconciling(x));
   }
   function navigateToPage(pageRef) {
     const r = window.AI_EVAL_EXT_MODULE?.PAGE_ROUTES?.[pageRef];
     if (!r) return;
+    state.mandatoryView = false;
+    state.officeCheck = pageRef === "P04-UI-05";
     state.topModule = r.topModule;
     if (r.overviewTab) state.overviewTab = r.overviewTab;
     if (r.evalTab) state.evalTab = r.evalTab;
@@ -1831,8 +1835,11 @@
     state.nextHumanBatchSeq += 1;
     return key;
   }
+  function pendingTaskId() {
+    return `TASK-2026-${String(state.nextTaskSeq).padStart(3, "0")}`;
+  }
   function nextTaskId() {
-    const id = `TASK-2026-${String(state.nextTaskSeq).padStart(3, "0")}`;
+    const id = pendingTaskId();
     state.nextTaskSeq += 1;
     return id;
   }
@@ -2448,10 +2455,25 @@
         closeModal(); render(); toast(change + "已生效");
       });
   }
-  function ownsTask(t, key) {
+  function ownsTask(t, key, actor = getRoleObj()) {
+    if (!t || !actor) return false;
     const binding = state.taskBindings.find(b => b.taskId === t.id);
-    return getRoleObj().id === t[key + "Id"] &&
-      (!binding || (binding.active && binding[key] === getRoleObj().name));
+    return binding ? binding.active && binding[key] === actor.name : actor.id === t[key + "Id"];
+  }
+  function taskWriter(t) {
+    return readable() && !state.demoFlags.noWrite && ownsTask(t, "evalOwner");
+  }
+  function taskPermissionError(taskId, roleId, action) {
+    const task = getTask(taskId), actor = ROLES.find(r => r.id === roleId);
+    if (!task || !actor) return "任务或账号不存在";
+    if (isTaskRevoked(taskId)) return "任务权限绑定已被管理员撤销";
+    const tech = ownsTask(task, "evalOwner", actor);
+    const biz = ownsTask(task, "bizOwner", actor);
+    if (action === "freeze") return tech ? "" : "未绑定为本任务的评测负责人，不能冻结方案";
+    if (action === "accept") return biz ? "" : "未绑定为本任务的业务负责人，不能验收";
+    if (action === "export") return tech || biz ? "" : "未绑定为业务或评测负责人，无报告导出权限";
+    if (action === "sealed_ref") return tech || biz ? "" : "无权查看封存参考数据";
+    return "未授权的操作";
   }
   function hasSnapshot(t) {
     return t.tier !== "explore" && t.planStatus === "已冻结" && t.runStatus === "已完成" &&
@@ -2461,9 +2483,9 @@
     t.acceptanceDecision = null; t.acceptanceBy = null; t.acceptanceNote = ""; t.acceptanceSnapshotId = null;
   }
   const reasonLabel = code => ({ MISSING_REQUIRED_RESULT: "存在未锁定必测项", MANDATORY_FAILURE_PRESENT: "存在有效强制失败项" }[code] || code);
-  function verdictStats(samples) {
-    const missingCount = samples.filter(s => s.validity !== "有效").length;
-    const blockFailCount = samples.filter(s => s.validity === "有效" && s.currScore.includes("不通过")).length;
+  function verdictStats(samples, valid = s => s.validity === "有效") {
+    const missingCount = samples.filter(s => !valid(s)).length;
+    const blockFailCount = samples.filter(s => valid(s) && s.currScore.includes("不通过")).length;
     const reasonCodes = [];
     if (missingCount) reasonCodes.push("MISSING_REQUIRED_RESULT");
     if (blockFailCount) reasonCodes.push("MANDATORY_FAILURE_PRESENT");
@@ -2716,7 +2738,7 @@
       audit("越权导出拦截（任务权限已撤销）", t.id + " · PERMISSION_DENIED / 403");
       closeModal(); render(); return toast("403 拒绝导出 · 当前任务的访问权限已被撤销，无法导出报告。如需恢复，请联系平台管理员。");
     }
-    if (!ownsTask(t,"bizOwner") && !ownsTask(t,"evalOwner")) {
+    if (taskPermissionError(t.id, user.id, "export")) {
       audit("越权导出拦截", t.id + " · PERMISSION_DENIED / 403");
       closeModal(); render(); return toast("403 拒绝导出 · 您没有当前任务的报告导出权限，请联系该任务的业务或评测负责人处理。");
     }
@@ -2817,7 +2839,7 @@
     if (!el) return;
     el.setAttribute("aria-invalid", "false");
     const err = el.parentElement?.querySelector(`.field-err-msg[data-err-for="${id}"]`);
-    if (err) err.remove();
+    if (err) { err.remove(); el.removeAttribute("aria-describedby"); }
   }
   function fieldErr(id, msg) {
     const el = by(id);
@@ -2832,6 +2854,8 @@
         err.setAttribute("role", "alert");
         el.insertAdjacentElement("afterend", err);
       }
+      err.id = id + "-error";
+      el.setAttribute("aria-describedby", err.id);
       err.textContent = msg;
       el.addEventListener("input", () => clearFieldErr(id), { once: true });
       el.addEventListener("change", () => clearFieldErr(id), { once: true });
@@ -3124,9 +3148,7 @@
   function meta(){
     const name=val("meta-name");
     if(!name){
-      const el=by("meta-name");
-      if(el){el.setAttribute("aria-invalid","true");el.focus();}
-      warn("请填写必填项：名称");
+      fieldErr("meta-name", "请填写必填项：名称");
       return;
     }
     by("meta-name")?.setAttribute("aria-invalid","false");
@@ -3170,6 +3192,7 @@
       done(isNew?`已保存草稿「${c.name}」，左侧已高亮选中并展示详情`:"已保存元信息草稿");
     });
     bindFieldMeta();
+    by("meta-name").focus();
   }
   const shapes={model:"模型评测",flow:"Agent 评测 · 工作流型",office:"Agent 评测 · 自主规划型",car:"Agent 评测 · 自主规划型",rag:"Agent 评测 · 混合应用（RAG）",summary:"Agent 评测 · 混合应用（摘要）",extract:"Agent 评测 · 混合应用（抽取）",general:"通用（模型与 Agent 均可复用）"};
   const shape=c=>frontLabelOf(c);
@@ -3872,17 +3895,24 @@
     state.tasks.forEach((t) => {
       if (isTaskRevoked(t.id)) return;
       if (t.tier !== "explore" && t.planStatus !== "已冻结") {
-        if (roleId === t.bizOwnerId && !t.bizConfirmed) {
+        if (t.trialPassed && !t.techConfirmed && ownsTask(t, "evalOwner", getRoleObj(roleId))) {
+          todos.push({
+            type: "任务方案确认", title: `任务「${t.name}」待技术确认`,
+            desc: `绑定评测负责人：${t.evalOwnerName}。`, actionLabel: "直达第④步",
+            onClick: () => openTaskAtStep(t.id, resumeStep(t)),
+          });
+        }
+        if (t.trialPassed && ownsTask(t, "bizOwner", getRoleObj(roleId)) && !t.bizConfirmed) {
           todos.push({
             type: "任务方案确认",
             title: `任务「${t.name}」验收条件已变更，待业务确认`,
             desc: `绑定业务负责人：${t.bizOwnerName}。`,
             actionLabel: "直达第④步",
-            onClick: () => openTaskAtStep(t.id, 4),
+            onClick: () => openTaskAtStep(t.id, resumeStep(t)),
           });
         }
       }
-      if (t.tier !== "explore" && t.runStatus === "已完成" && !t.acceptanceDecision && roleId === t.bizOwnerId) {
+      if (t.tier !== "explore" && t.runStatus === "已完成" && !t.acceptanceDecision && ownsTask(t, "bizOwner", getRoleObj(roleId))) {
         todos.push({
           type: "业务验收",
           title: `任务「${t.name}」报告已出，待业务验收`,
@@ -3977,6 +4007,7 @@
     return todos;
   }
   function openTaskAtStep(taskId, step) {
+    state.officeCheck = false;
     state.mandatoryView=taskId==="TASK-MANDATORY";
     if(state.mandatoryView)taskId="TASK-2026-001";
     const prev = getActiveTaskObj();
@@ -5492,7 +5523,8 @@
                         ${m.automationRef ? `<div class="muted mono" style="max-width:170px;overflow:hidden;text-overflow:ellipsis;" title="${esc(m.automationRef)}">${esc(m.automationRef)}</div>` : ""}
                       </td>
                       <td class="col-nowrap">
-                        ${ai(m) ? (m.aiConfirmed ? badgeHtml("智能起草 · 已确认","success") : badgeHtml("智能起草 · 待确认","ai")) : badgeHtml("人工编写","neutral")}
+                        ${m.importHash ? badgeHtml(esc(m.from || "批量") + "导入","info") : ""}
+                        ${ai(m) ? (m.aiConfirmed ? badgeHtml("智能起草 · 已确认","success") : badgeHtml("智能起草 · 待确认","ai")) : badgeHtml(m.importHash ? "非 AI 起草" : "人工编写","neutral")}
                       </td>
                       <td class="col-actions">
                         <div class="tools" style="margin:0;">
@@ -7441,7 +7473,7 @@
   function leave(action){
     if(!backup)return action();
     dialog("有未保存的任务修改",bar(button("继续编辑","stay"),button("放弃修改","discard")),"保存并离开",()=>{
-      if(state.demoFlags.saveFail||getActiveTaskObj()?.invalid||!writer()||!saveDraftTaskIfNeeded(true))return warn("保存失败，请留在当前页检查权限与配置");
+      if(state.demoFlags.saveFail||getActiveTaskObj()?.invalid||!taskWriter(getActiveTaskObj())||!saveDraftTaskIfNeeded(true))return warn("保存失败，请留在当前页检查权限与配置");
       backup=null;closeModal();action();
     });
     on("stay",closeModal);on("discard",()=>{
@@ -7462,7 +7494,7 @@
   }
   function bindWizard(t){
     if(!t||!by("btn-wiz-prev"))return;
-    const frozen=t.planStatus==="已冻结",canEdit=writer()&&ownsTask(t,"evalOwner")&&!frozen;
+    const frozen=t.planStatus==="已冻结",canEdit=taskWriter(t)&&!frozen;
     if(state.wizardStep<=2){
       const main=by("main-content");
       if(!canEdit){
@@ -8084,10 +8116,9 @@
         </div>
         <div class="tools">${button("加入对比","addCompare","",true)}</div>
         ${table("对比快照|通过率差|时延与费用差|可比性与配对明细|操作", rows.map(d=>{
-          const pairedList=d.samples.filter(s=>ref.samples.some(x=>x.id===s.id));
-          const paired=pairedList.length, duplicate=d.samples.length-new Set(d.samples.map(x=>x.id)).size;
-          const unpaired=d.samples.length+ref.samples.length-2*paired;
-          const difference=variable!=="数据集"&&d.ds!==ref.ds?"数据集不同":variable!=="对象版本"&&d.obj!==ref.obj?"对象版本不同":"";
+          const analysis = window.AI_EVAL_EXT_MODULE.analyzeExperimentComparison({baseSnap:ref.id, candSnap:d.id, variable}, state);
+          const { pairedCount:paired, unpairedCount:unpaired, dupCount:duplicate, unknownCount } = analysis;
+          const pairedList = analysis.rows.filter(row => row.inCand && ref.samples.some(x => x.id === row.id));
           const diff=k=>d[k]==null||ref[k]==null?"待核实":(d[k]-ref[k]).toFixed(2);
           const baseline=ext.p09Baselines.find(b=>b.snapshot===d.id);
           const isCand=baseline?.status==="待审批";
@@ -8096,15 +8127,16 @@
             diff("rate")+" 个百分点",
             diff("latency")+" ms / "+diff("cost")+" 元",
             `<div class="badge-group">
-              ${difference?badgeHtml("存在混杂变量："+difference,"warning"):badgeHtml("可比（声明外条件一致）","success")}
+              ${badgeHtml(analysis.comparability,analysis.comparabilityTone)}
+              ${badgeHtml(analysis.attributionLabel,"neutral")}
               ${badgeHtml("已配对 "+paired,"info")}
               ${badgeHtml("未配对 "+unpaired,unpaired?"warning":"neutral")}
-              ${badgeHtml("未知 "+d.missing,d.missing?"warning":"neutral")}
+              ${badgeHtml("未知 "+unknownCount,unknownCount?"warning":"neutral")}
               ${duplicate?badgeHtml("重复 "+duplicate,"danger"):""}
               ${badgeHtml("仅描述，不排名","neutral")}
             </div>
             <details style="margin-top:6px;"><summary style="cursor:pointer;font-size:12px;color:var(--primary);">展开样本级配对差异（${paired} 条）</summary>
-              <div class="muted" style="font-size:12px;margin-top:4px;">${pairedList.length ? pairedList.map(s=>{const rs=ref.samples.find(x=>x.id===s.id);return `<div><span class="mono">${esc(s.id)}</span> ${esc(s.title)}：参照 ${esc(rs.currScore)} → 当前 ${esc(s.currScore)}</div>`;}).join("") : "两份快照暂无相同编号样本，无法逐例配对（已标注未配对）。"}</div>
+              <div class="muted" style="font-size:12px;margin-top:4px;">${pairedList.length ? pairedList.map(s=>`<div><span class="mono">${esc(s.id)}</span> ${esc(s.slice)}：参照 ${esc(s.base)} → 当前 ${esc(s.cand)}</div>`).join("") : "两份快照暂无相同编号样本，无法逐例配对（已标注未配对）。"}</div>
             </details>`,
             `<div class="tools" style="margin:0;"><button type="button" class="btn btn-secondary btn-sm" data-mark-baseline="${esc(d.id)}" ${!roleIs("eval_owner")||baseline&&!isCand?"disabled":""}>${baseline&&!isCand?"已批准":isCand?"取消候选基线":"标记为候选基线"}</button>${button("移除","remove"+d.id)}</div>`
           ];
@@ -8672,6 +8704,17 @@
       ${inner}
     `;
   }
+  function resumeStep(t) {
+    if (hasSnapshot(t) || t.runStatus === "已完成") return 6;
+    if (t.planStatus === "已冻结" || isTaskInFlight(t)) return 5;
+    if (!t.name?.trim() || !t.objectId || findDuplicateReqTask(t) || isObjVersionRetired(t.objectId, t.objectVersion) ||
+        (pathOf(t) !== paths[0] && !t.preparation?.trim())) return 1;
+    if (t.tier === "explore") return 5;
+    if (t.trialPassed && t.trialPassedFullDigest === computeFullConfigDigest(t) && !planProblem(t) &&
+        !p02Problem(t) && !unavailable(t).length && !state.demoFlags.qualExpired &&
+        !(t.suiteId && state.demoFlags.suiteSignerRevoked && t.trialPassedAuthState !== "revalidated_after_revoke")) return 4;
+    return 2;
+  }
   function renderTasksListInner() {
     const role = getRoleObj();
     const tf = state.taskFilters || { tier: "ALL", status: "ALL", q: "" };
@@ -8722,7 +8765,7 @@
                 return `
                   <tr>
                     <td>
-                      <strong style="cursor:pointer;" data-open-task="${t.id}" data-open-step="${t.runStatus === "已完成" ? 6 : t.planStatus === "已冻结" ? 5 : 4}">${esc(t.name)}</strong>
+                      <strong style="cursor:pointer;" data-open-task="${t.id}" data-open-step="${resumeStep(t)}">${esc(t.name)}</strong>
                       <div class="muted mono">${esc(t.id)} · ${esc(t.revision)} · ${esc(o ? o.name : t.objectId)}${t.objectVersion ? ` (${esc(t.objectVersion)})` : ""}</div>
                     </td>
                     <td class="col-nowrap">
@@ -8735,7 +8778,7 @@
                     <td class="col-nowrap">${t.acceptanceDecision ? badgeHtml(t.acceptanceDecision, "primary") : `<span class="muted">未验收</span>`}</td>
                     <td class="col-actions col-nowrap">
                       <div class="tools" style="margin:0;">
-                        <button class="btn btn-secondary btn-sm" data-open-task="${t.id}" data-open-step="${t.runStatus === "已完成" ? 6 : t.planStatus === "已冻结" ? 5 : 4}">${t.runStatus === "已完成" ? "查看报告" : "继续处理"}</button>
+                        <button class="btn btn-secondary btn-sm" data-open-task="${t.id}" data-open-step="${resumeStep(t)}">${t.runStatus === "已完成" ? "查看报告" : "继续处理"}</button>
                         ${t.id==="TASK-2026-001"&&hasSnapshot(t)?'<button class="text-btn" data-open-task="TASK-MANDATORY" data-open-step="6">必测覆盖复验</button>':""}
                         <button class="btn btn-secondary btn-sm" data-clone-task="${t.id}" ${!canClone ? 'disabled title="仅评测负责人（林工）可克隆任务"' : ""}>克隆</button>
                         ${t.planStatus !== "已冻结" && t.runStatus === "未开始" ? `<button class="btn btn-danger-outline btn-sm" data-delete-task="${t.id}" ${!canDelete ? 'disabled title="仅当前任务评测负责人可删除未冻结草稿"' : ""}>删除</button>` : ""}
@@ -8762,17 +8805,21 @@
     }
     const suite = preselectSuiteId ? getSuite(preselectSuiteId) : null;
     if (suite && !canBind(suite)) return;
+    state.draftForm = buildTask(tier, suite, preselectObjId, nextTaskId());
+    state.isCreatingDraft = true;
+    state.activeTaskId = null;
+    state.wizardStep = 1;
+    state.topModule = "eval"; state.evalTab = "tasks";
+    render();
+  }
+  function buildTask(tier, suite, preselectObjId, newId) {
     const visObjs = getVisibleObjects();
     const objId = suite ? suite.objectId : (preselectObjId || visObjs[0].id);
     const obj = getObject(objId);
     const activeVer = (obj.versions || []).find((v) => v.status !== "RETIRED" && v.pinned !== false && v.verified !== false)?.ver
       || (obj.versions || []).find((v) => v.status !== "RETIRED")?.ver
       || obj.swVersion;
-    const newId = nextTaskId();
-    state.isCreatingDraft = true;
-    state.activeTaskId = null;
-    state.wizardStep = 1;
-    state.draftForm = {
+    const task = {
       id: newId,
       revision: "r1",
       name: suite ? `${suite.name} - 新评测` : (preselectObjId ? `${obj.name} - 新接入评测` : (tier === "explore" ? "新探索快跑任务" : "")),
@@ -8824,11 +8871,84 @@
       deliveryReceipt: null,
       samples: [], snapshots: [], historySnapshots: [], snapshotId: null,
     };
-    state.draftForm.configHash = computeConfigHash(state.draftForm);
-    state.draftForm.configFullDigest = computeFullConfigDigest(state.draftForm);
-    state.draftForm.confirmationDigest = state.draftForm.configFullDigest;
-    state.topModule = "eval"; state.evalTab = "tasks";
-    render();
+    task.configHash = computeConfigHash(task);
+    task.configFullDigest = computeFullConfigDigest(task);
+    task.confirmationDigest = task.configFullDigest;
+    return task;
+  }
+  function recordLocalTrial(sv) {
+    const o = getObject(sv.objectId);
+    const firstMem = sv.caseSetId ? getCaseSet(sv.caseSetId)?.members?.[0] : null;
+    const dsObj = sv.datasetId ? getDataset(sv.datasetId) : null;
+    sv.trialPassedAuthState = state.demoFlags.suiteSignerRevoked ? "revalidated_after_revoke" : "valid";
+    sv.trialPassed = true;
+    sv.trialPassedHash = computeConfigHash(sv);
+    sv.trialPassedFullDigest = computeFullConfigDigest(sv);
+    sv.trialReceipt = {
+      sampleCode: firstMem?.code || (dsObj ? `${dsObj.id}-S01` : "SMP-TRIAL-01"),
+      inputSummary: firstMem?.title || (dsObj ? `${dsObj.name} · 抽样首条` : "首条抽样输入"),
+      outputSummary: `${o.name}（${sv.objectVersion || o.swVersion}）已返回结构化响应并附出处定位`,
+      metricResult: `${(sv.metricIds || []).map((id) => currentAsset(id)?.name || id).join("、")}：试算全部通过`,
+      durationMs: "1,180 ms",
+      verdict: "试评通过",
+      time: clock(),
+    };
+  }
+  function readyToFreeze(t) {
+    return !p02Problem(t) && !planProblem(t) && canBind(t) &&
+      !(t.suiteId && state.demoFlags.suiteSignerRevoked && t.trialPassedAuthState !== "revalidated_after_revoke") &&
+      (!special(t) || t.qaConfirmed) && t.tier !== "explore" && t.planStatus !== "已冻结" &&
+      t.bizConfirmed && t.techConfirmed && t.trialPassed && t.trialPassedFullDigest === computeFullConfigDigest(t) &&
+      !state.demoFlags.qualExpired && !state.demoFlags.versionChanged;
+  }
+  function freezePlan(task) {
+    task.planStatus = "已冻结";
+    task.verdictRuleVersion = "V1.4 §5.3";
+  }
+  function beginRun(sv) {
+    const nextSeq = (sv.runSeq || (hasSnapshot(sv) ? 1 : 0)) + 1;
+    sv.runSeq = nextSeq;
+    sv.activeRunId = `RUN-${sv.id}-${nextSeq}`;
+    sv.cancelledRunId = null;
+    sv.runWaitReason = null;
+    const startExploreSnap = sv.tier === "explore" ? captureExploreAccessState(sv, sv.activeRunId) : null;
+    if (sv.tier === "explore") sv.exploreActiveRunStartAccess = startExploreSnap;
+    sv.runStatus = "运行中"; sv.verdict = "待运行";
+    (sv.attempts ||= []).push({
+      id: sv.activeRunId,
+      note: sv.tier === "explore"
+        ? (nextSeq > 1
+          ? `发起新一轮探索运行（启动当时：${startExploreSnap?.hadAccessGap ? "接入未重验警告" : `${startExploreSnap?.reqMode || "当前"}接入已验证`}）`
+          : `启动探索运行（启动当时：${startExploreSnap?.hadAccessGap ? "接入未重验警告" : `${startExploreSnap?.reqMode || "当前"}接入已验证`}）`)
+        : (nextSeq > 1 ? "发起新一轮独立运行（按冻结清单逐项核对，历史独立回读证据不跨运行复用）" : "启动正式运行"),
+      status: "运行中",
+    });
+    return nextSeq;
+  }
+  // A subscription signs the fixed suite. Do not replace an open wizard or invent a report.
+  function dispatchRegression(trigger, sub) {
+    const suite = state.suites.find(s => s.id + " " + s.version === sub.suite);
+    if (!suite || !selectable(suite) || !canBind(suite) || state.demoFlags.suiteSignerRevoked ||
+        !state.objects.some(o => o.id === suite.objectId && o.name === sub.object)) return null;
+    const task = buildTask("formal", suite, null, pendingTaskId());
+    task.reqCode = trigger.id;
+    task.name = sub.name + " · " + trigger.id;
+    if (p02Problem(task) || planProblem(task) || findDuplicateReqTask(task)) return null;
+    task.configHash = computeConfigHash(task);
+    task.configFullDigest = task.confirmationDigest = computeFullConfigDigest(task);
+    syncSuiteInheritance(task);
+    recordLocalTrial(task);
+    task.techConfirmed = sub.evalAuth;
+    if (!sub.bizAuth || !readyToFreeze(task)) return null;
+    freezePlan(task);
+    task.updatedAt = clock();
+    beginRun(task);
+    task.regression = { triggerId: trigger.id, subId: sub.id, eventKey: trigger.eventKey, suite: sub.suite, runId: task.activeRunId };
+    state.nextTaskSeq += 1;
+    task.attempts[0].note = sub.id + " 双签授权 · " + sub.suite;
+    ensureTaskBinding(task);
+    state.tasks.unshift(task);
+    return task;
   }
   // Keep the exploration in its original revision. Only configuration enters the new plan.
   function selectTier(t, tier) {
@@ -9355,7 +9475,7 @@
         ...(selDsObj ? [{ code: `${selDsObj.id}-S01`, src: "数据集样本", title: `${selDsObj.name}（抽样首条）`, status: isRunDone ? "已完成" : isRunning ? "评分中" : isPaused ? "已暂停" : isRec ? "已中止·待核查" : "待执行", elapsed: isRunDone ? "1.4s" : isRunning ? "0.9s" : "—" }] : []),
         ...((selCsObj?.members || []).slice(0, 4).map((m, idx) => ({ code: m.code, src: "用例集成员", title: m.title, status: isRunDone ? "已完成" : (isRunning && idx === 0 ? "已完成" : isRunning ? "排队运行中" : isPaused ? "已暂停" : isRec ? "已中止·待核查" : "待执行"), elapsed: isRunDone ? `${(1.1 + idx * 0.3).toFixed(1)}s` : (isRunning && idx === 0 ? "1.2s" : "—") })))
       ];
-      const canOperateRun = ownsTask(t, "evalOwner");
+      const canOperateRun = taskWriter(t);
       const runBlockedByJudge = t.tier !== "explore" && isJudgeSuspendedForTask(t);
       const isImportMode = isImportDisplay;
       const runBlockedByImport = t.tier !== "explore" && isImportMode && !hasVerifiedImportForTask(t);
@@ -9370,7 +9490,7 @@
       const specialGaps = t.tier === "special" ? getSpecialAcceptanceGaps(t) : [];
       const specialHb = t.tier === "special" ? findSpecialHumanBatch(t) : null;
       const canSignCrossEnv = role.id === "admin" || role.id === "qa_auditor";
-      const runBaseBlocked = !canOperateRun || !writer() || Boolean(dupReqTask) || t.runStatus === "异常核查（RECONCILING）" || runBlockedByJudge || runBlockedByImport || runBlockedByQa || isLegacyArchive;
+      const runBaseBlocked = !canOperateRun || Boolean(dupReqTask) || t.runStatus === "异常核查（RECONCILING）" || runBlockedByJudge || runBlockedByImport || runBlockedByQa || isLegacyArchive;
       const runStartBlocked = runBaseBlocked || (t.tier !== "explore" && isImportMode);
       const runCompleteBlocked = runBaseBlocked || specialGaps.length > 0 || awaitingRerunAfterReconcile || importAlreadyConsumedNoNewPkg || (alreadyCompletedSameRun && !(isImportMode && unconsumedImport));
       const completeBtnTitle = isLegacyArchive
@@ -9530,15 +9650,17 @@
       const snap = hasPublishedSnapshot(t) ? t.snapshots.at(-1) : null;
       const activeRestriction = getTaskActiveRunRestriction(t);
       const step6Samples = (activeRestriction && Array.isArray(snap?.samples)) ? snap.samples : t.samples;
+      const office = state.officeCheck && t.id === "TASK-2026-001" && !isTaskRevoked("TASK-2026-003") && getTask("TASK-2026-003");
       const focus=state.mandatoryView && t.id==="TASK-2026-001" && !activeRestriction;
       const coverageSamples=focus?step6Samples.filter(s=>["SMP-002","CASE-OFF-002"].includes(s.id)):step6Samples;
-      const coverage=verdictStats(coverageSamples);
+      const valid = s => s.validity === "有效" || (t.tier === "explore" && s.validity === "有效（非正式）");
+      const coverage = verdictStats(coverageSamples, valid);
       const step6Verdict = activeRestriction ? (snap?.verdict || t.verdict) : t.verdict;
       const dsSamples = step6Samples.filter((s) => s.source.includes("数据集"));
       const csSamples = step6Samples.filter((s) => s.source.includes("用例集"));
-      const validDs = dsSamples.filter((s) => s.validity === "有效" || (t.tier === "explore" && s.validity.includes("有效"))).length;
-      const validCs = csSamples.filter((s) => s.validity === "有效" || (t.tier === "explore" && s.validity.includes("有效"))).length;
-      const {missingCount,blockFailCount,reasonCodes} = snap?.reasonCodes ? snap : verdictStats([]);
+      const validDs = dsSamples.filter(valid).length;
+      const validCs = csSamples.filter(valid).length;
+      const {missingCount,blockFailCount,reasonCodes} = t.tier === "explore" ? coverage : snap?.reasonCodes ? snap : verdictStats([]);
       const canAccept = ownsTask(t,"bizOwner") && hasSnapshot(t) && !activeRestriction;
       const rescore = t.rescores?.find(x => x.snapshotId === t.snapshotId);
       const regressed = step6Samples.filter((s) => s.diffType === "regressed");
@@ -9610,6 +9732,8 @@
         <div class="card">
           <div class="card-header">
             <div>
+              ${office ? `<div class="alert alert-info"><div><strong>Office 产物检查</strong> · 下方可逐例查看 001 的 PDF 证据。生成文件须先完成 003 的业务与技术确认、冻结，再核验并采纳回灌包后查看报告。
+                <button class="text-btn" data-open-task="${office.id}" data-open-step="${resumeStep(office)}">转到 003 · ${esc(hasSnapshot(office) ? "查看报告" : office.planStatus)}</button></div></div>` : ""}
               <h2 class="card-title">⑥ 复核、报告快照与业务验收</h2><p id="coverage">${focus?"强制失败与人评覆盖复验（仅统计 SMP-002、CASE-OFF-002，报告仍为完整任务） · ":""}必测有效覆盖 ${coverageSamples.length - coverage.missingCount}/${coverageSamples.length} · ${coverage.blockFailCount} 项强制失败 · ${coverage.missingCount} 项缺失或待锁</p>
               <div class="muted">快照 <span class="mono">${esc(t.snapshotId || "探索结果，不生成正式快照")}</span> · 规则 ${esc(ruleLabel(snap?.verdictRuleVersion))} · 数据集与用例集分项覆盖统计${reasonCodes.length ? ` · 判定原因：${esc(reasonCodes.map(reasonLabel).join("、"))}` : ""}</div>
             </div>
@@ -10207,11 +10331,11 @@
           <select id="rm-mod" style="padding:6px 10px;border:1px solid var(--border-strong);border-radius:6px;">
             ${mods.map((m) => `<option value="${m}" ${state.roadmapFilterMod === m ? "selected" : ""}>${m === "ALL" ? "全部模块（" + source.length + "）" : esc(moduleNames.get(m) || m)}</option>`).join("")}
           </select>
-          <select id="rm-status" style="padding:6px 10px;border:1px solid var(--border-strong);border-radius:6px;">
+          ${showAll89 ? "" : `<select id="rm-status" style="padding:6px 10px;border:1px solid var(--border-strong);border-radius:6px;">
             <option value="ALL" ${state.roadmapFilterStatus === "ALL" ? "selected" : ""}>全部状态（${items58.length}）</option>
             <option value="completed" ${state.roadmapFilterStatus === "completed" ? "selected" : ""}>首期已高保真（${b1DoneCount}）</option>
             <option value="pending" ${state.roadmapFilterStatus === "pending" ? "selected" : ""}>扩展已补齐（${items58.length - b1DoneCount}）</option>
-          </select>
+          </select>`}
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -10233,11 +10357,28 @@
     `;
   }
   // ================= MODALS =================
+  let modalOpener;
   function openModal(html) {
+    if (by("modal-root").classList.contains("hidden")) modalOpener = document.activeElement;
+    by("modal-card").onkeydown = event => {
+      if (event.key !== "Tab") return;
+      const controls = all("button,input,textarea,select,summary,a[href],[tabindex]", by("modal-card"))
+        .filter(el => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length);
+      const first = controls[0], last = controls.at(-1);
+      if (first && (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
     document.getElementById("modal-card").innerHTML = html;
     document.getElementById("modal-root").classList.remove("hidden");
   }
-  function closeModal(){by("modal-root").classList.add("hidden");by("modal-card").replaceChildren();}
+  function closeModal() {
+    by("modal-root").classList.add("hidden");
+    by("modal-card").replaceChildren();
+    modalOpener?.focus({preventScroll:true});
+    modalOpener = null;
+  }
   // FIX GAP 2: New Independent Human Eval Batch + Blind Scoring / Independent Arbitration Modals
   function openNewHumanBatchModal() {
     const visibleTasks = state.tasks.filter(t => !isTaskRevoked(t.id));
@@ -10688,7 +10829,7 @@
         </div>
         <div class="form-field">
           <label for="bm-pack">${reqLabel("权限包",true)}</label>
-          <select id="bm-pack" aria-required="true">
+          <small>已有绑定只能通过权限包迁移更换，须预览并说明原因。冻结及在途任务不可换包。</small><select id="bm-pack" aria-required="true">
             ${[...new Set(["基础评测权限包 v1.0","企业研发正式评测包","车载座舱受控专项包","企业知识库 RAG 评测包","探索快跑基础包",initPack].filter(Boolean))].map(p => `<option value="${esc(p)}" ${p === initPack ? "selected" : ""}>${esc(p)}</option>`).join("")}
           </select>
         </div>
@@ -10725,6 +10866,8 @@
       const tk = getTask(tid);
       const curB = state.taskBindings.find(x => x.taskId === tid);
       const isFrz = tk && tk.planStatus === "已冻结";
+      by("bm-pack").disabled = Boolean(curB) || !isTaskMigratable(tk);
+      if (curB) by("bm-pack").value = curB.pack;
       const box = by("bm-impact-preview");
       if (!box) return;
       if (!tid) {
@@ -10734,6 +10877,7 @@
       box.innerHTML = `<div><strong>变更前影响预览（${esc(tid)} · ${curB ? "更新已有绑定" : "新增任务绑定"}）：</strong>
         <ul style="margin:6px 0 0 18px;padding:0;">
           <li>${isFrz ? "目标任务已冻结：禁止热切换原冻结快照责任人；本次变更将记入审计并仅作用于后续新修订及未来待办。" : "目标任务未冻结：变更业务/评测负责人将<strong>自动作废第④步已有确认</strong>，须由新绑定人重新本人确认。"}</li>
+          ${curB && !curB.active ? "<li>此任务已撤权。变更人员后仍保持撤权，须另行恢复绑定。</li>" : ""}
           <li>工作概览待办与权限校验将即时按新绑定生效，旧人员自动丧失该任务写权限。</li>
         </ul></div>`;
     };
@@ -10766,16 +10910,24 @@
       if (!newEval) return fieldErr("bm-eval", "请选择绑定评测负责人");
       const tk = getTask(tid);
       const isFrz = tk && tk.planStatus === "已冻结";
-      let targetBind = existing || state.taskBindings.find(x => x.taskId === tid);
+      if (!tk || !roleIs("admin") || (existing && existing.taskId !== tid)) return warn(denied);
+      const targetBind = state.taskBindings.find(x => x.taskId === tid);
+      if (!targetBind && !isTaskMigratable(tk)) return warn("冻结或在途任务不能新增或更换权限包。");
+      if (targetBind && targetBind.pack !== pack) return warn("请通过权限包迁移预览并填写原因。");
+      const changedOwners = !targetBind || targetBind.bizOwner !== newBiz || targetBind.evalOwner !== newEval || targetBind.qaOwner !== newQa;
       if (targetBind) {
-        targetBind.pack = pack; targetBind.bizOwner = newBiz; targetBind.evalOwner = newEval; targetBind.qaOwner = newQa; targetBind.active = true;
+        Object.assign(targetBind, { bizOwner: newBiz, evalOwner: newEval, qaOwner: newQa });
       } else {
         state.taskBindings.unshift({ taskId: tid, pack, bizOwner: newBiz, evalOwner: newEval, qaOwner: newQa, active: true });
       }
-      if (tk && !isFrz) {
-        tk.bizOwnerName = newBiz; tk.evalOwnerName = newEval; clearConfirmations(tk);
+      if (!isFrz && changedOwners) {
+        tk.bizOwnerName = newBiz;
+        tk.evalOwnerName = newEval;
+        tk.bizOwnerId = ROLES.find(r => r.name === newBiz).id;
+        tk.evalOwnerId = ROLES.find(r => r.name === newEval).id;
+        clearConfirmations(tk);
       }
-      state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `${existing ? "变更" : "绑定"}任务 ${tid} 人员为 业务:${newBiz} / 评测:${newEval} / 质审:${newQa}`, outcome: "成功（已同步权限与待办）" });
+      state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `${existing ? "变更" : "绑定"}任务 ${tid} 人员为 业务:${newBiz} / 评测:${newEval} / 质审:${newQa}`, outcome: targetBind?.active === false ? "已保存人员，仍为已撤权" : "成功（已同步权限与待办）" });
       closeModal(); render(); toast(`已更新任务 ${tid} 绑定人员（业务:${newBiz} / 评测:${newEval} / 质审:${newQa}）并记入审计日志！`);
     };
   }
@@ -10847,16 +10999,20 @@
     // Return to task draft banner
     const btnRetDraft = document.getElementById("btn-return-task-draft");
     if (btnRetDraft) btnRetDraft.onclick = () => {
-      const rt = state.returnToTaskDraft;
-      state.returnToTaskDraft = null;
+      const id = state.returnToTaskDraft?.taskId;
+      const saved = getTask(id);
+      const draft = saved || (state.draftForm?.id === id ? state.draftForm : null);
+      if (!draft || !taskWriter(draft) || draft.planStatus === "已冻结")
+        return toast("无法返回可编辑草稿，请核对任务号、负责人和冻结状态。");
       state.topModule = "eval"; state.evalTab = "tasks";
-      if (rt) {
-        state.isCreatingDraft = Boolean(rt.isCreating);
-        state.activeTaskId = rt.isCreating ? null : rt.taskId;
-        state.wizardStep = rt.step || 2;
-      }
+      state.isCreatingDraft = !saved;
+      state.activeTaskId = saved ? id : null;
+      state.wizardStep = 2;
       render();
-      toast("已无损返回任务第②步，原有配置草稿已完整保留。");
+      if (getActiveTaskObj()?.id !== id || state.wizardStep !== 2 || !by("wiz-dataset"))
+        return toast("尚未打开目标草稿，请从任务台账继续处理。");
+      state.returnToTaskDraft = null;
+      toast(`已无损返回任务第②步（${id}），原有配置草稿已完整保留。`);
     };
     // Overview
     const ovNew = document.getElementById("ov-new-task"); if (ovNew) ovNew.onclick = () => startNewTask("formal");
@@ -10942,6 +11098,7 @@
         cloned.verdict = "待运行";
         cloned.samples = []; cloned.snapshots = []; cloned.historySnapshots = []; cloned.snapshotId = null;
         cloned.rescores = []; cloned.attempts = []; cloned.importVerifyRecords = []; cloned.deliveryReceipt = null;
+        delete cloned.regression;
         cloned.autoScoreAttempt = 0; cloned.lastRescoredSnapId = null; cloned.runSeq = 0; cloned.activeRunId = null; cloned.lastCompletedRunId = null; cloned.frozenSamplesManifest = null;
         cloned.evidenceImportId = null; cloned.consumedImportIds = []; cloned.supersededImportMap = {};
         cloned.selectedImportId = null; cloned.runWaitReason = null; cloned.exploreRunAccessSnapshot = null; cloned.exploreActiveRunStartAccess = null;
@@ -10985,7 +11142,7 @@
     if (t && state.topModule === "eval" && state.evalTab === "tasks" && (state.activeTaskId || state.isCreatingDraft)) {
       const backBtn = document.getElementById("btn-back-task-list"); if (backBtn) backBtn.onclick = () => { delete t._editingReqCode; state.activeTaskId = null; state.isCreatingDraft = false; render(); };
       const revBtn = document.getElementById("btn-new-plan-rev");
-      if (revBtn) revBtn.disabled = !writer() || !ownsTask(t, "evalOwner") || isReconciling(t);
+      if (revBtn) revBtn.disabled = !taskWriter(t) || isReconciling(t);
       if (revBtn) revBtn.onclick = () => {
         if (revBtn.disabled || isTaskRevoked(t.id)) return;
         const cloned = JSON.parse(JSON.stringify(t));
@@ -10999,6 +11156,7 @@
         cloned.samples = []; cloned.snapshots = []; cloned.snapshotId = null;
         delete cloned.observation; delete cloned.attempts;
         cloned.rescores = []; cloned.importVerifyRecords = []; cloned.deliveryReceipt = null;
+        delete cloned.regression;
         cloned.autoScoreAttempt = 0; cloned.lastRescoredSnapId = null; cloned.runSeq = 0; cloned.activeRunId = null; cloned.lastCompletedRunId = null; cloned.frozenSamplesManifest = null;
         cloned.evidenceImportId = null; cloned.consumedImportIds = []; cloned.supersededImportMap = {};
         cloned.selectedImportId = null; cloned.runWaitReason = null; cloned.exploreRunAccessSnapshot = null; cloned.exploreActiveRunStartAccess = null;
@@ -11112,7 +11270,7 @@
       const manBtn = document.getElementById("btn-manual-assemble"); if (manBtn) manBtn.onclick = () => { t.suiteId = ""; clearConfirmations(t); t.acceptanceRuleModified = true; state.wizardStep = 2; render(); };
       const s2Pick = document.getElementById("btn-step2-pick-suite"); if (s2Pick) s2Pick.onclick = () => { state.wizardStep = 1; render(); };
       const s2Fill = document.getElementById("btn-step2-fill-asset"); if (s2Fill) s2Fill.onclick = () => {
-        state.returnToTaskDraft = { taskId: t.id, isCreating: state.isCreatingDraft, step: 2, label: "用例集／数据集资产" };
+        state.returnToTaskDraft = { taskId: t.id, label: "用例集／数据集资产" };
         state.topModule = "assets"; state.assetCat = "cases"; state.assetSub = "casesets";
         render(); toast("已暂存任务第②步草稿，补齐资产后点击顶部蓝色横幅即可无损返回。");
       };
@@ -11162,25 +11320,10 @@
       const btnSkip = document.getElementById("btn-explore-skip-run"); if (btnSkip) btnSkip.onclick = () => { if (saveDraftTaskIfNeeded(true)) { state.wizardStep = 5; render(); } };
       const btnTrial = document.getElementById("btn-run-trial"); if (btnTrial) btnTrial.onclick = () => {
         if (!canBind(t)) return;
-        if (p02Problem(t) || planProblem(t) || !writer()) return toast(planProblem(t) || "请先完成依赖核验");
+        if (p02Problem(t) || planProblem(t) || !taskWriter(t)) return toast(planProblem(t) || "请先完成依赖核验");
         const sv = saveDraftTaskIfNeeded(true);
         if (!sv) return;
-        const o = getObject(sv.objectId);
-        const firstMem = sv.caseSetId ? getCaseSet(sv.caseSetId)?.members?.[0] : null;
-        const dsObj = sv.datasetId ? getDataset(sv.datasetId) : null;
-        sv.trialPassedAuthState = state.demoFlags.suiteSignerRevoked ? "revalidated_after_revoke" : "valid";
-        sv.trialPassed = true;
-        sv.trialPassedHash = computeConfigHash(sv);
-        sv.trialPassedFullDigest = computeFullConfigDigest(sv);
-        sv.trialReceipt = {
-          sampleCode: firstMem?.code || (dsObj ? `${dsObj.id}-S01` : "SMP-TRIAL-01"),
-          inputSummary: firstMem?.title || (dsObj ? `${dsObj.name} · 抽样首条` : "首条抽样输入"),
-          outputSummary: `${o.name}（${sv.objectVersion || o.swVersion}）已返回结构化响应并附出处定位`,
-          metricResult: `${(sv.metricIds || []).map((id) => currentAsset(id)?.name || id).join("、")}：试算全部通过`,
-          durationMs: "1,180 ms",
-          verdict: "试评通过",
-          time: clock(),
-        };
+        recordLocalTrial(sv);
         render();
         toast("本地试评通过（已生成试评明细回执卡并绑定完整配置摘要）！");
       };
@@ -11227,15 +11370,11 @@
       const btnFrz = document.getElementById("btn-freeze-plan");
       if (btnFrz) btnFrz.onclick = () => {
         syncSuiteInheritance(t);
-        if (p02Problem(t) || (t.suiteId && state.demoFlags.suiteSignerRevoked && t.trialPassedAuthState !== "revalidated_after_revoke")) return;
-        if (!writer() || planProblem(t) || special(t) && !t.qaConfirmed || !ownsTask(t, "evalOwner") || !canBind(t) || t.tier === "explore" || t.planStatus === "已冻结" ||
-            !t.bizConfirmed || !t.techConfirmed || !t.trialPassed || t.trialPassedFullDigest !== computeFullConfigDigest(t) ||
-            state.demoFlags.qualExpired || state.demoFlags.versionChanged) return;
+        if (!taskWriter(t) || !readyToFreeze(t)) return;
         const sv = saveDraftTaskIfNeeded(true);
         if (!sv) return;
         if (sv.tier === "special") ensureSpecialHumanBatch(sv);
-        sv.planStatus = "已冻结";
-        sv.verdictRuleVersion = "V1.4 §5.3";
+        freezePlan(sv);
         render(); toast("方案已冻结（配置已只读保护）！");
       };
       const btnGoRec = document.getElementById("btn-goto-reconcile");
@@ -11253,7 +11392,7 @@
       const btnResume = document.getElementById("btn-resume-run");
       if (btnResume) btnResume.onclick = () => { if (!guardRunOwner("恢复运行")) return; t.runStatus = "运行中"; t.runWaitReason = null; audit(`恢复任务 ${t.id} 运行`, "RUNNING · 运行中"); render(); toast("已恢复运行。"); };
       on("register-dispatch",()=>{
-        if(!writer() || !guardRunOwner("登记受派执行号") || t.planStatus!=="已冻结" || t.externalDispatches?.length || hasSnapshot(t)) return;
+        if(!taskWriter(t) || !guardRunOwner("登记受派执行号") || t.planStatus!=="已冻结" || t.externalDispatches?.length || hasSnapshot(t)) return;
         const flow="FLOW-"+t.id.replace("TASK-","")+"-01";
         t.externalDispatches=[{flow,attempt:"ATT-"+flow,revision:t.revision}];
         audit("登记外部执行派单",t.id+" · "+flow);
@@ -11307,26 +11446,10 @@
         if (t.tier !== "explore" && isJudgeSuspendedForTask(t)) return toast("当前任务绑定的评分裁判资格已暂停或过期，暂不能启动运行。");
         if (t.tier !== "explore" && (t.executionMode || "").includes("已有记录") && !hasVerifiedImportForTask(t)) return toast("请先导入并核验匹配本任务的外部回传记录包，再启动运行。");
         if (t.tier === "special" && !t.qaConfirmed) return toast("专项验证任务还需质量审核人（周经理）完成冻结前复核确认，暂不能启动运行。");
-        if (!writer() || (t.tier === "explore" && (!canBind(t) || planProblem(t)))) return;
+        if (!taskWriter(t) || (t.tier === "explore" && (!canBind(t) || planProblem(t)))) return;
         const sv = saveDraftTaskIfNeeded(true);
         if (!sv) { render(); return; }
-        const nextSeq = (sv.runSeq || (hasSnapshot(sv) ? 1 : 0)) + 1;
-        sv.runSeq = nextSeq;
-        sv.activeRunId = `RUN-${sv.id}-${nextSeq}`;
-        sv.cancelledRunId = null;
-        sv.runWaitReason = null;
-        const startExploreSnap = sv.tier === "explore" ? captureExploreAccessState(sv, sv.activeRunId) : null;
-        if (sv.tier === "explore") sv.exploreActiveRunStartAccess = startExploreSnap;
-        sv.runStatus = "运行中"; sv.verdict = "待运行";
-        (sv.attempts ||= []).push({
-          id: sv.activeRunId,
-          note: sv.tier === "explore"
-            ? (nextSeq > 1
-              ? `发起新一轮探索运行（启动当时：${startExploreSnap?.hadAccessGap ? "接入未重验警告" : `${startExploreSnap?.reqMode || "当前"}接入已验证`}）`
-              : `启动探索运行（启动当时：${startExploreSnap?.hadAccessGap ? "接入未重验警告" : `${startExploreSnap?.reqMode || "当前"}接入已验证`}）`)
-            : (nextSeq > 1 ? "发起新一轮独立运行（按冻结清单逐项核对，历史独立回读证据不跨运行复用）" : "启动正式运行"),
-          status: "运行中",
-        });
+        const nextSeq = beginRun(sv);
         if (sv.tier === "special") ensureSpecialHumanBatch(sv);
         audit(`启动任务 ${sv.id} 运行（${sv.activeRunId}）`, "运行中");
         render(); toast(nextSeq > 1 ? `已发起新一轮独立运行（${sv.activeRunId}），完成后将按冻结清单核对全部样本。` : "任务已进入运行中。");
@@ -11386,7 +11509,7 @@
             return toast(`专项验收条件尚未齐备，暂不能完成放行：${gaps[0]}`);
           }
         }
-        if (!writer() || (t.tier === "explore" && (!canBind(t) || planProblem(t)))) return;
+        if (!taskWriter(t) || (t.tier === "explore" && (!canBind(t) || planProblem(t)))) return;
         const sv = saveDraftTaskIfNeeded(true);
         if (!sv || (sv.tier !== "explore" && sv.planStatus !== "已冻结")) return;
         const isImportMode = (sv.executionMode || "").includes("已有记录");
@@ -11652,7 +11775,12 @@
     }
     // Admin P13-04 Migration & Bindings, P14-03 Filters, Ops Reconcile, Roadmap
     const btnJumpRM = document.getElementById("btn-jump-rm"); if (btnJumpRM) btnJumpRM.onclick = () => { state.topModule = "roadmap"; render(); };
-    const btnRmScope = document.getElementById("btn-rm-toggle-scope"); if (btnRmScope) btnRmScope.onclick = () => { state.roadmapScope = state.roadmapScope === "all89" ? "58" : "all89"; render(); };
+    const btnRmScope = document.getElementById("btn-rm-toggle-scope");
+    if (btnRmScope) btnRmScope.onclick = () => {
+      state.roadmapScope = state.roadmapScope === "all89" ? "58" : "all89";
+      state.roadmapFilterMod = state.roadmapFilterStatus = "ALL";
+      render();
+    };
     main.querySelectorAll("[data-rm-open]").forEach((b) => { b.onclick = () => navigateToPage(b.dataset.rmOpen); });
     const btnBindNew = document.getElementById("btn-open-bind-new"); if (btnBindNew) btnBindNew.onclick = () => openBindMembersModal(null);
     main.querySelectorAll("[data-edit-bind]").forEach((b) => { b.onclick = () => openBindMembersModal(Number(b.dataset.editBind)); });
@@ -11691,6 +11819,7 @@
     };
     const p13ApplyBtn = document.getElementById("btn-p13-mig-apply");
     if (p13ApplyBtn) p13ApplyBtn.onclick = () => {
+      if (!roleIs("admin")) return toast(denied);
       const tid = state.p13MigTargetTask || document.getElementById("p13-mig-task")?.value;
       const toPack = state.p13MigTargetPack;
       const reason = (document.getElementById("p13-mig-reason")?.value || state.p13MigReason || "").trim();
@@ -11699,7 +11828,7 @@
       const bd = tk ? state.taskBindings.find((b) => b.taskId === tk.id) : null;
       if (!tk || !bd || !isTaskMigratable(tk)) return toast("目标任务已不可迁移。");
       const liveFp = computeMigPreviewFingerprint(tk, bd);
-      if (!state.p13MigPreviewMeta || state.p13MigPreviewMeta.taskId !== tid || state.p13MigPreviewMeta.fingerprint !== liveFp) {
+      if (!state.p13MigPreviewMeta || state.p13MigPreviewMeta.taskId !== tid || state.p13MigPreviewMeta.toPack !== toPack || state.p13MigPreviewMeta.fingerprint !== liveFp) {
         audit(`权限包迁移预览过期拦截 ${tid}`, "PREVIEW_STALE");
         render(); return toast("目标任务状态自预览后已变化，请重新预览后再提交迁移。");
       }
