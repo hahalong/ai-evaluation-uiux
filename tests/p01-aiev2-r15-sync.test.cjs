@@ -51,3 +51,14 @@ test('P01 R15 anchors unified V1.4-R1 UI/UX with no forked standalone P01 HTML p
   assert.ok(!auditTxt.includes('统一原型已 100% 覆盖 P01 R15 核心交互'), 'Consistency audit must scope prototype coverage explicitly to B1 core interactions');
   assert.ok(auditTxt.includes('SUSPENDED'), 'Consistency audit must state SUSPENDED prototype boundary explicitly');
 });
+
+test('P01 R16 HTML review page renders SVG diagram cards with P02 navigation and zoom', () => {
+  const htmlPath = path.join(repoRoot, 'dist/p01-bl-1.0/prd-r16.html');
+  assert.ok(fs.existsSync(htmlPath), 'P01 R16 HTML review page must exist');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.equal((html.match(/<figure class="diagram-card"/g) || []).length, 11, 'P01 R16 must render 11 diagram cards');
+  assert.equal((html.match(/<svg viewBox=/g) || []).length, 11, 'Each P01 R16 diagram must use an embedded SVG');
+  assert.ok(html.includes('tocSearch'), 'P01 R16 HTML must include searchable P02-style navigation');
+  assert.ok(html.includes('id="figZoom"'), 'P01 R16 diagrams must retain zoom interaction');
+  assert.ok(html.includes('查看 Mermaid 源码'), 'P01 R16 must retain Mermaid source access for review');
+});

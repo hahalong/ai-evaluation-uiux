@@ -9,13 +9,13 @@
 | 基线项 | 文件 | SHA-256 | 处理 |
 | --- | --- | --- | --- |
 | P01 细化子 PRD R16（Markdown 源） | `docs/p01-bl-1.0/P01模块细化PRD_R16.md` | `1ec60ec9db5c3ef9176b69b53221a5e9097f9db493464cae4c8ea0993d317651` | 本次生成 |
-| P01 细化子 PRD R16（离线审阅版 HTML） | `dist/p01-bl-1.0/prd-r16.html` | `1d655b5ee6a76a9cf41c3aec847f99f613d7784e210110926192700f3779cde0` | 由 Markdown 源渲染，零外部依赖 |
+| P01 细化子 PRD R16（离线审阅版 HTML） | `dist/p01-bl-1.0/prd-r16.html` | `bb8f52914df2ae75d058d19935a4285b4d4020c49defb9f2773b7f86ee1b95e6` | 由 Markdown 源渲染，P02 风格目录、表格与 11 张 SVG 图示，零外部依赖 |
 | 查漏补缺清单 R15→R16（27 项） | `docs/p01-bl-1.0/P01查漏补缺清单_R15到R16.csv` | `c73ed0b00345bb2411ef82cc6227c5a7511242b2a825b24af01b30d127da7eee` | 本次生成 |
 | 统一验收追溯矩阵 R16（99 条） | `docs/p01-bl-1.0/统一验收追溯矩阵_R16.csv` | `04f8c80131d38a5539d0487637383cc09b45c0a9d08c85b774cce0c08793c737` | 由脚本从 R15 原文抽取 |
 | 接口与事件映射表 R16（20 `opXXX` ＋ 10 事件） | `docs/p01-bl-1.0/接口与事件映射表_R16.csv` | `d0b0ca9a2b6ffc1bdedd8a90161283f71870401c3daf6ed22236056a92fd661f` | 由权威接口目录与事件 Schema 抽取 |
 | 基线入口页 | `dist/p01-bl-1.0/index.html` | `dce13caa7d5ebb25ac53a35c52bb00217246f0231b6f2b42706add67f54f69fd` | 本次生成 |
 | 矩阵生成脚本（可复核） | `scripts/build-p01-bl-1.0-matrix.py` | `db51550a8bb714e895c68abda471a78c48060cbccb5306b7dc0176b47853d977` | 本次生成 |
-| HTML 渲染脚本（可复核） | `scripts/render-p01-bl-1.0-html.py` | `69af7dc3fcb5c16704cf5dcdac18b9fb42a839b6d9f49c5ce9902d792fff042b` | 本次生成 |
+| HTML 渲染脚本（可复核） | `scripts/render-p01-bl-1.0-html.py` | `f4aa3763ccb819cf29f549ea8b9f554b161dfc9a4141a9d9bbc4fa0259d429f9` | 本次生成，含 SVG 图示与目录放大交互 |
 
 整体 UI/UX：唯一交互基线仍为 `dist/aiev94-v1.4/`（`main` `d430f51`）。**本分支未改动 `dist/aiev94-v1.4/`、`dist/p02-bl-1.1/`、`docs/p01-aiev2-r15/` 任何文件**；`dist/design/documents.html` 仅新增 1 张 P01 基线入口卡片。
 
