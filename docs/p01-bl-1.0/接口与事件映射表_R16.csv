@@ -1,0 +1,31 @@
+﻿操作ID,类型,HTTP 方法／事件名,OpenAPI 路径／载荷,契约所属模块,P01-BL-1.0 分层,生效批次,R16 对应章节,基线契约与规则要点
+op002,HTTP,POST,/api/v1/assets,资产管理（P01）,Part A/B（资产目录共用）,B1；专项按工作包批次,§6.2,新建资产草稿；显式新建缺项资产草稿；有source_example_ref时核对可读示例精确版本并赋USER_FROM_EXAMPLE，否则PROJECT。客户端不可指定SYSTEM_EXAMPLE，不继承批准、凭据、参考用途权或结果。仅打开示例不创建。
+op003,HTTP,GET,/api/v1/assets,资产管理（P01）,Part A/B（资产目录共用）,B1；专项按工作包批次,§6.2,查询可见资产；先鉴权再搜索、计数和分页；默认排除未采用系统示例
+op004,HTTP,PATCH,/api/v1/assets/{id}/draft,资产管理（P01）,Part A/B（资产目录共用）,B1；专项按工作包批次,§6.2,保存草稿；CAS；相同内容不制造新版本；changes只允许该kind可编辑字段
+op005,HTTP,POST,/api/v1/assets/{id}/versions,资产管理（P01）,Part B（版本与治理）,B1；专项按工作包批次,§6.2,生成不可变候选版本；依赖解析到精确版本，校验引用闭环与DAG无环
+op006,HTTP,POST,/api/v1/asset-versions/{id}/confirmations,资产管理（P01）,Part B（版本与治理）,B1；专项按工作包批次,§6.2,提交技术或业务确认；确认同版本摘要，账号和person_key由SSO提供
+op007,HTTP,POST,/api/v1/asset-versions/{id}/publish,资产管理（P01）,Part B（版本与治理）,B1；专项按工作包批次,§6.2,发布固定资产；同事务验证两位不同真实人员确认、资格、依赖、权限，写发布记录和Outbox
+op008,HTTP,POST,/api/v1/asset-versions/{id}/disable,资产管理（P01）,Part B（版本与治理）,B1；专项按工作包批次,§6.2,停用资产版本；阻止新冻结；不删除历史引用或静默替换旧清单
+op009,HTTP,POST,/api/v1/imports,资产管理（P01）,Part A（内容资产导入）,B1；专项按工作包批次,§6.2,提交资产导入；仅接受已完成且当前有权的预览；确认sheet/表头/映射，固定来源修订和selection后新建COMMIT导入。有效行成候选、错误隔离；重复列、标签冲突、不可读引用逐字段返回；参考沿op056/109分权存储。
+op010,HTTP,GET,/api/v1/imports/{id},资产管理（P01）,Part A（内容资产导入）,B1；专项按工作包批次,§6.2,查询逐行导入结果；允许纠错后按稳定行键重试；成功行不重复创建
+op056,HTTP,POST,/internal/v1/references/stage,资产管理（P01）,Part A（独立封存参考）,B1；专项按工作包批次,§6.2,"参考导入暂存；仅IMPORT受控服务身份；以import_id,row_key暂存封存字节并返回摘要/期限/版本。同键同hash重放、异hash冲突；不提前要求sample/version，不允许读取未关联参考。"
+op057,HTTP,POST,/internal/v1/references/resolve,资产管理（P01）,Part A（独立封存参考）,B1；专项按工作包批次,§6.2,按用途解析参考；独立service audience；执行/助手身份拒绝；记录ALLOW/DENY审计；PILOT_SCORE仅用于独立试评评分子段，不向执行身份授参考。
+op058,HTTP,POST,/internal/v1/imports/{id}/rows:commit,资产管理（P01）,Part A（内容资产导入）,B1；专项按工作包批次,§6.2,提交导入分片；每行稳定row_key、payload_hash、sample/参考引用；批次授权；不直接发布
+op068,HTTP,GET,/api/v1/assets/{id},资产管理（P01）,Part A/B（资产目录共用）,B1；专项按工作包批次,§6.2,读取资产详情与使用位置；只返回当前可见的版本和使用位置；参考正文走独立用途服务
+op069,HTTP,GET,/api/v1/asset-versions/{id},资产管理（P01）,Part A/B（资产目录共用）,B1；专项按工作包批次,§6.2,读取精确资产版本；按资产类型和purpose裁剪；执行身份不能借目录读取答案或隐藏规约
+op109,HTTP,POST,/internal/v1/references/stages/{id}/attach,资产管理（P01）,Part A（独立封存参考）,B1；专项按工作包批次,§6.2,关联已提交参考暂存；IMPORT服务用途；核验同项目import/row及已提交sample/version；参考服务本地事务STAGED→ATTACHED；同意图重放返回原item，失联持久待关联后补交；拒绝过期/错摘要/跨项目，不发布未关联候选。
+op110,HTTP,POST,/internal/v1/references/link-candidate,资产管理（P01）,Part A（内容资产回收）,B1；专项按工作包批次,§6.2,关联锁定人工参考候选；仅REFERENCE_LOCK当前服务授权；通过受控投影核验locked_result、source_hash、sample、候选版本和封存摘要；同locked_result/version/sample幂等；单reference本地事务记录receipt/item，响应丢失重放。无跨进程UoW。
+op146,HTTP,POST,/api/v1/import-previews,资产管理（P01）,Part A（内容资产导入）,B1；专项按工作包批次,§6.2,解析导入来源并建立预览；创建mode=PREVIEW的ingestion.import_job及IMPORT工作；粘贴按受控文本文件存储，固定源修订/摘要。仅解析预览，不创建候选/参考关联；结果经op058保存，op147读取。
+op147,HTTP,GET,/api/v1/import-previews/{id},资产管理（P01）,Part A（内容资产导入）,B1；专项按工作包批次,§6.2,读取导入预览与表头；当前来源文件读取权与项目权限过滤；仅返回预览页/列错误，已完成结果含preview_hash，未完成不能确认导入。封存字段按当前用途投影。
+op148,HTTP,GET,/api/v1/task-types,资产管理（P01）,Part B（公共设置）,B1；专项按工作包批次,§6.2,查询版本化任务类型目录；按pipeline/TASK_TYPE投影目录，按对象类型/业务/状态过滤；写入仍复用op002—008双确认版本发布。已发布目录不等于自动执行/评分就绪。
+op149,HTTP,POST,/api/v1/source-disclosures,资产管理（P01）,Part B（来源与授权台账）,B1；专项按工作包批次,§6.2,追加来源组披露记录；有权维护人登记外部已披露事实；系统实际参考读取亦由registry公开Port追加同一来源组台账。只追加，不提供恢复未披露动作；发布/资格/冻结查询跨复制版本及近重复组的历史披露，不据主标签赋权。
+AssetPublished,事件,AssetPublished,"payload 必填：asset_version_id, content_hash（additionalProperties: false）",事件契约 events.schema.json,生产者 P01 → Part A(P02)/P12/P09,B1,§7.2,资产新版本发布事实；仅提示可手动升级，绝不自动替换已选或已冻结版本
+import.completed,事件,import.completed,"payload 必填：import_id, accepted_count, candidate_version_ids（additionalProperties: false）",事件契约 events.schema.json,生产者 P01（数据处理）→ 资产管理消费,B1,§7.2,逐行导入结束事实；按 import_id 幂等，候选版本需人工确认后方可发布
+audit.append.requested,事件,audit.append.requested,"payload 必填：audit_id, subject, action, resource_ref, decision（additionalProperties: false）",事件契约 events.schema.json,生产者 P01 → P15 运维监控,B1,§7.2,资产发布、利益披露、独立审核、停用与恢复、越权拦截的只追加审计请求
+pack.revoked,事件,pack.revoked,"payload 必填：grant_id, policy_version, revoked_at（additionalProperties: false）",事件契约 events.schema.json,P13 → P01 参考数据管理消费,B1,§7.2,授权撤销；撤权瞬间接口 403，P01 侧同步清零预览与缓存
+qualification.changed,事件,qualification.changed,"payload 必填：qualification_id, scope_hash, state（additionalProperties: false）",事件契约 events.schema.json,P06 → P01 版本影响分析消费,B1,§7.2,裁判资格状态变化；改配后新修订资格清零，不沿用旧资格
+review.completed,事件,review.completed,"payload 必填：task_id, manifest_id, batch_id, round, locked_result_id, purpose, flow_id（additionalProperties: false）",事件契约 events.schema.json,P07 → P01 资产管理消费,B1,§7.2,人工评审锁定事实；锁定后方可生成参考候选或回收候选
+snapshot.published,事件,snapshot.published,"payload 必填：snapshot_id, manifest_id, selection_hash, flow_id, published_at（additionalProperties: false）",事件契约 events.schema.json,P08 → P01（失败回收入口）,B1,§7.2,不可变快照发布；回收以快照为只读来源，绝不改写快照
+egress.blocked,事件,egress.blocked,"payload 必填：caller, destination, policy_version, reason_code（additionalProperties: false）",事件契约 events.schema.json,P13/P15 → P01,B1,§7.2,内网出口白名单拦截事实；AI 与飞书提醒链路越界即拦截并留痕
+alert.raised,事件,alert.raised,"payload 必填：alert_id, alert_type, resource_ref, severity（additionalProperties: false）",事件契约 events.schema.json,P15 → P01,B1,§7.2,资产侧告警（如导入异常、参考访问异常）
+work.completed,事件,work.completed,"payload 必填：work_id, work_attempt_id, owner_kind, owner_id, status, result_kind, result_hash, kind（additionalProperties: false）",事件契约 events.schema.json,dispatch → 资产管理消费（kind=IMPORT/CALIBRATION）,B1,§7.2,异步作业完成投影；Inbox 按 event_id 去重、业务提交后 ACK
