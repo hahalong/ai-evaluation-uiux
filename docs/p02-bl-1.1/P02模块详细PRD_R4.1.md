@@ -42,7 +42,8 @@
 | `P02-BL-1.1 R2` | 2026-12-15 | Product Owner | 升级为标准 PRD 模板并新增离线独立交互原型；经 PM 与 Architect 联合评审提出 P0/P1/P2 修订项 | 已被 R3 取代 |
 | **`P02-BL-1.1 R3`** | **2026-12-15** | **Product Owner** | **合并闭环 PM（1 P0 + 4 P1 + 2 P2）与 Architect（三大组阻塞项 + 追溯/事件/授权边界）全部意见**：① `DEC-104-07` 划回 P01 资产确认，P02 第④步改为只读前置合规校验；② 逐字对齐 V1.4 §1.5 六步名与 §8.1 四大一级域导航；③ 修正独立验证清理走 `op064`（禁用用户接口 `op108`）、`EvidenceContext` 改 `FORMAL/PILOT/VALIDATION/CALIBRATION`（报告另走 `op060`）、取消即时服务端拒新与 `control.action / control.allowed_actions / epoch / raw_state`；④ 补齐 `op022` 202 异步 Receipt、`op024` 仅真实检查点＋`A8-07` 暂停/等待差异评审、`op107` 三分支核清、冻结前外部回传预核验方案及交互图 4 评分分流闭环；⑤ 补齐探索往返提醒、第⑥步三态验收与回收/Diff、业务事件机器载荷与类型化 Port 约束、PRD↔CSV 100% 真实 ID 命中、R1 四张完整状态迁移矩阵并入；⑥ 根治原型全部绕过缺陷与 320px 溢出（经真无头 Chrome 16×5 实测 0 溢出） | 已被 R4 取代（PM 已通过；Architect V2 指出 3 组残留） |
 | **`P02-BL-1.1 R4`** | **2026-12-16** | **Product Owner** | **100% 闭环 Architect V2 复审全部意见（零回退 PM 已通过项）**：① 原型与正文统一实质换配重算 `configFullDigest` 失效旧试评/确认、外部回传缺有效预核验一律禁试评与冻结、启动/另起运行前实时复核对象接入就绪；② AC-09 拆分精确全等校验包/流水/核验/条目与可信示例 SHA-256、跨运行补证另起新轮清空表单＋持久化已用号台账阻断跨轮复用 `A-0012`；③ `op064Request` 严格对齐 `openapi.json`（必填 `lease_id/resource_epoch/expected_cleanup_revision/reset_evidence_refs/cleanup_evidence_ids`，删除非 Schema 字段）、`op050` 统一 `control.action + control.allowed_actions`；④ §7.2 12 项事件拆行严格对齐 `events.schema.json`（`additionalProperties: false`，零漏列/零未声明字段）并统一由 Part A 消费 `evidence.recorded` 派发；⑤ 补齐第 4 条状态线完整迁移矩阵表、修正 CSV 3 条 `op011` 用例去除 `AIEV-28` 挂载 | **当前送 Architect 复审 & PM 增量复核** |
-| **`P02-BL-1.1 R4.1`** | **2026-12-16** | **Product Owner** | **仅图示可读性修订**：11 张图逐元素标注 Part A/B/C 归属；4 张时序交互图重绘放大（HTML 审阅版）；需求条款、接口、状态、事件与验收不变 | 待龙海燕确认 |
+| **`P02-BL-1.1 R4.1`** | **2026-12-16** | **Product Owner** | **仅图示可读性修订**：11 张图逐元素标注 Part A/B/C 归属；4 张时序交互图重绘放大（HTML 审阅版）；需求条款、接口、状态、事件与验收不变 | 龙海燕已确认（PR #16 入库） |
+| **`P02-BL-1.1 R4.2（看板口径同步）`** | **2026-12-21** | **Product Owner** | **仅同步 Part C 最新看板归属与承接子单**：① P15 已建顶层任务 `AIEV-160`（P15-1 王健 / P15-2 孙鸿喆）；② 受控设备与独占环境资源池已从 P14 拆出至 `AIEV-163`（挂 `AIEV-160`，王健），P14 `AIEV-16`（姜都）聚焦纯预算与成本；③ 补齐 Part C 承接子单 `AIEV-164`（P01 利益披露）、`AIEV-165`（P08 证据增量与文本/视频上限）、`AIEV-166`（P15-1 留存与审计）、`AIEV-167`（P15-2 压测/灾备/可用率），`AIEV-36` 留 `AIEV-5` 做真机联调并改对接 `AIEV-163`；④ P14 V1 预算审批流（`AC-R2-03a`）同步标注后置至 B2/后续版本。核心业务规则、接口契约、状态机与 260 条验收用例 ID 均未改动 | 评审分支待龙海燕确认 |
 
 ### 1.3 已由龙海燕批准锁定的 5 项核心裁定（直接生效）
 
@@ -109,7 +110,7 @@ P02 作为AI 评测平台的核心入口与执行编排枢纽，旨在解决四�
 
 - **Part A · L1 入口与评测控制层（挂载 `AIEV-5`，龙海燕）**：统一前端工作台（四大一级域下 `FE01 / FE03壳 / FE08六步 / FE09五子页签 / FE19`）、`access_api`、`plan_compiler`、`workflow` 与 `op011` 回传编排。**跨模块调用须通过显式注入的类型化 Port 并在启动时校验依赖**。
 - **Part B · L3 执行适配层含 WP-09（挂载 `AIEV-4`，王健）**：保留 WP-09（唯一写入方为 L4 `registry` Port）、`op014` 独立验证受理、隔离 Worker 释放受控资源走内部 `op064`、`op088` 类型化完成、`ExecutorLifecycle` 六动作、五类自动适配器（B1 API/网页双侧隔离、B2 无宿主 socket 容器/SDK、B3 `argv` 程序包）、两类非自动入口与 `FE06`。
-- **Part C · L4 / L5 外部消费契约（不挂入 P02 开发任务）**：消费 P01（含 `DEC-104-07` 普通用例集确认与 `reference-api`）、L4 `evidence`（4 类上下文 `FORMAL/PILOT/VALIDATION/CALIBRATION`，报告另走 `op060`）、L5 `dispatch`（P14/infra）、L5 `policy`（P13）、L5 `operations`（P15）与下游 P06/P07/P08/P09–P12。
+- **Part C · L4 / L5 外部消费契约（不挂入 P02 开发任务）**：消费 P01（含 `DEC-104-07` 普通用例集确认 `AIEV-164` 与 `reference-api`）、L4 `evidence`（4 类上下文 `FORMAL/PILOT/VALIDATION/CALIBRATION`，报告另走 `op060`，增量与文本/视频上限归 P08 `AIEV-165`）、L5 `dispatch` 受控设备资源池（P15 `AIEV-163` 王健 / infra）、L5 预算与成本（P14 `AIEV-16` 姜都，V1 仅记用量、审批流后置）、L5 `policy`（P13 `AIEV-15` 王健）、L5 `operations` 审计与稳定性（P15 `AIEV-160` 王健/孙鸿喆，含 `AIEV-166/167`）与下游 P06/P07/P08/P09–P12。
 - **分批范围**：B1 聚焦企业 Agent（Office）＋ RAG，不含车载实车、不含 B2 批量多对象（`F-37`）、不含 P12 完整交接抽屉、不含 B2 预算强拦截。
 
 ---
@@ -204,7 +205,7 @@ flowchart LR
   end
 
   subgraph L5["Part C · L5 基础设施层 (platform-infra)"]
-    DISP["dispatch (P14/infra)<br/>work_item / 租约op064 / epoch / 预算"]
+    DISP["dispatch (P15资源池 AIEV-163/infra) & 预算(P14 AIEV-16)<br/>work_item / 租约op064 / epoch / 预算"]
     POL["policy(P13) & ops(P15)<br/>实时鉴权 / pack.revoked / 审计 / Outbox"]
   end
 
@@ -719,7 +720,7 @@ sequenceDiagram
 | **保留现有** | `AIEV-28` | WP-17：**仅限既有授权 `op084–087`**（人工现场采集） | B1 | **严格守原授权范围，不把 `op011` 混入 `AIEV-28`**；人工占受控设备须核验清理 |
 | **新增增量 A-NEW-05** | 外部回传编排与 AC-09 行级合并 | **`op011` 扩展**（待与数据处理/方案管理 Owner 共同评审承接） | B1 | 两阶段预核验/终态绑定、双分支分流、H5 同包同条目隔离、AC-09 原位合并与采信后 P06/P07 评分分流 |
 | **历史不挪** | `AIEV-30` | WP-13/21/23：`op033/075/105/130` | B1 | 保持联调；后续证据增量单一归口 P08（`AIEV-10`） |
-| **建议改挂** | `AIEV-36`（`backlog`） | WP-10：`op066/op111` | B1 | 建议由 P14（`AIEV-16`）归口，P02 仅记 `blocked_by` 依赖 |
+| **保留联调** | `AIEV-36`（`backlog`） | WP-10：`op066/op111` | B1 | 留 `AIEV-5`（龙海燕）做人工真机联调取证；设备登记与人工续租底座能力由 P15 资源池 `AIEV-163`（王健）承接 |
 | **新增 A-NEW-01** | 需求修订、确认与 `A8-07` 差异评审 | `op131/133/134/020`（含 P01 合规只读校验）＋ `A8-07` 暂停/等待恢复 | B1 | 严禁王工在 `op020` 签认；`A8-07` 先过 OpenAPI 差异评审 |
 | **新增 A-NEW-02** | 全局运行台账与记录查询 | `op118/119` ＋ `op073/074` | B1 | `FE09` 全局运行台账 `UX-P1-01`、游标分页、撤权实时过滤 |
 | **新增 A-NEW-03** | 控制层前端与 P1 体验优化 | 四大一级域导航、`FE01/08/09/19`、三态验收与回收/Diff | B1/B2 | V1.4 六步逐字对齐、5 档 0 溢出、默认业务态 0 英文枚举/技术码 |
@@ -815,7 +816,7 @@ sequenceDiagram
    - Worker 携精确字段 **`epoch`、`generation`、严格递增 `sequence`** 心跳；
    - **取消提交时服务端同事务立即拒绝新 `prepare/submit` 动作，绝不等下一次心跳**；下次心跳响应同步返回精确控制结构 **`control.action`（`CONTINUE | CANCEL | ISOLATE`）与 `control.allowed_actions`（收缩为 `[query, cancel, artifacts, cleanup]`）** 及轮换收缩票据 `work_grant`。
 3. **安全隔离六红线**：① 执行网与 `reference-api`/业务 DB 物理隔离；② 不可信代码不继承 `service_key`；③ 秘密仅驻可信库 `eval_worker_runtime`；④ 全出口走内网白名单；⑤ 插件按 `manifest/digest` 静态加载；⑥ 清理失败/旧代次/缺证强制 `QUARANTINED` 拒领。
-- **关联验收用例（100% 命中 CSV）**：`BL11-WA-01`、`BL11-WA-03`、`BL11-WA-04`、`BL11-WA-05`、`BL11-WA-06`、`BL11-WA-07`、`BL11-WA-09`（AIEV-4 与 P14 对照 `BL11-WA-03/04/06` 重点验证无正式尝试释放、隔离拒领、旧票拒绝与重复完成只落一次）。
+- **关联验收用例（100% 命中 CSV）**：`BL11-WA-01`、`BL11-WA-03`、`BL11-WA-04`、`BL11-WA-05`、`BL11-WA-06`、`BL11-WA-07`、`BL11-WA-09`（AIEV-4 与 P15 受控设备资源池 `AIEV-163` 对照 `BL11-WA-03/04/06` 重点验证无正式尝试释放、隔离拒领、旧票拒绝与重复完成只落一次）。
 
 ---
 
@@ -841,12 +842,12 @@ sequenceDiagram
 
 | Part C 子域 | 层级 | 架构组件 / 仓库 | 核心接口 | 归属模块 / Issue | P02 消费契约与精确边界说明 |
 | --- | --- | --- | --- | --- | --- |
-| **C1. 资产、用例集确认与封存参考** | L4 | `registry`、`reference-api` | WP-06/08 | **P01（龙海燕，`AIEV-2`）** | 消费固定发布版本与 `AssetPublished`；**`DEC-104-07` 普通用例集利益披露与推质审归 P01 执行**，P02 第④步仅只读合规校验；执行 Worker 零访问 `reference-api` |
+| **C1. 资产、用例集确认与封存参考** | L4 | `registry`、`reference-api` | WP-06/08 | **P01（龙海燕，`AIEV-2`）**；利益披露开发验收子单 **`AIEV-164`**（龙海燕）；远端补验 **`AIEV-121`**（龙海燕） | 消费固定发布版本与 `AssetPublished`；**`DEC-104-07` 普通用例集利益披露与推质审归 P01（`AIEV-164`）实现**，P02 第④步仅只读合规校验；执行 Worker 零访问 `reference-api` |
 | **C2. 对象持久化底座** | L4 | `registry` 表 | `op012/013/070/071` | 保留在 `AIEV-4`（王健） | 物理唯一写入 L4 `registry` 公开 Port，禁双写 |
-| **C3. 证据存储与四类上下文** | L4 | `evidence` | `op053–055/073–075/105/130`（报告另走 **`op060`**） | `AIEV-30` 保留；增量归 **P08（`AIEV-10`）** | 64 位 SHA-256 核验；**`EvidenceContext` 精确四类：`FORMAL / PILOT / VALIDATION / CALIBRATION`**（报告制品走 `op060`，不混入四类上下文） |
-| **C4. 调度、租约、Epoch 与预算** | L5 | `dispatch` + `eval_worker_runtime` | `op049/050/061/062/064/066/076/088/106/108/111` | **P14（姜都，`AIEV-16`）**＋ infra（`AIEV-122/64`）；建议 `AIEV-36` 由 P14 归口 | 公平派工、租约/fencing/epoch、内部 `op064` 释放、`op050` 控制指令、B2 预算；**明确声明：`AIEV-125` 仅应用网关交付，不代表 `AIEV-122` 三仓联调完成** |
+| **C3. 证据存储与四类上下文** | L4 | `evidence` | `op053–055/073–075/105/130`（报告另走 **`op060`**） | `AIEV-30` 保留原 6 项；增量与文本/视频上限归 **P08（`AIEV-10`，田庆博）**下属子单 **`AIEV-165`** | 64 位 SHA-256 核验；**`EvidenceContext` 精确四类：`FORMAL / PILOT / VALIDATION / CALIBRATION`**（报告制品走 `op060`，不混入四类上下文）；大批量文本（2000 条）与长视频（10 分钟）上限先挂 `AIEV-165` 承接 |
+| **C4. 受控设备调度/租约与纯预算成本** | L5 | `dispatch` + `eval_worker_runtime`（设备池）；`budget`（预算） | `op049/050/061/062/064/066/076/088/106/108/111`；预算 `A8-04/05` | **受控设备资源池：P15 `AIEV-163`（挂 `AIEV-160`，王健）＋ infra（`AIEV-122/64`）**；**纯预算与成本：P14 `AIEV-16`（姜都）**；`AIEV-36` 留 `AIEV-5` 做人工真机联调 | 公平派工、独占设备租约/fencing/epoch、内部 `op064` 释放、`op050` 控制指令由 `AIEV-163`（P15）与 `AIEV-122` 承接，设备释放时向 P14 发送 `usage.recorded`；P14（`AIEV-16` V2.4）聚焦预算与成本，**V1 仅记用量、预算增额与审批流（`AC-R2-03a`）已后置至 B2/后续版本，不阻断 B1**；**明确声明：`AIEV-125` 仅应用网关交付，不代表 `AIEV-122` 三仓联调完成** |
 | **C5. 实时鉴权与业务域隔离** | L5 | `policy` | `op001/046/047/090–094/127/129` | **P13（王健，`AIEV-15`）** | 每次读写实时鉴权、消费 `pack.revoked` |
-| **C6. 审计、Outbox 与运维复位** | L5 | `integration / operations` | `op040/048/067/138/139` ＋ 受控资源管理/复位 Port | **P15**（看板治理待设顶层 Issue 与 Owner） | 只追加 `audit_event`、Outbox/Inbox、`FE18` 隔离复位回刷预检（不自造未立项 `POST /leases/reset`） |
+| **C6. 审计、Outbox、运维复位与平台保障** | L5 | `integration / operations` | `op040/048/067/138/139`、`A8-06` ＋ 受控资源复位 Port | **P15（`AIEV-160`：P15-1 王健 / P15-2 孙鸿喆）**；子单 **`AIEV-163`**（资源池，王健）、**`AIEV-166`**（数据留存与审计，王健）、**`AIEV-167`**（并发压测/备份恢复/可用率，孙鸿喆） | 只追加 `audit_event`、Outbox/Inbox、`FE18` 隔离复位回刷预检（由 `AIEV-163` 承接，不自造未立项 `POST /leases/reset`），并承接历史数据留存清理（`AIEV-166`）与并发压测/灾备恢复/可用率（`AIEV-167`） |
 | **C7. 下游业务消费** | L1/L2 | P06/P07/P08/P09–P12 | 事件 + `manifest_id / snapshot_id` | `AIEV-6～14` | 按冻结逐指标计划分流 P06/P07；混合路径等待评分完成与人工锁定后再由 P08 发快照；第⑥步支持回收到 P01 草稿与 P09 轻量 Diff |
 
 ---
@@ -878,7 +879,7 @@ sequenceDiagram
 | `review.completed` | P07 → Part A / P08 | `task_id, manifest_id, batch_id, round, locked_result_id, purpose, flow_id` | 人工评审批次满足仲裁/抽检并锁定完成（仲裁明细经 `locked_result_id` 查询） | 仅锁定后放行 P08 汇总；按 `(batch_id, round)` 幂等 |
 | `snapshot.published` | P08 → P09–P12 / Part A | `snapshot_id, manifest_id, selection_hash, flow_id, published_at` | 不可变结果快照发布（`verdict / gate_pass / task_id / supersedes_id` 统一经 `op033` 读取不可变快照实体） | 全视图同源读取；按 `snapshot_id` 幂等，严禁被新轮篡改 |
 | `pack.revoked` | P13 → 全受影响模块 | `grant_id, policy_version, revoked_at` | 权限授予实时撤销（受影响任务绑定列表由 `policy` 投影计算） | 撤权瞬间同步接口即 403，消息仅刷新缓存与前端视图 |
-| `usage.recorded` | 执行层 / P14 → P14 / Part A | `usage_id, source_event_key, quantity, unit` | 资源/调用计量记账（金额与任务归属经 P14 预算账本投影查询） | 按 `source_event_key` 幂等去重 |
+| `usage.recorded` | 执行层 / P15 资源池（`AIEV-163`） → P14（`AIEV-16`） / Part A | `usage_id, source_event_key, quantity, unit` | 资源/调用计量记账（金额与任务归属经 P14 预算账本投影查询） | 按 `source_event_key` 幂等去重 |
 | `budget.exhausted` | P14 → Part A | `usage_id, account_id, work_id` | B2 预算到顶告警与停派信号（关联 `run_id / task_id` 经 `work_id` 投影反查） | 立即停派新试次、在途继续核查结算；按 `usage_id` 幂等 |
 | **Worker 完成队列**（AMQP `eval.events.v2`） | `dispatch` Outbox → Control Inbox | `work.completed`（必填：`work_id, work_attempt_id, owner_kind, owner_id, status, result_kind, result_hash, kind`；可选：`result_ref, node_id, flow_id`），路由 `work.completed.{validation,pilot,execute}` → `eval.work.{validation.registry,pilot.plan_compiler,execute.workflow}.v2` | 异步驱动接入验证、试评与正式执行完成投影 | Inbox 按 `event_id` 去重、业务提交后 ACK；退避 `5s/30s/120s/600s/1800s` 进 `.dlq`，按原 `event_id` 幂等重放 |
 
@@ -915,9 +916,12 @@ sequenceDiagram
 1. **须与相关 Owner 共同评审确认的 3 项合同细项**：
    - ① **`A8-07` 暂停与三类 `WAITING` 恢复契约**（`AIEV-5` + 流程编排 Owner）：明确无在途尝试的用户暂停命令、持久化位置及恢复授权/版本/幂等（保留 `op024` 仅用于真实检查点）；
    - ② **外部回传两阶段预核验/终态绑定时点与 `op011`（`A-NEW-05`）承接范围**（`AIEV-5` + 数据处理 Owner + 方案管理 Owner）：确认冻结前材料预核验如何衔接冻结后 `manifest_id + flow_id` 绑定，以及多包采信与 AC-09 行级补传归入 `op011` 扩展参数还是 `op105`；
-   - ③ **受控资源运维复位端点与现有 `op064/066` 衔接**（`AIEV-4/5` + P14/P15 Owner）：沿用既有 OpenAPI 先补映射，不自造未立项 `POST /leases/reset`。
-2. **待龙海燕终审拍板的看板治理与非 B1 阻断项**：
-   - ① `AIEV-36`（`op066/op111`）由 P14（`AIEV-16`）归口、P02 仅记依赖；② `AIEV-1` 下补建 P15 顶层 Issue 及 Owner，WP-13 后续证据增量单一归口 P08（`AIEV-10`）；③ `DEC-104-03/04/05/06` 沿用原节点裁定。
+   - ③ **受控资源运维复位端点与现有 `op064/066` 衔接**（`AIEV-4/5` + P15 `AIEV-163` 王健）：沿用既有 OpenAPI 先补映射，不自造未立项 `POST /leases/reset`。
+2. **看板治理对齐状态（2026-12-21 已按最新看板口径落位）**：
+   - ① **`AIEV-36`（`op066/op111`）**：继续挂在 `AIEV-5`（龙海燕）做人工真机联调取证；设备登记与人工续租底座能力已从原 P14 拆出至 **`AIEV-163`**（挂 P15 `AIEV-160`，王健负责）；
+   - ② **P15 顶层任务与 Part C 承接子单已全部落位**：`AIEV-1` 下已建 P15 顶层任务 **`AIEV-160`**（P15-1 王健 / P15-2 孙鸿喆），并补齐受控设备资源池 **`AIEV-163`**（王健）、P01 利益披露 **`AIEV-164`**（挂 `AIEV-2`，龙海燕）、P08 证据增量与文本/视频上限 **`AIEV-165`**（挂 `AIEV-10`，田庆博）、P15-1 数据留存与审计 **`AIEV-166`**（王健）、P15-2 并发压测/灾备/可用率 **`AIEV-167`**（孙鸿喆）；
+   - ③ **P14 预算审批流后置**：`AIEV-16`（P14 V2.4）聚焦纯预算与成本，V1 已裁减预算增额与飞书/OA 审批流，P02 关联用例 `AC-R2-03a`（`P14-APPROVE`）后置至 B2/后续版本，不阻断 B1 验收；
+   - ④ `DEC-104-03/04/05/06` 沿用原节点裁定；P09（`AIEV-11`）与 P12（`AIEV-14`）保持原规划待指定负责人状态。
 
 ### 8.3 真实验证边界与零成本回滚声明
 
