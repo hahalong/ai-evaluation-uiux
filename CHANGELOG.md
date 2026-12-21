@@ -1,5 +1,9 @@
 # 更新记录
 
+## 2026-12-21
+
+- Sync `P02-BL-1.1` Part C ownership and board tracking (`R4.2` review branch): update P15 top-level issue (`AIEV-160`), split controlled device resource pool from P14 to P15 (`AIEV-163`, Wang Jian), link newly created Part C follow-up sub-issues (`AIEV-164`–`AIEV-167`), align `AIEV-36` resource dependency, and mark P14 V1 budget approval (`AC-R2-03a`) deferred to B2/later across PRD Markdown, HTML reader, R4 CSVs, and `docs/p02-bl-1.1/baseline.md`.
+
 ## 2026-12-16 · AIEV-131 · P02 模块基线 P02-BL-1.1（唯一分层基线）
 
 - 按龙海燕指示，以 P02 细化 PRD 审阅版 R4.1 与 R6 可交互原型作为 P02 细化 PRD 和交互基线，按 Part A／B／C 分层；新增在线基线页、R4.1 阅读页、R6 原型页，以及追溯矩阵、接口映射、评审记录和 SHA-256 清单。

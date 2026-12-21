@@ -10,11 +10,11 @@
 
 | 基线项 | 文件 | SHA-256 | 来源 SHA-256 | 处理 |
 | --- | --- | --- | --- | --- |
-| P02 模块详细 PRD 审阅版 R4.1（在线阅读） | `dist/p02-bl-1.1/prd-r4.1.html` | `21b49fba0bf69b8ac851c8976c564f406907f193340120657b5af9fd0922910d` | `f6dae61f82d1f5ed5484272bbb26c0dca43441379e4c572298512bcf4f66c118` | 中性措辞 |
-| P02 模块详细 PRD R4.1（Markdown 源） | `docs/p02-bl-1.1/P02模块详细PRD_R4.1.md` | `c8cc11d03c5e8df468566368366d2c18e5e8053e5e98123d411edd6dbfb97d49` | `58bbefd3ab3da3c1aaae723ce40d5c9746d1a7dab78d9b8cd1e5c89576e80737` | 中性措辞 |
+| P02 模块详细 PRD 审阅版 R4.1（在线阅读） | `dist/p02-bl-1.1/prd-r4.1.html` | `679ef377394d947a8e96f46e96e0db9bbcac9ca7ccc2c23492bf845738b437f6` | `f6dae61f82d1f5ed5484272bbb26c0dca43441379e4c572298512bcf4f66c118` | 中性措辞 |
+| P02 模块详细 PRD R4.1（Markdown 源） | `docs/p02-bl-1.1/P02模块详细PRD_R4.1.md` | `c9154927b9a13e273ccf90bc75b2ff9cab3be522e3ecf86b87cd8cdbc693fc84` | `58bbefd3ab3da3c1aaae723ce40d5c9746d1a7dab78d9b8cd1e5c89576e80737` | 中性措辞 |
 | P02 模块独立可交互 UI/UX 原型 R6 | `dist/p02-bl-1.1/prototype-r6.html` | `3a6c86a4ae99596b53b111b5f040f86c33405cb5cc9a7549e26fed09f0e7ec3a` | `f5d0cbcdb37b92ef91c69f63e85460d1f945a5dedab1467a86be31f12efe06b1` | 中性措辞 |
-| 统一验收追溯矩阵 R4 | `docs/p02-bl-1.1/统一验收追溯矩阵_R4.csv` | `8174e0ad6efd74f4324e4f2fae3eeea487bfe39c40c209a5221512b4974821e3` | `8174e0ad6efd74f4324e4f2fae3eeea487bfe39c40c209a5221512b4974821e3` | 原样 |
-| 任务挂载与接口操作映射表 R4 | `docs/p02-bl-1.1/任务挂载与接口操作映射表_R4.csv` | `fe68f59e4b1b96b0933726218bdf8e525d57a8a85de6984c6477411c31f2fd8c` | `fe68f59e4b1b96b0933726218bdf8e525d57a8a85de6984c6477411c31f2fd8c` | 原样 |
+| 统一验收追溯矩阵 R4 | `docs/p02-bl-1.1/统一验收追溯矩阵_R4.csv` | `df8253893e0c900d95ffc9ca5b0fb52847575aef11304d34466a275138cb0257` | `8174e0ad6efd74f4324e4f2fae3eeea487bfe39c40c209a5221512b4974821e3` | 原样 |
+| 任务挂载与接口操作映射表 R4 | `docs/p02-bl-1.1/任务挂载与接口操作映射表_R4.csv` | `1ec2c8584058a027606dd3add4b053db27fedabec7e3ea57bf4de6fee786f427` | `fe68f59e4b1b96b0933726218bdf8e525d57a8a85de6984c6477411c31f2fd8c` | 原样 |
 | R4 PM 增量复核记录 | `docs/p02-bl-1.1/reviews/R4_PM增量复核记录.md` | `d75e9514b3ab47c17e79329603c72353b2aa738869c65cdd6f6a460cbc4175f6` | `d75e9514b3ab47c17e79329603c72353b2aa738869c65cdd6f6a460cbc4175f6` | 原样 |
 | R6 Architect V5 复核结论 | `docs/p02-bl-1.1/reviews/R6_Architect_V5复核.md` | `a547d5caeb46fbdba86f4511ac1be5a4901ac17f44eb2325bf60e2d786f10a1b` | `a547d5caeb46fbdba86f4511ac1be5a4901ac17f44eb2325bf60e2d786f10a1b` | 原样 |
 | R6 Architect V4 意见闭环矩阵 | `docs/p02-bl-1.1/reviews/R6_ArchitectV4意见闭环矩阵.md` | `343de84119ab677ea28faea8930cc512ae50b08df1bf0ddcffa2b28ce20f3086` | `343de84119ab677ea28faea8930cc512ae50b08df1bf0ddcffa2b28ce20f3086` | 原样 |
@@ -77,7 +77,8 @@
 | 版本 | 日期 | 变更 | 状态 |
 | --- | --- | --- | --- |
 | P02-BL-1.0 | 2026-12-09 | AIEV-40 R3 送审版本冻结 | 已确认全局基线（2026-12-09） |
-| P02-BL-1.1 | 2026-12-16 | AIEV-131 唯一分层基线：R4.1 细化 PRD＋R6 原型＋PR #15 整体原型 `b7a8f5b` | 龙海燕同意作为基线版本，PR 待合并 |
+| P02-BL-1.1 | 2026-12-16 | AIEV-131 唯一分层基线：R4.1 细化 PRD＋R6 原型＋PR #15 整体原型 `b7a8f5b` | 已合并入库（PR #16） |
+| P02-BL-1.1（R4.2 看板同步） | 2026-12-21 | 按最新看板口径同步 Part C 归属与承接子单（P15 `AIEV-160`、受控设备资源池 `AIEV-163`、补建 `AIEV-164～167`、`AIEV-36` 口径对齐、P14 V1 预算审批流后置），不改业务规则/接口/原型/11 张图/260 条 ID | 评审分支待龙海燕确认 |
 
 ## 8. 走查记录
 
