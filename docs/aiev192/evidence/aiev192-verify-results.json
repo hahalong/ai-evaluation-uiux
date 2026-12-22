@@ -1,0 +1,372 @@
+{
+  "total": 73,
+  "passed": 73,
+  "failed": 0,
+  "results": [
+    {
+      "id": "UX-10-SIDEBAR",
+      "status": "PASS",
+      "detail": "侧栏路线图统一为 89 页（实测：全平台 89 页总览\n89 页）"
+    },
+    {
+      "id": "UX-12-ARCHIVE",
+      "status": "PASS",
+      "detail": "原版归档链接运行时自动配置 target=_blank 保留当前演示现场"
+    },
+    {
+      "id": "UX-14-FOOTER-900",
+      "status": "PASS",
+      "detail": "1440x900 侧栏底栏完整可见（verBottom=890.0 <= 900）"
+    },
+    {
+      "id": "UX-07-OVERVIEW",
+      "status": "PASS",
+      "detail": "概览近期任务清晰展示方案/运行/清理/质量/验收五维状态"
+    },
+    {
+      "id": "UX-15-OVERVIEW-BTN",
+      "status": "PASS",
+      "detail": "概览「打开」按钮单行不拆字（height=21.0px）"
+    },
+    {
+      "id": "UX-14-NO-JUMP",
+      "status": "PASS",
+      "detail": "1440px 跨模块切换侧栏宽度稳定无跳变（224->224->224px）"
+    },
+    {
+      "id": "UX-001-ASSET-FOLD",
+      "status": "PASS",
+      "detail": "1440x900 资产中心首屏直接展示核心操作与有效数据行（首行底边 y=618px）"
+    },
+    {
+      "id": "UX-002-003-ASSET-FILTERS",
+      "status": "PASS",
+      "detail": "资产页拆分为适用对象/状态/密级标签三独立筛选栏，按内容配宽且带一键清空"
+    },
+    {
+      "id": "UX-10-NO-DIRECTIONAL",
+      "status": "PASS",
+      "detail": "用例集详情操作指引已去方位化（不写死「右上角」）"
+    },
+    {
+      "id": "UX-04-CLEAN-CANVAS",
+      "status": "PASS",
+      "detail": "正常业务画布零「页面六态」调试控件残留"
+    },
+    {
+      "id": "UX-01-GATE",
+      "status": "PASS",
+      "detail": "零配对不可比差值置灰不计算（4 处），且「申请候选基线」强门禁拦截（门禁阻断：当前快照不可比（零配对或混杂草稿）；快照结论为「暂不能判定」，未达绝对通过门槛；）"
+    },
+    {
+      "id": "UX-04-SIM-BANNER",
+      "status": "PASS",
+      "detail": "从演示条件抽屉开启模拟态后清晰标识「演示状态模拟中」"
+    },
+    {
+      "id": "UX-04-SIM-RESET",
+      "status": "PASS",
+      "detail": "一键还原正常视图后恢复干净业务画布"
+    },
+    {
+      "id": "UX-02-SINGLE-FILTER",
+      "status": "PASS",
+      "detail": "评测任务台账仅存在唯一数据驱动筛选栏，已彻底移除第二套重复注入筛选"
+    },
+    {
+      "id": "UX-02-NO-ASSET-STATES",
+      "status": "PASS",
+      "detail": "任务筛选剔除资产发布态等不适用选项"
+    },
+    {
+      "id": "UX-02-ZERO-MATCH",
+      "status": "PASS",
+      "detail": "组合筛选至零结果计数同步为 0 / 5"
+    },
+    {
+      "id": "UX-02-RESET",
+      "status": "PASS",
+      "detail": "一键清空后恢复全部 5 / 5 有权任务并回到第 1 页"
+    },
+    {
+      "id": "UX-05-NO-EARLY-TICK",
+      "status": "PASS",
+      "detail": "新建空白任务第①步时第②步不提前打绿勾（实测：待确认 · 第 2 步（推荐） 数据与评价方式）"
+    },
+    {
+      "id": "UX-05-COUNT-SPLIT",
+      "status": "PASS",
+      "detail": "摘要条分列数据条目/用例数/预计执行次数并标注基于默认推荐待确认"
+    },
+    {
+      "id": "UX-06-INSIDE-STEP1",
+      "status": "PASS",
+      "detail": "执行路径已收编至①需求与对象卡片内部首项"
+    },
+    {
+      "id": "UX-06-SWITCH-MODAL",
+      "status": "PASS",
+      "detail": "切换执行路径前弹出明确影响清单（保留项/需重配项/失效项）"
+    },
+    {
+      "id": "UX-06-CANCEL-KEEP",
+      "status": "PASS",
+      "detail": "取消切换路径后原路径与配置保持不变"
+    },
+    {
+      "id": "UX-006-MANUAL-NAME",
+      "status": "PASS",
+      "detail": "手工修改任务名后切换被测对象，人工输入不被推荐值覆盖"
+    },
+    {
+      "id": "UX-007-OWNER-EXPLAIN",
+      "status": "PASS",
+      "detail": "第①步清晰说明「唯一绑定责任人」职责边界、唯一性与 P13 变更入口"
+    },
+    {
+      "id": "UX-03-LEAVE-LAYOUT",
+      "status": "PASS",
+      "detail": "离开草稿弹窗具备正文说明且三按钮统一收口底部操作栏"
+    },
+    {
+      "id": "UX-03-ESC-STAY",
+      "status": "PASS",
+      "detail": "按 Esc 关闭弹窗等同继续编辑，输入完整保留"
+    },
+    {
+      "id": "UX-03-SAVE-FAIL-STAY",
+      "status": "PASS",
+      "detail": "模拟保存失败留在原页提示重试，不丢稿"
+    },
+    {
+      "id": "UX-08-HASH-SYNC",
+      "status": "PASS",
+      "detail": "打开任务第⑥步自动同步深链 Hash（/eval/tasks/TASK-2026-001/snapshot/SNAP-TASK-2026-001-r1）"
+    },
+    {
+      "id": "UX-08-COPY-BTN",
+      "status": "PASS",
+      "detail": "已保存任务页提供「复制深链」入口"
+    },
+    {
+      "id": "UX-11-STEP6-COPILOT",
+      "status": "PASS",
+      "detail": "第⑥步 AI 助手动态聚焦未判定/失败回收/验收建议，且默认收起无关目标草稿选择器"
+    },
+    {
+      "id": "UX-13-1440-AI-OPEN",
+      "status": "PASS",
+      "detail": "1440x900 展开 AI 侧栏下「回收到用例集」完整可读且操作双标不混同"
+    },
+    {
+      "id": "UX-14-FOOTER-800",
+      "status": "PASS",
+      "detail": "1280x800 屏高下侧栏底栏完整可见（verBottom=790.0 <= 800）"
+    },
+    {
+      "id": "UX-13-1280-AI-OPEN",
+      "status": "PASS",
+      "detail": "1280x800 展开 AI 侧栏下「回收到用例集」仍可达可点击"
+    },
+    {
+      "id": "UX-08-INVALID-LINK",
+      "status": "PASS",
+      "detail": "失效任务深链正确展示 NOT_FOUND_404 引导卡片"
+    },
+    {
+      "id": "UX-09-EXPLORE-NONADMIN",
+      "status": "PASS",
+      "detail": "P13-UI-04 补齐 TASK-2026-002 名称/档位，非管理员展示只读说明与申请/催办入口"
+    },
+    {
+      "id": "UX-09-NO-HARDCODED",
+      "status": "PASS",
+      "detail": "权限表已消除重复硬编码「需张工（管理员）操作」"
+    },
+    {
+      "id": "UX-09-REQ-SUBMIT",
+      "status": "PASS",
+      "detail": "非管理员成功提交权限变更/催办申请并留审计"
+    },
+    {
+      "id": "UX-09-MIN-PRIV",
+      "status": "PASS",
+      "detail": "无关非管理员在权限表不暴露无权任务名称与人员（防跨域暴露）"
+    },
+    {
+      "id": "UX-11-READONLY-ROLE",
+      "status": "PASS",
+      "detail": "只读角色打开 AI 助手自动隐藏写入/起草动作"
+    },
+    {
+      "id": "UX-15-ROADMAP-BTN",
+      "status": "PASS",
+      "detail": "路线图「进入高保真页 →」单行不孤立折行（height=27.0px）"
+    },
+    {
+      "id": "UX-16-MOBILE-390",
+      "status": "PASS",
+      "detail": "390x844 顶栏收敛成功（overflow=False, topbarH=77px, mainTop=137px, 「⋯」菜单可见）"
+    },
+    {
+      "id": "UX-16-MOBILE-MENU",
+      "status": "PASS",
+      "detail": "移动端「⋯」菜单收纳职责速查/帮助/演示条件并保留不外传警示"
+    },
+    {
+      "id": "CS-01-COLD-START",
+      "status": "PASS",
+      "detail": "进入零预置资产冷启动模式：对象/任务/数据/用例/模板/金标/标准均为空态"
+    },
+    {
+      "id": "UX-004-CS03-NO-OBJ",
+      "status": "PASS",
+      "detail": "冷启动第①步清晰呈现缺被测对象分权引导"
+    },
+    {
+      "id": "CS-05-LOSSLESS-RETURN",
+      "status": "PASS",
+      "detail": "跳出登记被测对象后无损返回第①步，原手填任务名不丢失且自动回填新对象"
+    },
+    {
+      "id": "UX-005-CS06-NO-TPL",
+      "status": "PASS",
+      "detail": "缺少场景模板明确提示「不阻断首次评测」并提供跳出新建模板入口"
+    },
+    {
+      "id": "CS-06-STEP2-GUIDE",
+      "status": "PASS",
+      "detail": "冷启动第②步无资产时提供导入数据集/新建用例集/新建模板引导"
+    },
+    {
+      "id": "UX-010-5-STAGES",
+      "status": "PASS",
+      "detail": "裁判校准页完整展示 5 阶段（准备金标→审批标准→计划冻结→运行校准→独立签发）状态、处理人与下一步"
+    },
+    {
+      "id": "CS-12-13-BLOCK-NO-STD",
+      "status": "PASS",
+      "detail": "冷启动缺金标与预先批准标准时，冻结与运行封存校准均被强制拦截"
+    },
+    {
+      "id": "REDLINE-2-SELF-GOLD",
+      "status": "PASS",
+      "detail": "P0 红线 2：待校准 AI 裁判自造金标被严格拦截（JUDGE_CANNOT_SELF_GOLD）"
+    },
+    {
+      "id": "CS-10-3DOMAIN-MUTEX",
+      "status": "PASS",
+      "detail": "开发/验证/封存留出三域来源组重叠被拦截"
+    },
+    {
+      "id": "REDLINE-4-SEALED-MASK",
+      "status": "PASS",
+      "detail": "P0 红线 4：无封存权限账号查看金标详情时严格隐藏留出集逐例答案"
+    },
+    {
+      "id": "CS-14-EXPOSED-RETIRE",
+      "status": "PASS",
+      "detail": "留出集逐例曝光后立即标为 EXPOSED 退役并禁止再用于正式校准"
+    },
+    {
+      "id": "CS-13-CALIB-FREEZE",
+      "status": "PASS",
+      "detail": "补齐金标与已批标准后成功冻结校准计划并锁定门槛"
+    },
+    {
+      "id": "CS-14-NO-AUTO-ISSUE",
+      "status": "PASS",
+      "detail": "运行封存校准达标后不自动发证，等待独立质量审核人签发"
+    },
+    {
+      "id": "REDLINE-1-NO-SELF-ISSUE",
+      "status": "PASS",
+      "detail": "P0 红线 1：校准运行者本人无法自签资格"
+    },
+    {
+      "id": "CS-14-QA-ISSUED",
+      "status": "PASS",
+      "detail": "独立质量审核人成功签发 90 天正式资格，五阶段全部达成"
+    },
+    {
+      "id": "REV01-HAS-PUB-CS",
+      "status": "PASS",
+      "detail": "冷启动已发布用例集可供第②步选择"
+    },
+    {
+      "id": "REV01-STEP2-BLOCK",
+      "status": "PASS",
+      "detail": "REV-01：冷启动未发证 AI 裁判 M-FACT 在第②步即触发 UNCERTIFIED_JUDGE_BLOCKED 阻断并给出裁判校准入口"
+    },
+    {
+      "id": "REV01-NEXT-DISABLED",
+      "status": "PASS",
+      "detail": "REV-01：含未发证 AI 裁判时第②步「下一步」按钮被禁用，无法进入试评与冻结"
+    },
+    {
+      "id": "REV01-CALIB-UNBLOCKED",
+      "status": "PASS",
+      "detail": "REV-01：完成路径 B 五阶段校准并由质审签发 90 天资格后，返回任务草稿阻断解除且可推进试评"
+    },
+    {
+      "id": "REV01-TRIAL-AFTER-CALIB",
+      "status": "PASS",
+      "detail": "REV-01：裁判发证后第③步试评顺利通过并生成明细回执"
+    },
+    {
+      "id": "REV02-403-REVIEWER",
+      "status": "PASS",
+      "detail": "REV-02：无权角色 reviewer 打开 TASK-2026-001 快照深链触发 403 且零泄露任务名/快照号/样本明细"
+    },
+    {
+      "id": "REV02-403-COST",
+      "status": "PASS",
+      "detail": "REV-02：无权角色 cost 打开 TASK-2026-001 快照深链触发 403 且零泄露任务名/快照号/样本明细"
+    },
+    {
+      "id": "REV02-AUTH-UNLOCK",
+      "status": "PASS",
+      "detail": "REV-02：切回授权评测负责人后同一深链正常打开第⑥步快照"
+    },
+    {
+      "id": "REV03-CS-3FILTERS",
+      "status": "PASS",
+      "detail": "REV-03：用例集主工作台具备「适用对象 / 状态 / 密级标签」三个独立筛选器"
+    },
+    {
+      "id": "REV03-CS-FILTER-COMBO",
+      "status": "PASS",
+      "detail": "REV-03：用例集密级筛选与一键清空正常（全量=共 6 条，筛机密=共 3 条，清空=共 6 条）"
+    },
+    {
+      "id": "REV04-P13-NO-PREFILL-LEAK",
+      "status": "PASS",
+      "detail": "REV-04：无权角色点击 P13 页顶申请变更按钮时，任务编号默认留空，绝不预填 TASK-2026-001"
+    },
+    {
+      "id": "REV04-P13-ROW-PREFILL",
+      "status": "PASS",
+      "detail": "REV-04：有权成员点任务行申请变更时准确预填该任务编号"
+    },
+    {
+      "id": "REV05-PARTIAL-OVERLAP",
+      "status": "PASS",
+      "detail": "REV-05：同数据集部分样本重叠（paired=2, unpaired=2）准确判定为「部分可比（归因受限）」并阻断正式基线申请"
+    },
+    {
+      "id": "REV06-EST-COUNT-MATCH",
+      "status": "PASS",
+      "detail": "REV-06：顶部摘要条（122 次）与第②步统计条（122 次）预计执行次数口径完全一致（ds=DS-OFFICE-PDF, cs=CS-OFFICE-01）"
+    },
+    {
+      "id": "UX-10-V14-ENTRY",
+      "status": "PASS",
+      "detail": "dist/aiev94-v1.4/index.html 同样保持 89 页统一口径"
+    },
+    {
+      "id": "ZERO-CONSOLE-ERRORS",
+      "status": "PASS",
+      "detail": "全流程控制台报错 0 条，页面异常 0 条（console=[], page=[]）"
+    }
+  ]
+}

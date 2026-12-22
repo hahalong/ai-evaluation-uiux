@@ -994,9 +994,10 @@
       bannerTone = "alert-warning";
       bannerText = `两份快照的数据集／用例集不一致或配对成功独立样本为 ${pairedCount}（未配对 ${unpairedCount}、未知/缺失 ${unknownCount}），材料不足，禁止单因子归因、正式选型、基线晋升申请及跨快照无所属样本转单。`;
       canTransferDiag = false;
-    } else if (conditionDiffs.length > 0 || unknownCount > 0 || dupCount > 0) {
+    } else if (conditionDiffs.length > 0 || unknownCount > 0 || dupCount > 0 || unpairedCount > 0) {
       const reasons = [
         ...conditionDiffs,
+        unpairedCount > 0 ? `存在 ${unpairedCount} 项未配对样本（仅按共同有效交集作描述性对比）` : "",
         unknownCount > 0 ? `存在 ${unknownCount} 项未知／待人工锁定样本` : "",
         dupCount > 0 ? `存在 ${dupCount} 项重复键` : "",
       ].filter(Boolean);
@@ -1004,7 +1005,7 @@
       comparabilityTone = "warning";
       attributionLabel = "仅描述性对比";
       bannerTone = "alert-warning";
-      bannerText = `受限于以下快照实况（${reasons.join("；")}），本报告限制单因子因果结论，仅可作描述性分析。`;
+      bannerText = `受限于以下快照实况（${reasons.join("；")}），本报告限制单因子因果结论，仅可作描述性分析，不可直接申请正式基线。`;
       canTransferDiag = true;
     }
 
@@ -1191,7 +1192,10 @@
   }
 
   function wrapSixState(pageRef, title, batch, reqRef, opts, normalHtml) {
+    ext.lastRenderedPageRef = pageRef;
+    ext.lastRenderedPageTitle = title;
     const cur = ext.uiStateByPage[pageRef] || "normal";
+    const curLabel = SIX_STATES.find((s) => s.k === cur)?.label || cur;
     const o = opts || {};
     let body = normalHtml;
     if (cur === "loading") {
@@ -1253,16 +1257,26 @@
           <button class="btn btn-secondary btn-sm" data-ext-jump="P15-UI-02">查看 P15-UI-02 动作账本</button>
         </div></div>`;
     }
+    const showDemoSwitcher = Boolean(ext.showSixStateBar);
+    const simBanner = cur !== "normal" ? `
+      <div class="alert alert-warning demo-sim-banner" data-demo-sim-active="${esc(cur)}" style="margin-bottom:10px;">
+        <div><strong>演示状态模拟中（${esc(curLabel)}）：</strong>当前仅模拟前端展示态，不影响任何真实业务数据、权限或判定结论。</div>
+        <button type="button" class="btn btn-secondary btn-sm" data-ext-reset-state="${esc(pageRef)}">一键还原正常视图</button>
+      </div>
+    ` : "";
     return `
       <div class="ext-toolbar" data-ext-page="${pageRef}">
         <div class="ext-meta" data-batch="${esc(batch)}" data-requirement="${esc(reqRef)}">
           <strong>${esc(title)}</strong>
         </div>
-        <div class="state-switcher" role="group" aria-label="六态页面切换">
-          <span class="muted" style="font-size:11.5px;">页面六态：</span>
-          ${SIX_STATES.map((s) => `<button class="state-pill ${cur === s.k ? "active" : ""}" data-ext-state="${s.k}" data-ext-page-ref="${pageRef}">${s.label}</button>`).join("")}
-        </div>
+        ${showDemoSwitcher ? `
+          <div class="state-switcher" role="group" aria-label="六态页面切换">
+            <span class="muted" style="font-size:11.5px;">演示六态：</span>
+            ${SIX_STATES.map((s) => `<button class="state-pill ${cur === s.k ? "active" : ""}" data-ext-state="${s.k}" data-ext-page-ref="${pageRef}">${s.label}</button>`).join("")}
+          </div>
+        ` : ""}
       </div>
+      ${simBanner}
       ${body}
     `;
   }
@@ -1272,6 +1286,7 @@
     const { state, role } = ctx;
     ext.activeRoleId = role.id;
     ext.activeRoleName = role.name;
+    ext.showSixStateBar = Boolean(state && state.demoFlags && state.demoFlags.showSixStateBar);
     reconcileDrafts(ctx);
     const isAdmin = role.id === "admin";
     const isQa = role.id === "qa_auditor";
@@ -1999,7 +2014,7 @@
                 <td class="mono">${esc(b.id)}</td><td><strong>${esc(b.scope)}</strong></td><td class="mono">${esc(b.snapshot)}</td>
                 <td>${esc(b.metric)}</td><td>${esc(b.approvedBy)}</td>
                 <td>${badge(b.status, b.status === "当前生效" ? "success" : "warning")}</td>
-                <td>${b.status === "待审批" ? ((isBiz || isQa) ? `<button class="btn btn-primary btn-sm" data-ext-approve-bl="${esc(b.id)}" ${b.eligible===false?"disabled":""}>批准晋升基线</button>` : `<span class="muted">需赵经理／周经理批准</span>`) : `<span class="muted">只读归档</span>`}</td>
+                <td>${b.status === "待审批" ? ((isBiz || isQa) ? `<button class="btn btn-primary btn-sm" data-ext-approve-bl="${esc(b.id)}" ${b.eligible===false?"disabled":""}>批准晋升基线</button>` : `<span class="muted">需业务负责人或质量审核人批准</span>`) : `<span class="muted">只读归档</span>`}</td>
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
@@ -4212,8 +4227,16 @@
 
   window.AI_EVAL_EXT_MODULE = {
     PAGE_ROUTES,
+    SIX_STATES,
     reset() { ext = createExtState(); },
     getState() { return ext; },
+    setPageState(pageRef, stateKey) {
+      if (!pageRef) return;
+      ext.uiStateByPage[pageRef] = stateKey || "normal";
+    },
+    resetAllPageStates() {
+      Object.keys(ext.uiStateByPage).forEach((k) => { ext.uiStateByPage[k] = "normal"; });
+    },
     reconcileDrafts,
     analyzeExperimentComparison,
     wrapPage: wrapSixState,
