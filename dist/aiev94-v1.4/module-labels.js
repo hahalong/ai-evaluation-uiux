@@ -94,7 +94,7 @@
     if (el.id === "btn-new-formal") {
       return describe("FR-P02-04", main.querySelector("[data-spec-group]") ? context.owner : "P01 P13");
     }
-    if (el.dataset.evalTab === "specialists") {
+    if (el.dataset.qualityTab === "specialists" || el.dataset.evalTab === "specialists") {
       return target(main.querySelector(".active[data-spec-group]")) || tabs.specGroup.p03;
     }
     return target(el) || actions.find(([selector]) => el.matches(selector))?.[1];

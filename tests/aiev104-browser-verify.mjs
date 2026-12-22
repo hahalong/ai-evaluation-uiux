@@ -39,6 +39,43 @@ async function capturePage(name) {
 }
 
 async function click(sel) {
+  if (sel === '[data-eval-tab="specialists"]') {
+    await click('[data-nav-mod="quality"]');
+    return click('[data-quality-tab="specialists"]');
+  }
+  if (sel === '[data-asset-sub="scorejobs"]') {
+    await click('[data-nav-mod="eval"]');
+    await click('[data-eval-tab="runs"]');
+    return click('[data-runs-sub="scorejobs"]');
+  }
+  if (sel === '[data-asset-sub="drift"]') {
+    await click('[data-nav-mod="quality"]');
+    await click('[data-quality-tab="continuous"]');
+    return click('[data-quality-sub="P06-UI-06"]');
+  }
+  if (sel === '[data-runs-sub="ciapi"]') {
+    await click('[data-nav-mod="quality"]');
+    await click('[data-quality-tab="continuous"]');
+    return click('[data-quality-sub="P08-UI-07"]');
+  }
+  if (sel === '[data-runs-sub="operations"]') {
+    if (!await exists('[data-nav-sub="ops"]')) await click("#btn-toggle-admin");
+    await click('[data-nav-sub="ops"]');
+    return click('[data-admin-sub="P15-UI-02"]');
+  }
+  if (sel.startsWith('[data-eval-tab=') && !await exists(sel)) {
+    await click('[data-nav-mod="eval"]');
+  }
+  if (sel.startsWith('[data-runs-sub=') && !await exists(sel)) {
+    await click('[data-nav-mod="eval"]');
+    await click('[data-eval-tab="runs"]');
+  }
+  if ((sel.startsWith('[data-asset-cat=') || sel.startsWith('[data-asset-sub=')) && !await exists(sel)) {
+    await click('[data-nav-mod="assets"]');
+  }
+  if (sel.startsWith('[data-quality-tab=') && !await exists(sel)) {
+    await click('[data-nav-mod="quality"]');
+  }
   if ((sel === "#m-close" || sel === "#m-cancel") && !await exists(sel)) sel = "#review-close";
   if (["#btn-add-member","#btn-open-cs-confirm"].includes(sel) && await exists("#meta-name")) {
     await setVal("#meta-name", "普通评测用例集");
@@ -144,10 +181,11 @@ async function setVal(sel, val) {
     if (!await getVal("#prepare")) {
       await click('[data-goto-step="1"]');
       await setVal("#path", "已有记录接收");
+      if (await exists("#m-path-confirm")) await click("#m-path-confirm");
       await setVal("#prepare", "合成 v1 · 已授权 · 离线评测");
       await click('[data-goto-step="2"]');
     }
-    val = "外部已有记录回传（离线数据回灌）";
+    val = "离线评测（上传结果评测）";
   }
   if (sel === "#import-task" || sel === "#import-flow" || sel === "#import-outcome") {
     const needOpen = await browser.eval(`!document.querySelector(${JSON.stringify(sel)})`);

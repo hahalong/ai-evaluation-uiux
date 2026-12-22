@@ -19,11 +19,10 @@ async function verify(browser, entry, width) {
   assert.match(await label(title), /主责 P12/);
   assert.match(await label("#ov-new-task"), /FR-P02-04/);
   if (width < 800) await click("#btn-mobile-nav");
-  await click('[data-nav-mod="eval"]');
-  await click('[data-eval-tab="specialists"]');
+  await click('[data-nav-mod="quality"]');
+  await click('[data-quality-tab="specialists"]');
   await click('[data-spec-group="p05"]');
   assert.match(await label(title), /主责 P05.*协作 P02 \/ P06.*FR-P05-01、FR-P05-02/);
-  assert.match(await label("#btn-new-formal"), /主责 P02.*P05.*FR-P02-04/);
   assert.match(await label(".alert-info"), /FR-P05-01$/);
   const save = "#ext-p05-obs-save";
   assert.match(await label(save), /P15.*FR-P05-02/);
@@ -49,7 +48,10 @@ async function verify(browser, entry, width) {
   assert.match(await label("[data-ext-sum-to-p07]"), /P07.*FR-P05-05/);
   await click('[data-spec-sub="P05-UI-05"]');
   assert.match(await label(title), /FR-P05-06/);
+  if (width < 800) await click("#btn-mobile-nav");
+  await click('[data-nav-mod="eval"]');
   await click('[data-eval-tab="tasks"]');
+  assert.match(await label("#btn-new-formal"), /主责 P02.*FR-P02-04/);
   const search = page.locator("#task-filter-q");
   await search.fill("TASK");
   await click(mode);
