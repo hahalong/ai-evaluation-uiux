@@ -70,3 +70,84 @@ test("AIEV-192: 核心门禁与交互整改函数在源码中完整落地（UX-0
   assert.ok(css.includes(".col-actions .btn") && css.includes("white-space: nowrap !important"), "缺少表格操作按钮防拆字样式");
   assert.ok(css.includes(".mobile-more-btn") && css.includes(".topbar-secondary-btn"), "缺少移动端 390px 顶栏收敛样式");
 });
+
+test("AIEV-192 R2: 独立复验 REV-01~REV-06 全部缺陷回归守卫", () => {
+  const vm = require("node:vm");
+  const app = read("dist/aiev94-v1.4/app.js");
+  const rm = read("dist/aiev94-v1.4/roadmap-data.js");
+
+  // REV-01: scoringProblem must resolve metric.defaultJudgeId when plan.scorer === "默认"
+  assert.ok(
+    app.includes('const effectiveScorerId = plan.scorer === "默认" ? metric?.defaultJudgeId : plan.scorer;') &&
+    app.includes("UNCERTIFIED_JUDGE_BLOCKED"),
+    "REV-01: scoringProblem 未解析默认裁判 defaultJudgeId 并阻断未发证 AI 裁判"
+  );
+
+  // REV-02: canViewTask enforces role-level task authorization on deep links
+  assert.ok(
+    app.includes("function canViewTask(tk, actor = getRoleObj())") &&
+    app.includes("if (!canViewTask(tk, getRoleObj()))"),
+    "REV-02: 深链 applyRouteFromHash 缺少角色任务级鉴权函数 canViewTask"
+  );
+
+  // REV-03: CaseSets left filter bar includes 3rd independent select #levelFilter
+  const csBlockIdx = app.indexOf("function renderCaseSetsInner");
+  const csBlock = app.slice(csBlockIdx, csBlockIdx + 3500);
+  assert.ok(
+    csBlock.includes('id="groupFilter"') && csBlock.includes('id="stateFilter"') && csBlock.includes('id="levelFilter"'),
+    "REV-03: 用例集主工作台缺失独立的 #levelFilter 筛选器"
+  );
+
+  // REV-04: openPermRequestModal never prefills hardcoded TASK-2026-001
+  const pmIdx = app.indexOf("const openPermRequestModal");
+  const pmBlock = app.slice(pmIdx, pmIdx + 800);
+  assert.ok(
+    pmBlock.includes('presetTaskId || ""') && !pmBlock.includes('presetTaskId || "TASK-2026-001"'),
+    "REV-04: P13 权限申请弹窗仍硬编码预填无权任务号 TASK-2026-001"
+  );
+
+  // REV-05: analyzeExperimentComparison flags partial overlap (unpairedCount > 0) as 部分可比
+  const sandbox = { window: {}, console };
+  vm.runInNewContext(rm, sandbox);
+  const ext = sandbox.window.AI_EVAL_EXT_MODULE;
+  const partialAna = ext.analyzeExperimentComparison(
+    { id: "EXP-PARTIAL", name: "部分重叠对比", variable: "对象版本", baseSnap: "SNAP-BASE-P", candSnap: "SNAP-CAND-P", isDraft: false, status: "已完成" },
+    {
+      tasks: [
+        {
+          id: "TASK-P1", datasetId: "DS-SAME", caseSetId: "CS-SAME", executionMode: "平台执行", verdictRuleVersion: "V1.4 §5.3",
+          snapshots: [{
+            id: "SNAP-BASE-P", verdict: "通过",
+            samples: [
+              { id: "A1", currScore: "通过", validity: "有效" },
+              { id: "A2", currScore: "通过", validity: "有效" },
+              { id: "A3", currScore: "通过", validity: "有效" },
+            ],
+          }],
+        },
+        {
+          id: "TASK-P2", datasetId: "DS-SAME", caseSetId: "CS-SAME", executionMode: "平台执行", verdictRuleVersion: "V1.4 §5.3",
+          snapshots: [{
+            id: "SNAP-CAND-P", verdict: "通过",
+            samples: [
+              { id: "A1", currScore: "通过", validity: "有效" },
+              { id: "A2", currScore: "不通过", validity: "有效" },
+              { id: "B9", currScore: "通过", validity: "有效" },
+            ],
+          }],
+        },
+      ],
+    }
+  );
+  assert.equal(partialAna.pairedCount, 2, "REV-05: 共同配对样本应为 2");
+  assert.equal(partialAna.unpairedCount, 2, "REV-05: 未配对样本应为 2");
+  assert.ok(partialAna.comparability.includes("部分可比"), `REV-05: 同数据集部分重叠应判为部分可比，实际为 ${partialAna.comparability}`);
+  assert.ok(partialAna.bannerText.includes("未配对样本"), "REV-05: 横幅应说明未配对样本原因");
+
+  // REV-06: unified scope counter drives both Step 2 and top #wiz-usage-summary
+  assert.ok(
+    app.includes("const computeTaskScopeCounts = (taskObj, scopeArr)") &&
+    app.includes("const { dsItemCnt: wizDsCnt, csItemCnt: wizCsCnt, overlapCnt: wizOverlapCnt, estExecCnt: wizTotalCnt } = scopeCounts;"),
+    "REV-06: 顶部摘要条与第②步统计条未共用统一去重计数函数"
+  );
+});

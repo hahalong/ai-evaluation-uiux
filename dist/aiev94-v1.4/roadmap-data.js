@@ -994,9 +994,10 @@
       bannerTone = "alert-warning";
       bannerText = `两份快照的数据集／用例集不一致或配对成功独立样本为 ${pairedCount}（未配对 ${unpairedCount}、未知/缺失 ${unknownCount}），材料不足，禁止单因子归因、正式选型、基线晋升申请及跨快照无所属样本转单。`;
       canTransferDiag = false;
-    } else if (conditionDiffs.length > 0 || unknownCount > 0 || dupCount > 0) {
+    } else if (conditionDiffs.length > 0 || unknownCount > 0 || dupCount > 0 || unpairedCount > 0) {
       const reasons = [
         ...conditionDiffs,
+        unpairedCount > 0 ? `存在 ${unpairedCount} 项未配对样本（仅按共同有效交集作描述性对比）` : "",
         unknownCount > 0 ? `存在 ${unknownCount} 项未知／待人工锁定样本` : "",
         dupCount > 0 ? `存在 ${dupCount} 项重复键` : "",
       ].filter(Boolean);
@@ -1004,7 +1005,7 @@
       comparabilityTone = "warning";
       attributionLabel = "仅描述性对比";
       bannerTone = "alert-warning";
-      bannerText = `受限于以下快照实况（${reasons.join("；")}），本报告限制单因子因果结论，仅可作描述性分析。`;
+      bannerText = `受限于以下快照实况（${reasons.join("；")}），本报告限制单因子因果结论，仅可作描述性分析，不可直接申请正式基线。`;
       canTransferDiag = true;
     }
 

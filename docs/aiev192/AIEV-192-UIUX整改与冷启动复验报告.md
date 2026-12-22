@@ -50,10 +50,24 @@
 
 | 验证项 | 命令 | 结果 |
 |---|---|---|
-| 既有 + 新增 Node 回归测试 | `node --test tests/*.test.cjs` | **230 / 230 通过**（含新增 `tests/aiev192-ux-coldstart.test.cjs`） |
-| Playwright 端到端与三视口实测 | `python3.12 tests/aiev192-ux-coldstart-verify.py` | **59 / 59 通过**，控制台报错 0 条，页面异常 0 条 |
+| 既有 + 新增 Node 回归测试 | `node --test tests/*.test.cjs` | **231 / 231 通过**（含 `tests/aiev192-ux-coldstart.test.cjs` R1+R2 回归守卫） |
+| Playwright 端到端与三视口实测 | `python3.12 tests/aiev192-ux-coldstart-verify.py` | **73 / 73 通过**，控制台报错 0 条，页面异常 0 条 |
 | GitHub Pages 构建校验 | `python3 scripts/prepare-pages.py` | 通过（855 个历史资源校验无损） |
 
-- **测试账号矩阵**：`eval_owner`（林工）、`biz_owner`（赵经理）、`qa_auditor`（周经理）、`reviewer`（陈工）、`admin`（张工）。
+- **测试账号矩阵**：`eval_owner`（林工）、`biz_owner`（赵经理）、`qa_auditor`（周经理）、`reviewer`（陈工）、`cost`（成本管理员）、`admin`（张工）。
 - **视口覆盖**：`1440×900`、`1280×800`（含展开 AI 侧栏）、`390×844`（零横向溢出）。
-- **留痕文件**：详见 `docs/aiev192/evidence/aiev192-verify-results.json` 及 10 张关键状态截图（`01`～`10`）。
+- **留痕文件**：详见 `docs/aiev192/evidence/aiev192-verify-results.json` 及 12 张关键状态截图（`01`～`12`）。
+
+## 四、R2 独立复验返修清单（`REV-01` ～ `REV-06` 逐项闭环）
+
+针对 `PRD-UIUX-Reviewer` R1 独立复验报告指出的 6 项缺陷（2 项 P0、3 项 P1、1 项 P2）及 1 项冷启动体验建议，已逐项完成代码修复、单元测试与无头 Chromium 端到端复验：
+
+| 编号 | 级别 | 修复摘要与代码落点 | 回归验证结果 |
+|---|---|---|---|
+| `REV-01` | P0 | `dist/aiev94-v1.4/app.js` `scoringProblem()` 补齐解析 `plan.scorer === "默认"` 对应的 `metric.defaultJudgeId`，强校验评分器发布态与 `qualStatus.includes("正式")` 及有效期；未发证裁判触发 `UNCERTIFIED_JUDGE_BLOCKED`，在第②/③/④步全程阻断试评与正式冻结，并提供「暂存草稿并去裁判校准（路径 B）→」快捷入口。 | 冷启动含 `M-FACT` 正式任务在第②步即拦截并禁用下一步；完成路径 B 五阶段校准并由独立质审签发 90 天资格后返回草稿自动解除阻断且试评通过（截图 `11`）。 |
+| `REV-02` | P0 | `dist/aiev94-v1.4/app.js` 抽象统一任务授权校验 `canViewTask(tk, actor)`（仅管理员与生效绑定责任人可访问，被撤权任务拒绝），在 `applyRouteFromHash()` 快照查验前置拦截并输出零信息泄露 403 卡片（不含任务名、快照号与样本明细）；切回授权身份时自动重验解锁。 | `reviewer`（陈工）与 `cost`（成本管理员）打开 `TASK-2026-001` 快照深链均触发 `PERMISSION_DENIED`（403）且零泄露；切回 `eval_owner` 后直达第⑥步（截图 `12`）。 |
+| `REV-03` | P1 | `dist/aiev94-v1.4/app.js` `renderCaseSetsInner()` 与 `app.css` 补齐用例集主工作台第 3 个独立下拉筛选 `<select id="levelFilter">`（密级/治理标签），将 `#groupFilter` 收敛为「适用对象」，与既有 `applyCs()` 联动。 | 用例集页三独立筛选器齐全，按密级筛选与一键清空恢复全量均实测通过。 |
+| `REV-04` | P1 | `dist/aiev94-v1.4/app.js` `openPermRequestModal()` 移除写死的 `"TASK-2026-001"` 默认值，页顶通用申请入口默认留空，仅有权行内按钮带入对应任务号。 | `reviewer` 点击页顶申请变更时 `#pr-task` 默认为空；`eval_owner` 点击 `TASK-2026-002` 行按钮准确预填该任务号。 |
+| `REV-05` | P1 | `dist/aiev94-v1.4/roadmap-data.js` `analyzeExperimentComparison()` 扩展部分可比条件补齐 `unpairedCount > 0`，在理由中注明未配对样本数并联动 `evaluateBaselinePromotionGate()` 阻断正式候选基线申请。 | 同数据集部分重叠样本（`{A1,A2,A3}` vs `{A1,A2,B9}`，`paired=2, unpaired=2`）实测返回「部分可比（归因受限）」并阻止申请正式基线。 |
+| `REV-06` | P2 | `dist/aiev94-v1.4/app.js` 抽取共享 `computeTaskScopeCounts()` 统一驱动第②步 `#wiz-asset-total`、顶部摘要条 `#wiz-usage-summary` 与第⑤步总量，重叠样本按编号去重口径完全一致。 | 顶部摘要条与第②步预计执行次数实测完全一致。 |
+| 体验建议 #1 | 非阻断 | 第③步检测到 `人工执行入口` 接入缺口时，补充直达对象接入诊断的快捷按钮 `#btn-wiz-goto-obj-access`，降低冷启动路径 A 摸索成本。 | 语法与交互回归全绿。 |

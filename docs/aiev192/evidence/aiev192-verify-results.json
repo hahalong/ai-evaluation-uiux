@@ -1,6 +1,6 @@
 {
-  "total": 59,
-  "passed": 59,
+  "total": 73,
+  "passed": 73,
   "failed": 0,
   "results": [
     {
@@ -287,6 +287,76 @@
       "id": "CS-14-QA-ISSUED",
       "status": "PASS",
       "detail": "独立质量审核人成功签发 90 天正式资格，五阶段全部达成"
+    },
+    {
+      "id": "REV01-HAS-PUB-CS",
+      "status": "PASS",
+      "detail": "冷启动已发布用例集可供第②步选择"
+    },
+    {
+      "id": "REV01-STEP2-BLOCK",
+      "status": "PASS",
+      "detail": "REV-01：冷启动未发证 AI 裁判 M-FACT 在第②步即触发 UNCERTIFIED_JUDGE_BLOCKED 阻断并给出裁判校准入口"
+    },
+    {
+      "id": "REV01-NEXT-DISABLED",
+      "status": "PASS",
+      "detail": "REV-01：含未发证 AI 裁判时第②步「下一步」按钮被禁用，无法进入试评与冻结"
+    },
+    {
+      "id": "REV01-CALIB-UNBLOCKED",
+      "status": "PASS",
+      "detail": "REV-01：完成路径 B 五阶段校准并由质审签发 90 天资格后，返回任务草稿阻断解除且可推进试评"
+    },
+    {
+      "id": "REV01-TRIAL-AFTER-CALIB",
+      "status": "PASS",
+      "detail": "REV-01：裁判发证后第③步试评顺利通过并生成明细回执"
+    },
+    {
+      "id": "REV02-403-REVIEWER",
+      "status": "PASS",
+      "detail": "REV-02：无权角色 reviewer 打开 TASK-2026-001 快照深链触发 403 且零泄露任务名/快照号/样本明细"
+    },
+    {
+      "id": "REV02-403-COST",
+      "status": "PASS",
+      "detail": "REV-02：无权角色 cost 打开 TASK-2026-001 快照深链触发 403 且零泄露任务名/快照号/样本明细"
+    },
+    {
+      "id": "REV02-AUTH-UNLOCK",
+      "status": "PASS",
+      "detail": "REV-02：切回授权评测负责人后同一深链正常打开第⑥步快照"
+    },
+    {
+      "id": "REV03-CS-3FILTERS",
+      "status": "PASS",
+      "detail": "REV-03：用例集主工作台具备「适用对象 / 状态 / 密级标签」三个独立筛选器"
+    },
+    {
+      "id": "REV03-CS-FILTER-COMBO",
+      "status": "PASS",
+      "detail": "REV-03：用例集密级筛选与一键清空正常（全量=共 6 条，筛机密=共 3 条，清空=共 6 条）"
+    },
+    {
+      "id": "REV04-P13-NO-PREFILL-LEAK",
+      "status": "PASS",
+      "detail": "REV-04：无权角色点击 P13 页顶申请变更按钮时，任务编号默认留空，绝不预填 TASK-2026-001"
+    },
+    {
+      "id": "REV04-P13-ROW-PREFILL",
+      "status": "PASS",
+      "detail": "REV-04：有权成员点任务行申请变更时准确预填该任务编号"
+    },
+    {
+      "id": "REV05-PARTIAL-OVERLAP",
+      "status": "PASS",
+      "detail": "REV-05：同数据集部分样本重叠（paired=2, unpaired=2）准确判定为「部分可比（归因受限）」并阻断正式基线申请"
+    },
+    {
+      "id": "REV06-EST-COUNT-MATCH",
+      "status": "PASS",
+      "detail": "REV-06：顶部摘要条（122 次）与第②步统计条（122 次）预计执行次数口径完全一致（ds=DS-OFFICE-PDF, cs=CS-OFFICE-01）"
     },
     {
       "id": "UX-10-V14-ENTRY",

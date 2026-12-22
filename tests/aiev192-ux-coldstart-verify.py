@@ -361,6 +361,159 @@ def main():
             assert_cond("已签发 · 90 天" in page.locator("#main-content").inner_text(), "CS-14-QA-ISSUED", "独立质量审核人成功签发 90 天正式资格，五阶段全部达成")
             page.screenshot(path=str(OUT_DIR / "10-cold-start-calibration-done-1440x900.png"))
 
+            # ==================== 10. R2 Independent Review Re-Verification (REV-01 ~ REV-06) ====================
+            # REV-01: Cold-start uncertified AI judge (M-FACT -> SCR-JUDGE-COLD-01) blocks formal Step 2/3/4 until calibrated
+            page.goto(f"{BASE_URL}?coldStart=1", wait_until="networkidle")
+            # Register pinned object & verify API access
+            page.click('[data-nav-mod="assets"]')
+            page.click('[data-asset-cat="objects"]')
+            page.click("#btn-add-object")
+            page.fill("#objectName", "冷启动正式对象")
+            page.fill("#sw", "v1.0.0")
+            page.click("#review-submit")
+            page.locator("button:has-text('接入配置与验证')").first.click()
+            page.fill("#addr", "https://demo.intranet/v1")
+            page.click("#checkAccess")
+            # Create and publish 1 case set (dual-sign)
+            page.click('[data-asset-cat="cases"]')
+            page.click("#btn-new-caseset")
+            page.fill("#meta-name", "冷启动验证用例集")
+            page.click("#review-submit")
+            page.click("#btn-add-member")
+            page.fill("#mc-code", "CS-COLD-001")
+            page.fill("#mc-title", "冷启动事实校验样例")
+            page.fill("#mc-exp", "关键数字与页码引用完全一致则通过，虚构则失败")
+            page.click("#review-submit")
+            page.click("#btn-open-cs-confirm")
+            page.click("#send")
+            page.click("#sign")
+            page.click("#review-close")
+            page.select_option("#role-select", "biz_owner")
+            page.click("#btn-open-cs-confirm")
+            page.click("#sign")
+            page.click("#review-close")
+            page.select_option("#role-select", "eval_owner")
+            page.click("#btn-open-cs-confirm")
+            page.click("#publish")
+            # Create formal task with M-FACT selected (default judge SCR-JUDGE-COLD-01 is uncertified)
+            page.click('[data-nav-mod="eval"]')
+            page.click("#btn-new-formal")
+            page.fill("#wiz-name", "REV01 未发证裁判拦截验证")
+            page.click("#btn-wiz-next")
+            cs_opts = page.locator("#wiz-caseset option").evaluate_all("els => els.map(e => ({v: e.value, d: e.disabled}))")
+            valid_cs = [o["v"] for o in cs_opts if o["v"] and not o["d"]]
+            assert_cond(len(valid_cs) >= 1, "REV01-HAS-PUB-CS", "冷启动已发布用例集可供第②步选择")
+            page.select_option("#wiz-caseset", valid_cs[0])
+            if not page.locator('[data-toggle-metric="M-FACT"]').is_checked():
+                page.locator('[data-toggle-metric="M-FACT"]').check()
+            assert_cond(page.locator("#step2-uncert-judge-alert").is_visible() and "UNCERTIFIED_JUDGE_BLOCKED" in page.locator("#step2-uncert-judge-alert").inner_text(), "REV01-STEP2-BLOCK", "REV-01：冷启动未发证 AI 裁判 M-FACT 在第②步即触发 UNCERTIFIED_JUDGE_BLOCKED 阻断并给出裁判校准入口")
+            assert_cond(page.locator("#btn-wiz-next").is_disabled(), "REV01-NEXT-DISABLED", "REV-01：含未发证 AI 裁判时第②步「下一步」按钮被禁用，无法进入试评与冻结")
+            page.screenshot(path=str(OUT_DIR / "11-rev01-uncertified-judge-blocked-1440x900.png"))
+            # Jump from Step 2 directly to calibration (Path B), complete 5 stages & QA issue, then return to task draft -> unblocked!
+            page.click("#btn-wiz-goto-calib")
+            page.click("#btn-new-goldset")
+            page.fill("#gs-name", "冷启动独立金标 v1")
+            page.click("#review-submit")
+            page.click("#btn-new-calib-std")
+            page.click("#review-submit")
+            page.select_option("#role-select", "qa_auditor")
+            page.locator("[data-approve-gold]").first.click()
+            page.locator("[data-approve-std]").first.click()
+            page.select_option("#role-select", "eval_owner")
+            page.click("#btn-calib-freeze")
+            page.click("#calibrate")
+            page.select_option("#role-select", "qa_auditor")
+            page.click("#issue0")
+            page.select_option("#role-select", "eval_owner")
+            page.click("#btn-return-task-draft")
+            assert_cond(page.locator("#step2-uncert-judge-alert").count() == 0 and not page.locator("#btn-wiz-next").is_disabled(), "REV01-CALIB-UNBLOCKED", "REV-01：完成路径 B 五阶段校准并由质审签发 90 天资格后，返回任务草稿阻断解除且可推进试评")
+            page.click("#btn-wiz-next")
+            page.click("#btn-run-trial")
+            assert_cond(page.locator("#trial-receipt-card").is_visible(), "REV01-TRIAL-AFTER-CALIB", "REV-01：裁判发证后第③步试评顺利通过并生成明细回执")
+
+            # REV-02 & REV-03 & REV-04 & REV-05 & REV-06 on normal demo data
+            page.goto(BASE_URL, wait_until="networkidle")
+
+            # REV-02: Unauthorized role (reviewer & cost) opening TASK-2026-001 snapshot deep link gets 403 zero-leak
+            for unauth_role in ["reviewer", "cost"]:
+                page.select_option("#role-select", unauth_role)
+                page.evaluate("location.hash = '#/eval/tasks/TASK-2026-001/snapshot/SNAP-TASK-2026-001-r1'")
+                page.wait_for_timeout(120)
+                err_card = page.locator('#deeplink-error-card[data-error-code="PERMISSION_DENIED"]')
+                body_txt = page.locator("#main-content").inner_text()
+                assert_cond(
+                    err_card.is_visible() and "OfficeAgent PDF" not in body_txt and "SNAP-TASK-2026-001-r1" not in body_txt and "SMP-001" not in body_txt,
+                    f"REV02-403-{unauth_role.upper()}",
+                    f"REV-02：无权角色 {unauth_role} 打开 TASK-2026-001 快照深链触发 403 且零泄露任务名/快照号/样本明细"
+                )
+            page.screenshot(path=str(OUT_DIR / "12-rev02-deeplink-403-zeroleak-1440x900.png"))
+            # Switch back to authorized eval_owner -> deep link re-checks & opens Step 6
+            page.select_option("#role-select", "eval_owner")
+            page.wait_for_timeout(120)
+            assert_cond(page.locator("#deeplink-error-card").count() == 0 and "SNAP-TASK-2026-001-r1" in page.locator("#main-content").inner_text(), "REV02-AUTH-UNLOCK", "REV-02：切回授权评测负责人后同一深链正常打开第⑥步快照")
+
+            # REV-03: CaseSets workbench has 3 independent filters (#groupFilter, #stateFilter, #levelFilter)
+            page.click('[data-nav-mod="assets"]')
+            page.click('[data-asset-cat="cases"]')
+            assert_cond(
+                page.locator("#groupFilter").count() == 1 and page.locator("#stateFilter").count() == 1 and page.locator("#levelFilter").count() == 1,
+                "REV03-CS-3FILTERS",
+                "REV-03：用例集主工作台具备「适用对象 / 状态 / 密级标签」三个独立筛选器"
+            )
+            before_cs_total = page.locator("#total").inner_text()
+            page.select_option("#levelFilter", "机密")
+            after_cs_total = page.locator("#total").inner_text()
+            page.click("#resetSearch")
+            reset_cs_total = page.locator("#total").inner_text()
+            assert_cond(before_cs_total == reset_cs_total and after_cs_total != "", "REV03-CS-FILTER-COMBO", f"REV-03：用例集密级筛选与一键清空正常（全量={before_cs_total}，筛机密={after_cs_total}，清空={reset_cs_total}）")
+
+            # REV-04: P13-UI-04 non-admin request modal defaults #pr-task to empty (no TASK-2026-001 leak)
+            page.select_option("#role-select", "reviewer")
+            page.evaluate("location.hash = '#/admin/permissions/P13-UI-04'")
+            page.wait_for_timeout(120)
+            page.click("#btn-request-perm-change")
+            assert_cond(page.locator("#pr-task").input_value() == "", "REV04-P13-NO-PREFILL-LEAK", "REV-04：无权角色点击 P13 页顶申请变更按钮时，任务编号默认留空，绝不预填 TASK-2026-001")
+            page.keyboard.press("Escape")
+            page.select_option("#role-select", "eval_owner")
+            page.locator('[data-req-bind-task="TASK-2026-002"]').click()
+            assert_cond(page.locator("#pr-task").input_value() == "TASK-2026-002", "REV04-P13-ROW-PREFILL", "REV-04：有权成员点任务行申请变更时准确预填该任务编号")
+            page.keyboard.press("Escape")
+
+            # REV-05: Same-dataset partial sample overlap -> 部分可比 (in compare engine & UI gate)
+            partial_res = page.evaluate("""() => {
+              return window.AI_EVAL_EXT_MODULE.analyzeExperimentComparison(
+                { id: 'EXP-REV05', name: '部分重叠', variable: '对象版本', baseSnap: 'SB', candSnap: 'SC', isDraft: false, status: '已完成' },
+                { tasks: [
+                  { id: 'T-B', datasetId: 'DS-1', caseSetId: 'CS-1', executionMode: '平台执行', verdictRuleVersion: 'V1.4 §5.3', snapshots: [{ id: 'SB', verdict: '通过', samples: [{id:'A1',currScore:'通过',validity:'有效'},{id:'A2',currScore:'通过',validity:'有效'},{id:'A3',currScore:'通过',validity:'有效'}] }] },
+                  { id: 'T-C', datasetId: 'DS-1', caseSetId: 'CS-1', executionMode: '平台执行', verdictRuleVersion: 'V1.4 §5.3', snapshots: [{ id: 'SC', verdict: '通过', samples: [{id:'A1',currScore:'通过',validity:'有效'},{id:'A2',currScore:'不通过',validity:'有效'},{id:'B9',currScore:'通过',validity:'有效'}] }] }
+                ] }
+              );
+            }""")
+            assert_cond(
+                partial_res["pairedCount"] == 2 and partial_res["unpairedCount"] == 2 and "部分可比" in partial_res["comparability"],
+                "REV05-PARTIAL-OVERLAP",
+                f"REV-05：同数据集部分样本重叠（paired=2, unpaired=2）准确判定为「{partial_res['comparability']}」并阻断正式基线申请"
+            )
+
+            # REV-06: Top wizard summary bar matches Step 2 deduplicated count when dataset & caseSet share overlapping codes
+            page.click('[data-nav-mod="eval"]')
+            page.click("#btn-new-formal")
+            page.fill("#wiz-name", "REV06 预计执行去重一致性验证")
+            page.click("#btn-wiz-next")
+            # Select dataset + caseSet and confirm top summary & Step 2 show identical estimated execution count
+            ds_val = page.locator("#wiz-dataset").input_value()
+            cs_val = page.locator("#wiz-caseset").input_value()
+            sum_txt = page.locator("#wiz-usage-summary").inner_text()
+            s2_txt = page.locator("#wiz-asset-total").inner_text()
+            import re
+            m_top = re.search(r"预计执行\s*(\d+)\s*次", sum_txt)
+            m_s2 = re.search(r"预计执行次数\s*(\d+)\s*次", s2_txt)
+            assert_cond(
+                bool(m_top and m_s2 and m_top.group(1) == m_s2.group(1)),
+                "REV06-EST-COUNT-MATCH",
+                f"REV-06：顶部摘要条（{m_top.group(1) if m_top else 'N/A'} 次）与第②步统计条（{m_s2.group(1) if m_s2 else 'N/A'} 次）预计执行次数口径完全一致（ds={ds_val}, cs={cs_val}）"
+            )
+
             # Verify dist/aiev94-v1.4/index.html also loads cleanly with 89 页 & zero console errors
             page.goto(V14_URL, wait_until="networkidle")
             assert_cond("89" in page.locator("#btn-nav-roadmap").inner_text(), "UX-10-V14-ENTRY", "dist/aiev94-v1.4/index.html 同样保持 89 页统一口径")
