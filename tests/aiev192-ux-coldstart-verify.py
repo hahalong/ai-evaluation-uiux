@@ -168,7 +168,7 @@ def main():
             # UX-06 pathPanel inside Step 1 card & path switch confirmation
             in_card = page.evaluate("() => Boolean(document.querySelector('.card #path-panel'))")
             assert_cond(in_card, "UX-06-INSIDE-STEP1", "执行路径已收编至①需求与对象卡片内部首项")
-            page.locator('[data-path-card="人工执行"]').click()
+            page.locator('[data-path-card="已有记录接收"]').click()
             assert_cond(page.locator("#m-path-confirm").is_visible() and "保留项" in page.locator("#modal-card").inner_text() and "失效项" in page.locator("#modal-card").inner_text(), "UX-06-SWITCH-MODAL", "切换执行路径前弹出明确影响清单（保留项/需重配项/失效项）")
             page.click("#m-path-cancel")
             assert_cond(page.locator('[data-path-card="自动执行"]').get_attribute("aria-checked") == "true", "UX-06-CANCEL-KEEP", "取消切换路径后原路径与配置保持不变")
