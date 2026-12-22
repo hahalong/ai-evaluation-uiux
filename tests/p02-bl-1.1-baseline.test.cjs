@@ -19,7 +19,8 @@ const artifacts = [
   'docs/p02-bl-1.1/reviews/R6_Architect_V5复核.md',
   'docs/p02-bl-1.1/reviews/R6_ArchitectV4意见闭环矩阵.md',
   'docs/p02-bl-1.1/reviews/R6交付校验与SHA256清单.md',
-  'docs/p02-bl-1.1/walkthrough-results.json'
+  'docs/p02-bl-1.1/walkthrough-results.json',
+  'docs/p02-bl-1.1/AIEV-194-分级准入双基线同步记录.md'
 ];
 
 test('P02-BL-1.1 record pins every artifact and figure to its current SHA-256', () => {
@@ -48,6 +49,30 @@ test('published P02-BL-1.1 pages use neutral wording and no external scripts', (
   }
   const prd = read('dist/p02-bl-1.1/prd-r4.1.html');
   assert.equal((prd.match(/<figure class="diagram-card"/g) || []).length, 11);
+});
+
+test('P02-BL-1.1 R4.1 includes AIEV-194 formal admission tiering supplement without leaking sensitive identifiers', () => {
+  for (const file of [
+    'docs/p02-bl-1.1/P02模块详细PRD_R4.1.md',
+    'dist/p02-bl-1.1/prd-r4.1.html',
+    'docs/p02-bl-1.1/AIEV-194-分级准入双基线同步记录.md'
+  ]) {
+    const content = read(file);
+    for (const token of [
+      'SELF_HOSTED',
+      'MANAGED_BLACKBOX',
+      'UNKNOWN_MANAGED',
+      'build_sha256',
+      '评测时间窗',
+      '本对象为 SaaS/第三方托管黑盒对象，未校验底层制品指纹',
+      '底层可能存在供应商静默变更，不可直接等同可复现回归',
+      '研发知行'
+    ]) {
+      assert.ok(content.includes(token), `${file} lacks ${token}`);
+    }
+    assert.doesNotMatch(content, /北汽|baic/i, `${file} exposes an organisation name`);
+    assert.doesNotMatch(content, /10\.32\.226\.205|cli_aa6aeeb/i, `${file} exposes internal endpoint or app_id`);
+  }
 });
 
 test('P02-BL-1.1 is reachable from the document centre and the BL-1.0 page', () => {
