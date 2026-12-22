@@ -626,7 +626,7 @@
             { id: "SMP-001", source: "数据集样本", title: "供应商保密协议第 4.2 条违约金上限核对", prevScore: "不通过（数值误差）", currScore: "通过", diffType: "fixed", validity: "有效", reason: "输出「违约金上限 200 万元，见第 12 页」，与参考原文完全一致。", evidence: "PDF 第 12 页原文摘录 + 规则比对哈希 7c12a0f4" },
             { id: "SMP-002", source: "数据集样本", title: "总布置评审签核时限与例外条件问答", prevScore: "通过", currScore: "不通过", diffType: "regressed", validity: "有效", reason: "遗漏「涉及安全红线项不得走 48 小时快捷审批」的例外条件（失败可回收至回归用例集）。", evidence: "模型输出快照 #R2 + 内网裁判 v1.2 理由记录" },
             { id: "CASE-OFF-001", source: "用例集成员（自动）", title: "总布置多文件输入生成 PPTX 并核对规范数值", prevScore: "通过", currScore: "通过", diffType: "unchanged", validity: "有效", reason: "全部 8 处条款数字核对一致，无占位符残留。", evidence: "自动化检查包回执 #CHK-901" },
-            { id: "CASE-OFF-002", source: "用例集成员（人工）", title: "多份合同冲突条款人工复核（纯人工执行）", prevScore: "通过", currScore: "未执行（缺失）", diffType: "missing", validity: "待核查", reason: "冻结清单包含该人工用例，但尚未完成人工评审与质量审核锁定，按规则计入缺失，总体结论保持「暂不能判定」。", evidence: "尚无已锁定人工评审记录，请前往「评测中心 → 人工评测」完成。" },
+            { id: "CASE-OFF-002", source: "用例集成员（人工）", title: "多份合同冲突条款人工复核（纯人工执行）", prevScore: "通过", currScore: "未执行（缺失）", diffType: "missing", validity: "待核查", reason: "冻结清单包含该人工用例，但尚未完成专家评审与质量审核锁定，按规则计入缺失，总体结论保持「暂不能判定」。", evidence: "尚无已锁定专家评审记录，请前往「评测中心 → 专家评审」完成。" },
           ],
         },
         {
@@ -4329,7 +4329,7 @@
         manualSample.diffType = "missing";
         manualSample.validity = "待核查";
         manualSample.reason = "冻结清单包含该人工用例，但尚未完成人工评审与质量审核锁定，按规则计入缺失。";
-        manualSample.evidence = "尚无已锁定人工评审记录，请前往「评测中心 → 人工评测」完成。";
+        manualSample.evidence = "尚无已锁定专家评审记录，请前往「评测中心 → 专家评审」完成。";
       }
     }
     const specSample = task.tier === "special" ? task.samples.find((s) => s.id === "SPEC-BLIND-01") : null;
@@ -4698,7 +4698,7 @@
     } else if (state.topModule === "eval") {
       const tk = getActiveTaskObj();
       if (state.evalTab === "tasks" && tk) detail += ` · 评测任务第 ${state.wizardStep} 步（${tk.name || tk.id}）`;
-      else detail += ` · ${state.evalTab === "runs" ? "执行记录" : state.evalTab === "human_eval" ? "人工评审" : "评测任务"}`;
+      else detail += ` · ${state.evalTab === "runs" ? "执行记录" : state.evalTab === "human_eval" ? "专家评审" : "评测任务"}`;
     } else if (state.topModule === "quality") {
       detail += ` · ${state.qualityTab === "compare" ? "实验与选型对比" : state.qualityTab === "specialists" ? "专项结果分析" : state.qualityTab === "diagnosis" ? "问题诊断" : "持续评测与监测"}`;
     } else if (state.topModule === "admin") {
@@ -5398,7 +5398,7 @@
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button class="btn btn-secondary" id="ov-jump-cases">新建用例集与批量导入（含 AI 辅助）</button>
           <button class="btn btn-secondary" id="ov-jump-objects">被测对象接入与版本验证</button>
-          <button class="btn btn-secondary" id="ov-jump-human">人工评审工作台</button>
+          <button class="btn btn-secondary" id="ov-jump-human">专家评审工作台</button>
           <button class="btn btn-secondary" id="ov-jump-imports">离线评测（结果包核验）</button>
         </div>
       </div>`}
@@ -8802,7 +8802,7 @@
     const hasCalibRun=state.calibrations.length>0;
     const hasIssued=state.calibrations.some(x=>Boolean(x.signed));
     const stages=[
-      { num:1, title:"准备独立金标", done:hasValidGold, owner:"独立人工评审（≥2人盲评+仲裁+质审锁定）", status:hasValidGold?`就绪（${curGold.name}）`:(curGold?.holdoutState==="EXPOSED"?"已曝光退役（EXPOSED）":"缺独立金标"), next:hasValidGold?"已就绪":"新建/去独立人评生产" },
+      { num:1, title:"准备独立金标", done:hasValidGold, owner:"独立专家评审（≥2人盲评+仲裁+质审锁定）", status:hasValidGold?`就绪（${curGold.name}）`:(curGold?.holdoutState==="EXPOSED"?"已曝光退役（EXPOSED）":"缺独立金标"), next:hasValidGold?"已就绪":"新建/去专家评审生产" },
       { num:2, title:"审批预先批准标准", done:hasValidStd, owner:roleTitleById("qa_auditor"), status:hasValidStd?`已批准（≥${curStd.minAgreement}% / 严重误放行≤${curStd.maxSevereFalsePass}）`:(stdList.length?"待质量审核人审批":"缺预先批准标准"), next:hasValidStd?"已批准":"起草并送质审批准" },
       { num:3, title:"计划冻结", done:Boolean(cd.frozen && hasValidGold && hasValidStd), owner:roleTitleById("eval_owner"), status:cd.frozen?`已冻结（${cd.frozenHash.slice(0,8)}）`:"未冻结（运行前必锁）", next:cd.frozen?"已锁门槛禁事后修改":"冻结校准计划" },
       { num:4, title:"运行封存校准", done:hasCalibRun, owner:roleTitleById("eval_owner"), status:hasCalibRun?`已运行（${state.calibrations[0].status}）`:"待运行", next:hasCalibRun?"已出混淆矩阵":"在冻结计划下运行" },
@@ -9547,7 +9547,7 @@
                       </td>
                     </tr>
                   `;
-                }).join(""):`<tr><td colspan="5" class="muted">当前可见权限范围内暂无可分派的人工评审批次。</td></tr>`}
+                }).join(""):`<tr><td colspan="5" class="muted">当前可见权限范围内暂无可分派的专家评审批次。</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -9588,7 +9588,7 @@
                       </td>
                     </tr>
                   `;
-                }).join(""):`<tr><td colspan="5" class="muted">当前可见权限范围内暂无人工评审批次。</td></tr>`}
+                }).join(""):`<tr><td colspan="5" class="muted">当前可见权限范围内暂无专家评审批次。</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -9635,7 +9635,7 @@
                       </td>
                     </tr>
                   `;
-                }).join(""):`<tr><td colspan="5" class="muted">当前可见权限范围内暂无人工评审批次。</td></tr>`}
+                }).join(""):`<tr><td colspan="5" class="muted">当前可见权限范围内暂无专家评审批次。</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -9832,7 +9832,7 @@
       b.onclick = () => {
         if (getRoleObj().id !== "qa_auditor") {
           audit(`越权锁定批次 ${b.dataset.lockHb}（${getRoleObj().name}）`, "PERMISSION_DENIED / 403 阻断");
-          return toast("仅质量审核人（周经理）可以锁定人工评审批次，请切换身份后再操作。");
+          return toast("仅质量审核人（周经理）可以锁定专家评审批次，请切换身份后再操作。");
         }
         const hb = findHumanBatchByKeyOrId(b.dataset.hbKey, b.dataset.lockHb);
         if (isBatchTaskRevoked(hb)) {
@@ -9960,7 +9960,7 @@
     const tabs = [
       { k: "tasks", label: "评测任务" },
       { k: "runs", label: "执行记录" },
-      { k: "human_eval", label: "人工评审" },
+      { k: "human_eval", label: "专家评审" },
     ];
     let inner = "";
     if (state.evalTab === "tasks") inner = renderTasksListInner();
@@ -9971,7 +9971,7 @@
         <div>
           <div class="breadcrumb">评测中心 / ${esc(tabs.find((t) => t.k === state.evalTab)?.label || "")}</div>
           <h1 class="page-title">评测中心</h1>
-          <p class="page-desc">统一管理全部评测任务（在线评测／离线评测 × 自动／人工／混合评分）、执行记录与独立人工评审。</p>
+          <p class="page-desc">统一管理全部评测任务（在线评测／离线评测 × 自动／人工／混合评分）、执行记录与独立专家评审。</p>
         </div>
         <div class="header-actions">
           ${state.evalTab === "tasks" ? `
@@ -12199,7 +12199,7 @@
       <div class="modal-header"><h3>新建独立人工评测批次（无需自动评分作业）</h3><button class="icon-btn" id="m-close">✕</button></div>
       <div class="muted" style="margin-bottom:10px;">盲评仅隐匿被测对象身份/版本与同侪意见，列表保留批次名称以便查找；独立批次不强绑演示任务，不会受其他任务撤权影响。</div>
       <div class="form-grid">
-        <div class="form-field"><label for="hb-title">${reqLabel("批次名称",true)}</label><input type="text" id="hb-title" aria-required="true" value="知行对标报告独立双盲人工评审" placeholder="例如：知行对标报告独立双盲人工评审" /></div>
+        <div class="form-field"><label for="hb-title">${reqLabel("批次名称",true)}</label><input type="text" id="hb-title" aria-required="true" value="知行对标报告独立双盲专家评审" placeholder="例如：知行对标报告独立双盲专家评审" /></div>
         <div class="form-field">
           <label for="hb-mode">${reqLabel("评测协议档位",true)}</label>
           <select id="hb-mode" aria-required="true">
@@ -13327,7 +13327,7 @@
         if (!sv) return;
         ensureSpecialHumanBatch(sv);
         state.topModule = "eval"; state.evalTab = "human_eval"; state.humanSubTab = "batches"; state.activeTaskId = null; state.isCreatingDraft = false;
-        render(); toast("已派生并跳转至专项双盲人工评审批次。");
+        render(); toast("已派生并跳转至专项双盲专家评审批次。");
       };
       const btnSignCross = document.getElementById("btn-sign-special-cross-env");
       if (btnSignCross) btnSignCross.onclick = () => {
