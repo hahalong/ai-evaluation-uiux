@@ -2000,6 +2000,8 @@
       state.isCreatingDraft = false;
     }
     render();
+    // Several roadmap entries intentionally land on the same workspace.
+    window.ModuleLabels?.locate(pageRef);
   }
   function nextHumanBatchKey() {
     const key = `HBK-${String(state.nextHumanBatchSeq).padStart(3, "0")}`;
@@ -4086,7 +4088,7 @@
             type: "资产业务确认",
             title: `用例集「${cs.name} ${cs.version}」待业务确认`,
             desc: "含 AI 起草项需逐项人工确认后方可由双方发布。",
-            actionLabel: "去确认发布",
+            actionFr: "FR-P01-04", actionLabel: "去确认发布",
             onClick: () => {
               state.topModule = "assets"; state.assetCat = "cases"; state.assetSub = "casesets";
               state.selectedCaseSetId = cs.id; state.caseSetView = "detail"; render(); sign(cs);
@@ -4098,7 +4100,7 @@
             type: "资产技术核对",
             title: `用例集「${cs.name} ${cs.version}」待技术核对`,
             desc: "核对成员结构与 AI 起草候选后提交业务确认。",
-            actionLabel: "去核对",
+            actionFr: "FR-P01-04", actionLabel: "去核对",
             onClick: () => {
               state.topModule = "assets"; state.assetCat = "cases"; state.assetSub = "casesets";
               state.selectedCaseSetId = cs.id; state.caseSetView = "detail"; render(); sign(cs);
@@ -4114,7 +4116,7 @@
         if (needsConfirmation && !t.techConfirmed && ownsTask(t, "evalOwner", getRoleObj(roleId))) {
           todos.push({
             type: "任务方案确认", title: `任务「${t.name}」待技术确认`,
-            desc: `绑定评测负责人：${t.evalOwnerName}。`, actionLabel: "直达第④步",
+            desc: `绑定评测负责人：${t.evalOwnerName}。`, actionFr: "FR-P02-06", actionLabel: "直达第④步",
             onClick: () => openTaskAtStep(t.id, resumeStep(t)),
           });
         }
@@ -4123,7 +4125,7 @@
             type: "任务方案确认",
             title: `任务「${t.name}」验收条件已变更，待业务确认`,
             desc: `绑定业务负责人：${t.bizOwnerName}。`,
-            actionLabel: "直达第④步",
+            actionFr: "FR-P02-06", actionLabel: "直达第④步",
             onClick: () => openTaskAtStep(t.id, resumeStep(t)),
           });
         }
@@ -4133,7 +4135,7 @@
           type: "业务验收",
           title: `任务「${t.name}」报告已出，待业务验收`,
           desc: `当前质量结论：${t.verdict}。`,
-          actionLabel: "直达第⑥步",
+          actionFr: "FR-P08-06", actionLabel: "直达第⑥步",
           onClick: () => openTaskAtStep(t.id, 6),
         });
       }
@@ -4146,7 +4148,7 @@
             type: "人工评测与质审",
             title: `人评批次「${hb.title}」待处理`,
             desc: `关联任务 ${hb.taskId || "独立批次"}，当前状态：${hb.state}。`,
-            actionLabel: "前往人工评测",
+            actionFr: "FR-P07-01", actionLabel: "前往人工评测",
             onClick: () => { state.topModule = "eval"; state.evalTab = "human_eval"; state.activeTaskId = null; render(); },
           });
         }
@@ -4158,7 +4160,7 @@
           type: "异常对账",
           title: `运行 ${r.runId} 存在未决外部动作待核实`,
           desc: r.action,
-          actionLabel: "去对账",
+          actionFr: "FR-P15-06", actionLabel: "去对账",
           onClick: () => { state.topModule = "admin"; state.adminOpen = true; state.adminTab = "ops"; render(); },
         });
       });
@@ -4168,7 +4170,7 @@
         type: "协同交接",
         title: `协同交接 ${h.colId}（${h.rev} · ${h.digest}）：${h.title}`,
         desc: `发起人：${h.fromName} ｜ 缺口：${h.gap}`,
-        actionLabel: "前往处理交接",
+        actionFr: "FR-P12-03", actionLabel: "前往处理交接",
         onClick: () => {
           h.done = true;
           if (h.taskId && getTask(h.taskId)) openTaskAtStep(h.taskId, 6);
@@ -4190,7 +4192,7 @@
           desc: q.hash
             ? `披露人：${signer} ｜ 绑定指纹：${q.hash}${isExpired ? `（已失效：当前用例集已更新为 ${curCs.hash} / ${curCs.members.length} 条，禁止用当前集代办）` : "（当前版本 · 披露说明：" + (q.note || "已记录") + "）"}`
             : `签署人 ${signer} 已披露：${q.note || "已记录"}（${q.time || ""}）。`,
-          actionLabel: isExpired ? "核查该历史版本" : "去核查抽检",
+          actionFr: "FR-P01-04", actionLabel: isExpired ? "核查该历史版本" : "去核查抽检",
           onClick: () => {
             state.topModule = "assets"; state.assetCat = "cases"; state.assetSub = "casesets";
             state.selectedCaseSetId = csId; state.caseSetView = "detail"; render();
@@ -4210,7 +4212,7 @@
             desc: isPub
               ? "周经理对已发布版本标记异常退回，原被测方披露确认已作废。历史已冻结任务保持追溯，但已暂停新引用与未冻结任务冻结，请由评测负责人（林工）独立复核确认恢复或新建修订。"
               : "周经理抽检已标记异常并清空原被测方披露确认，请由评测负责人（林工）独立复核成员并重新确认后方可发布。",
-            actionLabel: "去复核确认",
+            actionFr: "FR-P01-04", actionLabel: "去复核确认",
             onClick: () => {
               state.topModule = "assets"; state.assetCat = "cases"; state.assetSub = "casesets";
               state.selectedCaseSetId = cs.id; state.caseSetView = "detail"; render();
@@ -4359,7 +4361,7 @@
         <div class="notif-item">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             ${badgeHtml(td.type, "primary")}
-            <button class="text-btn" data-notif-idx="${idx}">${esc(td.actionLabel)} →</button>
+            <button class="text-btn" data-action-fr="${td.actionFr || 'FR-P12-03'}" data-notif-idx="${idx}">${esc(td.actionLabel)} →</button>
           </div>
           <strong style="font-size:13px;">${esc(td.title)}</strong>
           <div class="muted">${esc(td.desc)}</div>
@@ -4855,9 +4857,9 @@
       ` : `
       <div class="grid-4" style="margin-bottom:14px;">
         <div class="kpi-card"><div class="kpi-label">本人当前待办</div><div class="kpi-value">${todos.length}</div><div class="kpi-sub">按当前身份实时过滤</div></div>
-        <div class="kpi-card"><div class="kpi-label">评测任务</div><div class="kpi-value">${visOvTasks.length}</div><div class="kpi-sub">正式门禁＋探索快跑统一台账</div></div>
-        <div class="kpi-card"><div class="kpi-label">可见被测对象</div><div class="kpi-value">${getVisibleObjects().length} / ${state.objects.length}</div><div class="kpi-sub">企业 Agent ${enterpriseAgentCount()} 个（RAG 不计入 Agent 数量）</div></div>
-        <div class="kpi-card"><div class="kpi-label">资产 AI 辅助</div><div class="kpi-value" style="font-size:17px;color:${state.aiEnabled ? "var(--ai)" : "var(--text-muted)"};">${state.aiEnabled ? "已启用（仅出草稿）" : "已关闭（纯手动模式）"}</div><div class="kpi-sub">发布前强制人工确认，不代签</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-fr="FR-P02-04">评测任务</div><div class="kpi-value">${visOvTasks.length}</div><div class="kpi-sub">正式门禁＋探索快跑统一台账</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-fr="FR-P02-01">可见被测对象</div><div class="kpi-value">${getVisibleObjects().length} / ${state.objects.length}</div><div class="kpi-sub">企业 Agent ${enterpriseAgentCount()} 个（RAG 不计入 Agent 数量）</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-fr="FR-P12-02">资产 AI 辅助</div><div class="kpi-value" style="font-size:17px;color:${state.aiEnabled ? "var(--ai)" : "var(--text-muted)"};">${state.aiEnabled ? "已启用（仅出草稿）" : "已关闭（纯手动模式）"}</div><div class="kpi-sub">发布前强制人工确认，不代签</div></div>
       </div>
       <div class="grid-2">
         <div class="card">
@@ -4875,7 +4877,7 @@
             <div class="notif-item" style="margin-bottom:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                 ${badgeHtml(td.type, "primary")}
-                <button class="btn btn-primary btn-sm" data-ov-todo="${i}">${esc(td.actionLabel)}</button>
+                <button class="btn btn-primary btn-sm" data-action-fr="${td.actionFr || 'FR-P12-03'}" data-ov-todo="${i}">${esc(td.actionLabel)}</button>
               </div>
               <strong style="font-size:13.5px;">${esc(td.title)}</strong>
               <div class="muted">${esc(td.desc)}</div>
@@ -4884,7 +4886,7 @@
         </div>
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title">近期评测任务（四态与验收追踪）</h2>
+            <h2 class="card-title" data-fr="FR-P02-04">近期评测任务（四态与验收追踪）</h2>
             <button class="text-btn" id="ov-jump-tasks">查看全部 →</button>
           </div>
           <div class="table-wrap">
@@ -7711,7 +7713,7 @@
     const g=t.edits||t.gateRule;
     return `<div id="gateForm"><h3>复合准出门禁</h3><p>关键幻觉、致命、严重及强制占位符零容忍。缺测与待锁项不计入缺陷容限。</p>${grid(select("accOp","准确率比较",[">",">="],g.accOp),...Object.entries(gateLabels).map(([k,l])=>input(k,l,g[k]??0)))}
       <div id="invalid" role="alert">${esc(t.invalid)}</div><div id="edge">${edge(g)}</div>
-      <h3>逐指标评分</h3>${t.metricIds.map(id=>{
+      <h3 data-fr="FR-P06-01">逐指标评分</h3>${t.metricIds.map(id=>{
         const m=currentAsset(id),s=t.scoring?.[id]||{};
         const choices=state.scorers.filter(x=>selectable(x)&&x.category===m?.category&&x.metricIds?.includes(id));
         const hint = m?.defaultJudgeId === officeJudge
@@ -10053,7 +10055,7 @@
             </div>
             ${isImportMode || (t.importVerifyRecords || []).length ? `
               <div class="fieldset-box" id="import-verify-ledger-box" style="margin-top:12px;">
-                <div class="fieldset-title">外部回传包核验与采信记录（与平台执行尝试分栏，无平台执行时不生成执行运行编号）</div>
+                <div class="fieldset-title" data-fr="FR-P02-08">外部回传包核验与采信记录（与平台执行尝试分栏，无平台执行时不生成执行运行编号）</div>
                 ${allMatchingVerifiedImports.length ? allMatchingVerifiedImports.map((im) => {
                   const disp = getImportPackageDisposition(t, im);
                   const canSupersede = disp.status === "PENDING_ADOPTION" && hasSnapshot(t) && canOperateRun;
@@ -10228,7 +10230,7 @@
           <p>评分作业 <span class="mono">${esc(rescore.jobId || rescore.source || "")}</span> 已通过任务快照流程追加新快照 <span class="mono">${esc(rescore.snapshotId)}</span>（${esc(rescore.note || "沿用原运行记录，原快照仍可回看")}）。</p>
         </div>`) : `<div class="card">
           <div class="card-header">
-            <h2 class="card-title">同对象两次运行轻量 Diff 对比</h2>
+            <h2 class="card-title" data-fr="FR-P08-03/05">同对象两次运行轻量 Diff 对比</h2>
             <div>${badgeHtml("修复 " + fixed.length, "success")} ${badgeHtml("退化 " + regressed.length, "danger")}</div>
           </div>
           <div class="diff-box">
@@ -10249,7 +10251,7 @@
           </div>
           <div class="card">
             <div class="card-header">
-              <h2 class="card-title">业务验收决定（绑定业务负责人：${esc(t.bizOwnerName)}）</h2>
+              <h2 class="card-title" data-fr="FR-P08-06">业务验收决定（绑定业务负责人：${esc(t.bizOwnerName)}）</h2>
               ${t.acceptanceDecision ? badgeHtml("已保存：" + t.acceptanceDecision + "（" + t.acceptanceBy + "）", "success") : badgeHtml("待 " + t.bizOwnerName + " 验收", "warning")}
             </div>
             ${activeRestriction ? `
@@ -10879,7 +10881,7 @@
             </div>
           </div>
           <div class="card">
-            <div class="card-header"><h2 class="card-title">受控环境清理与隔离（含占用状态）</h2></div>
+            <div class="card-header"><h2 class="card-title" data-fr="FR-P15-03">受控环境清理与隔离（含占用状态）</h2></div>
             <div class="table-wrap">
               <table class="data-table" style="min-width:440px;">
                 <thead><tr><th>环境</th><th>占用状态</th><th>清理状态</th><th>操作</th></tr></thead>
@@ -10901,7 +10903,7 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">已纳管执行节点 / 台架池（${state.managedNodes.length}）</h2>
+                <h2 class="card-title" data-fr="FR-P15-03">已纳管执行节点 / 台架池（${state.managedNodes.length}）</h2>
                 <div class="muted">由平台运维统一纳管，供「资产与对象 → 环境与台架」登记环境规格时直接对接选择。</div>
               </div>
             </div>
@@ -10914,7 +10916,7 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">外部通知通道配置（飞书机器人 / 院内消息网关）</h2>
+                <h2 class="card-title" data-fr="FR-P12-03">外部通知通道配置（飞书机器人 / 院内消息网关）</h2>
                 <div class="muted">纯内网走院内统一消息网关；严禁在飞书卡片携带数据/用例/参考/打分明细，且不提供飞书端直接签字入口。</div>
               </div>
               <button type="button" class="btn btn-workflow-save btn-sm" id="btn-test-lark-gw">测试网关连通</button>
@@ -10932,7 +10934,7 @@
         </div>
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title">只追加审计日志与内网外发阻断（${filteredAudit.length}）</h2>
+            <h2 class="card-title" data-fr="FR-P15-01/02">只追加审计日志与内网外发阻断（${filteredAudit.length}）</h2>
             <div class="tools" style="margin:0;">
               <select id="audit-filter-actor" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12.5px;">
                 <option value="">全部主体</option>

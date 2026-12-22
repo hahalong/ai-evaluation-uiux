@@ -6,12 +6,18 @@
   <title>AI 评测平台</title>
   <link rel="stylesheet" href="./aiev94-v1.4/app.css" />
   <link rel="stylesheet" href="./version-tabs.css" />
+  <link rel="stylesheet" href="./aiev94-v1.4/module-labels.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
     <nav class="version-tabs" aria-label="原型版本">
       <span aria-current="page">V1.4-R1（当前默认）</span>
       <a href="./r11-legacy.html">原版归档（R11 / R2.1）</a>
+      <div class="module-tools">
+        <button type="button" id="module-mode" role="switch" aria-checked="false" aria-label="模块标注模式">模块标注</button>
+        <button type="button" id="module-expand" aria-pressed="false" hidden>展开按钮标注</button>
+        <small>悬停或聚焦看详情 · “随区”沿用所在功能区的需求</small>
+      </div>
     </nav>
     <!-- Layer 1: Clean Global Header -->
     <header class="topbar" role="banner">
@@ -129,5 +135,7 @@
   <script src="./case-file-import.js"></script>
   <script src="./walkthrough-contracts.js"></script>
   <script src="./aiev94-v1.4/app.js"></script>
+  <script src="./aiev94-v1.4/module-map.js"></script>
+  <script src="./aiev94-v1.4/module-labels.js"></script>
 </body>
 </html>
