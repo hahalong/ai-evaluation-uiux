@@ -105,10 +105,13 @@ html, body {
   width: var(--sidebar-w); flex-shrink: 0;
   background: var(--surface); border-right: 1px solid var(--border);
   display: flex; flex-direction: column; justify-content: space-between;
-  padding: 16px 12px 12px;
-  position: sticky; top: var(--topbar-h); height: calc(100vh - var(--topbar-h));
-  overflow-y: auto;
+  padding: 10px 10px 10px;
+  position: sticky; top: var(--toolbar-bottom, var(--topbar-h));
+  height: calc(100vh - var(--toolbar-bottom, var(--topbar-h)));
+  max-height: calc(100vh - var(--toolbar-bottom, var(--topbar-h)));
+  overflow: hidden;
 }
+.nav-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
 .sidebar-backdrop {
   position: fixed; inset: var(--toolbar-bottom, var(--topbar-h)) 0 0 0; z-index: 34;
   background: rgba(15, 23, 42, 0.35);
@@ -167,8 +170,9 @@ html, body {
 .nav-tag-road { background: #f3e8ff; color: #7e22ce; }
 
 .sidebar-footer {
-  border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px;
-  display: flex; flex-direction: column; gap: 7px;
+  flex-shrink: 0;
+  border-top: 1px solid var(--border); padding-top: 8px; margin-top: 6px;
+  display: flex; flex-direction: column; gap: 5px;
 }
 .roadmap-entry {
   width: 100%; display: flex; align-items: center; justify-content: space-between;
@@ -1073,3 +1077,106 @@ fieldset { border:none; padding:0; margin:0; min-inline-size:0; }
 .toast-root { pointer-events: none; max-width: calc(100vw - 40px); }
 .toast-root .toast { overflow-wrap: anywhere; }
 .toast-root .toast:not(:last-child) { display: none; }
+
+/* ================= AIEV-192 V1.4-R1 UI/UX Optimization & Cold-Start Polish ================= */
+
+/* UX-001: Compress vertical spacing above asset tables so desktop first viewport shows actions + data rows */
+.main-content { padding: 12px 20px 28px; }
+.page-header { margin-bottom: 8px; gap: 10px; }
+.page-title { font-size: 18px; }
+.page-desc { margin-top: 2px; font-size: 12.5px; }
+.module-tabs { margin-bottom: 8px; }
+.module-tab { padding: 6px 12px; }
+.sub-pills { margin-bottom: 8px; gap: 5px; }
+.card { padding: 12px 15px; margin-bottom: 11px; }
+.card-header { margin-bottom: 9px; }
+
+/* UX-002 / UX-003 / UX-02: Content-proportioned independent filter bar */
+.asset-filter-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 8px 10px; margin-bottom: 10px;
+  background: var(--surface-subtle); border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.af-item { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: 12.5px; color: var(--text-secondary); }
+.af-lbl { font-weight: 600; white-space: nowrap; font-size: 12px; }
+.af-item input, .af-item select {
+  padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 6px;
+  background: var(--surface); color: var(--text); font-size: 12.5px; font-family: inherit;
+}
+.af-keyword { flex: 1 1 200px; min-width: 170px; }
+.af-keyword input { width: 100%; }
+.af-type { flex: 0 1 auto; }
+.af-type select { min-width: 128px; }
+.af-status { flex: 0 1 auto; }
+.af-status select { min-width: 118px; }
+.af-level { flex: 0 1 auto; }
+.af-level select { min-width: 132px; }
+.af-reset { flex-shrink: 0; }
+.af-count { margin-left: auto; font-size: 12px; white-space: nowrap; }
+
+/* UX-03: Split modal footer for leave confirmation */
+.modal-footer-split { justify-content: space-between; align-items: center; flex-wrap: wrap; }
+
+/* UX-05: Pending-confirm recommended Step 2 visual distinction */
+.step-item.pending-confirm {
+  border-style: dashed; border-color: #f59e0b; background: #fffbeb;
+}
+.step-item.pending-confirm .step-num { color: var(--warning); }
+
+/* UX-010 / CS-09~14: 5-stage judge calibration progress cards */
+.calib-stage-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+}
+.calib-stage-card {
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 9px 10px; background: var(--surface-subtle);
+}
+.calib-stage-card.stage-done { border-color: #86efac; background: #f0fdf4; }
+.calib-stage-card.stage-pending { border-color: #fde68a; background: #fffdf5; }
+.calib-stage-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; font-size: 12.5px; }
+@media (max-width: 1180px) { .calib-stage-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .calib-stage-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* UX-13 & UX-15: Stacked verdict+validity column, scrollable shadow hint, nowrap short action buttons */
+.stacked-status { display: flex; flex-direction: column; gap: 4px; }
+.stacked-status-row { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.stacked-status-k { font-size: 11px; color: var(--text-muted); font-weight: 600; min-width: 24px; }
+.table-wrap { position: relative; }
+.table-wrap.is-scrollable {
+  box-shadow: inset -14px 0 12px -10px rgba(15, 23, 42, 0.22);
+}
+.col-actions,
+.col-actions .btn,
+.col-actions .text-btn {
+  white-space: nowrap !important;
+  word-break: keep-all;
+  overflow-wrap: normal !important;
+}
+.col-actions .tools {
+  display: inline-flex; flex-wrap: wrap; gap: 6px; min-width: 0;
+}
+.step6-review-table { min-width: 760px; }
+.step6-review-table .col-actions { min-width: 170px; }
+
+/* UX-16 (3A + 4A): Mobile 390px compact topbar & overflow menu */
+.mobile-more-btn { display: none; }
+.mobile-more-menu { width: 250px; right: 10px; }
+.mobile-more-menu .popover-body { gap: 6px; }
+.mobile-more-menu .btn { width: 100%; justify-content: flex-start; }
+@media (max-width: 768px) {
+  .topbar-secondary-btn { display: none !important; }
+  .mobile-more-btn { display: inline-flex !important; padding: 4px 8px; font-weight: 700; }
+  .topbar { padding: 6px 10px; gap: 6px; }
+  .topbar-left { gap: 6px; flex: 1 1 auto; min-width: 0; }
+  .brand-mark { width: 26px; height: 26px; font-size: 11.5px; border-radius: 6px; }
+  .brand-text strong { font-size: 13.5px; }
+  .brand-sub { display: block !important; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+  .topbar-right { width: 100%; gap: 5px; justify-content: space-between; }
+  .role-box { flex: 1 1 120px; max-width: 165px; padding: 2px 6px; }
+  .role-select { width: 100%; font-size: 12px; }
+  .topbar-btn { padding: 4px 7px; font-size: 11.5px; }
+  .asset-filter-bar { flex-direction: column; align-items: stretch; }
+  .af-item, .af-keyword, .af-type select, .af-status select, .af-level select { width: 100%; min-width: 0; }
+  .af-count { margin-left: 0; }
+}
