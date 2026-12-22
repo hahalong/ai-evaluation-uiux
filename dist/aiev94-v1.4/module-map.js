@@ -4,7 +4,7 @@
   "use strict";
   const modules = {
     P01: "评测资产", P02: "对象接入与任务管理", P03: "模型评测", P04: "Agent 评测",
-    P05: "非 Agent 应用评测", P06: "自动评分", P07: "人工评测", P08: "报告与结果追溯",
+    P05: "工作流 Agent 评测", P06: "自动评分", P07: "人工评审", P08: "报告与结果追溯",
     P09: "实验对比", P10: "问题诊断", P11: "持续评测与反馈", P12: "AI 辅助协作",
     P13: "权限与业务隔离", P14: "预算与资源", P15: "运行保障与审计",
   };
@@ -77,13 +77,18 @@
     },
     runsSub: {
       ledger: describe("FR-P02-08", "P06 P08"), global: describe("FR-P02-07", "P15"),
-      cleanup: pages.get("P04-UI-07"), operations: pages.get("P15-UI-02"), ciapi: pages.get("P08-UI-07"),
+      scorejobs: pages.get("P06-UI-04"), cleanup: pages.get("P04-UI-07"),
     },
     humanSub: { batches: pages.get("P07-UI-01"), assign: pages.get("P07-UI-02"), spotcheck: pages.get("P07-UI-05") },
     assetCat: { objects: assets.objects, cases: assets.casesets, data: assets.datasets, scoring: assets.metrics, suites: assets.suite_list },
     assetSub: assets,
     specGroup: { p03: pages.get("P03-UI-01"), p04: pages.get("P04-UI-02"), p05: pages.get("P05-UI-01") },
-    qualityTab: { compare: pages.get("P09-UI-01"), diagnosis: pages.get("P10-UI-01"), continuous: pages.get("P11-UI-02") },
+    qualityTab: {
+      compare: pages.get("P09-UI-01"),
+      specialists: describe("FR-P03-01", "P04 P05"),
+      diagnosis: pages.get("P10-UI-01"),
+      continuous: pages.get("P11-UI-02"),
+    },
     adminTab: { permissions: pages.get("P13-UI-04"), usage: pages.get("P14-UI-03"), ops: pages.get("P15-UI-06") },
   };
   window.ModuleMap = { modules, titles, describe, pages, steps, tabs };
