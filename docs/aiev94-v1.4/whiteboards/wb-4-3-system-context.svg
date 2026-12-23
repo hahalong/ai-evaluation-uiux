@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1640"
+     height="1060"
+     viewBox="-20 -20 1640 1060">
+  <defs>
+<marker id="connector-arrow-0" markerUnits="userSpaceOnUse" markerWidth="40" markerHeight="40" refX="11.258330249197702" refY="0" orient="auto" overflow="visible"><path fill="#697b91" stroke="none" d="M 11.258330249197702 0 L 0 -6.5 L 0 6.5 Z"/></marker>
+<marker id="connector-arrow-1" markerUnits="userSpaceOnUse" markerWidth="40" markerHeight="40" refX="11.258330249197702" refY="0" orient="auto" overflow="visible"><path fill="#697b91" stroke="none" d="M 11.258330249197702 0 L 0 -6.5 L 0 6.5 Z"/></marker>
+<marker id="connector-arrow-2" markerUnits="userSpaceOnUse" markerWidth="40" markerHeight="40" refX="11.258330249197702" refY="0" orient="auto" overflow="visible"><path fill="#697b91" stroke="none" d="M 11.258330249197702 0 L 0 -6.5 L 0 6.5 Z"/></marker>
+<marker id="connector-arrow-3" markerUnits="userSpaceOnUse" markerWidth="40" markerHeight="40" refX="11.258330249197702" refY="0" orient="auto" overflow="visible"><path fill="#697b91" stroke="none" d="M 11.258330249197702 0 L 0 -6.5 L 0 6.5 Z"/></marker>
+<marker id="connector-arrow-4" markerUnits="userSpaceOnUse" markerWidth="40" markerHeight="40" refX="11.258330249197702" refY="0" orient="auto" overflow="visible"><path fill="#697b91" stroke="none" d="M 11.258330249197702 0 L 0 -6.5 L 0 6.5 Z"/></marker>
+  <marker id="connector-arrow-5" markerUnits="userSpaceOnUse" markerWidth="40" markerHeight="40" refX="11.258330249197702" refY="0" orient="auto" overflow="visible"><path fill="#697b91" stroke="none" d="M 11.258330249197702 0 L 0 -6.5 L 0 6.5 Z"/></marker>
+  </defs>
+<g id="o1:24" transform="translate(0, 0)"><rect x="0" y="0" width="1600" height="1020" fill="#ffffff" stroke="none" stroke-width="0" rx="0" ry="0"/></g>
+<g id="a1:3" transform="translate(40, 17.646002)"><text font-size="36" font-family="Noto Sans SC" font-weight="bold" fill="#18334f" text-anchor="start" dominant-baseline="alphabetic" x="0"><tspan x="0" y="42.354" text-anchor="start">系统上下文（V1.4-R1）</tspan></text></g>
+<g id="a1:12" transform="translate(40, 77.9405)"><text font-size="23" font-family="Noto Sans SC" font-weight="normal" fill="#5b6c7e" text-anchor="start" dominant-baseline="alphabetic" x="0"><tspan x="0" y="27.06" text-anchor="start">在平台内完成三档评测与业务验收，按授权调用被测对象、离线回灌及企业内网能力</tspan></text></g>
+<g id="a1:6" transform="translate(40, 138.764)"><text font-size="22" font-family="Noto Sans SC" font-weight="bold" fill="#4b5e73" text-anchor="start" dominant-baseline="alphabetic" x="0"><tspan x="0" y="28.236" text-anchor="start">8 类平台职能（权限包绑定）</tspan></text></g>
+<g id="o1:9" transform="translate(40, 190)"><rect x="0" y="0" width="310" height="480" fill="#f5f7fa" stroke="#d9e0e8" stroke-width="2" rx="6" ry="6"/></g>
+<g id="o1:22" transform="translate(69, 243)"><ellipse fill="#d7e3f0" stroke="#728ba5" stroke-width="2" cx="12" cy="12" rx="12" ry="12"/></g>
+<g id="c1:10" transform="translate(61, 271)"><path fill="none" stroke="#728ba5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 0 23 C 0 23 -1.1175085 17.4221592 0 14 C 2.0744133 7.6475005 10.2347555 5.979488e-16 20 0 C 29.7652445 -5.979488e-16 37.9255867 7.6475005 40 14 C 41.1175085 17.4221592 40 23 40 23"/></g>
+<g id="a1:11" transform="translate(120, 251.5875)"><text font-size="21" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="start" dominant-baseline="alphabetic" x="0"><tspan x="0" y="29.412" text-anchor="start">业务负责人 / 上线批准</tspan></text></g>
+<g id="c1:1" transform="translate(63, 320)"><path fill="none" stroke="#e0e6ed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 0 0 L 263 0"/></g>
+<g id="o1:8" transform="translate(69, 348)"><ellipse fill="#d7e3f0" stroke="#728ba5" stroke-width="2" cx="12" cy="12" rx="12" ry="12"/></g>
+<g id="c1:11" transform="translate(61, 376)"><path fill="none" stroke="#728ba5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 0 23 C 0 23 -1.1175085 17.4221592 0 14 C 2.0744133 7.6475005 10.2347555 5.979488e-16 20 0 C 29.7652445 -5.979488e-16 37.9255867 7.6475005 40 14 C 41.1175085 17.4221592 40 23 40 23"/></g>
+<g id="a1:30" transform="translate(120, 356.5875)"><text font-size="21" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="start" dominant-baseline="alphabetic" x="0"><tspan x="0" y="29.412" text-anchor="start">评测负责人 / 预算成本</tspan></text></g>
+<g id="c1:9" transform="translate(63, 425)"><path fill="none" stroke="#e0e6ed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 0 0 L 263 0"/></g>
+<g id="o1:23" transform="translate(69, 453)"><ellipse fill="#d7e3f0" stroke="#728ba5" stroke-width="2" cx="12" cy="12" rx="12" ry="12"/></g>
+<g id="c1:6" transform="translate(61, 481)"><path fill="none" stroke="#728ba5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 0 23 C 0 23 -1.1175085 17.4221592 0 14 C 2.0744133 7.6475005 10.2347555 5.979488e-16 20 0 C 29.7652445 -5.979488e-16 37.9255867 7.6475005 40 14 C 41.1175085 17.4221592 40 23 40 23"/></g>
+<g id="a1:16" transform="translate(120, 461.5875)"><text font-size="21" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="start" dominant-baseline="alphabetic" x="0"><tspan x="0" y="29.412" text-anchor="start">质量审核 / 评审与仲裁</tspan></text></g>
+<g id="c1:4" transform="translate(63, 530)"><path fill="none" stroke="#e0e6ed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 0 0 L 263 0"/></g>
+<g id="o1:7" transform="translate(69, 558)"><ellipse fill="#d7e3f0" stroke="#728ba5" stroke-width="2" cx="12" cy="12" rx="12" ry="12"/></g>
+<g id="c1:8" transform="translate(61, 586)"><path fill="none" stroke="#728ba5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 0 23 C 0 23 -1.1174816 17.4221683 0 14 C 2.0743632 7.647484 10.2347555 5.979488e-16 20 0 C 29.7652445 -5.979488e-16 37.9256368 7.647484 40 14 C 41.1174816 17.4221683 40 23 40 23"/></g>
+<g id="a1:20" transform="translate(120, 556.764)"><text font-size="21" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="start" dominant-baseline="alphabetic" x="0"><tspan x="0" y="28.236" text-anchor="start">被测系统技术负责人</tspan></text></g>
+<g id="a1:10" transform="translate(120, 589.764)"><text font-size="21" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="start" dominant-baseline="alphabetic" x="0"><tspan x="0" y="28.236" text-anchor="start">平台管理员与运维</tspan></text></g>
+<g id="c1:2" transform="translate(366, 430)"><path fill="none" stroke="#697b91" stroke-width="2" stroke-linecap="butt" stroke-linejoin="round" marker-end="url(#connector-arrow-0)" stroke-dasharray="0 0 156.7416697508023 11.258330249197702" d="M 0 0 L 168 0"/></g>
+<g id="a1:32" transform="translate(392.5, 367.9405)"><text font-size="23" font-family="Noto Sans SC" font-weight="normal" fill="#4b5e73" text-anchor="middle" dominant-baseline="alphabetic" x="57.5"><tspan x="57.5" y="27.06"><tspan x="0" text-anchor="start">准备与验收</tspan></tspan></text></g>
+<g id="o1:15" transform="translate(550, 190)"><rect x="0" y="0" width="470" height="480" fill="#edf4ff" stroke="#367ce1" stroke-width="4" rx="6" ry="6"/></g>
+<g id="a1:17" transform="translate(707, 206.705)"><text font-size="27" font-family="Noto Sans SC" font-weight="bold" fill="#18334f" text-anchor="middle" dominant-baseline="alphabetic" x="78"><tspan x="78" y="35.295" text-anchor="middle">AI 评测平台（内网）</tspan></text></g>
+<g id="o1:12" transform="translate(605, 270)"><rect x="0" y="0" width="360" height="58" fill="#ffffff" stroke="#c4d7f1" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:26" transform="translate(747.5, 279.5875)"><text font-size="24" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="middle" dominant-baseline="alphabetic" x="37.5"><tspan x="37.5" y="29.412" text-anchor="middle">工作概览</tspan></text></g>
+<g id="o1:1" transform="translate(605, 342)"><rect x="0" y="0" width="360" height="58" fill="#ffffff" stroke="#c4d7f1" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:19" transform="translate(722.5, 351.5875)"><text font-size="24" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="middle" dominant-baseline="alphabetic" x="62.5"><tspan x="62.5" y="29.412" text-anchor="middle">资产与对象</tspan></text></g>
+<g id="o1:14" transform="translate(605, 414)"><rect x="0" y="0" width="360" height="58" fill="#367ce1" stroke="#367ce1" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:24" transform="translate(733, 422.411)"><text font-size="25" font-family="Noto Sans SC" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="alphabetic" x="52"><tspan x="52" y="30.589" text-anchor="middle">评测中心</tspan></text></g>
+<g id="o1:16" transform="translate(605, 486)"><rect x="0" y="0" width="360" height="58" fill="#ffffff" stroke="#c4d7f1" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:2" transform="translate(735, 495.5875)"><text font-size="24" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="middle" dominant-baseline="alphabetic" x="50"><tspan x="50" y="29.412" text-anchor="middle">质量运营</tspan></text></g>
+<g id="o1:11" transform="translate(605, 558)"><rect x="0" y="0" width="360" height="58" fill="#ffffff" stroke="#c4d7f1" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:29" transform="translate(735, 567.5875)"><text font-size="24" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="middle" dominant-baseline="alphabetic" x="50"><tspan x="50" y="29.412" text-anchor="middle">平台管理</tspan></text></g>
+<g id="c1:5" transform="translate(1036, 430)"><path fill="none" stroke="#697b91" stroke-width="2" stroke-linecap="butt" stroke-linejoin="round" marker-end="url(#connector-arrow-1)" stroke-dasharray="0 0 133.7416697508023 11.258330249197702" d="M 0 0 L 145 0"/></g>
+<g id="a1:14" transform="translate(1062, 335.9405)"><text font-size="23" font-family="Noto Sans SC" font-weight="normal" fill="#4b5e73" text-anchor="middle" dominant-baseline="alphabetic" x="46"><tspan x="46" y="27.06"><tspan x="0" text-anchor="start">受控调用</tspan></tspan></text></g>
+<g id="a1:5" transform="translate(1073.5, 367.9405)"><text font-size="23" font-family="Noto Sans SC" font-weight="normal" fill="#4b5e73" text-anchor="middle" dominant-baseline="alphabetic" x="34.5"><tspan x="34.5" y="27.06"><tspan x="0" text-anchor="start">与采集</tspan></tspan></text></g>
+<g id="a1:15" transform="translate(1197, 138.764)"><text font-size="23" font-family="Noto Sans SC" font-weight="bold" fill="#4b5e73" text-anchor="start" dominant-baseline="alphabetic" x="0"><tspan x="0" y="28.236" text-anchor="start">被测对象与受控环境</tspan></text></g>
+<g id="o1:20" transform="translate(1197, 190)"><rect x="0" y="0" width="363" height="480" fill="#f6f9f8" stroke="#d8e3e0" stroke-width="2" rx="6" ry="6"/></g>
+<g id="o1:19" transform="translate(1214, 224)"><rect x="0" y="0" width="158" height="62" fill="#ffffff" stroke="#c7d9d3" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:28" transform="translate(1269, 236.764)"><text font-size="21" font-family="Noto Sans SC" font-weight="normal" fill="#264f46" text-anchor="middle" dominant-baseline="alphabetic" x="24"><tspan x="24" y="28.236" text-anchor="middle">大模型/端侧</tspan></text></g>
+<g id="o1:6" transform="translate(1386, 224)"><rect x="0" y="0" width="158" height="62" fill="#ffffff" stroke="#c7d9d3" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:22" transform="translate(1410.5, 239.117)"><text font-size="22" font-family="Noto Sans SC" font-weight="normal" fill="#264f46" text-anchor="middle" dominant-baseline="alphabetic" x="54.5"><tspan x="54.5" y="25.883"><tspan x="0.355" text-anchor="start">车载 Agent</tspan></tspan></text></g>
+<g id="o1:10" transform="translate(1214, 304)"><rect x="0" y="0" width="158" height="62" fill="#ffffff" stroke="#c7d9d3" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:21" transform="translate(1235.5, 320.2935)"><text font-size="21" font-family="Noto Sans SC" font-weight="normal" fill="#264f46" text-anchor="middle" dominant-baseline="alphabetic" x="57.5"><tspan x="57.5" y="24.707"><tspan x="0.82" text-anchor="start">OfficeAgent</tspan></tspan></text></g>
+<g id="o1:18" transform="translate(1386, 304)"><rect x="0" y="0" width="158" height="62" fill="#ffffff" stroke="#c7d9d3" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:27" transform="translate(1421.5, 319.117)"><text font-size="22" font-family="Noto Sans SC" font-weight="normal" fill="#264f46" text-anchor="middle" dominant-baseline="alphabetic" x="43.5"><tspan x="43.5" y="25.883"><tspan x="0.355" text-anchor="start">多 Agent</tspan></tspan></text></g>
+<g id="o1:21" transform="translate(1214, 384)"><rect x="0" y="0" width="158" height="62" fill="#ffffff" stroke="#c7d9d3" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:1" transform="translate(1241.5, 399.117)"><text font-size="22" font-family="Noto Sans SC" font-weight="normal" fill="#264f46" text-anchor="middle" dominant-baseline="alphabetic" x="51.5"><tspan x="51.5" y="25.883"><tspan x="0.825" text-anchor="start">AI Factory</tspan></tspan></text></g>
+<g id="o1:17" transform="translate(1386, 384)"><rect x="0" y="0" width="158" height="62" fill="#ffffff" stroke="#c7d9d3" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:8" transform="translate(1400, 400.2935)"><text font-size="20" font-family="Noto Sans SC" font-weight="normal" fill="#264f46" text-anchor="middle" dominant-baseline="alphabetic" x="65"><tspan x="65" y="24.707" text-anchor="middle">混合应用/RAG</tspan></text></g>
+<g id="o1:5" transform="translate(1214, 481)"><rect x="0" y="0" width="330" height="62" fill="#e2ede9" stroke="#abc7be" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:7" transform="translate(1295, 493.764)"><text font-size="21" font-family="Noto Sans SC" font-weight="normal" fill="#264f46" text-anchor="middle" dominant-baseline="alphabetic" x="84"><tspan x="84" y="28.236" text-anchor="middle">受控节点池 · SIL/HIL/实车</tspan></text></g>
+<g id="a1:18" transform="translate(1247, 566.117)"><text font-size="20" font-family="Noto Sans SC" font-weight="normal" fill="#58736c" text-anchor="middle" dominant-baseline="alphabetic" x="132"><tspan x="132" y="25.883" text-anchor="middle">支持自动 / 人工 / 离线回灌</tspan></text></g>
+<g id="a1:31" transform="translate(1258, 599.117)"><text font-size="20" font-family="Noto Sans SC" font-weight="normal" fill="#58736c" text-anchor="middle" dominant-baseline="alphabetic" x="121"><tspan x="121" y="25.883" text-anchor="middle">业务方负责修复与获准环境</tspan></text></g>
+<g id="a1:9" transform="translate(40, 727.764)"><text font-size="24" font-family="Noto Sans SC" font-weight="bold" fill="#4b5e73" text-anchor="start" dominant-baseline="alphabetic" x="0"><tspan x="0" y="28.236"><tspan x="0" text-anchor="start">企业已有系统</tspan></tspan></text></g>
+<g id="a1:23" transform="translate(565, 696.9405)"><text font-size="21" font-family="Noto Sans SC" font-weight="normal" fill="#4b5e73" text-anchor="middle" dominant-baseline="alphabetic" x="134.5"><tspan x="134.5" y="27.06" text-anchor="middle">身份 / 模型服务 / 脱敏通知 / 缺陷与门禁同步</tspan></text></g>
+<g id="c1:7" transform="translate(785, 671)"><path fill="none" stroke="#697b91" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 0 0 L 0 16"/></g>
+<g id="c1:13" transform="translate(785, 742)"><path fill="none" stroke="#697b91" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 0 0 L 0 33"/></g>
+
+
+
+<g id="o1:2" transform="translate(780, 770)"><ellipse fill="#697b91" stroke="none" stroke-width="0" cx="5" cy="5" rx="5" ry="5"/></g>
+
+
+
+
+
+
+<g id="a1:25" transform="translate(512.5, 941.9405)"><text font-size="21" font-family="Noto Sans SC" font-weight="normal" fill="#5b6c7e" text-anchor="middle" dominant-baseline="alphabetic" x="287.5"><tspan x="287.5" y="27.06" text-anchor="middle">飞书仅推送脱敏摘要与内网链接（严禁飞书端签字）；外部缺陷关闭与发布批准由原体系负责。</tspan></text></g>
+<g id="c1:bus" transform="translate(221, 775)"><path fill="none" stroke="#697b91" stroke-width="2" d="M 0 0 L 1158 0"/></g>
+<g id="c1:drop0" transform="translate(221, 775)"><path fill="none" stroke="#697b91" stroke-width="2" marker-end="url(#connector-arrow-2)" d="M 0 0 L 0 46"/></g>
+<g id="o1:sys0" transform="translate(40, 826)"><rect x="0" y="0" width="362" height="78" fill="#f5f7fa" stroke="#cdd7e3" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:sys0" transform="translate(221, 847)"><text font-size="24" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="middle" dominant-baseline="alphabetic" x="0"><tspan x="0" y="28.236" text-anchor="middle">统一身份 IdP</tspan></text></g>
+<g id="c1:drop1" transform="translate(607, 775)"><path fill="none" stroke="#697b91" stroke-width="2" marker-end="url(#connector-arrow-3)" d="M 0 0 L 0 46"/></g>
+<g id="o1:sys1" transform="translate(426, 826)"><rect x="0" y="0" width="362" height="78" fill="#f5f7fa" stroke="#cdd7e3" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:sys1" transform="translate(607, 847)"><text font-size="24" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="middle" dominant-baseline="alphabetic" x="0"><tspan x="0" y="28.236" text-anchor="middle">内网模型服务</tspan></text></g>
+<g id="c1:drop2" transform="translate(993, 775)"><path fill="none" stroke="#697b91" stroke-width="2" marker-end="url(#connector-arrow-4)" d="M 0 0 L 0 46"/></g>
+<g id="o1:sys2" transform="translate(812, 826)"><rect x="0" y="0" width="362" height="78" fill="#f5f7fa" stroke="#cdd7e3" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:sys2" transform="translate(993, 847)"><text font-size="21" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="middle" dominant-baseline="alphabetic" x="0"><tspan x="0" y="24.707" text-anchor="middle">院内消息网关（飞书脱敏）</tspan></text></g>
+<g id="c1:drop3" transform="translate(1379, 775)"><path fill="none" stroke="#697b91" stroke-width="2" marker-end="url(#connector-arrow-5)" d="M 0 0 L 0 46"/></g>
+<g id="o1:sys3" transform="translate(1198, 826)"><rect x="0" y="0" width="362" height="78" fill="#f5f7fa" stroke="#cdd7e3" stroke-width="2" rx="6" ry="6"/></g>
+<g id="a1:sys3" transform="translate(1379, 847)"><text font-size="21" font-family="Noto Sans SC" font-weight="normal" fill="#263e55" text-anchor="middle" dominant-baseline="alphabetic" x="0"><tspan x="0" y="24.707" text-anchor="middle">缺陷、CI 与发布系统</tspan></text></g>
+</svg>
