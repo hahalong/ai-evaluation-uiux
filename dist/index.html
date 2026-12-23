@@ -4,14 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI 评测平台</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./aiev94-v1.4/app.css" />
   <link rel="stylesheet" href="./version-tabs.css" />
+  <link rel="stylesheet" href="./aiev94-v1.4/module-labels.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
     <nav class="version-tabs" aria-label="原型版本">
       <span aria-current="page">V1.4-R1（当前默认）</span>
       <a href="./r11-legacy.html">原版归档（R11 / R2.1）</a>
+      <div class="module-tools">
+        <button type="button" id="module-mode" role="switch" aria-checked="false" aria-label="模块标注模式">模块标注</button>
+        <button type="button" id="module-expand" aria-pressed="false" hidden>展开按钮标注</button>
+        <small>悬停或聚焦看详情 · “随区”沿用所在功能区的需求</small>
+      </div>
     </nav>
     <!-- Layer 1: Clean Global Header -->
     <header class="topbar" role="banner">
@@ -31,17 +38,30 @@
           <span class="role-label">当前身份</span>
           <select id="role-select" class="role-select" aria-label="切换当前登录身份"></select>
         </div>
-        <button id="roles" class="topbar-btn">职责速查</button><button class="topbar-btn" id="guide">帮助与示例</button><button id="btn-notifs" class="topbar-btn" aria-label="查看本人待办通知">
+        <button id="roles" class="topbar-btn topbar-secondary-btn">职责速查</button><button class="topbar-btn topbar-secondary-btn" id="guide">帮助与示例</button><button id="btn-notifs" class="topbar-btn" aria-label="查看本人待办通知">
           待办通知 <span id="notif-badge" class="badge badge-danger">0</span>
         </button>
         <button id="btn-ai-toggle" class="topbar-btn topbar-btn-ai" aria-label="打开或收起 AI 助手侧栏">
           ✦ AI 助手 <span id="ai-status-dot" class="status-dot dot-on"></span>
         </button>
-        <button id="btn-demo-drawer" class="topbar-btn topbar-btn-subtle" aria-label="打开演示条件设置">
+        <button id="btn-demo-drawer" class="topbar-btn topbar-btn-subtle topbar-secondary-btn" aria-label="打开演示条件设置">
           演示条件
         </button>
+        <button id="btn-mobile-more" class="topbar-btn topbar-btn-subtle mobile-more-btn" aria-haspopup="true" aria-expanded="false" aria-label="更多功能与合规模态">⋯</button>
       </div>
     </header>
+    <div id="mobile-more-menu" class="popover-panel mobile-more-menu hidden" role="menu" aria-label="移动端更多入口">
+      <div class="popover-header">
+        <strong>更多功能与提示</strong>
+        <button class="text-btn" data-close="mobile-more-menu">关闭</button>
+      </div>
+      <div class="popover-body">
+        <div class="alert alert-info" style="margin:0 0 6px;padding:7px 9px;font-size:12px;">仅限合成材料 · 刷新重置 · 禁止未批准外传</div>
+        <button type="button" class="btn btn-secondary btn-sm" data-mobile-proxy="roles">职责速查</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-mobile-proxy="guide">帮助与示例</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-mobile-proxy="btn-demo-drawer">演示条件与冷启动模式</button>
+      </div>
+    </div>
 
     <div class="body-shell">
       <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
@@ -49,10 +69,10 @@
       <aside id="sidebar" class="sidebar" role="navigation" aria-label="主导航">
         <div id="nav-container" class="nav-list"></div>
         <div class="sidebar-footer">
-          <button id="btn-nav-roadmap" class="roadmap-entry" data-route="roadmap" title="全平台规划路线图（58 页）">
-            <span class="nav-label-full">全平台规划路线图</span>
-            <span class="nav-label-short">路线</span>
-            <span class="nav-tag nav-tag-road">58 页</span>
+          <button id="btn-nav-roadmap" class="roadmap-entry" data-route="roadmap" title="全平台 89 页高保真总览（89 页 · 0 线框）">
+            <span class="nav-label-full">全平台 89 页总览</span>
+            <span class="nav-label-short">89页</span>
+            <span class="nav-tag nav-tag-road">89 页</span>
           </button>
           <div class="env-pill" title="内网受控 · 禁止未批准外发">
             <span class="nav-label-full">内网受控 · 禁止未批准外发</span>
@@ -129,5 +149,7 @@
   <script src="./case-file-import.js"></script>
   <script src="./walkthrough-contracts.js"></script>
   <script src="./aiev94-v1.4/app.js"></script>
+  <script src="./aiev94-v1.4/module-map.js"></script>
+  <script src="./aiev94-v1.4/module-labels.js"></script>
 </body>
 </html>

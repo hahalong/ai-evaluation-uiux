@@ -555,6 +555,16 @@ def w10():
                 step(5)
                 assertText("探索", "main")
                 continue
+            if path == "已有记录接收":
+                step(3)
+                assert L("#btn-run-trial").is_disabled()
+                btn("btn-go-import-for-task")
+                c("#manifest-quick-box summary")
+                registered = L("#import-task").input_value()
+                btn("btn-op011-register")
+                c("[data-verify-import]")
+                ev("tasks")
+                c(f'button[data-open-task="{registered}"]')
             trial()
             if tier == "special":
                 assert "已继承套件确认" not in L("main").inner_text()
@@ -564,6 +574,12 @@ def w10():
                     assert L("#btn-freeze-plan").is_disabled()
                     flag(k, False)
             freeze(tier == "special")
+            if tier == "formal" and path == "自动执行":
+                # Both controls are available on a fresh frozen plan. A cancelled
+                # run below instead requires a new round before completion.
+                step(5)
+                for id in ["btn-enter-running", "btn-start-run"]:
+                    assert L("#" + id).is_enabled() and not L("#" + id + " + .reason").count()
             if tier == "special":
                 photo(3)
             step(1)
@@ -603,11 +619,15 @@ def w10():
     ev("tasks")
     c("button[data-open-task=TASK-2026-001]")
     step(5)
-    for id in ["btn-enter-running", "btn-start-run"]:
-        assert L("#" + id).is_enabled() and not L("#" + id + " + .reason").count()
+    # A cancelled run is terminal. Only a new round can enable completion.
+    assert L("#btn-start-run").is_disabled()
+    assert L("#btn-enter-running").is_enabled() and not L("#btn-enter-running + .reason").count()
     shot("reconciled")
     step(2)
     assert L("#btn-new-plan-rev").is_enabled()
+    step(5)
+    btn("btn-enter-running")
+    assert L("#btn-finish-run").is_enabled() and not L("#btn-finish-run + .reason").count()
     return "取消后锁运行与修订，禁用原因可聚焦并指向异常对账台，核清后解锁。三档 × 三路径，专项同人和关联方阻断，无质审不得冻结，冻结只读"
 
 
@@ -666,7 +686,8 @@ def w12():
     role("eval_owner")
     btn("btn-freeze-plan")
     step(5)
-    btn("btn-enter-running")
+    assert L("#btn-enter-running").is_disabled()
+    btn("register-dispatch")
     ev("runs")
     btn("btn-sim-import")
     upload("manifest.json", "manifestFile")
@@ -678,7 +699,9 @@ def w12():
         assert L("#review-submit").is_disabled()
     m = json.loads((samples / "manifest.json").read_text())
     f("manifestText", json.dumps(m).replace("s3://", "https://"))
-    assertText("403", "#report")
+    assert L("#report").get_attribute("data-error-code") == "ERR_SCOPE_403"
+    assertText("材料超出获准范围", "#report")
+    assert "403" not in L("#report").inner_text() and L("#review-submit").is_disabled()
     dispatch = dict(
         m, source_kind="DISPATCHED_EXTERNAL_EXECUTION", attempt_id="ATT-" + m["flow_id"]
     )
@@ -701,6 +724,8 @@ def w12():
         shot("12-pending")
         c("[data-verify-import]")
     assertText("核验失败", "main")
+    failed = L('[data-error-code="ERR_DIGEST_422"]').inner_text()
+    assert "产物或附件摘要不一致" in failed and "422" not in failed
     assertText("核验通过，可进入评分", "main")
     shot("12-verification")
     assert p.locator("[id^=scoreIMP]").count() == 1
