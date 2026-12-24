@@ -1,5 +1,11 @@
 # 更新记录
 
+## 2026-12-24 · AIEV-220 · Owner 派生事实接口合同增量
+
+- 将 ingestion、registry、integration 的派生事实 Owner、最小返回、`SECURITY DEFINER` function、项目上下文校验、payload 禁止返回和两个导入订阅复用关系写入技术设计增量。
+- 明确应用仓只增不改前向迁移，部署仓维护执行权限与装配校验。本轮不执行 `GRANT`、`REVOKE`、路由启用、消息注册或生产部署。
+- 当前 3 个 Fullstack 开发 Run 已占满并行上限，开发分派留待名额释放后由 Delivery-Lead 指定 Fullstack-B。
+
 ## 2026-12-22 · AIEV-194 · P02-BL-1.1 R4.1 增补正式评测对象准入门槛分级条款（V1.0）
 
 - 按龙海燕 2026-12-22 20:16 确认生效条款，在 `P02-BL-1.1` 详细 PRD R4.1（Markdown 与 HTML）的 §5.1（对象登记与治理）与 §4.5（预检与冻结）补入 `SELF_HOSTED`（默认）与 `MANAGED_BLACKBOX`（SaaS/第三方托管黑盒 5 项替代条件、防绕过审批审计、高安全红线专项逐任务特批豁免、冻结清单/P08 不可关闭披露与 P09 跨时间窗静默变更提示）及研发知行（OfficeAgent）多入口并存口径说明。
