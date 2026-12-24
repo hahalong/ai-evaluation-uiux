@@ -13,6 +13,7 @@
 - `tasks/tasks.json`、`traceability.json`、两份 `prd-alignment-*.json` 保存需求、设计、前后端实现及验收责任；原工时估算需按本版增量由负责人复核。
 - `../interface-directory/inventory.json` 是统一交互目录；本目录中的同名接口文件为生成镜像，不独立编辑。
 - `release-decision.json` 保存三方签核；验证记录和 `manifest.json` 保存同一版的检查结果与内容摘要。远端发布状态单列在 `../design-publication.json`。
+- AIEV-220 的跨模块派生事实合同见 `AIEV-220-派生事实合同增量.md`，发布页同步保留其关键条款。
 
 ## 生成与核验
 
