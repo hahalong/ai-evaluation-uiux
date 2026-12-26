@@ -427,6 +427,24 @@ PDF 示例：录入一次，分别保存两类记录
 
 引用保存位置： task.dataset\_id；case.spec.sample\_refs[].dataset\_version\_id；suite.spec.dataset\_versions[] 。页面显示名称与版本，用户不用手写这些路径。
 
+##### 数据集开源许可、商用隔离与无真值元数据治理
+
+评测资产元数据增补以下四项结构化治理属性，新建草稿首屏仍保持仅必填 `名称 *`（≤1 项，内部自研按高频默认折叠），在双人确认发布弹窗（`op007`）强制显式回显并校验：
+
+| 字段 | 类型与约束 | 业务规则与防绕过守卫 |
+| --- | --- | --- |
+| `license_type` | 10 项许可枚举：`MIT`、`Apache-2.0`、`MPL-2.0`、`CC-BY-4.0`、`ODC-By`、`CC-BY-NC-4.0`、`CC-BY-NC-SA-4.0`、`OTHER_RESTRICTED`、`PROPRIETARY_INTERNAL`、`SYNTHETIC_INTERNAL` | 导入或新建资产须声明许可类型，发布后不可原位修改 |
+| `commercial_allowed` | 布尔值（服务端按 `license_type` 自动推导） | `CC-BY-NC-4.0`、`CC-BY-NC-SA-4.0` 与 `OTHER_RESTRICTED` 由服务端强制锁定 `false`（禁人工改 `true`，篡改返回 `422 LICENSE_COMMERCIAL_MISMATCH`）；商用标准项目双端拦截非商用资产（`403 NON_COMMERCIAL_ASSET_FORBIDDEN`） |
+| `has_ground_truth` | 布尔值（导入预览自动探测） | 参考答案列全空时自动置 `false` 划入无真值盲评池，严禁强标 `true`（`422 GROUND_TRUTH_EMPTY`）；任务第②步按逐指标绑定数据集粒度禁选需标准答案的确定性自动评分器（`422 GROUND_TRUTH_REQUIRED_BY_SCORER`），引导改选人工评分或无真值护栏指标 |
+| `notice_file_ref` | 受控上传文件引用（`.txt`/`.md`/`.pdf` ≤5 MB） | 所有外部开源许可发布前强制必填（缺则 `422 NOTICE_FILE_REQUIRED` 且保留全部已填表单值）；`PROPRIETARY_INTERNAL` 与 `SYNTHETIC_INTERNAL` 免填 |
+
+#### 05.1.4 参考字典 / 规则白名单资产（`reference_dict`）
+
+归属「数据与参考」大类（与数据集、独立参考并列，不新增资产大类），用于管理车载信号树、金融口径白名单等非表格结构化静态参考文件：
+
+- **免表格拆行上传与校验**：支持 `.json` / `.yaml` / `.yml`（单文件默认 ≤10 MB），显式绕过表格按行预览（`op146`），执行语法校验（损坏返回 `422 INVALID_REFERENCE_DICT` 并定位行/列号且留值）、结构节点统计与基于实际文件内容的 64 位 SHA-256 锁版，复用开源许可/`NOTICE` 校验与双签发布；
+- **两层精确版本引用与不可变保护**：规则评分器资产定义层声明 `accepts_reference_dict` 与可选默认精确版本，任务第②步支持覆写并冻结固化 `bound_reference_dict_version_id` 与 `content_hash`（仅列 `PUBLISHED + ACTIVE` 精确版本，严禁「始终取最新」）；发布新版本或停用旧版本（`RETIRED`）绝不改写历史已冻结任务引用。
+
 #### 05.1.2 独立参考
 
 Reference / Reference Output
@@ -970,7 +988,7 @@ OfficeAgent 文件生成的文档产物评分属于 B1 必过范围（支持 PPT
 | 评分超时（ms） | 评分超时（ms） | 整数；发布时必填 | spec.timeout\_ms 保持原类型保存 | 30000 |
 | 资格验证依据 | 选择或填写资格策略记录；正式使用核对独立验证结果 | 文本；发布时必填 | spec.qualification\_policy\_ref 保持原类型保存 | 本地转换验证；生产资格记录由评分服务关联 |
 
-发布检查： 输出指标均已声明；输入来源合法；缺失判定依据不填0。 引用与消费： 自动评分服务读取固定实现及评分输入映射，输出值、有效性与判定依据；模型裁判还读取规约。
+发布检查： 输出指标均已声明；输入来源合法；缺失判定依据不填0。 引用与消费： 自动评分服务读取固定实现及评分输入映射，输出值、有效性与判定依据；模型裁判还读取规约。支持按规则评分器元字段声明 `requires_ground_truth`（驱动任务第②步无真值盲评池防误选护栏）与 `accepts_reference_dict` / `default_reference_dict_version_id`（驱动参考字典精确版本定义层默认配置与任务锁版层覆写）。
 
 引用保存位置： suite.spec.scorer\_versions[]／task.asset\_bindings.scorer\_version\_id 。页面显示名称与版本，用户不用手写这些路径。
 
@@ -2981,3 +2999,4 @@ B1 融合交付以下 6 项资产侧 AI 能力及 P12 最小受控协作依赖�
 | R13 | 2026-12-06 | 建立 19 类资产完整字段字典、四组映射、OpenCompass/AgentCompass 引擎对接与 21 项细化功能规格基线 |
 | R14 | 2026-12-07 | 补齐用例集版本化容器、三路批量导入、自动化关联、OfficeAgent 文件生成样本与模型裁判契约、B1 资产侧 AI 辅助清单与五类治理标签规则 |
 | **R15（本版）** | **2026-12-16** | **全面对齐主 PRD V1.4-R1 与整体 UI/UX 基线正式版**：① 完整保留并逐项复核对齐 19 类资产字段字典、四组映射与引擎对接、21 项功能规格与全部本地验收；② 统一锚定整体 UI/UX 仓库默认主入口，不再维护分叉的独立 P01 离线 HTML 原型，废止外挂独立六步专用流程；③ 落实前台二元统一＋通用与底层三值不变、去强绑定三层兼容校验、首屏必填硬上限与汽车数据密级/PII 预留、普通用例集兼任被测方显式利益披露＋质审抽检待办、新建能力独立审核禁自审、`RETIRED` 停用二次确认可恢复新引用、复杂用例 3 处真控件＋4 项可选引用＋结构化 `missing_fields[]`、标准 10 列/6 列模板与导入脱困/撤读权清缓存、自动化四态双向对账反向导入、200 题校准 vs 20 题试算、两层环境纳管、三档分级与 B1 两类企业对象范围、多轮 Copilot 与院内飞书脱敏提醒；④ 彻底清除正文评审过程噪音 |
+| **R15（2026-12-23 增补）** | **2026-12-23** | **AIEV-208 顺位 3–4 增量同步（顺位 5–6 暂缓未纳入）**：① 在 `05.1` 增补 10 项 `license_type` 真值表、`commercial_allowed` 服务端强锁、`has_ground_truth` 无真值盲评池与 `notice_file_ref` 发布回显校验（守卫首屏 ≤1 项必填）；② 在「数据与参考」下增补 `05.1.4` 参考字典 / 规则白名单（`reference_dict`）免 `op146` 拆行入库与两层精确版本引用；③ 在 `05.3.2` 增补评分器 `requires_ground_truth` 与 `accepts_reference_dict` 元字段约定 |

@@ -10,8 +10,8 @@
 
 | 基线项 | 文件 | SHA-256 | 来源 SHA-256 | 处理 |
 | --- | --- | --- | --- | --- |
-| P02 模块详细 PRD 审阅版 R4.1（在线阅读） | `dist/p02-bl-1.1/prd-r4.1.html` | `ca6470db0e4268d095fdedacd0e117e026441930e9eaff6e7c458c98db4b126d` | `f6dae61f82d1f5ed5484272bbb26c0dca43441379e4c572298512bcf4f66c118` | 中性措辞＋AIEV-194 分级准入增补 |
-| P02 模块详细 PRD R4.1（Markdown 源） | `docs/p02-bl-1.1/P02模块详细PRD_R4.1.md` | `55e6c74f1da8bd819d2d354bc2dae7baa7678e38293ded32b250345d93af83ea` | `58bbefd3ab3da3c1aaae723ce40d5c9746d1a7dab78d9b8cd1e5c89576e80737` | 中性措辞＋AIEV-194 分级准入增补 |
+| P02 模块详细 PRD 审阅版 R4.1（在线阅读） | `dist/p02-bl-1.1/prd-r4.1.html` | `cb9024e88f5e92525fa1ee54d60757a0c5465625f001aa139f567f97de05f74f` | `f6dae61f82d1f5ed5484272bbb26c0dca43441379e4c572298512bcf4f66c118` | 中性措辞＋AIEV-194＋AIEV-208 顺位 1–4 增补 |
+| P02 模块详细 PRD R4.1（Markdown 源） | `docs/p02-bl-1.1/P02模块详细PRD_R4.1.md` | `bcb895569c53c4028dfd214337c06ec287e313b220d0dd46e6b7f12e52daaa09` | `58bbefd3ab3da3c1aaae723ce40d5c9746d1a7dab78d9b8cd1e5c89576e80737` | 中性措辞＋AIEV-194＋AIEV-208 顺位 1–4 增补 |
 | P02 模块独立可交互 UI/UX 原型 R6 | `dist/p02-bl-1.1/prototype-r6.html` | `3a6c86a4ae99596b53b111b5f040f86c33405cb5cc9a7549e26fed09f0e7ec3a` | `f5d0cbcdb37b92ef91c69f63e85460d1f945a5dedab1467a86be31f12efe06b1` | 中性措辞 |
 | 统一验收追溯矩阵 R4 | `docs/p02-bl-1.1/统一验收追溯矩阵_R4.csv` | `8174e0ad6efd74f4324e4f2fae3eeea487bfe39c40c209a5221512b4974821e3` | `8174e0ad6efd74f4324e4f2fae3eeea487bfe39c40c209a5221512b4974821e3` | 原样 |
 | 任务挂载与接口操作映射表 R4 | `docs/p02-bl-1.1/任务挂载与接口操作映射表_R4.csv` | `fe68f59e4b1b96b0933726218bdf8e525d57a8a85de6984c6477411c31f2fd8c` | `fe68f59e4b1b96b0933726218bdf8e525d57a8a85de6984c6477411c31f2fd8c` | 原样 |
@@ -22,6 +22,7 @@
 | 主 PRD V1.4-R1 增量草案（未写回） | `docs/p02-bl-1.1/主PRD-V1.4-R1-增量草案-未写回.patch` | `71fc3709ea1eb16a9d3bcf0e38bb483be80b20ac3081faa5d846c5eeb3cb234c` | `71fc3709ea1eb16a9d3bcf0e38bb483be80b20ac3081faa5d846c5eeb3cb234c` | 原样 |
 | 浏览器走查结果（1440／320） | `docs/p02-bl-1.1/walkthrough-results.json` | `4b7fc3e75ce4b205c916ad675c3857333c9cf5f0ff21fd757e0da65be0c9b6af` | `—` | 本次生成 |
 | AIEV-194 分级准入双基线同步记录 | `docs/p02-bl-1.1/AIEV-194-分级准入双基线同步记录.md` | `af1ec336abbb55257b758cddd3c75df1536de2c0091fa1bfaa963f21826d916a` | `—` | 2026-12-22 增补 |
+| AIEV-208 顺位 1–4 双基线同步记录 | `docs/p02-bl-1.1/AIEV-208-顺位1至4双基线同步记录.md` | `f2421aa094b6913079aa8c992cd5732a49c119aad3deba2427f485793038665c` | `—` | 2026-12-23 增补 |
 
 整体 UI/UX：89 页全平台原型在 [PR #15](https://github.com/hahalong/ai-evaluation-uiux/pull/15) 精确提交 `b7a8f5b379e63de1fc992451fc672da44b37bd19`（`dist/aiev94-v1.4/`）。本基线分支以该提交为起点，未改动其中任何文件。
 
@@ -82,6 +83,7 @@
 | P02-BL-1.0 | 2026-12-09 | AIEV-40 R3 送审版本冻结 | 已确认全局基线（2026-12-09） |
 | P02-BL-1.1 | 2026-12-16 | AIEV-131 唯一分层基线：R4.1 细化 PRD＋R6 原型＋PR #15 整体原型 `b7a8f5b` | 已确认全局基线（PR #16 合并） |
 | P02-BL-1.1（AIEV-194 增补） | 2026-12-22 | 按龙海燕 2026-12-22 20:16 确认条款，在 R4.1 §5.1 与 §4.5 补入正式评测对象准入门槛分级（`SELF_HOSTED` / `MANAGED_BLACKBOX`）及研发知行多入口并存口径；不改章节编号与 R6/整体原型 | 已确认全局基线（PR #22 `d6aa635` 已合并上线，飞书主 PRD 同步至 revision 93） |
+| P02-BL-1.1（AIEV-208 顺位 1–4 增补） | 2026-12-23 | 按龙海燕 2026-12-23 批准的 `DEC-01`～`DEC-04` 与双基线同步授权，在 R4.1 §4.4/§4.5/§5.1、P01 R15 与 V1.4-R1 整体 UI/UX 同步顺位 1–4 增量（配套仿真/只读库绑定探活复位、`SELF_HOSTED` 多容器制品清单摘要、开源许可/非商研隔离/无真值护栏与参考字典精确引用）；顺位 5–6 明确暂缓裁剪未入本批 PR | 待龙海燕确认合并 PR |
 
 ## 8. 走查记录
 

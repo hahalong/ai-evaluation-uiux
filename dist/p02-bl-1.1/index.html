@@ -51,8 +51,8 @@ a:focus-visible{outline:3px solid #277ba8;outline-offset:4px}
 <table>
 <thead><tr><th>基线项</th><th>文件</th><th>SHA-256</th><th>处理</th></tr></thead>
 <tbody>
-<tr><td>P02 模块详细 PRD 审阅版 R4.1（在线阅读）</td><td><code>dist/p02-bl-1.1/prd-r4.1.html</code></td><td><code>ca6470db0e4268d095fdedacd0e117e026441930e9eaff6e7c458c98db4b126d</code></td><td>中性措辞＋AIEV-194 增补</td></tr>
-<tr><td>P02 模块详细 PRD R4.1（Markdown 源）</td><td><code>docs/p02-bl-1.1/P02模块详细PRD_R4.1.md</code></td><td><code>55e6c74f1da8bd819d2d354bc2dae7baa7678e38293ded32b250345d93af83ea</code></td><td>中性措辞＋AIEV-194 增补</td></tr>
+<tr><td>P02 模块详细 PRD 审阅版 R4.1（在线阅读）</td><td><code>dist/p02-bl-1.1/prd-r4.1.html</code></td><td><code>cb9024e88f5e92525fa1ee54d60757a0c5465625f001aa139f567f97de05f74f</code></td><td>中性措辞＋AIEV-194＋AIEV-208 顺位 1–4 增补</td></tr>
+<tr><td>P02 模块详细 PRD R4.1（Markdown 源）</td><td><code>docs/p02-bl-1.1/P02模块详细PRD_R4.1.md</code></td><td><code>bcb895569c53c4028dfd214337c06ec287e313b220d0dd46e6b7f12e52daaa09</code></td><td>中性措辞＋AIEV-194＋AIEV-208 顺位 1–4 增补</td></tr>
 <tr><td>P02 模块独立可交互 UI/UX 原型 R6</td><td><code>dist/p02-bl-1.1/prototype-r6.html</code></td><td><code>3a6c86a4ae99596b53b111b5f040f86c33405cb5cc9a7549e26fed09f0e7ec3a</code></td><td>中性措辞</td></tr>
 <tr><td>统一验收追溯矩阵 R4</td><td><code>docs/p02-bl-1.1/统一验收追溯矩阵_R4.csv</code></td><td><code>8174e0ad6efd74f4324e4f2fae3eeea487bfe39c40c209a5221512b4974821e3</code></td><td>原样</td></tr>
 <tr><td>任务挂载与接口操作映射表 R4</td><td><code>docs/p02-bl-1.1/任务挂载与接口操作映射表_R4.csv</code></td><td><code>fe68f59e4b1b96b0933726218bdf8e525d57a8a85de6984c6477411c31f2fd8c</code></td><td>原样</td></tr>
@@ -63,6 +63,7 @@ a:focus-visible{outline:3px solid #277ba8;outline-offset:4px}
 <tr><td>主 PRD V1.4-R1 增量草案（未写回）</td><td><code>docs/p02-bl-1.1/主PRD-V1.4-R1-增量草案-未写回.patch</code></td><td><code>71fc3709ea1eb16a9d3bcf0e38bb483be80b20ac3081faa5d846c5eeb3cb234c</code></td><td>原样</td></tr>
 <tr><td>浏览器走查结果（1440／320）</td><td><code>docs/p02-bl-1.1/walkthrough-results.json</code></td><td><code>4b7fc3e75ce4b205c916ad675c3857333c9cf5f0ff21fd757e0da65be0c9b6af</code></td><td>本次生成</td></tr>
 <tr><td>AIEV-194 分级准入双基线同步记录</td><td><code>docs/p02-bl-1.1/AIEV-194-分级准入双基线同步记录.md</code></td><td><code>af1ec336abbb55257b758cddd3c75df1536de2c0091fa1bfaa963f21826d916a</code></td><td>2026-12-22 增补</td></tr>
+<tr><td>AIEV-208 顺位 1–4 双基线同步记录</td><td><code>docs/p02-bl-1.1/AIEV-208-顺位1至4双基线同步记录.md</code></td><td><code>f2421aa094b6913079aa8c992cd5732a49c119aad3deba2427f485793038665c</code></td><td>2026-12-23 增补</td></tr>
 </tbody>
 </table>
 <p>公开副本仅把机构名称改为中性表述，需求、接口、状态与验收不变；来源校验值与图示截图校验值见仓库文件 <code>docs/p02-bl-1.1/baseline.md</code>。</p>
@@ -75,6 +76,7 @@ a:focus-visible{outline:3px solid #277ba8;outline-offset:4px}
 <div class="box">
 <p>2026-12-16，龙海燕在 AIEV-131 回复“可以，先按照这一版本推送github，作为P02 的细化PRD和交互的基线版本”（PR #16 已合并）。</p>
 <p>2026-12-22 20:16，龙海燕确认《P02 正式评测对象准入门槛分级补充条款（V1.0）》（<code>SELF_HOSTED</code> / <code>MANAGED_BLACKBOX</code>）生效，授权通过 AIEV-194 在详细 PRD R4.1 §5.1 与 §4.5 补入分级条款及研发知行多入口口径说明。PR #22（<code>d6aa635</code>）已合并至 <code>main</code> 并发布上线，飞书主 PRD V1.4-R1 已同步增量写回至 <code>revision_id: 93</code>。</p>
+<p>2026-12-23，龙海燕批准 AIEV-208 顺位 1–4 双基线合并送审包（<code>DEC-01</code>～<code>DEC-04</code>，顺位 5–6 暂缓未纳入），授权在 R4.1 §4.4/§4.5/§5.1、P01 R15 与 V1.4-R1 整体 UI/UX 同步顺位 1–4 增量（待合并 PR 批准后上线）。</p>
 </div>
 </main>
 </body>
