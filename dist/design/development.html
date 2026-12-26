@@ -315,7 +315,7 @@
 </tr>
 <tr>
 <td><a href="overview.html#section-13">概要设计</a></td>
-<td>产品模块、架构组件、前端业务模块/公共组件和 16 个后端模块的对应关系；全栈调用、Worker、四个仓库与专项对象的实现责任</td>
+<td>产品模块、架构组件、前端 L1 平台底座（<code>shell/</code> + <code>shared/</code>）与 L2 业务页面域（10 个 <code>features/&lt;domain&gt;/</code>）及 16 个后端模块的对应关系；全栈调用、Worker、四个仓库与专项对象的实现责任</td>
 </tr>
 <tr>
 <td><a href="index.html">详细设计</a></td>
@@ -335,7 +335,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>领域工作包同时交付对应的前端页面和后端行为；WP-04 提供壳层与公共组件。生产代码位于 platform 仓库，设计与原型位于 uiux 仓库。版本化合同、字段和工作包源位于 <code>docs/development-baseline</code> 与 <code>docs/interface-directory</code>。</p>
+<p>前端按 L1 平台底座与 L2 业务页面域分层分域交付：WP-04 由单一前端主责统一交付 L1 平台底座（<code>frontend/src/shell/</code> 壳层布局、24 条声明式路由聚合、深链重鉴权、离开草稿弹窗、冷启动空态框架及 <code>frontend/src/shared/{api,ui,domain}/</code> 公共基础）；各领域工作包按 <code>frontend/src/features/&lt;domain&gt;/</code> 一页一主责同步交付对应业务页面与后端行为，前端归属以代码仓 <code>frontend/OWNERS.md</code> 为单一真值。生产代码位于 platform 仓库，设计与原型位于 uiux 仓库。版本化合同、字段和工作包源位于 <code>docs/development-baseline</code> 与 <code>docs/interface-directory</code>。</p>
 <p>原始需求的日期、对象数量等差异及适用口径集中记录在<a href="review.html#prd-source-decisions">来源差异裁定</a>。</p></main><script id="doc-reader-script">// Reading controls: filter reference entries and reveal direct links inside collapsed sections.
 (() => {
   const controls = [...document.querySelectorAll('[data-reference-search]')];

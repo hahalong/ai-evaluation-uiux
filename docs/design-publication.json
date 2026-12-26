@@ -6,8 +6,8 @@
       "title": "概要设计",
       "version": "V2.5",
       "source_file": "dist/design/overview.html",
-      "source_sha256": "477bd5c25cafa29a253ea90139bb7df6b505e83dad17274e25666d7357aab90f",
-      "generated_sha256": "d5ff1b7d369336a5380b3de045af94a02096eb1714a8f88d00d7622392883832"
+      "source_sha256": "e71ad9bf32694d57ec805ec30dc31979fb8f59c32c4af595ecab0cb221ee2053",
+      "generated_sha256": "e71ad9bf32694d57ec805ec30dc31979fb8f59c32c4af595ecab0cb221ee2053"
     },
     {
       "page": "index.html",
@@ -38,42 +38,42 @@
       "title": "平台项目开发与交付说明",
       "version": "V1.3",
       "source_file": "docs/development-baseline/development.md",
-      "source_sha256": "e780e258382441f08cb9c32310c8f94739d467eae8a0a3a2b4823491b7950257",
-      "generated_sha256": "4197e38a86687a21a58387d81fcc3dd888c01f17970226dd70654cbdbf7b0871"
+      "source_sha256": "48700ca7677e82bff98e79aba121e77c20944b98e1f6e14e3c2a73ce0d895d39",
+      "generated_sha256": "13a8d24b4ae12b2da69759520bd865e48b0b52fd07191db73735bade39a65eb0"
     },
     {
       "page": "engineering.html",
       "title": "技术栈与开发规范",
       "version": "V1.4",
       "source_file": "docs/engineering-baseline/技术栈基线与开发规范.md",
-      "source_sha256": "2077b80d022190c1ffb3122628d7c674cee911b6d74efd272d564e64c495ef30",
+      "source_sha256": "1c20c23554455ea0eed70968dbf57c94a7ef92af24f8de077803c02ab5f53908",
       "supplemental_sources": [
         {
           "path": "docs/engineering-baseline/开发环境清单与搭建.md",
           "sha256": "7163379fcb809ae40357d49acaa78883ac66c14c9965e81d7feebbbbfe562645"
         }
       ],
-      "generated_sha256": "d061cdc37d97d563cd8f25a2491d31b3a351bc25502d7192369b5298f95a4ca4"
+      "generated_sha256": "abdfd90232eb5c76ef652c13c745e804fa060fcbb36d61d55097c76c0fc0d1f0"
     }
   ],
   "checks": [
     {
       "page": "development.html",
-      "bytes": 23049,
+      "bytes": 23605,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "documents.html",
-      "bytes": 7796,
+      "bytes": 8051,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
     },
     {
       "page": "engineering.html",
-      "bytes": 98415,
+      "bytes": 108059,
       "svg": 0,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
@@ -87,7 +87,7 @@
     },
     {
       "page": "overview.html",
-      "bytes": 575728,
+      "bytes": 581498,
       "svg": 31,
       "anchors_and_local_links": "passed by validate-development-baseline.py",
       "no_download_controls": "passed by validate-development-baseline.py"
@@ -176,7 +176,7 @@
     "artifacts": [
       {
         "path": "docs/engineering-baseline/技术栈基线与开发规范.md",
-        "sha256": "2077b80d022190c1ffb3122628d7c674cee911b6d74efd272d564e64c495ef30"
+        "sha256": "1c20c23554455ea0eed70968dbf57c94a7ef92af24f8de077803c02ab5f53908"
       },
       {
         "path": "docs/engineering-baseline/开发环境清单与搭建.md",
@@ -279,7 +279,7 @@
     "artifacts": [
       {
         "path": "docs/development-baseline/editorial-revision.json",
-        "sha256": "8bafcac0c5b09c8a3bed28d8c2e6613d0d002f554934f445fec3c7b7b2ca12e3"
+        "sha256": "1d3c70f20b6bcec902e0fb0dff01e37384ac6930e742964dce3f5bf8825da043"
       },
       {
         "path": "docs/document-refinement/review.md",

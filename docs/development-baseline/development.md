@@ -117,12 +117,12 @@ REFERENCE_LOCK 是参考数据准备分支：产出锁定参考及候选资产�
 | 材料 | 用途 |
 | --- | --- |
 | [主 PRD V1.3](https://baic.feishu.cn/wiki/OArywTAxRijN7HkSBPwcjmAmnYd) | 平台项目需求依据；正文日期 2026-11-21 |
-| [概要设计](overview.html#section-13) | 产品模块、架构组件、前端业务模块/公共组件和 16 个后端模块的对应关系；全栈调用、Worker、四个仓库与专项对象的实现责任 |
+| [概要设计](overview.html#section-13) | 产品模块、架构组件、前端 L1 平台底座（`shell/` + `shared/`）与 L2 业务页面域（10 个 `features/<domain>/`）及 16 个后端模块的对应关系；全栈调用、Worker、四个仓库与专项对象的实现责任 |
 | [详细设计](index.html) | 平台业务规则、接口、状态、事务和数据约束；附录 B—E 在线展示同源合同 |
 | [平台开发工作包](tasks.html)及[需求追踪](index.html#s416) | 46 个 WP 的实现、阶段、依赖与验收；细化 FR 见评审页的逐项矩阵 |
 | [工程规范](engineering.html)及[开发环境搭建](engineering.html#eng-16) | 技术栈、开发依赖、代码规范、CI、部署和恢复 |
 | [评审记录](review.html#convergence-review) | 本次三方意见、完整来源范围、修复依据及各负责范围的签核 |
 
-领域工作包同时交付对应的前端页面和后端行为；WP-04 提供壳层与公共组件。生产代码位于 platform 仓库，设计与原型位于 uiux 仓库。版本化合同、字段和工作包源位于 `docs/development-baseline` 与 `docs/interface-directory`。
+前端按 L1 平台底座与 L2 业务页面域分层分域交付：WP-04 由单一前端主责统一交付 L1 平台底座（`frontend/src/shell/` 壳层布局、24 条声明式路由聚合、深链重鉴权、离开草稿弹窗、冷启动空态框架及 `frontend/src/shared/{api,ui,domain}/` 公共基础）；各领域工作包按 `frontend/src/features/<domain>/` 一页一主责同步交付对应业务页面与后端行为，前端归属以代码仓 `frontend/OWNERS.md` 为单一真值。生产代码位于 platform 仓库，设计与原型位于 uiux 仓库。版本化合同、字段和工作包源位于 `docs/development-baseline` 与 `docs/interface-directory`。
 
 原始需求的日期、对象数量等差异及适用口径集中记录在[来源差异裁定](review.html#prd-source-decisions)。
