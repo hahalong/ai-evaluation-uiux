@@ -438,6 +438,17 @@
         { id: "BUD-ENT-Q4", domain: "企业 AI 域（2026-Q4）", total: 10000, confirmed: 4820, provisional: 1260, reserved: 2150 },
         { id: "BUD-CAR-Q4", domain: "车载 AI 域（2026-Q4）", total: 25000, confirmed: 11200, provisional: 2400, reserved: 3800 },
       ],
+      p14SelectedPolicyId: "PRJ-CAR",
+      p14ProjectPolicies: [
+        { id: "PRJ-EXP", name: "语音探索项目", mode: "UNMANAGED", modeVersion: 1, archived: false, hasFormalAccount: false, accountKind: "NONE", limit: 0, confirmed: 0, provisional: 0, reserved: 0, refLimit: null, warnPct: 80 },
+        { id: "PRJ-CAR", name: "车载语音大模型评测", mode: "COST_TRACKING_ONLY", modeVersion: 2, archived: false, hasFormalAccount: true, accountKind: "FORMAL_BUDGET", limit: 10000, confirmed: 6450, provisional: 0, reserved: 0, refLimit: 8000, warnPct: 80 },
+        { id: "PRJ-ENT", name: "企业智能体可靠性评测", mode: "STRICT_BUDGET_CONTROL", modeVersion: 3, archived: false, hasFormalAccount: true, accountKind: "FORMAL_BUDGET", limit: 5000, confirmed: 4200, provisional: 200, reserved: 600, refLimit: null, warnPct: 80 },
+      ],
+      p14ModeAuditLog: [
+        { ts: "2026-12-27 09:00", projectId: "PRJ-EXP", actor: "存量迁移脚本", path: "未开户存量 → 不管控 (UNMANAGED)", ver: "v1", reason: "仅从未开户旧项目无损兼容映射", result: "成功" },
+        { ts: "2026-12-27 09:00", projectId: "PRJ-CAR", actor: "赵经理", path: "不管控 → 仅统计成本 (COST_TRACKING_ONLY)", ver: "v2", reason: "研发试评期核算成本但不阻断测试", result: "成功" },
+        { ts: "2026-12-27 09:00", projectId: "PRJ-ENT", actor: "存量迁移脚本", path: "已开户存量(含耗尽态) → 强制预算管控 (STRICT_BUDGET_CONTROL)", ver: "v3", reason: "存量全量已开户项目自动回填强控零绕过", result: "成功" },
+      ],
       p14PriceRules: [
         { id: "PR-2026-v1.4", item: "内网大模型推理（Qwen2.5-72B）", unit: "千 Token", price: "¥ 0.042", rounding: "向上取整至 0.01", effective: "2026-10-01 ~ 2027-03-31", status: "生效中" },
         { id: "PR-2026-v1.4-J", item: "模型裁判调用（独立校准裁判）", unit: "次调用", price: "¥ 0.18", rounding: "按次计价（缓存命中不重计）", effective: "2026-10-01 ~ 2027-03-31", status: "生效中" },
@@ -2709,10 +2720,18 @@
         `);
 
       // ---------- P14 预算与成本 (5 扩展页，P14-03 集成在 app.js 默认用量页) ----------
-      case "P14-UI-01":
+      case "P14-UI-01": {
+        const modeMeta = {
+          UNMANAGED: { label: "不管控", rank: 1, tone: "neutral", cap: "记用量 ✅ · 算成本 ❌ · 拦截 ❌" },
+          COST_TRACKING_ONLY: { label: "仅统计成本（推荐默认）", rank: 2, tone: "info", cap: "记用量 ✅ · 算成本 ✅ · 拦截 ❌" },
+          STRICT_BUDGET_CONTROL: { label: "强制预算管控", rank: 3, tone: "success", cap: "记用量 ✅ · 算成本 ✅ · 拦截 ✅" },
+        };
+        const selPol = ext.p14ProjectPolicies.find((x) => x.id === ext.p14SelectedPolicyId) || ext.p14ProjectPolicies[1];
+        const selAvail = selPol.limit - selPol.confirmed - selPol.provisional - selPol.reserved;
+        const projHist = ext.p14ModeAuditLog.filter((h) => h.projectId === selPol.id);
         return wrapSixState("P14-UI-01", "预算总览", "B1/B2", "FR-P14-01/02", {}, `
           <div class="card">
-            <div class="card-header"><div><h2 class="card-title">周期预算与可用额看板（可用额 ＝ 周期额度 − 已确认 − 暂计 − 未消耗预留）</h2><div class="muted">达到 80% 建议起点发预警；不承担采购、支付与财务过账</div></div></div>
+            <div class="card-header"><div><h2 class="card-title">周期预算与可用额看板（可用额 ＝ 周期额度 − 已确认 − 暂计 − 未消耗预留）</h2><div class="muted">达到 80% 建议起点发预警；不承担采购、支付与财务过账；V1 方案 B 零设备计费</div></div></div>
             <div class="grid-2">
               ${ext.p14Budgets.map((b) => {
                 const avail = b.total - b.confirmed - b.provisional - b.reserved;
@@ -2725,7 +2744,72 @@
               }).join("")}
             </div>
           </div>
+          <div class="card" id="p14-v26-mode-panel">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">项目级预算与成本管理模式（AIEV-281 · V2.6-R2 · 与「项目设置 → 预算与成本」同源）</h2>
+                <div class="muted">严格限定于项目级作用域（③ 已关联 / ④ 待关联独立 / ⑤ 选型项目），绝不改动 ①② 个人/部门探索池；无正式户仅统计成本自动挂 <code>TRACKING_ACCOUNT</code>（不视作 <code>has_active_account</code>）。</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a class="btn btn-secondary btn-sm" href="../p14-v2.6/index.html" target="_blank" rel="noopener">打开 P14 V2.6-R2 独立高保真原型 ↗</a>
+                <a class="btn btn-secondary btn-sm" href="../p14-v2.6/prd-v2.6-r2.html" target="_blank" rel="noopener">阅读 P14 V2.6-R2 在线细化 PRD ↗</a>
+              </div>
+            </div>
+            <div class="grid-3" style="margin-bottom:12px;">
+              ${ext.p14ProjectPolicies.map((pol) => {
+                const mm = modeMeta[pol.mode];
+                const pa = pol.limit - pol.confirmed - pol.provisional - pol.reserved;
+                const refPct = pol.refLimit ? Math.round((pol.confirmed / pol.refLimit) * 100) : 0;
+                const warnBadge = pol.mode === "COST_TRACKING_ONLY" && pol.refLimit && refPct >= 100
+                  ? badge("已超参考上限（仅提醒不拦）", "warning")
+                  : pol.mode === "COST_TRACKING_ONLY" && pol.refLimit && refPct >= pol.warnPct
+                    ? badge(`已达参考预警线 ${refPct}% ≥ ${pol.warnPct}%（不拦截）`, "warning")
+                    : pol.mode === "STRICT_BUDGET_CONTROL" && pa <= 0
+                      ? badge("PAUSED_BUDGET 耗尽停派", "danger")
+                      : badge(mm.label, mm.tone);
+                return `<div class="kpi-card" data-p14-policy-card="${esc(pol.id)}" style="${pol.id === selPol.id ? "border:2px solid var(--primary,#0f766e);" : ""}">
+                  <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;"><strong>${esc(pol.name)} <span class="mono muted">(${esc(pol.id)} · v${pol.modeVersion})</span></strong>${warnBadge}</div>
+                  <div class="muted" style="margin:6px 0;">${mm.cap}</div>
+                  <div class="muted mono" style="font-size:12px;">账户：${esc(pol.accountKind)}${pol.hasFormalAccount ? ` · L=¥${pol.limit} / C=¥${pol.confirmed} / R=¥${pol.reserved}` : "（未开正式户）"}${pol.refLimit ? ` · 参考线 ¥${pol.refLimit}` : ""}${pol.archived ? " · 已归档只读" : ""}</div>
+                  <div style="margin-top:8px;"><button class="btn btn-secondary btn-sm" data-p14-select-pol="${esc(pol.id)}">配置管理模式 →</button></div>
+                </div>`;
+              }).join("")}
+            </div>
+            <div class="fieldset-box" id="p14-v26-mode-editor">
+              <div class="fieldset-title">项目设置 → 预算与成本（当前项目：${esc(selPol.name)} / ${esc(selPol.id)} · <code>v${selPol.modeVersion}</code> · <code>API-03/10</code> 共享 CAS 与 <code>X-Project-Id</code>）</div>
+              <div class="grid-3">
+                <div class="form-field">
+                  <label for="p14-v26-target-mode">目标管理模式</label>
+                  <select id="p14-v26-target-mode" ${selPol.archived ? "disabled" : ""}>
+                    <option value="UNMANAGED" ${selPol.mode === "UNMANAGED" ? "selected" : ""}>不管控（UNMANAGED）</option>
+                    <option value="COST_TRACKING_ONLY" ${selPol.mode === "COST_TRACKING_ONLY" ? "selected" : ""}>仅统计成本（COST_TRACKING_ONLY · 默认推荐）</option>
+                    <option value="STRICT_BUDGET_CONTROL" ${selPol.mode === "STRICT_BUDGET_CONTROL" ? "selected" : ""}>强制预算管控（STRICT_BUDGET_CONTROL）</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="p14-v26-ref-limit">可选参考预算上限（仅统计模式）</label>
+                  <input type="number" id="p14-v26-ref-limit" value="${selPol.refLimit ?? ""}" placeholder="留空不设参考线" ${selPol.archived ? "disabled" : ""} />
+                </div>
+                <div class="form-field">
+                  <label for="p14-v26-reason">变更原因（降级必填 ≥5 字）</label>
+                  <input type="text" id="p14-v26-reason" placeholder="放宽管控须说明业务依据..." ${selPol.archived ? "disabled" : ""} />
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center;">
+                <button class="btn btn-primary btn-sm" id="btn-p14-v26-apply-mode" ${selPol.archived ? "disabled" : ""}>提交模式切换（API-10 · CAS + 审计）</button>
+                <button class="btn btn-secondary btn-sm" id="btn-p14-v26-toggle-archive">${selPol.archived ? "恢复活跃态" : "模拟归档只读（409 PROJECT_ARCHIVED）"}</button>
+                <span class="muted">当前可用额：<code>${selPol.hasFormalAccount ? "¥" + selAvail : "无正式账户"}</code> ｜ 守卫：升强控验正式户且 <code>A &gt; 0</code>（<code>422</code>）；降级仅获权管理员且 <code>R=0, P=0</code>（<code>409</code>）</span>
+              </div>
+            </div>
+            <div class="table-wrap" style="margin-top:10px;">
+              <table class="data-table" id="p14-v26-history-table">
+                <thead><tr><th>时间</th><th>当前项目</th><th>操作人</th><th>变更路径</th><th>版本</th><th>原因</th><th>结果（AIEV-166）</th></tr></thead>
+                <tbody>${projHist.map((h) => `<tr><td class="mono">${esc(h.ts)}</td><td class="mono">${esc(h.projectId)}</td><td>${esc(h.actor)}</td><td>${esc(h.path)}</td><td class="mono">${esc(h.ver)}</td><td>${esc(h.reason)}</td><td>${esc(h.result)}</td></tr>`).join("")}</tbody>
+              </table>
+            </div>
+          </div>
         `);
+      }
 
       case "P14-UI-02":
         return wrapSixState("P14-UI-02", "价格规则", "B1", "FR-P14-01", {}, `
@@ -2748,6 +2832,9 @@
       case "P14-UI-04": {
         const visibleRes = isAdmin ? ext.p14Reservations : ext.p14Reservations.filter((r) => !isRevokedTaskInState(r.taskId, state, ctx.isTaskRevoked));
         return wrapSixState("P14-UI-04", "预检与预留", "B2", "FR-P14-02", {}, `
+          <div class="alert alert-info" id="p14-v26-preflight-banner" style="margin-bottom:12px;">
+            <div><strong>三模式预检与启动规则（V2.6-R2）：</strong>「不管控」零预留不查价直接放行（禁显 ¥0）；「仅统计成本」返回非设备估价、零预留放行（缺价按 <code>DEC-P14-06</code> 落 <code>UNPRICED</code>，达参考预警线 80%/100% 仅提醒不拦）；「强制预算管控」严守固定锁序原子冻结 <code>R</code>，<code>PAUSED_BUDGET</code>/缺价/超额硬阻断。三种模式均强制核验成员/派发权、归档态与 <code>503</code>。</div>
+          </div>
           <div class="card">
             <div class="card-header">
               <div><h2 class="card-title">预算预检估算与正式启动原子预留（防并发超占）</h2><div class="muted">预检仅查询不占额；点击正式启动才原子预留；不足时保留草稿申请追加，严禁删减必测项</div></div>
@@ -2768,6 +2855,9 @@
       case "P14-UI-05": {
         const visibleBlocks = isAdmin ? ext.p14BlockedRuns : ext.p14BlockedRuns.filter((b) => !isRevokedTaskInState(b.taskId, state, ctx.isTaskRevoked));
         return wrapSixState("P14-UI-05", "到顶与阻塞", "B2", "FR-P14-03", {}, `
+          <div class="alert alert-info" id="p14-v26-gate-banner" style="margin-bottom:12px;">
+            <div><strong>三模式门控边界（V2.6-R2）：</strong>仅「强制预算管控（<code>STRICT_BUDGET_CONTROL</code>）」在真实消耗跨至 <code>A ≤ 0</code> 时单次触发 <code>EVT-03a</code> 停新；「不管控」与「仅统计成本」永不发 <code>EVT-03a</code>，但三模式均严守权限校验与 <code>FE08⑤</code> 物理台架单资源租约隔离（他项占用显 <code>LEASED_OTHER</code>，隐藏占用方）。</div>
+          </div>
           <div class="grid-2">
             <div class="card">
               <div class="card-header"><h2 class="card-title">预算到顶阻塞（停止新派发 · 保留在途核查）</h2></div>
@@ -4162,6 +4252,59 @@
     });
 
     // P14 bindings
+    main.querySelectorAll("[data-p14-select-pol]").forEach((b) => {
+      b.onclick = () => { ext.p14SelectedPolicyId = b.dataset.p14SelectPol; render(); };
+    });
+    const p14ArchBtn = document.getElementById("btn-p14-v26-toggle-archive");
+    if (p14ArchBtn) p14ArchBtn.onclick = () => {
+      const pol = ext.p14ProjectPolicies.find((x) => x.id === ext.p14SelectedPolicyId);
+      if (!pol) return;
+      pol.archived = !pol.archived;
+      audit(`切换项目 ${pol.id} 归档状态 → ${pol.archived ? "ARCHIVED(409)" : "ACTIVE"}`, pol.archived ? "只读锁定" : "已恢复");
+      render(); toast(`${pol.id} 已切换为${pol.archived ? "已归档只读（409 PROJECT_ARCHIVED）" : "活跃态"}。`);
+    };
+    const p14ApplyBtn = document.getElementById("btn-p14-v26-apply-mode");
+    if (p14ApplyBtn) p14ApplyBtn.onclick = () => {
+      const pol = ext.p14ProjectPolicies.find((x) => x.id === ext.p14SelectedPolicyId);
+      if (!pol) return;
+      const target = document.getElementById("p14-v26-target-mode")?.value || pol.mode;
+      const reason = (document.getElementById("p14-v26-reason")?.value || "").trim();
+      const refRaw = (document.getElementById("p14-v26-ref-limit")?.value || "").trim();
+      const rank = { UNMANAGED: 1, COST_TRACKING_ONLY: 2, STRICT_BUDGET_CONTROL: 3 };
+      const isDown = rank[target] < rank[pol.mode];
+      const logAud = (resText) => ext.p14ModeAuditLog.unshift({
+        ts: "2026-12-27 12:30", projectId: pol.id, actor: role.name,
+        path: `${pol.mode} → ${target}`, ver: `v${pol.modeVersion}`, reason: reason || "—", result: resText
+      });
+      if (pol.archived) { logAud("409 PROJECT_ARCHIVED 拒绝"); audit(`归档项目 ${pol.id} 写拦截`, "409 PROJECT_ARCHIVED"); render(); return toast("409 PROJECT_ARCHIVED：已归档项目锁定只读。"); }
+      if (isDown && role.id !== "admin") { logAud("403 MODE_DOWNGRADE_FORBIDDEN 拒绝"); audit(`非管理员降级 ${pol.id}`, "403 阻断"); render(); return toast("403 MODE_DOWNGRADE_FORBIDDEN：仅获权平台管理员可降级管控模式。"); }
+      if (target === "STRICT_BUDGET_CONTROL" && (!pol.hasFormalAccount || pol.accountKind !== "FORMAL_BUDGET" || pol.limit <= 0)) {
+        logAud("422 BUDGET_ACCOUNT_REQUIRED 拒绝"); audit(`未开正式户升强控 ${pol.id}`, "422 阻断"); render(); return toast("422 BUDGET_ACCOUNT_REQUIRED：须先开立有效正式预算账户（FORMAL_BUDGET）。");
+      }
+      const availNow = pol.limit - pol.confirmed - pol.provisional - pol.reserved;
+      if (target === "STRICT_BUDGET_CONTROL" && availNow <= 0) {
+        logAud("422 BUDGET_BALANCE_EXHAUSTED 拒绝"); audit(`余额耗尽升强控 ${pol.id}`, "422 阻断"); render(); return toast("422 BUDGET_BALANCE_EXHAUSTED：正式预算账户可用额 A ≤ 0，暂不可升强控。");
+      }
+      if (pol.mode === "STRICT_BUDGET_CONTROL" && isDown && (pol.reserved > 0 || pol.provisional > 0)) {
+        logAud("409 ACTIVE_RESERVATIONS_EXIST 拒绝"); audit(`在途预留降级拦截 ${pol.id}`, "409 阻断"); render(); return toast("409 ACTIVE_RESERVATIONS_EXIST：存在在途预留/暂计，须核清 R=0, P=0 后降级。");
+      }
+      if (isDown && reason.length < 5) {
+        logAud("422 CHANGE_REASON_REQUIRED 拒绝"); audit(`降级原因不足5字 ${pol.id}`, "422 阻断"); render(); return toast("422 CHANGE_REASON_REQUIRED：降级模式须填写不少于 5 个字的变更原因。");
+      }
+      const prevMode = pol.mode;
+      pol.mode = target;
+      if (target === "COST_TRACKING_ONLY") {
+        pol.refLimit = refRaw ? Number(refRaw) : pol.refLimit;
+        if (!pol.hasFormalAccount && pol.accountKind === "NONE") pol.accountKind = "TRACKING_ACCOUNT";
+      }
+      pol.modeVersion += 1;
+      ext.p14ModeAuditLog.unshift({
+        ts: "2026-12-27 12:30", projectId: pol.id, actor: role.name,
+        path: `${prevMode} → ${target}`, ver: `v${pol.modeVersion}`, reason: reason || "按项目阶段调整", result: "切换成功（已写审计）"
+      });
+      audit(`项目 ${pol.id} 管理模式切换 ${prevMode} → ${target}（v${pol.modeVersion}）`, "成功");
+      render(); toast(`已将 ${pol.name} 切换为 ${target}（v${pol.modeVersion}），历史账本保持不变。`);
+    };
     const p14ra = document.getElementById("ext-p14-req-add");
     if (p14ra) p14ra.onclick = () => { audit("提交周期预算额度追加申请 ¥2,000", "待预算审批人审核"); toast("已提交额度追加申请，草稿已保留（未删减必测项）。"); };
     main.querySelectorAll("[data-ext-p14-unblock]").forEach((b) => {

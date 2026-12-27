@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>P14 预算与成本 · 三种项目级管理模式高保真原型（V2.6-R2-draft）</title>
+<style>
+:root{--bg:#f4f7f9;--card:#fff;--text:#0f172a;--muted:#475569;--border:#e2e8f0;--brand:#0f766e;--brand-l:#f0fdfa;--ok:#059669;--warn:#d97706;--err:#dc2626;--info:#2563eb;}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:13.5px;line-height:1.55;}
+.topbar{position:sticky;top:0;z-index:30;background:#0f172a;color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.topbar .title{font-weight:700;font-size:14.8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.2px;font-weight:600;}
+.pill-teal{background:#115e59;color:#ccfbf1;}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;max-width:100%;}
+select,button,input,textarea{font-family:inherit;font-size:12.5px;max-width:100%;}
+.role-sel{padding:5px 10px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;max-width:100%;min-width:0;}
+.tabs{display:flex;gap:6px;background:#fff;border-bottom:1px solid var(--border);padding:8px 16px;flex-wrap:wrap;}
+.tab-btn{padding:7px 12px;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer;font-weight:600;color:var(--muted);}
+.tab-btn.active{background:var(--brand-l);color:var(--brand);border-color:#99f6e4;}
+.wrap{max-width:1260px;margin:0 auto;padding:14px 16px 56px;}
+.banner{padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:12.8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.banner-err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;}
+.banner-warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;}
+.banner-ok{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;}
+.banner-info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:15px;margin-bottom:14px;box-shadow:0 1px 2px rgba(15,23,42,.03);min-width:0;}
+.card h3{margin:0 0 10px;font-size:14.8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.kpi-lbl{font-size:11.8px;color:var(--muted);} .kpi-val{font-size:20px;font-weight:700;margin-top:4px;overflow-wrap:anywhere;}
+.bar-bg{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:8px 0;}
+.bar-fg{height:100%;border-radius:999px;transition:width .25s;}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.2px;font-weight:600;}
+.t-ok{background:#d1fae5;color:#065f46;} .t-warn{background:#fef3c7;color:#92400e;} .t-err{background:#fee2e2;color:#991b1b;} .t-info{background:#dbeafe;color:#1e40af;} .t-gray{background:#f1f5f9;color:#475569;} .t-teal{background:#ccfbf1;color:#115e59;}
+.btn{padding:6px 11px;border-radius:7px;border:1px solid var(--border);background:#fff;cursor:pointer;font-weight:600;color:var(--text);}
+.btn:hover:not(:disabled){background:#f8fafc;} .btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn:focus-visible,.tab-btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #2563eb;outline-offset:2px;}
+.btn-brand{background:var(--brand);color:#fff;border-color:var(--brand);} .btn-brand:hover:not(:disabled){background:#115e59;}
+.btn-danger{background:#dc2626;color:#fff;border-color:#dc2626;} .btn-danger:hover:not(:disabled){background:#b91c1c;}
+.btn-warn{background:#d97706;color:#fff;border-color:#d97706;}
+.btn-sm{padding:4px 9px;font-size:12px;}
+.table-scroll{overflow-x:auto;max-width:100%;}
+table{width:100%;border-collapse:collapse;font-size:12.4px;min-width:560px;}
+th{background:#f8fafc;text-align:left;padding:8px 9px;border-bottom:1px solid var(--border);color:var(--muted);}
+td{padding:8px 9px;border-bottom:1px solid #f1f5f9;vertical-align:top;overflow-wrap:anywhere;}
+.mode-card{border:2px solid var(--border);border-radius:11px;padding:13px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s;min-width:0;display:flex;flex-direction:column;gap:6px;}
+.mode-card:hover{border-color:#94a3b8;}
+.mode-card.selected{border-color:var(--brand);background:#f0fdfa;}
+.mode-card.current{box-shadow:0 0 0 1px rgba(15,118,110,.25);}
+.cap-row{display:flex;gap:6px;flex-wrap:wrap;font-size:11.6px;}
+.cap-pill{padding:2px 7px;border-radius:5px;font-weight:600;}
+.cap-yes{background:#ecfdf5;color:#065f46;} .cap-no{background:#f1f5f9;color:#64748b;}
+.dual-box{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0;}
+.gate-col{border:1px solid var(--border);border-radius:10px;padding:12px;background:#f8fafc;min-width:0;}
+.gate-col h4{margin:0 0 6px;font-size:13px;}
+.zero-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-radius:8px;background:#f0fdfa;border:1px solid #99f6e4;color:#115e59;font-size:12.2px;margin-bottom:12px;}
+.field-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:10px;}
+.field-group{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 180px;max-width:100%;}
+.field-group label{font-size:12px;font-weight:600;color:var(--muted);}
+.field-group input,.field-group select,.field-group textarea{padding:6px 9px;border:1px solid var(--border);border-radius:7px;background:#fff;}
+.settings-header-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+.settings-picker-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:100%;}
+#settingsProjSel{padding:5px 9px;border:1px solid var(--border);border-radius:6px;width:auto;min-width:240px;max-width:100%;}
+.skeleton{background:linear-gradient(90deg,#e2e8f0 25%,#f1f5f9 50%,#e2e8f0 75%);background-size:200% 100%;height:78px;border-radius:10px;animation:shimmer 1.2s infinite;}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.56);display:none;align-items:center;justify-content:center;z-index:80;padding:16px;}
+.modal-bg.open{display:flex;}
+.modal-box{background:#fff;border-radius:12px;max-width:560px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.28);max-height:90vh;overflow-y:auto;}
+.modal-box h3{margin:0 0 10px;font-size:15.5px;}
+.demo-panel{border:2px dashed #94a3b8;background:#f8fafc;border-radius:12px;padding:14px 16px;margin-top:18px;}
+.demo-panel h3{margin:0 0 8px;font-size:13.8px;color:#334155;}
+.demo-group{margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;}
+.demo-group-title{font-size:11.6px;font-weight:700;color:#475569;margin-bottom:6px;}
+.demo-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;}
+.log-box{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:12px;font-family:ui-monospace,Menlo,monospace;font-size:11.4px;max-height:195px;overflow-y:auto;margin-top:10px;overflow-wrap:anywhere;}
+.hidden{display:none!important;}
+.muted{color:var(--muted);font-size:12.2px;}
+@media(max-width:960px){.grid-4,.grid-3,.grid-2,.dual-box{grid-template-columns:1fr;}}
+@media(max-width:640px){#settingsProjSel,.role-sel{min-width:0;width:100%;}.btn{white-space:normal;text-align:left;overflow-wrap:anywhere;}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="title">P14 预算与成本 · 高保真原型 <span class="pill pill-teal">V2.6-R2-draft · 三种项目级管理模式</span></div>
+  <div class="controls">
+    <label for="roleSelect" style="font-size:12px;color:#cbd5e1;">当前登录身份：</label>
+    <select id="roleSelect" class="role-sel" onchange="onRoleChange(this.value)">
+      <option value="member">林工（项目成员 · 仅属探索/车载）</option>
+      <option value="owner">赵负责人（项目负责人 · 三项目 · 禁降级）</option>
+      <option value="approver">陈管理员（演示组合管理员 · 生产按 D-02 分持）</option>
+      <option value="approver_scoped">周管理员（仅车载配置权 · 无定价权 · D-02）</option>
+      <option value="auditor">王审计（只读审计员 · 禁写/禁配置台）</option>
+    </select>
+    <span id="badgeMemberRev" class="pill t-err hidden">已撤项目成员</span>
+    <span id="badgeFinRev" class="pill t-warn hidden">已撤财务读权</span>
+    <span id="badgeDispRev" class="pill t-err hidden">已撤派发权</span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="P14 V2.6 视图切换">
+  <button id="tab-v1" role="tab" aria-selected="true" class="tab-btn active" onclick="switchTab('v1')">视图 1｜项目预算与成本总览 (/budgets)</button>
+  <button id="tab-v2" role="tab" aria-selected="false" class="tab-btn" onclick="switchTab('v2')">视图 2｜项目设置 → 预算与成本（三模式配置）</button>
+  <button id="tab-v3" role="tab" aria-selected="false" class="tab-btn" onclick="switchTab('v3')">视图 3｜任务预检与 FE08⑤ 三模式门控</button>
+  <button id="tab-v4" role="tab" aria-selected="false" class="tab-btn" onclick="switchTab('v4')">视图 4｜非设备单价与异常对账</button>
+</nav>
+
+<main class="wrap">
+  <div id="toastArea" aria-live="polite"></div>
+  <div id="revokedBanner" class="banner banner-err hidden"></div>
+  <div id="service503Banner" class="banner banner-err hidden">
+    <span><strong>503 依赖异常（BUDGET_SERVICE_UNAVAILABLE）：</strong>预算服务暂时不可用，已全视图阻断模式修改、预警保存、单价发布与任务启动/派发，<strong>严禁静默降级为不管控继续付费</strong>；已保留草稿，请稍后重试。</span>
+    <button class="btn btn-sm" onclick="simToggleUiState('normal')">恢复预算服务</button>
+  </div>
+
+  <div class="zero-strip" id="schemeBStrip">
+    <strong>V2.6-R2 实时不变量核验（仅项目级 ③④⑤ · 不改动 ①② 探索池）：</strong>
+    <span>设备 EVT-01：<strong id="cntDevEvt01">0</strong></span> ｜
+    <span>设备账单：<strong id="cntDevBill">0</strong></span> ｜
+    <span>设备 EV13：<strong id="cntDevEv13">0</strong></span> ｜
+    <span>非强控 EVT-03a：<strong id="cntNonStrictStop">0</strong></span> ｜
+    <span>V1 增额审批流：<strong>留空</strong></span>
+  </div>
+
+  <div id="loadingOverlay" class="hidden">
+    <div class="grid-3"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    <div class="skeleton" style="height:150px;"></div>
+  </div>
+
+  <div id="mainContent">
+    <!-- VIEW 1: /budgets overview -->
+    <section id="view-v1">
+      <div id="v1Kpis" class="grid-4"></div>
+      <div id="v1Projects" class="grid-3"></div>
+      <div class="card" id="v1LedgerCard">
+        <h3>
+          <span>统一非设备用量与费用流水（三模式同屏区分：仅记用量 / 已入账 / 缺少有效单价 / 待补证 · 全站禁显 ¥0）</span>
+          <span id="v1P08Stat" class="tag t-info"></span>
+        </h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+          <label for="ledgerFilter" class="muted">状态筛选：</label>
+          <select id="ledgerFilter" onchange="state.ledgerFilter=this.value;saveState();renderV1();" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;">
+            <option value="all">全部记录</option>
+            <option value="UNMANAGED_USAGE_ONLY">仅记用量（不管控）</option>
+            <option value="LEDGER_POSTED">已入账（写凭证+EV13）</option>
+            <option value="UNPRICED">缺少有效单价（待补计）</option>
+            <option value="PENDING_OUTBOX">计算中（Outbox）</option>
+          </select>
+          <button class="btn btn-sm" id="btnClearLedgerFilter" onclick="state.ledgerFilter='all';saveState();renderV1();">清空筛选</button>
+        </div>
+        <div class="table-scroll"><table id="v1LedgerTbl"></table></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: /projects/{id}/settings/budget -->
+    <section id="view-v2" class="hidden">
+      <div class="card" id="v2SettingsHeader"></div>
+      <div class="card" id="v2ModeSelectorCard"></div>
+      <div class="card" id="v2HistoryCard">
+        <h3 id="v2HistoryTitle">当前项目模式变更历史与只追加审计记录（AIEV-166）</h3>
+        <div class="table-scroll"><table id="v2HistoryTbl"></table></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: FE08 preflight & gate -->
+    <section id="view-v3" class="hidden">
+      <div class="card" id="v3TaskSelectorCard"></div>
+      <div class="card" id="v3PreflightCard"></div>
+      <div class="card" id="v3DualBlockCard"></div>
+      <div class="card" id="v3CancelCard"></div>
+    </section>
+
+    <!-- VIEW 4: Pricing & Anomaly -->
+    <section id="view-v4" class="hidden">
+      <div id="v4Guard" class="banner banner-warn hidden"></div>
+      <div id="v4ConfigCard" class="card hidden">
+        <h3>全局非设备单价版本配置台（仅独立 PRICE_APPROVER 可见 · 遵循 D-02）</h3>
+        <div class="banner banner-info" style="margin-bottom:10px;">
+          <span><strong>三模式单价消费规则：</strong>「不管控」不查单价；「仅统计成本」按发生时单价入账（缺价落 <code>UNPRICED</code> 禁显 ¥0、超 24h 告警定价员，降级后亦收口）；「强制预算管控」缺价硬拦截。</span>
+        </div>
+        <div class="table-scroll"><table id="v4PriceTbl"></table></div>
+        <div class="field-row" id="v4PriceForm">
+          <div class="field-group" style="min-width:140px;">
+            <label for="newTokenPrice">模型 Token 新单价（元/千Token）</label>
+            <input id="newTokenPrice" type="number" step="0.1" value="2.4"/>
+          </div>
+          <div class="field-group" style="min-width:150px;">
+            <label for="newTokenEffDate">生效起始日</label>
+            <input id="newTokenEffDate" type="date" value="2026-12-28"/>
+          </div>
+          <button id="btnPublishPrice" class="btn btn-brand btn-sm" onclick="publishTokenPrice()">发布非设备单价新版本（验区间冲突）</button>
+        </div>
+        <details style="margin-top:12px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;">
+          <summary style="cursor:pointer;font-weight:700;color:#92400e;">关联候选提案 DEC-P14-04（待龙海燕裁决 · 评审与 PO 均赞同拆至 V2.6.1）：按「供应商 + 模型 + 输入/输出 Token」细分定价</summary>
+          <p class="muted" style="margin:8px 0 0;color:#78350f;">候选扩展字段：<code>provider</code> + <code>model_code</code> + <code>token_direction</code>（INPUT / OUTPUT 分价），人工工时保持统一费率，设备 V1 仍不收费。当前为只读候选说明，未裁决前不修改现行 <code>API-08</code> 契约。</p>
+        </details>
+      </div>
+      <div id="v4AnomalyCard" class="card hidden">
+        <h3>异常对账队列与非设备计量审计（PENDING_AUDIT / UNPRICED / 409 CONFLICT）<span id="v4AuditModeTag" class="tag t-gray"></span></h3>
+        <div class="table-scroll"><table id="v4AnomalyTbl"></table></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- SIMULATOR CONSOLE -->
+  <section class="demo-panel" aria-label="演示与测试控制台">
+    <h3>演示与测试控制台（非业务界面 · 用于离线复验 REV-P14-01~08、三模式 6 边守卫、归档只读、物理单资源隔离与三维度撤权）</h3>
+
+    <div class="demo-group">
+      <div class="demo-group-title">1. 模式切换前置条件、归档只读与共享 CAS 并发注入（测试 AC-V2-19 / AC-V2-20）</div>
+      <div class="demo-row">
+        <button id="simToggleExpAccount" class="btn btn-sm" onclick="simToggleExpAccount()">切换 PRJ-EXP 正式开户状态（未开户 422 ↔ 已开 FORMAL_BUDGET L=¥3,000）</button>
+        <button id="simToggleArchive" class="btn btn-sm" onclick="simToggleCurrentProjectArchive()">切换当前设置项目归档只读态（验证 409 PROJECT_ARCHIVED）</button>
+        <button id="simSettleEntRes" class="btn btn-sm" onclick="simSettleEntReservations()">核清 PRJ-ENT 在途预留（R=600,P=200 → R=0,P=0，解除 409 降级阻断）</button>
+        <button id="simRestoreEntRes" class="btn btn-sm" onclick="simRestoreEntReservations()">恢复 PRJ-ENT 在途预留（R=600，验证 409 ACTIVE_RESERVATIONS_EXIST）</button>
+        <button id="simStaleVersion" class="btn btn-sm" onclick="simBumpRemoteVersion()">模拟他人并发改配置（触发 API-03/10 共享 409 VERSION_CONFLICT）</button>
+      </div>
+    </div>
+
+    <div class="demo-group">
+      <div class="demo-group-title">2. 三模式计量、80% 参考预警、缺价与物理台架 HIL-03 跨项目隔离（测试 AC-V2-17 / 18 / 04 / 09 / 13）</div>
+      <div class="demo-row">
+        <button id="simExpUsage" class="btn btn-sm" onclick="simExpUsage()">PRJ-EXP（不管控）上报 40k Token（验仅记用量·零凭证）</button>
+        <button id="simTokenOk" class="btn btn-sm" onclick="simTokenOutbox(false)">PRJ-CAR（仅统计）USG-TOK-25 入账 ¥250 → 80.6% 一级预警 + EV13</button>
+        <button id="simCarExceedRef" class="btn btn-sm" onclick="simCarExceedReference()">推高 PRJ-CAR 累计超参考上限 ¥8,000（验二级告警不拦·EVT-03a=0）</button>
+        <button id="simToggleMissingPrice" class="btn btn-sm" onclick="simToggleMissingPrice()">切换必需非设备项缺价状态（对照三模式行为）</button>
+      </div>
+      <div class="demo-row" style="margin-top:6px;">
+        <button id="simHilAvail" class="btn btn-sm" onclick="simResourceState('AVAILABLE')">HIL-03 复位回池（AVAILABLE·仅重检）</button>
+        <button id="simHilLeaseSelf" class="btn btn-sm" onclick="simResourceState('LEASED_SELF')">HIL-03 为当前项目申请单资源租约</button>
+        <button id="simHilQuar" class="btn btn-sm" onclick="simResourceState('QUARANTINED')">HIL-03 注入清理隔离（QUARANTINED）</button>
+        <button id="simP02Confirm" class="btn btn-brand btn-sm" onclick="simP02ProjectionConfirm()">模拟 P02 最终复检并确认派发</button>
+        <button id="simCancelPath700" class="btn btn-sm" onclick="simCancelSettlement('cancel')">AC-V2-13 取消核清（700）</button>
+        <button id="simNormalPath820" class="btn btn-sm" onclick="simCancelSettlement('normal')">AC-V2-13 正常结束（820）</button>
+      </div>
+    </div>
+
+    <div class="demo-group">
+      <div class="demo-group-title">3. 六种页面状态与三维度实时撤权（测试 AC-V2-21 / AC-V2-22）</div>
+      <div class="demo-row">
+        <button id="simStateNormal" class="btn btn-sm" onclick="simToggleUiState('normal')">状态：正常</button>
+        <button id="simStateLoading" class="btn btn-sm" onclick="simToggleUiState('loading')">状态：加载骨架</button>
+        <button id="simStateEmpty" class="btn btn-sm" onclick="simToggleUiState('empty_data')">状态：空态（尚无流水）</button>
+        <button id="simState503" class="btn btn-sm" onclick="simToggleUiState('503')">状态：预算服务 503（全视图阻断）</button>
+        <button id="simRevokeMember" class="btn btn-danger btn-sm" onclick="simToggleRevoke('member')">切换：撤项目成员</button>
+        <button id="simRevokeFin" class="btn btn-warn btn-sm" onclick="simToggleRevoke('fin')">切换：撤财务读权</button>
+        <button id="simRevokeDisp" class="btn btn-danger btn-sm" onclick="simToggleRevoke('disp')">切换：撤派发权</button>
+        <button id="simResetAll" class="btn btn-sm" onclick="resetDemoState()">重置全部演示状态</button>
+      </div>
+    </div>
+    <div id="auditLog" class="log-box"></div>
+  </section>
+</main>
+
+<!-- MODE SWITCH CONFIRMATION MODAL -->
+<div id="modeModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="modeModalTitle">
+  <div class="modal-box">
+    <h3 id="modeModalTitle">确认切换项目预算与成本管理模式</h3>
+    <div id="modeModalBody"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+      <button id="btnCancelModal" class="btn" onclick="closeModeModal()">取消</button>
+      <button id="btnConfirmModal" class="btn btn-brand" onclick="confirmModeSwitch()">确认切换</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'p14_v2_6_r2_three_modes_proto_v1';
+const UUID_TOK_25 = '0194b8c0-7a10-7000-8000-000000000025';
+const UUID_EXP_01 = '0194b8c0-7a10-7000-8000-000000000031';
+
+const MODE_META = {
+  UNMANAGED: {
+    code: 'UNMANAGED', label: '不管控', rank: 1, tagClass: 't-gray',
+    desc: '仅记录原始用量，不计价、不写计费凭证、不拦截启动与派发。适用于探索期或无需成本归集的项目（③④⑤）。',
+    usage: true, cost: false, block: false
+  },
+  COST_TRACKING_ONLY: {
+    code: 'COST_TRACKING_ONLY', label: '仅统计成本', rank: 2, tagClass: 't-info',
+    desc: '记录用量并按发生时单价入账、通知 P08（无正式户自动挂 TRACKING_ACCOUNT）；零预留，两级参考预警绝不拦截测试。新建项目默认推荐。',
+    usage: true, cost: true, block: false
+  },
+  STRICT_BUDGET_CONTROL: {
+    code: 'STRICT_BUDGET_CONTROL', label: '强制预算管控', rank: 3, tagClass: 't-teal',
+    desc: '要求有效正式预算账户（FORMAL_BUDGET 且 A > 0），启动固定锁序冻结预留 R，缺价/超额硬拦截，耗尽单次触发 EVT-03a 停新。',
+    usage: true, cost: true, block: true
+  }
+};
+
+const ROLES = {
+  member:          { id:'member',          name:'林工',     title:'项目成员',           projects:['PRJ-EXP','PRJ-CAR'],          canReadFin:true, canUpgrade:false, canDowngrade:false, canPolicy:false, canPrice:false, canLaunch:true,  canViewConfig:false, canViewAudit:false },
+  owner:           { id:'owner',           name:'赵负责人', title:'项目负责人',         projects:['PRJ-EXP','PRJ-CAR','PRJ-ENT'], canReadFin:true, canUpgrade:true,  canDowngrade:false, canPolicy:true,  canPrice:false, canLaunch:true,  canViewConfig:false, canViewAudit:false },
+  approver:        { id:'approver',        name:'陈管理员', title:'演示组合平台管理员', projects:['PRJ-EXP','PRJ-CAR','PRJ-ENT'], canReadFin:true, canUpgrade:true,  canDowngrade:true,  canPolicy:true,  canPrice:true,  canLaunch:false, canViewConfig:true,  canViewAudit:true  },
+  approver_scoped: { id:'approver_scoped', name:'周管理员', title:'局部授权平台管理员', projects:['PRJ-CAR'],                    canReadFin:true, canUpgrade:true,  canDowngrade:true,  canPolicy:true,  canPrice:false, canLaunch:false, canViewConfig:false, canViewAudit:true  },
+  auditor:         { id:'auditor',         name:'王审计',   title:'只读审计员',         projects:['PRJ-EXP','PRJ-CAR','PRJ-ENT'], canReadFin:true, canUpgrade:false, canDowngrade:false, canPolicy:false, canPrice:false, canLaunch:false, canViewConfig:false, canViewAudit:true  }
+};
+
+let modalTriggerEl = null;
+let modalTriggerId = null;
+let pendingModalConfig = null;
+
+function defaultState(){
+  return {
+    role: 'owner',
+    tab: 'v1',
+    uiState: 'normal', // normal | loading | empty_data | 503
+    selectedSettingsProject: 'PRJ-CAR',
+    draftMode: null,
+    selectedTaskProject: 'PRJ-CAR',
+    ledgerFilter: 'all',
+    memberRevoked: false,
+    financeReadRevoked: false,
+    dispatchRevoked: false,
+    authzVersion: 1,
+    missingNonDevicePrice: false,
+    devEvt01Count: 0,
+    devBillCount: 0,
+    devEv13Count: 0,
+    nonStrictStopCount: 0,
+    p08Count: 2,
+    projects: {
+      'PRJ-EXP': {
+        id:'PRJ-EXP', name:'语音探索项目', mode:'UNMANAGED', modeVersion:1, loadedVersion:1,
+        archived:false, hasAccount:false, accountKind:'NONE', L:0, C:0, P:0, R:0, refLimit:null, threshold:80, budgetGate:'BUDGET_OK',
+        taskId:'TASK-301', runId:'RUN-301-01', reqId:'REQ-301-01', estMin:80, estMax:120, launchCount:0, frozen:false, frozenAmount:null
+      },
+      'PRJ-CAR': {
+        id:'PRJ-CAR', name:'车载语音大模型评测', mode:'COST_TRACKING_ONLY', modeVersion:2, loadedVersion:2,
+        archived:false, hasAccount:true, accountKind:'FORMAL_BUDGET', L:10000, C:6200, P:0, R:0, refLimit:8000, threshold:80, budgetGate:'BUDGET_OK',
+        taskId:'TASK-109', runId:'RUN-109-01', reqId:'REQ-109-01', estMin:420, estMax:580, launchCount:0, frozen:false, frozenAmount:null
+      },
+      'PRJ-ENT': {
+        id:'PRJ-ENT', name:'企业智能体可靠性评测', mode:'STRICT_BUDGET_CONTROL', modeVersion:3, loadedVersion:3,
+        archived:false, hasAccount:true, accountKind:'FORMAL_BUDGET', L:5000, C:4200, P:200, R:600, refLimit:null, threshold:80, budgetGate:'PAUSED_BUDGET',
+        taskId:'TASK-201', runId:'RUN-201-01', reqId:'REQ-201-01', estMin:300, estMax:450, launchCount:1, frozen:true, frozenAmount:600
+      }
+    },
+    hil03: {
+      id:'HIL-03', name:'座舱台架 03', status:'QUARANTINED', ownerProjectId:null, attemptSeq:null, leaseId:null
+    },
+    gates: {
+      'PRJ-EXP': { attemptSeq:1, pauseVersion:1, cancelled:false, dispatchedKeys:[], newDispatchCount:0 },
+      'PRJ-CAR': { attemptSeq:1, pauseVersion:1, cancelled:false, dispatchedKeys:[], newDispatchCount:0 },
+      'PRJ-ENT': { attemptSeq:1, pauseVersion:1, cancelled:false, dispatchedKeys:[], newDispatchCount:0 }
+    },
+    cancelDemo: { mode:'idle', L:1000, C:0, P:0, R:600, A:400, note:'可演练 AC-V2-13（强控模式取消核清终态 700 / 正常结束终态 820）。' },
+    prices: [
+      { item:'模型 Token（非设备 · V1 启用）', ver:'V1.0', price:2.0, unit:'元/千Token', validFrom:'2026-12-01', validTo:null },
+      { item:'人工评测工时（P07 · V1 启用）', ver:'V1.0', price:100, unit:'元/小时', validFrom:'2026-12-01', validTo:null },
+      { item:'独占设备时长（方案 B · V2 预留）', ver:'V2-RESERVED', price:null, unit:'V1 不计费', validFrom:null, validTo:null }
+    ],
+    ledger: [
+      { usageId:'USG-EXP-00', uuid:'0194b8c0-7a10-7000-8000-000000000030', projectId:'PRJ-EXP', mode:'UNMANAGED', type:'模型 Token', qty:'25k Token', amount:null, status:'UNMANAGED_USAGE_ONLY', voucher:'—（不管控不建凭证）', source:'模型网关' },
+      { usageId:'USG-2001', uuid:'0194b8c0-7a10-7000-8000-000000002001', projectId:'PRJ-CAR', mode:'COST_TRACKING_ONLY', type:'模型 Token', qty:'120k Token', amount:240, status:'LEDGER_POSTED', voucher:'LED-2026-801', source:'模型网关' },
+      { usageId:'USG-TOK-25', uuid:UUID_TOK_25, projectId:'PRJ-CAR', mode:'COST_TRACKING_ONLY', type:'模型 Token（AC-V2-04/18）', qty:'125k Token', amount:250, status:'PENDING_OUTBOX', voucher:'—', source:'模型网关 Outbox' },
+      { usageId:'USG-3009', uuid:'0194b8c0-7a10-7000-8000-000000003009', projectId:'PRJ-ENT', mode:'STRICT_BUDGET_CONTROL', type:'人工评测工时', qty:'9,000s (2.5h)', amount:250, status:'LEDGER_POSTED', voucher:'LED-2026-888', source:'P07 工时' }
+    ],
+    modeHistory: [
+      { ts:'2026-12-27 09:00', projectId:'PRJ-EXP', actor:'系统迁移脚本', from:'历史未开户项目', to:'不管控 (UNMANAGED)', ver:'v1', reason:'仅从未开户存量项目无损兼容映射', result:'成功' },
+      { ts:'2026-12-27 09:00', projectId:'PRJ-CAR', actor:'赵负责人', from:'不管控', to:'仅统计成本 (COST_TRACKING_ONLY)', ver:'v2', reason:'研发迭代期需成本透明核算但不阻断测试', result:'成功' },
+      { ts:'2026-12-27 09:00', projectId:'PRJ-ENT', actor:'系统迁移脚本', from:'历史已开户项目（含耗尽态）', to:'强制预算管控 (STRICT_BUDGET_CONTROL)', ver:'v3', reason:'存量全量已开户项目自动保持强控零绕过', result:'成功' }
+    ],
+    anomalies: [
+      { id:'ANM-01', type:'PENDING_AUDIT', ref:'USG-P07-HOLD', projectId:'PRJ-CAR', detail:'P07 人工评测工时回执缺口（metering_status=PENDING_AUDIT, quantity=null，不按 0 结清、不发 EV13）', status:'待核查' }
+    ],
+    logs: [{ ts:'INIT', projectId:null, text:'[系统初始化] P14 V2.6-R2 高保真原型就绪：PRJ-EXP(不管控) / PRJ-CAR(仅统计成本·参考线¥8000·80%预警) / PRJ-ENT(强制预算管控·PAUSED_BUDGET)；方案 B 零设备计费。' }]
+  };
+}
+
+let state = loadState();
+function loadState(){
+  try{ const raw = localStorage.getItem(STORAGE_KEY); if(raw) return JSON.parse(raw); }catch(e){}
+  return defaultState();
+}
+function saveState(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+function avail(p){ return Number((p.L - p.C - p.P - p.R).toFixed(2)); }
+function visibleProjectIds(){ return state.memberRevoked ? [] : ROLES[state.role].projects; }
+function canSeeFinance(){ return !state.memberRevoked && !state.financeReadRevoked && ROLES[state.role].canReadFin; }
+function redactMoney(txt){
+  return String(txt || '')
+    .replace(/¥[\d,]+(?:\.\d+)?/g, '¥[已脱敏]')
+    .replace(/\[\d+(?:\.\d+)?,\s*\d+(?:\.\d+)?\]\s*元/g, '[金额区间已脱敏]')
+    .replace(/(确认|预留|可用|上限|参考线)\s*[\d,]+/g, '$1 [已脱敏]');
+}
+function addLog(text, projectId=null){
+  const ts = new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  state.logs.unshift({ ts, projectId, text:'['+ts+'] '+text });
+  if(state.logs.length > 80) state.logs.pop();
+}
+function recordModeAudit(projectId, actor, fromLabel, toLabel, verText, reason, result){
+  state.modeHistory.unshift({
+    ts: new Date().toLocaleTimeString('zh-CN',{hour12:false}),
+    projectId, actor, from: fromLabel, to: toLabel, ver: verText, reason: reason || '—', result
+  });
+}
+function clearToast(){ const el=document.getElementById('toastArea'); if(el) el.innerHTML=''; }
+function showToast(msg, cls='banner-info'){
+  const safe = canSeeFinance() ? msg : redactMoney(msg);
+  document.getElementById('toastArea').innerHTML = '<div class="banner '+cls+'"><span>'+safe+'</span></div>';
+}
+function todayIso(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function formatPriceEffective(p){
+  if(!p.validFrom) return '方案 B 留待 V2（V1 不参与报价或阻断）';
+  const rng = '['+p.validFrom+', '+(p.validTo||'∞')+')';
+  const today = todayIso();
+  if(p.validFrom > today) return rng + '（待生效 · 不追溯）';
+  if(p.validTo && p.validTo <= today) return rng + '（历史区间 · 已封口）';
+  return rng + '（当前生效 · 按 occurred_at 计价）';
+}
+
+function onRoleChange(r){
+  state.role = r;
+  state.draftMode = null;
+  clearToast();
+  const vis = visibleProjectIds();
+  if(vis.length && !vis.includes(state.selectedSettingsProject)) state.selectedSettingsProject = vis[0];
+  if(vis.length && !vis.includes(state.selectedTaskProject)) state.selectedTaskProject = vis[0];
+  addLog('切换身份为：'+ROLES[r].name+'（'+ROLES[r].title+'），已清空提示并按授权裁剪可见项目', null);
+  saveState(); render();
+}
+function switchTab(t){
+  state.tab = t;
+  saveState(); render();
+}
+function jumpToSettings(pid){
+  state.selectedSettingsProject = pid;
+  state.draftMode = null;
+  state.tab = 'v2';
+  saveState(); render();
+  showToast('已由平台总览无损跳转至「项目设置 → 预算与成本」（'+pid+'）。', 'banner-info');
+}
+
+function selectDraftMode(modeCode){
+  state.draftMode = modeCode;
+  renderV2();
+}
+
+function parseFormSettings(targetMode, showFin, currentProject){
+  const refInput = document.getElementById('inpRefLimit');
+  const warnInput = document.getElementById('inpWarnPct');
+  let warnVal = currentProject.threshold;
+  if(targetMode !== 'UNMANAGED' && warnInput){
+    const w = Number(warnInput.value);
+    if(!Number.isInteger(w) || w < 1 || w > 100){
+      return { error: '422 校验失败：预警线须为 1 至 100 的整数。' };
+    }
+    warnVal = w;
+  }
+  let includeRef = false;
+  let refVal = currentProject.refLimit;
+  // REV-P14-03 Fix A: when finance read is revoked (!showFin), NEVER submit or wipe reference_budget_limit!
+  if(targetMode === 'COST_TRACKING_ONLY' && showFin && refInput && !refInput.disabled){
+    includeRef = true;
+    const raw = refInput.value.trim();
+    if(raw === ''){
+      refVal = null;
+    } else {
+      const n = Number(raw);
+      if(!Number.isFinite(n) || n <= 0){
+        return { error: '422 校验失败：参考预算上限须大于 0，最多保留两位小数。' };
+      }
+      refVal = Number(n.toFixed(2));
+    }
+  }
+  return { error: null, warnVal, includeRef, refVal };
+}
+
+function openModeModal(triggerBtn){
+  modalTriggerEl = triggerBtn || document.activeElement;
+  modalTriggerId = (modalTriggerEl && modalTriggerEl.id) ? modalTriggerEl.id : null;
+  const pid = state.selectedSettingsProject;
+  const p = state.projects[pid];
+  const r = ROLES[state.role];
+  const showFin = canSeeFinance();
+
+  if(state.uiState === '503'){
+    addLog('API-03/10 503 阻断：预算服务暂不可用，禁止修改 '+pid+' 配置或模式', pid);
+    showToast('503 BUDGET_SERVICE_UNAVAILABLE：预算服务暂不可用，禁止变更配置或模式。', 'banner-err');
+    saveState(); render(); return;
+  }
+  if(p.archived){
+    recordModeAudit(pid, r.name, MODE_META[p.mode].label, MODE_META[state.draftMode || p.mode].label, 'v'+p.loadedVersion, '归档项目写拦截', '409 PROJECT_ARCHIVED 拒绝');
+    addLog('409 PROJECT_ARCHIVED：'+pid+' 已归档锁定只读，已拒绝写入并记审计', pid);
+    showToast('409 PROJECT_ARCHIVED：该项目已归档，预算模式与预警配置均锁定为只读。', 'banner-err');
+    saveState(); render(); return;
+  }
+
+  const target = state.draftMode || p.mode;
+  const curMeta = MODE_META[p.mode];
+  const tgtMeta = MODE_META[target];
+  const isDowngrade = tgtMeta.rank < curMeta.rank;
+  const isSame = target === p.mode;
+
+  const parsed = parseFormSettings(target, showFin, p);
+  if(parsed.error){
+    recordModeAudit(pid, r.name, curMeta.label, tgtMeta.label, 'v'+p.loadedVersion, parsed.error, '422 参数校验拒绝');
+    addLog(parsed.error, pid);
+    showToast(parsed.error, 'banner-err');
+    saveState(); render(); return;
+  }
+
+  if(isSame){
+    // API-03: same-mode settings save (with shared CAS mode_version + no wipe on revoked finance read)
+    if(state.memberRevoked || !r.canPolicy || !r.projects.includes(pid)){
+      recordModeAudit(pid, r.name, curMeta.label, curMeta.label, 'v'+p.loadedVersion, '无配置权限', '403 权限拒绝');
+      addLog('API-03 403 拒收：'+r.name+' 无权修改 '+pid+' 预警配置（已写拒绝审计）', pid);
+      showToast('403 拒收：当前身份无权修改该项目预算配置。', 'banner-err');
+      saveState(); render(); return;
+    }
+    // REV-P14-04 Fix: API-03 enforces shared CAS expected_version === mode_version
+    if(p.loadedVersion !== p.modeVersion){
+      recordModeAudit(pid, r.name, curMeta.label, curMeta.label, '期望 v'+p.loadedVersion+'≠现 v'+p.modeVersion, 'API-03 预警/参考配置并发冲突', '409 VERSION_CONFLICT 拒绝');
+      addLog('API-03 409 VERSION_CONFLICT：'+pid+' 期望版本 v'+p.loadedVersion+' 与现行 v'+p.modeVersion+' 不一致，已拒绝覆写', pid);
+      showToast('409 VERSION_CONFLICT：该项目配置已被他人更新（当前 v'+p.modeVersion+'），请刷新后再保存。', 'banner-err');
+      saveState(); render(); return;
+    }
+    if(parsed.includeRef){
+      p.refLimit = parsed.refVal;
+    }
+    p.threshold = parsed.warnVal;
+    p.modeVersion += 1;
+    p.loadedVersion = p.modeVersion;
+    const refLog = p.mode === 'COST_TRACKING_ONLY'
+      ? (parsed.includeRef ? '，参考上限='+(p.refLimit ? '¥'+p.refLimit : '未设') : '（无财务读权，原参考上限已保留未变更）')
+      : '';
+    recordModeAudit(pid, r.name, curMeta.label, curMeta.label, 'v'+p.modeVersion, '更新预警线='+p.threshold+'%'+refLog, 'API-03 保存成功（已写审计）');
+    addLog('API-03 更新 '+pid+' 配置成功（v'+p.modeVersion+'）：预警线='+p.threshold+'%'+refLog, pid);
+    showToast('已保存项目预算提醒配置（v'+p.modeVersion+'；不改变预算上限，也不解除已停派状态）。', 'banner-ok');
+    saveState(); render(); return;
+  }
+
+  // Cross-mode switch via API-10 modal (REV-P14-03 Fix B: carry form values into pendingModalConfig!)
+  pendingModalConfig = {
+    target, isDowngrade,
+    warnVal: parsed.warnVal,
+    includeRef: parsed.includeRef,
+    refVal: parsed.refVal
+  };
+
+  let blockerHtml = '';
+  let blockerAudit = null;
+  let canSubmit = true;
+  if(state.memberRevoked || !r.projects.includes(pid)){
+    canSubmit = false;
+    blockerAudit = { code:'403 权限拒绝', detail:'无项目访问或配置权限' };
+    blockerHtml = '<div class="banner banner-err"><strong>403 权限拒绝：</strong>当前身份无本项目访问或配置权限。</div>';
+  } else if(isDowngrade && !r.canDowngrade){
+    canSubmit = false;
+    blockerAudit = { code:'403 MODE_DOWNGRADE_FORBIDDEN 拒绝', detail:'非获权管理员尝试降级' };
+    blockerHtml = '<div class="banner banner-err"><strong>403 MODE_DOWNGRADE_FORBIDDEN（DEC-P14-07 推荐守卫）：</strong>放宽/降级管控级别属于敏感财务变更，仅已获本项目授权的平台管理员可执行（当前角色：'+r.title+'）。</div>';
+  } else if(!isDowngrade && !r.canUpgrade){
+    canSubmit = false;
+    blockerAudit = { code:'403 权限拒绝', detail:'无权调整项目预算管理模式' };
+    blockerHtml = '<div class="banner banner-err"><strong>403 权限拒绝：</strong>当前身份（'+r.title+'）无权调整项目预算管理模式。</div>';
+  } else if(target === 'STRICT_BUDGET_CONTROL' && (!p.hasAccount || p.accountKind !== 'FORMAL_BUDGET' || p.L <= 0)){
+    canSubmit = false;
+    blockerAudit = { code:'422 BUDGET_ACCOUNT_REQUIRED 拒绝', detail:'未开立有效正式预算账户（TRACKING_ACCOUNT 不满足）' };
+    blockerHtml = '<div class="banner banner-err"><strong>422 BUDGET_ACCOUNT_REQUIRED：</strong>项目 '+pid+' 尚未开通有效正式预算账户（<code>FORMAL_BUDGET</code>，且 <code>L &gt; 0</code>），无法启用「强制预算管控」。请先凭立项与预算批文完成项目开户。</div>';
+  } else if(target === 'STRICT_BUDGET_CONTROL' && (avail(p) <= 0 || p.budgetGate === 'PAUSED_BUDGET')){
+    canSubmit = false;
+    blockerAudit = { code:'422 BUDGET_BALANCE_EXHAUSTED 拒绝', detail:'正式预算账户可用额已耗尽或已停派' };
+    blockerHtml = '<div class="banner banner-err"><strong>422 BUDGET_BALANCE_EXHAUSTED：</strong>当前正式预算账户可用额已耗尽（<code>A ≤ 0</code>）或已停派，无法直接启用「强制预算管控」。请先补充额度或启用新周期账户。</div>';
+  } else if(p.mode === 'STRICT_BUDGET_CONTROL' && isDowngrade && (p.R > 0 || p.P > 0)){
+    canSubmit = false;
+    blockerAudit = { code:'409 ACTIVE_RESERVATIONS_EXIST 拒绝', detail:'存在在途预留/暂计阻断降级' };
+    const amtTxt = showFin ? '（未用预留 ¥'+p.R+' / 暂计 ¥'+p.P+'）' : '（当前无财务读权，已遮蔽具体金额）';
+    blockerHtml = '<div class="banner banner-err"><strong>409 ACTIVE_RESERVATIONS_EXIST：</strong>当前项目存在在途预留或未决暂计'+amtTxt+'，为防账务悬空，禁止直接降级。请先待运行结束或取消核清（R=0, P=0）后再操作。</div>';
+  }
+
+  // REV-P14-04 Fix: write refusal audit entry whenever 403/409/422 guard blocks!
+  if(!canSubmit && blockerAudit){
+    recordModeAudit(pid, r.name, curMeta.label, tgtMeta.label, 'v'+p.loadedVersion, blockerAudit.detail, blockerAudit.code);
+    addLog('API-10 '+blockerAudit.code+'：'+pid+' '+curMeta.label+' → '+tgtMeta.label+'（'+blockerAudit.detail+'，已写拒绝审计）', pid);
+    saveState();
+    renderV2();
+  }
+
+  const pendingCfgNote = target === 'COST_TRACKING_ONLY'
+    ? `<p class="muted" style="margin:4px 0 8px;">将同步生效配置：预警线 <strong>${parsed.warnVal}%</strong> ｜ 参考预算上限：<strong>${parsed.includeRef ? (parsed.refVal ? '¥'+parsed.refVal : '未设') : (showFin ? (p.refLimit ? '¥'+p.refLimit : '未设') : '无财务读权（保留原值）')}</strong>${(!p.hasAccount ? ' ｜ 系统将自动初始化成本跟踪户（<code>TRACKING_ACCOUNT</code>）用于账本挂载' : '')}</p>`
+    : (target === 'STRICT_BUDGET_CONTROL' ? `<p class="muted" style="margin:4px 0 8px;">将同步生效配置：正式预警线 <strong>${parsed.warnVal}%</strong></p>` : '');
+
+  const body = `
+    <p>项目：<strong>${p.name} (${pid})</strong> ｜ 当前版本号：<code>v${p.loadedVersion}</code></p>
+    ${pendingCfgNote}
+    <div class="table-scroll" style="margin:8px 0;">
+      <table style="min-width:360px;">
+        <thead><tr><th>能力项</th><th>当前：${curMeta.label}</th><th>切换后：${tgtMeta.label}</th></tr></thead>
+        <tbody>
+          <tr><td>记录原始用量</td><td>✅</td><td>✅</td></tr>
+          <tr><td>计算成本与发 EV13</td><td>${curMeta.cost?'✅':'❌'}</td><td>${tgtMeta.cost?'✅':'❌'}</td></tr>
+          <tr><td>预留冻结与超预算拦截</td><td>${curMeta.block?'✅':'❌'}</td><td>${tgtMeta.block?'✅':'❌'}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="banner banner-info"><span><strong>财务不可变声明：</strong>本次切换仅对生效后新发生的运行/用量起作用；历史已确认凭证（LED-*）永久只读保留，历史 <code>UNPRICED</code>/<code>PENDING_AUDIT</code> 仍按原 <code>occurred_at</code> 模式收口。</span></div>
+    ${blockerHtml}
+    <div class="field-group" style="margin-top:8px;">
+      <label for="inpChangeReason">变更原因 ${isDowngrade ? '<span style="color:var(--err);">*（降级必填，至少 5 个字）</span>' : '（选填）'}</label>
+      <textarea id="inpChangeReason" rows="2" placeholder="请说明本次模式切换的业务原因与审批依据..."></textarea>
+    </div>
+  `;
+  document.getElementById('modeModalBody').innerHTML = body;
+  const confirmBtn = document.getElementById('btnConfirmModal');
+  confirmBtn.disabled = !canSubmit;
+  document.getElementById('modeModal').classList.add('open');
+  (canSubmit ? document.getElementById('inpChangeReason') : document.getElementById('btnCancelModal')).focus();
+}
+
+function closeModeModal(){
+  document.getElementById('modeModal').classList.remove('open');
+  const liveEl = (modalTriggerId && document.getElementById(modalTriggerId)) || modalTriggerEl;
+  if(liveEl && typeof liveEl.focus === 'function') liveEl.focus();
+}
+
+function confirmModeSwitch(){
+  const pid = state.selectedSettingsProject;
+  const p = state.projects[pid];
+  const r = ROLES[state.role];
+  const cfg = pendingModalConfig;
+  if(!cfg) return;
+  const target = cfg.target;
+  const isDowngrade = cfg.isDowngrade;
+  const reasonEl = document.getElementById('inpChangeReason');
+  const reason = (reasonEl ? reasonEl.value : '').trim();
+
+  if(state.uiState === '503'){
+    showToast('503 BUDGET_SERVICE_UNAVAILABLE：预算服务不可用，切换已拦截。', 'banner-err');
+    closeModeModal(); return;
+  }
+  if(p.archived){
+    recordModeAudit(pid, r.name, MODE_META[p.mode].label, MODE_META[target].label, 'v'+p.loadedVersion, '归档项目写拦截', '409 PROJECT_ARCHIVED 拒绝');
+    closeModeModal();
+    showToast('409 PROJECT_ARCHIVED：该项目已归档，禁止修改预算模式。', 'banner-err');
+    saveState(); render(); return;
+  }
+  if(isDowngrade && reason.length < 5){
+    recordModeAudit(pid, r.name, MODE_META[p.mode].label, MODE_META[target].label, 'v'+p.loadedVersion, reason || '原因不足5字', '422 CHANGE_REASON_REQUIRED 拒绝');
+    addLog('API-10 422 CHANGE_REASON_REQUIRED：'+pid+' 降级原因不足 5 字（已写拒绝审计）', pid);
+    showToast('422 CHANGE_REASON_REQUIRED：放宽管控级别属于敏感变更，请填写不少于 5 个字的变更原因。', 'banner-err');
+    saveState(); renderV2();
+    if(reasonEl) reasonEl.focus();
+    return;
+  }
+  if(p.loadedVersion !== p.modeVersion){
+    recordModeAudit(pid, r.name, MODE_META[p.mode].label, MODE_META[target].label, '期望 v'+p.loadedVersion+'≠现 v'+p.modeVersion, reason || '—', '409 VERSION_CONFLICT 拒绝');
+    addLog('API-10 409 VERSION_CONFLICT：'+pid+' 期望版本 v'+p.loadedVersion+' 与服务端现行版本 v'+p.modeVersion+' 不一致，已拒绝覆写', pid);
+    closeModeModal();
+    showToast('409 VERSION_CONFLICT：该项目模式已被他人更新（当前 v'+p.modeVersion+'），请点击刷新后再确认。', 'banner-err');
+    saveState(); render(); return;
+  }
+
+  const oldLabel = MODE_META[p.mode].label;
+  const newLabel = MODE_META[target].label;
+  p.mode = target;
+  // REV-P14-03 Fix B: persist reference_budget_limit & warning_percent submitted on the form!
+  if(target !== 'UNMANAGED'){
+    p.threshold = cfg.warnVal;
+  }
+  if(target === 'COST_TRACKING_ONLY'){
+    if(cfg.includeRef) p.refLimit = cfg.refVal;
+    if(!p.hasAccount && p.accountKind === 'NONE'){
+      p.accountKind = 'TRACKING_ACCOUNT';
+    }
+  }
+  p.modeVersion += 1;
+  p.loadedVersion = p.modeVersion;
+  p.budgetGate = (target === 'STRICT_BUDGET_CONTROL' && avail(p) <= 0) ? 'PAUSED_BUDGET' : 'BUDGET_OK';
+  state.draftMode = null;
+  pendingModalConfig = null;
+
+  recordModeAudit(pid, r.name, oldLabel, newLabel, 'v'+p.modeVersion, reason || '按项目阶段正常升级管理模式', '切换成功（已写审计）');
+  addLog('API-10 模式切换成功：'+pid+' '+oldLabel+' → '+newLabel+'（v'+p.modeVersion+'，预警线='+p.threshold+'%'+(target==='COST_TRACKING_ONLY' && p.refLimit ? '，参考上限=¥'+p.refLimit : '')+'），历史凭证零改动', pid);
+  closeModeModal();
+  showToast('已成功将 '+p.name+'（'+pid+'）切换为「'+newLabel+'」（v'+p.modeVersion+'），历史账本保持不变。', 'banner-ok');
+  saveState(); render();
+}
+
+function refreshSettingsVersion(){
+  const p = state.projects[state.selectedSettingsProject];
+  p.loadedVersion = p.modeVersion;
+  addLog('已刷新 '+p.id+' 最新配置版本 v'+p.modeVersion, p.id);
+  showToast('已同步最新配置版本 v'+p.modeVersion+'。', 'banner-info');
+  saveState(); render();
+}
+
+// Task preflight / launch across 3 modes
+function launchSelectedTask(){
+  if(state.uiState === '503'){
+    showToast('503 BUDGET_SERVICE_UNAVAILABLE：预算服务不可用，禁止启动与扣冻（严禁静默降级）。', 'banner-err');
+    return;
+  }
+  const pid = state.selectedTaskProject;
+  const p = state.projects[pid];
+  const r = ROLES[state.role];
+  if(p.archived){
+    addLog('API-05 409 PROJECT_ARCHIVED：'+pid+' 已归档，禁止启动新任务', pid);
+    showToast('409 PROJECT_ARCHIVED：该项目已归档，禁止启动新任务。', 'banner-err');
+    saveState(); render(); return;
+  }
+  if(state.memberRevoked || state.dispatchRevoked || !r.canLaunch || !r.projects.includes(pid)){
+    addLog('403 拒收：'+r.name+' 无权启动 '+p.taskId+'（三模式均严守权限与撤权）', pid);
+    showToast('403 拒收：当前身份无启动权或已撤派发/成员权（三种模式均禁止无权启动）。', 'banner-err');
+    saveState(); render(); return;
+  }
+  if(p.mode === 'UNMANAGED'){
+    p.launchCount += 1;
+    addLog('API-05 不管控模式启动放行：'+p.taskId+'（'+pid+'），R=0，不查单价不锁账户，累计启动='+p.launchCount, pid);
+    showToast('启动成功（不管控模式）：零预留、零扣冻，本次将仅记录原始用量。', 'banner-ok');
+    saveState(); render(); return;
+  }
+  if(p.mode === 'COST_TRACKING_ONLY'){
+    p.launchCount += 1;
+    const pct = p.refLimit ? (p.C / p.refLimit) * 100 : 0;
+    const warnNote = state.missingNonDevicePrice
+      ? '（DEC-P14-06 缺价不阻断：运行后用量将落「缺少有效单价」待补价自动补计）'
+      : (p.refLimit && pct >= 100 ? '（已超可选参考上限，仅二级提醒、不拦截启动）'
+        : p.refLimit && pct >= p.threshold ? '（已达参考预警线，仅一级提醒、不拦截启动）' : '（零预留 R=0，按实际用量入账）');
+    addLog('API-05 仅统计成本模式启动放行：'+p.taskId+'（'+pid+'，挂载='+p.accountKind+'），R=0'+warnNote, pid);
+    showToast('启动成功（仅统计成本模式）：零预留 '+warnNote, 'banner-ok');
+    saveState(); render(); return;
+  }
+  // STRICT_BUDGET_CONTROL
+  if(p.budgetGate === 'PAUSED_BUDGET' || avail(p) <= 0){
+    addLog('API-05 强控阻断：'+pid+' 处于 PAUSED_BUDGET（A=¥'+avail(p)+'），禁止启动新任务', pid);
+    showToast('启动阻断（BUDGET_BLOCKED / PAUSED_BUDGET）：当前预算已耗尽停派，禁止启动。', 'banner-err');
+    saveState(); render(); return;
+  }
+  if(state.missingNonDevicePrice){
+    addLog('API-05 强控阻断：必需非设备项缺有效单价（PRICE_MISSING），冻结 R 与账本不变', pid);
+    showToast('启动阻断（强制预算管控）：必需非设备计费项缺有效单价，冻结与账本不变。', 'banner-err');
+    saveState(); render(); return;
+  }
+  if(p.frozen){
+    addLog('API-05 同键幂等命中（'+p.reqId+'）：恒返回首次冻结回执 ¥'+p.frozenAmount+'，绝不重复扣冻', pid);
+    showToast('同次启动幂等命中（'+p.reqId+'）：返回首次冻结回执 ¥'+p.frozenAmount+'。', 'banner-info');
+    saveState(); render(); return;
+  }
+  if(avail(p) < p.estMax){
+    addLog('API-05 强控阻断：'+pid+' 可用额 ¥'+avail(p)+' < 预估上限 ¥'+p.estMax+'（BUDGET_INSUFFICIENT），保留草稿', pid);
+    showToast('启动阻断（BUDGET_INSUFFICIENT）：可用额不足，已阻止超支并保留草稿。', 'banner-err');
+    saveState(); render(); return;
+  }
+  p.R += p.estMax;
+  p.frozen = true;
+  p.frozenAmount = p.estMax;
+  p.launchCount += 1;
+  addLog('API-05 强控原子冻结成功：'+p.taskId+'（'+pid+'），R 增加 ¥'+p.estMax+'，当前 A=¥'+avail(p), pid);
+  showToast('启动并原子冻结成功（强制预算管控 · R +¥'+p.estMax+'）。', 'banner-ok');
+  saveState(); render();
+}
+
+// REV-P14-05 Fix: per-project gate state + shared physical HIL-03 showing LEASED_OTHER across projects
+function getResourceViewForProject(pid){
+  const h = state.hil03;
+  const g = state.gates[pid];
+  if(h.status === 'LEASED'){
+    if(h.ownerProjectId === pid && h.attemptSeq === g.attemptSeq){
+      return { status:'LEASED_SELF', leaseId:h.leaseId, attemptSeq:h.attemptSeq };
+    }
+    return { status:'LEASED_OTHER', leaseId:null, attemptSeq:null };
+  }
+  return { status:h.status, leaseId:null, attemptSeq:null };
+}
+
+function recomputeGateState(pid){
+  const p = state.projects[pid];
+  const g = state.gates[pid];
+  if(g.cancelled) return 'CANCELLED';
+  const key = p.taskId+':'+p.runId+':ATT-'+g.attemptSeq+':PV-'+g.pauseVersion;
+  if(g.dispatchedKeys.includes(key)) return 'RUNNING';
+  if(state.dispatchRevoked || state.memberRevoked) return 'BLOCKED_AUTHZ';
+  const budgetOk = (p.mode !== 'STRICT_BUDGET_CONTROL') || (p.budgetGate === 'BUDGET_OK' && avail(p) > 0);
+  const resView = getResourceViewForProject(pid);
+  const devOk = resView.status === 'LEASED_SELF';
+  if(!budgetOk && !devOk) return 'BLOCKED_BOTH';
+  if(!budgetOk && devOk) return 'BLOCKED_BUDGET';
+  if(budgetOk && !devOk) return 'BLOCKED_DEVICE';
+  return 'WAIT_DISPATCH';
+}
+
+function simResourceState(st){
+  const pid = state.selectedTaskProject;
+  const p = state.projects[pid];
+  const g = state.gates[pid];
+  const h = state.hil03;
+  if(st === 'LEASED_SELF'){
+    if(g.cancelled || state.dispatchRevoked || state.memberRevoked){
+      addLog('三步门控步骤 1 拦截：已撤权或任务已取消，禁止申请 HIL-03 租约（新派发=0）', pid);
+      showToast('门控拦截：步骤 1 权限/任务态未通过，禁止申请单资源租约。', 'banner-err');
+      saveState(); render(); return;
+    }
+    if(p.mode === 'STRICT_BUDGET_CONTROL' && (p.budgetGate !== 'BUDGET_OK' || avail(p) <= 0)){
+      addLog('三步门控步骤 1 拦截：'+pid+'（强制预算管控）预算未就绪（PAUSED_BUDGET），禁止申请 HIL-03 租约', pid);
+      showToast('门控拦截：强制预算管控项目须先通过预算核验，方可申请单资源租约。', 'banner-warn');
+      saveState(); render(); return;
+    }
+    if(h.status !== 'AVAILABLE'){
+      addLog('资源守卫拦截：HIL-03 当前为 '+getResourceViewForProject(pid).status+'，须先复位回池（AVAILABLE）再申请租约', pid);
+      showToast('授租拦截：HIL-03 当前为 '+getResourceViewForProject(pid).status+'，须先复位回池（AVAILABLE）后再申请。', 'banner-err');
+      saveState(); render(); return;
+    }
+    state.hil03 = { id:'HIL-03', name:'座舱台架 03', status:'LEASED', ownerProjectId:pid, attemptSeq:g.attemptSeq, leaseId:'LEASE-HIL03-'+pid+'-A'+g.attemptSeq };
+  } else {
+    state.hil03 = { id:'HIL-03', name:'座舱台架 03', status:st, ownerProjectId:null, attemptSeq:null, leaseId:null };
+  }
+  addLog('HIL-03 状态变更为 '+getResourceViewForProject(pid).status+'（当前项目 '+pid+' 模式='+MODE_META[p.mode].label+'，设备 EVT-01=0）', pid);
+  showToast('单资源 HIL-03 → '+getResourceViewForProject(pid).status+'（V1 设备计费恒为 0）。', 'banner-info');
+  saveState(); render();
+}
+
+function simP02ProjectionConfirm(){
+  // REV-P14-04 Fix: 503 blocks P02 dispatch confirmation!
+  if(state.uiState === '503'){
+    addLog('P02 确认派发 503 阻断：预算服务暂不可用，禁止确认派发（严禁静默降级）', state.selectedTaskProject);
+    showToast('503 BUDGET_SERVICE_UNAVAILABLE：预算服务暂不可用，禁止 P02 确认派发。', 'banner-err');
+    saveState(); render(); return;
+  }
+  const pid = state.selectedTaskProject;
+  const p = state.projects[pid];
+  const g = state.gates[pid];
+  const st = recomputeGateState(pid);
+  const key = p.taskId+':'+p.runId+':ATT-'+g.attemptSeq+':PV-'+g.pauseVersion;
+  if(g.dispatchedKeys.includes(key)){
+    addLog('P02 同轮幂等确认：'+key+' 派发计数恒保持 '+g.newDispatchCount, pid);
+    showToast('P02 同轮幂等回显：已运行中，派发计数恒保持 '+g.newDispatchCount+'。', 'banner-info');
+    saveState(); render(); return;
+  }
+  if(st !== 'WAIT_DISPATCH'){
+    addLog('P02 拒绝确认：'+pid+' 当前门控状态为 '+st+'，新派发=0', pid);
+    showToast('无法派发：当前状态为 '+st+'（须同时满足步骤 1 权限/模式预算 + 步骤 2 单资源租约）。', 'banner-warn');
+    saveState(); render(); return;
+  }
+  g.dispatchedKeys.push(key);
+  g.newDispatchCount += 1;
+  addLog('P02 最终复检通过并派发（'+key+'，模式='+MODE_META[p.mode].label+'，该项目累计派发='+g.newDispatchCount+'，设备 EVT-01=0）', pid);
+  showToast('P02 权威投影确认派发成功（RUNNING，'+pid+' 累计派发 '+g.newDispatchCount+' 次）。', 'banner-ok');
+  saveState(); render();
+}
+
+// Simulators
+function simToggleExpAccount(){
+  const p = state.projects['PRJ-EXP'];
+  p.hasAccount = !p.hasAccount;
+  p.accountKind = p.hasAccount ? 'FORMAL_BUDGET' : (p.mode === 'COST_TRACKING_ONLY' ? 'TRACKING_ACCOUNT' : 'NONE');
+  p.L = p.hasAccount ? 3000 : 0;
+  addLog('模拟 PRJ-EXP 正式开户状态 → '+(p.hasAccount ? '已开 FORMAL_BUDGET（L=¥3,000）' : '未开正式户（'+p.accountKind+'）'), 'PRJ-EXP');
+  showToast('PRJ-EXP 正式开户状态已切换为：'+(p.hasAccount ? '已开户（FORMAL_BUDGET, L=¥3,000）' : '未开户')+'。', 'banner-info');
+  saveState(); render();
+}
+function simToggleCurrentProjectArchive(){
+  const pid = state.selectedSettingsProject;
+  const p = state.projects[pid];
+  p.archived = !p.archived;
+  addLog('模拟项目 '+pid+' 归档状态 → '+(p.archived ? 'ARCHIVED（全写入口 409 PROJECT_ARCHIVED）' : 'ACTIVE（正常可配置）'), pid);
+  showToast(pid+' 已切换为 '+(p.archived ? '已归档（只读，写请求返回 409 PROJECT_ARCHIVED）' : '活跃正常态')+'。', p.archived ? 'banner-warn' : 'banner-info');
+  saveState(); render();
+}
+function simSettleEntReservations(){
+  const p = state.projects['PRJ-ENT'];
+  p.R = 0; p.P = 0; p.frozen = false; p.frozenAmount = null;
+  p.budgetGate = avail(p) > 0 ? 'BUDGET_OK' : 'PAUSED_BUDGET';
+  addLog('已核清 PRJ-ENT 在途预留（R=0, P=0, A=¥'+avail(p)+'），已解除 409 ACTIVE_RESERVATIONS_EXIST 降级阻断', 'PRJ-ENT');
+  showToast('PRJ-ENT 在途预留已核清（R=0, P=0），获权管理员现可填原因执行降级。', 'banner-ok');
+  saveState(); render();
+}
+function simRestoreEntReservations(){
+  const p = state.projects['PRJ-ENT'];
+  p.R = 600; p.P = 200; p.frozen = true; p.frozenAmount = 600;
+  p.budgetGate = avail(p) <= 0 ? 'PAUSED_BUDGET' : 'BUDGET_OK';
+  addLog('已恢复 PRJ-ENT 在途预留（R=¥600, P=¥200, A=¥'+avail(p)+'），降级将命中 409 ACTIVE_RESERVATIONS_EXIST', 'PRJ-ENT');
+  showToast('已恢复 PRJ-ENT 在途预留（R=¥600, P=¥200）。', 'banner-warn');
+  saveState(); render();
+}
+function simBumpRemoteVersion(){
+  const p = state.projects[state.selectedSettingsProject];
+  p.modeVersion += 1;
+  addLog('模拟他人并发更新 '+p.id+' 配置至 v'+p.modeVersion+'（当前页面仍持旧版本 v'+p.loadedVersion+'，API-03 与 API-10 下次提交均触发 409 VERSION_CONFLICT）', p.id);
+  showToast('远端 '+p.id+' 版本已升至 v'+p.modeVersion+'（页面持 v'+p.loadedVersion+'），下次保存/切换将命中 409 VERSION_CONFLICT。', 'banner-warn');
+  saveState(); render();
+}
+function simExpUsage(){
+  const exists = state.ledger.find(x => x.usageId === 'USG-EXP-01');
+  if(exists){
+    addLog('天然键幂等命中：USG-EXP-01 已记录，不重复入库', 'PRJ-EXP');
+    showToast('USG-EXP-01 天然键幂等命中，不重复记录。', 'banner-info');
+    saveState(); render(); return;
+  }
+  state.ledger.unshift({
+    usageId:'USG-EXP-01', uuid:UUID_EXP_01, projectId:'PRJ-EXP', mode:'UNMANAGED',
+    type:'模型 Token（SC-01）', qty:'40k Token', amount:null, status:'UNMANAGED_USAGE_ONLY',
+    voucher:'—（不管控不建凭证）', source:'模型网关'
+  });
+  addLog('PRJ-EXP（不管控）上报 USG-EXP-01（40k Token）：记原始用量 UNMANAGED_USAGE_ONLY，零计费凭证、零 EV13、不显 ¥0', 'PRJ-EXP');
+  showToast('PRJ-EXP 已记录原始用量 USG-EXP-01（不管控：不计价、零凭证、零 EV13）。', 'banner-ok');
+  saveState(); render();
+}
+function simTokenOutbox(isReplay){
+  const p = state.projects['PRJ-CAR'];
+  const row = state.ledger.find(x => x.usageId === 'USG-TOK-25');
+  if(row && row.status === 'LEDGER_POSTED'){
+    addLog('幂等命中：USG-TOK-25 已确认（LED-2026-901），不重复扣账与发 EV13', 'PRJ-CAR');
+    showToast('USG-TOK-25 已确认入账（LED-2026-901），重复投递零副作用。', 'banner-info');
+    saveState(); render(); return;
+  }
+  if(state.missingNonDevicePrice){
+    if(row){ row.status = 'UNPRICED'; row.amount = null; row.voucher = '—（待补价·禁显¥0）'; }
+    addLog('PRJ-CAR 缺单价入账：USG-TOK-25 落 UNPRICED（禁显 ¥0，超 24h 告警定价员，补价后按 occurred_at 自动补计）', 'PRJ-CAR');
+    showToast('缺单价：USG-TOK-25 已落「缺少有效单价（UNPRICED）」队列，绝不按 ¥0 结清。', 'banner-warn');
+    saveState(); render(); return;
+  }
+  if(row){ row.status = 'LEDGER_POSTED'; row.amount = 250; row.voucher = 'LED-2026-901'; }
+  p.C += 250;
+  state.p08Count += 1;
+  const pct = p.refLimit ? Math.round((p.C / p.refLimit) * 100) : 0;
+  addLog('Outbox 入账成功：PRJ-CAR USG-TOK-25 ¥250 → 凭证 LED-2026-901（累计 C=¥'+p.C+'，占参考线 '+pct+'% ≥ '+p.threshold+'% 触发一级橙色预警）→ 发四字段 UUID EV13 至 P08（R=0, EVT-03a=0）', 'PRJ-CAR');
+  showToast('PRJ-CAR 入账 ¥250 成功（LED-2026-901），当前占参考线 '+pct+'%（触发一级预警 · 不拦截测试）。', 'banner-ok');
+  saveState(); render();
+}
+function simCarExceedReference(){
+  const p = state.projects['PRJ-CAR'];
+  p.C = Math.max(p.C + 2400, (p.refLimit || 8000) + 600);
+  addLog('PRJ-CAR（仅统计成本）累计成本升至 ¥'+p.C+'，超过参考上限 ¥'+(p.refLimit||8000)+'：仅二级视觉提醒，不拦截新启动，非强控 EVT-03a=0', 'PRJ-CAR');
+  showToast('PRJ-CAR 累计已超参考预算上限（仅二级提醒 · 不拦截启动，EVT-03a 恒为 0）。', 'banner-warn');
+  saveState(); render();
+}
+function simToggleMissingPrice(){
+  state.missingNonDevicePrice = !state.missingNonDevicePrice;
+  addLog('切换必需非设备项缺价状态 → '+(state.missingNonDevicePrice ? '缺有效单价（强控硬拦 / 仅统计落 UNPRICED / 不管控忽略）' : '单价齐全'), null);
+  showToast('非设备项单价状态：'+(state.missingNonDevicePrice ? '缺有效单价（对照三模式差异行为）' : '单价齐全')+'。', state.missingNonDevicePrice ? 'banner-warn' : 'banner-info');
+  saveState(); render();
+}
+function simCancelSettlement(kind){
+  if(kind === 'cancel'){
+    state.cancelDemo = { mode:'CANCELLED', L:1000, C:300, P:0, R:0, A:700, note:'AC-V2-13 取消路径：留未决 200 释余款 400 → 晚到 300 抵 200 实记超出 100 → 终态确 300 / 预 0 / 可 700。' };
+  } else {
+    state.cancelDemo = { mode:'COMPLETED', L:1000, C:180, P:0, R:0, A:820, note:'AC-V2-13 正常结束路径：已确认 180、零未决，全量释放未用预留 420 → 终态确 180 / 预 0 / 可 820（重复结束零释放）。' };
+  }
+  addLog('运行 AC-V2-13 夹具（'+kind+'）：终态 A=¥'+state.cancelDemo.A, null);
+  showToast('AC-V2-13 强控核清夹具完成：可用额 A=¥'+state.cancelDemo.A+'。', 'banner-ok');
+  saveState(); render();
+}
+function simToggleUiState(st){
+  state.uiState = st;
+  addLog('演示页面状态切换为：'+st, null);
+  saveState(); render();
+}
+function simToggleRevoke(kind){
+  clearToast();
+  state.authzVersion += 1;
+  if(kind === 'member') state.memberRevoked = !state.memberRevoked;
+  if(kind === 'fin') state.financeReadRevoked = !state.financeReadRevoked;
+  if(kind === 'disp') state.dispatchRevoked = !state.dispatchRevoked;
+  addLog('三维度实时撤权变更（authz_v='+state.authzVersion+'）：撤成员='+state.memberRevoked+'，撤财务读权='+state.financeReadRevoked+'，撤派发权='+state.dispatchRevoked, null);
+  saveState(); render();
+}
+function publishTokenPrice(){
+  // REV-P14-04 Fix: 503 blocks price publishing!
+  if(state.uiState === '503'){
+    addLog('API-08 503 阻断：预算服务暂不可用，禁止发布单价新版本', null);
+    showToast('503 BUDGET_SERVICE_UNAVAILABLE：预算服务暂不可用，禁止发布单价新版本。', 'banner-err');
+    saveState(); render(); return;
+  }
+  const r = ROLES[state.role];
+  if(state.memberRevoked || !r.canPrice){
+    addLog('403 拒收：'+r.name+' 无独立单价管理权（D-02 守卫），单价与账本不变', null);
+    showToast('403 拒收（D-02）：仅另获独立单价管理权的管理员可发布单价。', 'banner-err');
+    saveState(); render(); return;
+  }
+  const v = Number(document.getElementById('newTokenPrice').value);
+  const eff = (document.getElementById('newTokenEffDate').value || '').trim();
+  if(!v || v <= 0 || !eff){ showToast('422 校验失败：请填写大于 0 的单价与生效起始日。', 'banner-err'); return; }
+  const existing = state.prices.filter(x => x.item.startsWith('模型 Token'));
+  const conflict = existing.find(x => x.validFrom && eff <= x.validFrom);
+  if(conflict){
+    addLog('API-08 409 CONFLICT：生效日 '+eff+' 与 '+conflict.ver+' 区间冲突，拒发', null);
+    showToast('409 单价区间冲突：生效日 '+eff+' 与已有版本 '+conflict.ver+' 重叠或倒挂，已拒绝发布。', 'banner-err');
+    saveState(); render(); return;
+  }
+  const prevOpen = existing.find(x => x.validTo === null);
+  if(prevOpen) prevOpen.validTo = eff;
+  const nextVer = 'V1.'+existing.length;
+  state.prices.unshift({ item:'模型 Token（非设备 · V1 启用）', ver:nextVer, price:v, unit:'元/千Token', validFrom:eff, validTo:null });
+  addLog('API-08 发布单价 '+nextVer+'：¥'+v+'/千Token ['+eff+', ∞)，历史入账不变', null);
+  showToast('已发布模型 Token 单价 '+nextVer+'（¥'+v+'/千Token，['+eff+', ∞)），历史已入账记录不变。', 'banner-ok');
+  saveState(); render();
+}
+function resetDemoState(){
+  state = defaultState();
+  saveState(); clearToast(); render();
+}
+
+// Renderers
+function render(){
+  document.getElementById('roleSelect').value = state.role;
+  document.getElementById('badgeMemberRev').classList.toggle('hidden', !state.memberRevoked);
+  document.getElementById('badgeFinRev').classList.toggle('hidden', !state.financeReadRevoked);
+  document.getElementById('badgeDispRev').classList.toggle('hidden', !state.dispatchRevoked);
+  document.getElementById('cntDevEvt01').textContent = state.devEvt01Count;
+  document.getElementById('cntDevBill').textContent = state.devBillCount;
+  document.getElementById('cntDevEv13').textContent = state.devEv13Count;
+  document.getElementById('cntNonStrictStop').textContent = state.nonStrictStopCount;
+
+  const revB = document.getElementById('revokedBanner');
+  const revMsgs = [];
+  if(state.memberRevoked) revMsgs.push('已撤项目成员（隐藏全部项目与流水）');
+  if(state.financeReadRevoked) revMsgs.push('已撤财务读权（保留模式中文标签，全量遮蔽金额且保存预警线绝不清空参考上限，刷新持久）');
+  if(state.dispatchRevoked) revMsgs.push('已撤派发权（三种模式下均阻断新启动与派发）');
+  revB.classList.toggle('hidden', !revMsgs.length);
+  revB.innerHTML = revMsgs.length ? '<span><strong>实时撤权生效：</strong>'+revMsgs.join('；')+'</span>' : '';
+
+  document.getElementById('service503Banner').classList.toggle('hidden', state.uiState !== '503');
+  document.getElementById('loadingOverlay').classList.toggle('hidden', state.uiState !== 'loading');
+  document.getElementById('mainContent').classList.toggle('hidden', state.uiState === 'loading');
+
+  ['v1','v2','v3','v4'].forEach(t => {
+    const el = document.getElementById('tab-'+t);
+    el.classList.toggle('active', state.tab === t);
+    el.setAttribute('aria-selected', state.tab === t ? 'true' : 'false');
+    document.getElementById('view-'+t).classList.toggle('hidden', state.tab !== t);
+  });
+
+  renderV1();
+  renderV2();
+  renderV3();
+  renderV4();
+
+  const vis = visibleProjectIds();
+  const hideFin = !canSeeFinance();
+  document.getElementById('auditLog').innerHTML = state.logs.map(entry => {
+    if(entry.projectId && !vis.includes(entry.projectId)){
+      return '<div style="color:#94a3b8;">['+entry.ts+'] [非当前角色可见项目事件 · 按项目隔离已隐藏]</div>';
+    }
+    return '<div>'+(hideFin ? redactMoney(entry.text) : entry.text)+'</div>';
+  }).join('');
+}
+
+function renderV1(){
+  const vis = visibleProjectIds();
+  const showFin = canSeeFinance();
+  if(!vis.length){
+    document.getElementById('v1Kpis').innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);">无可见范围空态：当前身份未加入任何项目或已撤成员权（不泄露其他项目存在性）。</div>';
+    document.getElementById('v1Projects').innerHTML = '';
+    document.getElementById('v1LedgerCard').classList.add('hidden');
+    return;
+  }
+  document.getElementById('v1LedgerCard').classList.remove('hidden');
+  let cntU=0, cntT=0, cntS=0, sumC=0;
+  vis.forEach(id => {
+    const p = state.projects[id];
+    if(p.mode==='UNMANAGED') cntU++;
+    if(p.mode==='COST_TRACKING_ONLY') cntT++;
+    if(p.mode==='STRICT_BUDGET_CONTROL') cntS++;
+    if(p.mode!=='UNMANAGED') sumC += p.C;
+  });
+  document.getElementById('v1Kpis').innerHTML = `
+    <div class="card"><div class="kpi-lbl">不管控项目数</div><div class="kpi-val">${cntU}</div></div>
+    <div class="card"><div class="kpi-lbl">仅统计成本项目数</div><div class="kpi-val" style="color:var(--info);">${cntT}</div></div>
+    <div class="card"><div class="kpi-lbl">强制预算管控项目数</div><div class="kpi-val" style="color:var(--brand);">${cntS}</div></div>
+    <div class="card"><div class="kpi-lbl">可见项目已确认非设备成本 C</div><div class="kpi-val">${showFin ? '¥'+sumC.toLocaleString() : '¥[已脱敏]'}</div></div>
+  `;
+
+  document.getElementById('v1Projects').innerHTML = vis.map(id => {
+    const p = state.projects[id];
+    const m = MODE_META[p.mode];
+    let bodyHtml = '';
+    if(p.mode === 'UNMANAGED'){
+      bodyHtml = `<div class="muted">记录原始用量，不计价、不拦截。${p.hasAccount ? '（已开正式户，可随时升级）' : '（未开正式户；升强控须先开户）'}</div>`;
+    } else if(p.mode === 'COST_TRACKING_ONLY'){
+      // REV-P14-06 Fix: two-level warning (>= warning_percent orange warning, >= 100% over reference limit alert)
+      const pctExact = p.refLimit ? (p.C / p.refLimit) * 100 : 0;
+      const pctBar = Math.min(100, Math.round(pctExact));
+      const isOver = p.refLimit && pctExact >= 100;
+      const isWarn = p.refLimit && pctExact >= p.threshold && !isOver;
+      const barColor = (isOver || isWarn) ? 'var(--warn)' : 'var(--info)';
+      const statusBadge = isOver
+        ? '<span class="tag t-warn">已超参考预算上限（二级提醒 · 不拦截测试）</span>'
+        : isWarn
+          ? `<span class="tag t-warn">已达参考预警线 ${Math.round(pctExact)}% ≥ ${p.threshold}%（一级预警 · 不拦截启动）</span>`
+          : '<span class="tag t-info">核算中 · 不拦截启动</span>';
+      bodyHtml = showFin
+        ? `<div style="font-size:12.4px;">累计已入账 <strong>¥${p.C.toLocaleString()}</strong> ｜ 预留 R=¥0 ｜ 参考线 ${p.refLimit ? '¥'+p.refLimit.toLocaleString()+'（预警 '+p.threshold+'%）' : '未设'}</div>
+           ${p.refLimit ? `<div class="bar-bg"><div class="bar-fg" data-bar-state="${isOver?'over':isWarn?'warn':'normal'}" style="width:${pctBar}%;background:${barColor};"></div></div>` : ''}
+           ${statusBadge}`
+        : `<div class="muted">累计成本与参考线已按财务读权脱敏（模式：仅统计成本 · 不拦截测试）</div>`;
+    } else {
+      const a = avail(p);
+      const pct = Math.min(100, Math.round(((p.C + p.P + p.R) / Math.max(1, p.L)) * 100));
+      bodyHtml = showFin
+        ? `<div style="font-size:12.4px;">L=¥${p.L} ｜ C=¥${p.C} ｜ P=¥${p.P} ｜ R=¥${p.R} ｜ <strong>A=¥${a}</strong></div>
+           <div class="bar-bg"><div class="bar-fg" style="width:${pct}%;background:${a<=0?'var(--err)':pct>=p.threshold?'var(--warn)':'var(--brand)'};"></div></div>
+           <span class="tag ${a<=0?'t-err':'t-ok'}">${a<=0?'余额耗尽（EVT-03a 停新）':'强控正常'}</span>`
+        : `<div class="muted">预算余额与明细已脱敏（状态：${a<=0?'预算耗尽停新':'强控正常'}）</div>`;
+    }
+    return `<div class="card" data-project="${id}">
+      <h3>
+        <span>${p.name} <small class="muted">(${id} · v${p.modeVersion}${p.archived?' · 已归档':''})</small></span>
+        <span class="tag ${m.tagClass}">${m.label}</span>
+      </h3>
+      ${bodyHtml}
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="muted">用量 ✅ · 算成本 ${m.cost?'✅':'❌'} · 拦截 ${m.block?'✅':'❌'}</span>
+        <button class="btn btn-sm" onclick="jumpToSettings('${id}')">配置管理模式 →</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('v1P08Stat').textContent = 'P08 已收非设备四字段 EV13：' + state.p08Count + ' 笔（设备 EV13：0）';
+  document.getElementById('ledgerFilter').value = state.ledgerFilter;
+  const baseRows = state.uiState === 'empty_data' ? [] : state.ledger.filter(x => vis.includes(x.projectId));
+  const rows = state.ledgerFilter === 'all' ? baseRows : baseRows.filter(x => x.status === state.ledgerFilter);
+  if(!rows.length){
+    const emptyMsg = state.uiState === 'empty_data'
+      ? '尚无数据空态：当前可见项目暂无非设备用量记录。'
+      : '筛选无结果空态：当前筛选条件下没有匹配的流水记录，可点击「清空筛选」恢复。';
+    document.getElementById('v1LedgerTbl').innerHTML = '<tbody><tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">'+emptyMsg+'</td></tr></tbody>';
+    return;
+  }
+  const stBadge = s => s==='LEDGER_POSTED' ? '<span class="tag t-ok">已入账</span>'
+    : s==='UNMANAGED_USAGE_ONLY' ? '<span class="tag t-gray">仅记用量（不管控）</span>'
+    : s==='UNPRICED' ? '<span class="tag t-warn">缺少有效单价</span>'
+    : '<span class="tag t-info">计算中</span>';
+  document.getElementById('v1LedgerTbl').innerHTML = `<thead><tr><th>用量编号 / UUID</th><th>项目</th><th>发生时模式</th><th>非设备项 / 用量</th><th>金额</th><th>状态</th><th>凭证 / 来源</th></tr></thead><tbody>` +
+    rows.map(x => `<tr>
+      <td><code>${x.usageId}</code><div style="font-size:10.8px;color:var(--muted);">${x.uuid}</div></td>
+      <td>${x.projectId}</td>
+      <td><span class="tag ${MODE_META[x.mode].tagClass}">${MODE_META[x.mode].label}</span></td>
+      <td>${x.type}<div class="muted">${x.qty}</div></td>
+      <td>${x.amount===null ? '<span class="muted">—（未计价/待补价）</span>' : (showFin ? '¥'+x.amount : '¥[已脱敏]')}</td>
+      <td>${stBadge(x.status)}</td>
+      <td><code>${x.voucher}</code><div class="muted">${x.source}</div></td>
+    </tr>`).join('') + `</tbody>`;
+}
+
+function renderV2(){
+  const vis = visibleProjectIds();
+  const r = ROLES[state.role];
+  const showFin = canSeeFinance();
+  if(!vis.length){
+    document.getElementById('v2SettingsHeader').innerHTML = '<h3>项目设置 → 预算与成本（无可见项目）</h3><p class="muted">当前身份未加入任何项目或已被撤销成员资格，无法查看或配置项目预算管理模式。</p>';
+    document.getElementById('v2ModeSelectorCard').innerHTML = '';
+    document.getElementById('v2HistoryTbl').innerHTML = '<tbody><tr><td style="text-align:center;color:var(--muted);">无可见审计历史</td></tr></tbody>';
+    return;
+  }
+  if(!vis.includes(state.selectedSettingsProject)) state.selectedSettingsProject = vis[0];
+  const p = state.projects[state.selectedSettingsProject];
+  const curM = MODE_META[p.mode];
+  const selCode = state.draftMode || p.mode;
+  const stale = p.loadedVersion !== p.modeVersion;
+
+  const acctSummary = p.hasAccount
+    ? (showFin ? `已开正式户 FORMAL_BUDGET（L=¥${p.L}，A=¥${avail(p)}）` : '已开正式户 FORMAL_BUDGET（金额已脱敏）')
+    : (p.accountKind === 'TRACKING_ACCOUNT' ? '仅成本跟踪户 TRACKING_ACCOUNT（未开正式户）' : '未开正式户');
+
+  document.getElementById('v2SettingsHeader').innerHTML = `
+    <div class="settings-header-row">
+      <div>
+        <div class="muted">项目设置 / ${p.name}（${p.id}） / 预算与成本 ${p.archived ? '<span class="tag t-err">已归档只读</span>' : ''}</div>
+        <h3 style="margin:4px 0 0;">项目级预算与成本管理模式配置</h3>
+      </div>
+      <div class="settings-picker-bar">
+        <label for="settingsProjSel" class="muted">切换项目：</label>
+        <select id="settingsProjSel" onchange="state.selectedSettingsProject=this.value;state.draftMode=null;saveState();renderV2();">
+          ${vis.map(id => `<option value="${id}" ${id===p.id?'selected':''}>${state.projects[id].name} (${id}) · ${MODE_META[state.projects[id].mode].label}</option>`).join('')}
+        </select>
+        <button class="btn btn-sm" onclick="switchTab('v1')">← 返回总览</button>
+      </div>
+    </div>
+    ${p.archived ? '<div class="banner banner-err" style="margin-top:10px;margin-bottom:0;"><span><strong>已归档项目只读（409 PROJECT_ARCHIVED）：</strong>该项目处于归档态，预算模式、预警配置与新任务启动均锁定只读。</span></div>' : ''}
+    <div style="margin-top:10px;display:flex;gap:12px;flex-wrap:wrap;font-size:12.4px;">
+      <span>当前生效：<span class="tag ${curM.tagClass}">${curM.label}</span></span>
+      <span>页面版本：<code>v${p.loadedVersion}</code> ${stale ? '<span class="tag t-err">远端已更新至 v'+p.modeVersion+'</span> <button class="btn btn-sm" onclick="refreshSettingsVersion()">刷新最新配置</button>' : ''}</span>
+      <span>预算账户：<strong>${acctSummary}</strong></span>
+      <span>在途预留/暂计：<strong>${p.R>0||p.P>0 ? (showFin ? 'R=¥'+p.R+', P=¥'+p.P+'（阻断降级）' : '存在在途预留（金额已脱敏，阻断降级）') : '无在途预留（R=0, P=0）'}</strong></span>
+    </div>
+  `;
+
+  const canEditAny = !state.memberRevoked && !p.archived && (r.canUpgrade || r.canDowngrade || r.canPolicy);
+  const modeCards = ['UNMANAGED','COST_TRACKING_ONLY','STRICT_BUDGET_CONTROL'].map(code => {
+    const m = MODE_META[code];
+    const isSelected = selCode === code;
+    const isCurrent = p.mode === code;
+    return `<div class="mode-card ${isSelected?'selected':''} ${isCurrent?'current':''}" role="radio" tabindex="0" aria-checked="${isSelected}" data-mode="${code}"
+      onclick="selectDraftMode('${code}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDraftMode('${code}');}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <strong>${m.label}</strong>
+        <span>${isCurrent ? '<span class="tag t-ok">当前生效</span>' : ''}${code==='COST_TRACKING_ONLY'?' <span class="tag t-info">推荐默认</span>':''}</span>
+      </div>
+      <div class="cap-row">
+        <span class="cap-pill cap-yes">记录用量 ✅</span>
+        <span class="cap-pill ${m.cost?'cap-yes':'cap-no'}">计算成本 ${m.cost?'✅':'❌'}</span>
+        <span class="cap-pill ${m.block?'cap-yes':'cap-no'}">超预算拦截 ${m.block?'✅':'❌'}</span>
+      </div>
+      <div class="muted">${m.desc}</div>
+    </div>`;
+  }).join('');
+
+  const extraFields = selCode === 'UNMANAGED'
+    ? '<p class="muted" style="margin-top:10px;">「不管控」模式无需配置预算上限或预警线。</p>'
+    : selCode === 'COST_TRACKING_ONLY'
+      ? `<div class="field-row">
+          <div class="field-group">
+            <label for="inpRefLimit">可选参考预算上限（元 · 仅提醒不拦截；无财务读权时保留原值不回传）</label>
+            <input id="inpRefLimit" type="text" value="${showFin ? (p.refLimit ?? '') : ''}" placeholder="${showFin?'留空则不设参考线':'无财务读权，已遮蔽（保存预警线不会清空原参考上限）'}" ${(!canEditAny||!showFin)?'disabled':''}/>
+          </div>
+          <div class="field-group" style="min-width:120px;">
+            <label for="inpWarnPct">参考预警线（% · 达线即橙色一级预警）</label>
+            <input id="inpWarnPct" type="number" min="1" max="100" value="${p.threshold}" ${!canEditAny?'disabled':''}/>
+          </div>
+        </div>`
+      : `<div class="field-row">
+          <div class="field-group" style="min-width:140px;">
+            <label for="inpWarnPct">正式预警线（% · 仅提醒，不改上限）</label>
+            <input id="inpWarnPct" type="number" min="1" max="100" value="${p.threshold}" ${!canEditAny?'disabled':''}/>
+          </div>
+          <div class="muted" style="padding-bottom:6px;">强制预算管控要求已开通有效正式预算账户且 <code>A &gt; 0</code>（V1 无线上增额审批流）。</div>
+        </div>`;
+
+  const actionLabel = selCode === p.mode ? '保存预警/参考配置' : ('切换至「'+MODE_META[selCode].label+'」…');
+  document.getElementById('v2ModeSelectorCard').innerHTML = `
+    <h3>选择管理模式 <span class="muted">（向上收紧：负责人/获权管理员；向下放宽：仅获权平台管理员且必填原因）</span></h3>
+    <div class="grid-3" role="radiogroup" aria-label="项目级预算与成本管理模式">${modeCards}</div>
+    ${extraFields}
+    <div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button id="btnSubmitMode" class="btn btn-brand" ${!canEditAny?'disabled':''} onclick="openModeModal(this)">${actionLabel}</button>
+      ${p.archived ? '<span class="muted">项目已归档，配置锁定为只读（服务端返回 409 PROJECT_ARCHIVED）。</span>' : (!canEditAny ? '<span class="muted">当前身份（'+r.title+'）为只读查看态，不可修改项目预算模式或预警配置。</span>' : '')}
+    </div>
+  `;
+
+  // REV-P14-05 Fix: strictly filter view 2 audit history by current selectedSettingsProject!
+  document.getElementById('v2HistoryTitle').textContent = `当前项目（${p.id}）模式变更历史与只追加审计记录（AIEV-166）`;
+  const hist = state.modeHistory.filter(h => h.projectId === p.id);
+  document.getElementById('v2HistoryTbl').innerHTML = `<thead><tr><th>时间</th><th>项目</th><th>操作人</th><th>变更路径</th><th>版本</th><th>变更原因</th><th>结果</th></tr></thead><tbody>` +
+    (hist.length
+      ? hist.map(h => `<tr><td>${h.ts}</td><td>${h.projectId}</td><td>${h.actor}</td><td>${h.from} → <strong>${h.to}</strong></td><td><code>${h.ver}</code></td><td>${h.reason}</td><td>${h.result}</td></tr>`).join('')
+      : '<tr><td colspan="7" style="text-align:center;color:var(--muted);">当前项目暂无变更历史</td></tr>') + `</tbody>`;
+}
+
+function renderV3(){
+  const vis = visibleProjectIds();
+  const r = ROLES[state.role];
+  const showFin = canSeeFinance();
+  if(!vis.length){
+    document.getElementById('v3TaskSelectorCard').innerHTML = '<h3>任务预检与 FE08⑤ 门控（无可见项目权限）</h3><p class="muted">当前身份无可见项目或已撤成员权，已隐藏任务与门控明细。</p>';
+    document.getElementById('v3PreflightCard').innerHTML = '';
+    document.getElementById('v3DualBlockCard').innerHTML = '';
+    document.getElementById('v3CancelCard').innerHTML = '';
+    return;
+  }
+  if(!vis.includes(state.selectedTaskProject)) state.selectedTaskProject = vis[0];
+  const p = state.projects[state.selectedTaskProject];
+  const m = MODE_META[p.mode];
+
+  document.getElementById('v3TaskSelectorCard').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div><strong>切换体验不同模式项目的 FE08 预检与派发行为：</strong></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${vis.map(id => {
+          const pr = state.projects[id];
+          return `<button class="btn btn-sm ${id===p.id?'btn-brand':''}" data-task-proj="${id}" onclick="state.selectedTaskProject='${id}';saveState();renderV3();">${pr.taskId} · ${pr.name}（${MODE_META[pr.mode].label}）</button>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  let preflightMsg = '';
+  let canStartBtn = r.canLaunch && !state.dispatchRevoked && !state.memberRevoked && !p.archived;
+  if(p.archived){
+    preflightMsg = '<span class="tag t-err">已归档阻断（409 PROJECT_ARCHIVED）</span> 项目已归档，禁止启动新任务。';
+  } else if(p.mode === 'UNMANAGED'){
+    preflightMsg = '<span class="tag t-gray">不管控模式 · 直接放行</span> 本次运行将记录原始用量，不计算成本、不校验单价、零预留冻结（<code>R=0</code>）。';
+  } else if(p.mode === 'COST_TRACKING_ONLY'){
+    const estTxt = showFin ? `非设备估价区间 <strong>[${p.estMin}, ${p.estMax}] 元</strong>` : '估价区间已按财务读权脱敏';
+    const warnPrice = state.missingNonDevicePrice ? ' <span class="tag t-warn">缺单价告警（DEC-P14-06 不阻断启动，入账落 UNPRICED 待补计）</span>' : '';
+    const pctExact = p.refLimit ? (p.C / p.refLimit) * 100 : 0;
+    const warnRef = (p.refLimit && pctExact >= 100)
+      ? ' <span class="tag t-warn">已超可选参考上限（二级提醒不拦截）</span>'
+      : (p.refLimit && pctExact >= p.threshold)
+        ? ` <span class="tag t-warn">已达参考预警线 ${Math.round(pctExact)}% ≥ ${p.threshold}%（一级预警不拦截）</span>`
+        : '';
+    preflightMsg = `<span class="tag t-info">仅统计成本 · 零预留放行</span> ${estTxt}，启动零预留（<code>R=0</code>），实际发生后按单价入账。${warnPrice}${warnRef}`;
+  } else {
+    const a = avail(p);
+    // REV-P14-05 Fix: PAUSED_BUDGET / A <= 0 shows red exhausted block and disables launch button!
+    if(p.budgetGate === 'PAUSED_BUDGET' || a <= 0){
+      canStartBtn = false;
+      preflightMsg = showFin
+        ? `<span class="tag t-err">强控耗尽停派（PAUSED_BUDGET / EVT-03a）</span> 当前可用额 <strong>A=¥${a}</strong>，已触发预算耗尽停派，禁止启动新任务。`
+        : '<span class="tag t-err">强控耗尽停派（PAUSED_BUDGET / EVT-03a）</span> 当前预算已耗尽停派（金额已脱敏），禁止启动新任务。';
+    } else if(state.missingNonDevicePrice){
+      preflightMsg = '<span class="tag t-err">强控硬阻断（PRICE_MISSING）</span> 必需非设备计费项缺有效单价，禁止启动与冻结。';
+    } else if(a < p.estMax && !p.frozen){
+      preflightMsg = showFin
+        ? `<span class="tag t-err">强控硬阻断（BUDGET_INSUFFICIENT）</span> 预估上限 <strong>¥${p.estMax}</strong> 超过可用额 <strong>¥${a}</strong>，请缩减范围后重检。`
+        : '<span class="tag t-err">强控硬阻断（BUDGET_INSUFFICIENT）</span> 可用额度不足（无财务读权，已遮蔽金额）。';
+    } else {
+      preflightMsg = showFin
+        ? `<span class="tag t-teal">强制预算管控 · 锁序冻结</span> 非设备估价 <strong>[${p.estMin}, ${p.estMax}] 元</strong> ｜ 当前可用额 A=<strong>¥${a}</strong> ｜ 幂等键 <code>${p.reqId}</code>`
+        : `<span class="tag t-teal">强制预算管控</span> 预检通过（无财务读权，已遮蔽金额） ｜ 幂等键 <code>${p.reqId}</code>`;
+    }
+  }
+
+  document.getElementById('v3PreflightCard').innerHTML = `
+    <h3><span>${p.taskId} 启动前内嵌预检（${p.name} · <span class="tag ${m.tagClass}">${m.label}</span>）</span><span class="tag t-info">累计启动：${p.launchCount}</span></h3>
+    <p style="margin:6px 0 10px;">${preflightMsg}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button id="btnLaunchTask" class="btn btn-brand btn-sm" ${!canStartBtn?'disabled':''} onclick="launchSelectedTask()">${p.mode==='STRICT_BUDGET_CONTROL'?'正式启动（原子锁序冻结）':'正式启动（零预留放行）'}</button>
+      ${!canStartBtn ? '<span class="muted">（预算耗尽停派、已归档、无启动权或已撤派发权，禁止启动）</span>' : '<span class="muted">（受控设备在 V1 不参与报价或缺价阻断）</span>'}
+    </div>
+  `;
+
+  const g = state.gates[p.id];
+  const gState = recomputeGateState(p.id);
+  const budgetGateTxt = state.dispatchRevoked
+    ? '派发权限已撤销（dispatch_revoked，三模式下均阻断步骤 1）'
+    : p.mode === 'UNMANAGED'
+      ? '不管控模式：预算子项自动放行（权限与未取消检查已通过，允许进入步骤 2）'
+      : p.mode === 'COST_TRACKING_ONLY'
+        ? '仅统计成本模式：预算子项自动放行（不拦截派发，允许进入步骤 2）'
+        : (p.budgetGate === 'PAUSED_BUDGET' || avail(p) <= 0)
+          ? (showFin ? '强制预算管控：余额耗尽已发 EVT-03a 停派（A=¥'+avail(p)+'），禁止进入步骤 2' : '强制预算管控：预算耗尽停派（金额已脱敏），禁止进入步骤 2')
+          : (showFin ? '强制预算管控：预算与权限通过（A=¥'+avail(p)+'），允许进入步骤 2' : '强制预算管控：预算与权限通过（金额已脱敏）');
+
+  const rv = getResourceViewForProject(p.id);
+  const devTxt = rv.status === 'LEASED_SELF'
+    ? `HIL-03（座舱台架 03）：<code>LEASED_SELF</code>（本项目 ATT-${rv.attemptSeq} · <code>${rv.leaseId}</code> · 已持独占租约）`
+    : rv.status === 'LEASED_OTHER'
+      ? `HIL-03（座舱台架 03）：<code>LEASED_OTHER</code>（已被其他项目独占占用 · 按跨项目隔离隐藏占用方与 activeRunId，新派发=0）`
+      : `HIL-03（座舱台架 03）：<code>${rv.status}</code>（${rv.status==='AVAILABLE'?'回池仅触发重检，尚未获租':rv.status==='QUARANTINED'?'清理失败维护隔离，新派发=0':'未持本轮租约，新派发=0'}）`;
+
+  document.getElementById('v3DualBlockCard').innerHTML = `
+    <h3><span>FE08⑤ 三步无环门控（${p.taskId} · 模式：${m.label}）</span><span id="gateStateTag" class="tag ${gState==='RUNNING'?'t-ok':gState==='WAIT_DISPATCH'?'t-info':'t-err'}">${gState}</span></h3>
+    <div class="muted" style="margin-bottom:8px;">P02 权威投影该项目独立新派发计数：<strong id="gateDispatchCount">${g.newDispatchCount}</strong> ｜ 说明：各项目计数与租约视图严格隔离，非强控绝不放宽权限或单资源 HIL-03 互斥租约</div>
+    <div class="dual-box">
+      <div class="gate-col"><h4>① 预算与权限栏（P14 + P13）</h4><div id="v3BudgetReason">${budgetGateTxt}</div></div>
+      <div class="gate-col"><h4>② 物理单资源设备栏（AIEV-163 · 零互查 P14）</h4><div id="v3DeviceReason">${devTxt}</div></div>
+    </div>
+  `;
+
+  const cd = state.cancelDemo;
+  document.getElementById('v3CancelCard').innerHTML = `
+    <h3><span>AC-V2-13 强控模式取消核清与正常结束精确数值夹具</span><span class="tag t-gray">${cd.mode}</span></h3>
+    <div style="font-size:12.4px;">${showFin
+      ? `总额 <strong>¥${cd.L}</strong> ｜ 确认 <strong>¥${cd.C}</strong> ｜ 暂计 <strong>¥${cd.P}</strong> ｜ 预留 <strong>¥${cd.R}</strong> ｜ 可用 <strong id="cancelDemoAvail">¥${cd.A}</strong><div class="muted" style="margin-top:4px;">${cd.note}</div>`
+      : '无财务读权，已全量遮蔽核清金额数字（状态：'+cd.mode+'）。'}</div>
+  `;
+}
+
+function renderV4(){
+  const r = ROLES[state.role];
+  const guard = document.getElementById('v4Guard');
+  const cfg = document.getElementById('v4ConfigCard');
+  const anm = document.getElementById('v4AnomalyCard');
+  if(state.memberRevoked || (!r.canViewConfig && !r.canViewAudit)){
+    guard.classList.remove('hidden');
+    guard.textContent = '仅另获独立单价管理权（PRICE_APPROVER）的平台管理员可访问单价配置台；获权管理员与只读审计员可查阅异常对账日志。当前身份无权访问。';
+    cfg.classList.add('hidden');
+    anm.classList.add('hidden');
+    return;
+  }
+  if(r.canViewConfig){
+    guard.classList.add('hidden');
+    cfg.classList.remove('hidden');
+    anm.classList.remove('hidden');
+    document.getElementById('v4AuditModeTag').textContent = '演示组合管理员可核处（生产按 D-02 分持）';
+    document.getElementById('v4PriceTbl').innerHTML = `<thead><tr><th>计费项</th><th>版本</th><th>单价</th><th>单位</th><th>生效区间与状态</th></tr></thead><tbody>` +
+      state.prices.map(p => `<tr><td>${p.item}</td><td><code>${p.ver}</code></td><td>${p.price===null?'—':(canSeeFinance()?'¥'+p.price:'¥[已脱敏]')}</td><td>${p.unit}</td><td>${formatPriceEffective(p)}</td></tr>`).join('') + `</tbody>`;
+  } else {
+    guard.classList.remove('hidden');
+    guard.textContent = r.id === 'approver_scoped'
+      ? 'D-02 权限隔离验证（周管理员）：仅获车载项目财务与预算配置权、未获独立单价管理权，全局单价配置台已隐藏且服务端发布返回 403；下方仅展示 PRJ-CAR 异常对账记录。'
+      : '只读审计模式（王审计）：全局单价配置台仅限独立定价管理员访问，已隐藏；下方仅只读展示异常对账日志。';
+    cfg.classList.add('hidden');
+    anm.classList.remove('hidden');
+    document.getElementById('v4AuditModeTag').textContent = r.id==='auditor' ? '审计员只读（禁写）' : '局部授权范围（仅 PRJ-CAR）';
+  }
+  const visP = visibleProjectIds();
+  const hideFin = !canSeeFinance();
+  const rows = state.anomalies.filter(a => !a.projectId || visP.includes(a.projectId));
+  document.getElementById('v4AnomalyTbl').innerHTML = `<thead><tr><th>编号</th><th>异常类型</th><th>关联用量</th><th>项目</th><th>详情</th><th>状态</th></tr></thead><tbody>` +
+    rows.map(a => `<tr><td><code>${a.id}</code></td><td><span class="tag t-warn">${a.type}</span></td><td><code>${a.ref}</code></td><td>${a.projectId}</td><td>${hideFin ? redactMoney(a.detail) : a.detail}</td><td>${a.status}</td></tr>`).join('') + `</tbody>`;
+}
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && document.getElementById('modeModal').classList.contains('open')) closeModeModal();
+});
+render();
+</script>
+</body>
+</html>
