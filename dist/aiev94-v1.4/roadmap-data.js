@@ -1600,6 +1600,19 @@
               </tr>`).join("")}</tbody>
             </table></div>
           </div>
+          <div class="card" id="p04-companion-reset-card" style="margin-top:12px;">
+            <div class="card-header">
+              <div><h2 class="card-title">外部配套仿真环境 / 只读快照库复位核验（AIEV-208 顺位 1）</h2><div class="muted">试次完成或取消核清时按 attempt_id 幂等调用复位钩子；未执行、超时或无独立回执证据时严禁虚构「已复位 CLEANED」</div></div>
+            </div>
+            <div class="table-wrap"><table class="data-table">
+              <thead><tr><th>配套环境与角色</th><th>绑定快照版本</th><th>复位策略</th><th>真实回执状态</th><th>回执证据 / 说明</th></tr></thead>
+              <tbody>
+                <tr><td><strong>CAR-bench 车控状态机</strong> ${badge("SIMULATOR", "info")}</td><td class="mono">v1.0.0-snap-202612</td><td>每次试次后自动复位（PER_ATTEMPT）</td><td>${badge("已复位 CLEANED", "success")}</td><td class="mono">RST-CAR-001 · 独立状态快照哈希核验一致</td></tr>
+                <tr><td><strong>Vanna 只读测试业务库</strong> ${badge("READONLY_DB_SNAPSHOT", "info")}</td><td class="mono">ro-pg-202612-sha</td><td>只读摘要核验（READONLY_VERIFY_ONLY）</td><td>${badge("已核验 CLEANED", "success")}</td><td class="mono">RST-DB-002 · 只读快照校验无漂移</td></tr>
+                <tr><td><strong>静态 Mock MCP 服务</strong> ${badge("MOCK_TOOL_SERVER", "neutral")}</td><td class="mono">mock-mcp-v1.0</td><td>任务结束后复位（POST_RUN）</td><td>${badge("未执行 NOT_EXECUTED", "warning")}</td><td class="muted">尚未收到复位回执（绝不虚构成功）</td></tr>
+              </tbody>
+            </table></div>
+          </div>
         `);
 
       // ---------- P05 工作流 Agent 应用 (3 页) ----------

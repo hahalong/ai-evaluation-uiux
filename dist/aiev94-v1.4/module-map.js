@@ -61,6 +61,7 @@
     objects: describe("FR-P02-01/02", "P13 P15"),
     datasets: describe("FR-P01-01/02/07", "P02 P05"),
     references: describe("FR-P01-05/07", "P06 P07 P13"),
+    ref_dicts: describe("FR-P01-01/05/07", "P02 P06"),
     casesets: describe("FR-P01-01/05", "P02 P04 P12"),
     templates: pages.get("P04-UI-01"), metrics: describe("FR-P06-01/02", "P01"),
     scorers: pages.get("P06-UI-01"), calibration: pages.get("P06-UI-03"),

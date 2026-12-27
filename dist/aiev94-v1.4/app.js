@@ -323,6 +323,9 @@
           samples: 120,
           govTag: "留出（盲测约束并行）", // C-03 enforced!
           classification: "机密（研发内部）",
+          licenseType: "PROPRIETARY_INTERNAL",
+          commercialAllowed: true,
+          hasGroundTruth: true,
           containsPii: false,
           hash: "9a3f82c1",
           status: "已发布",
@@ -339,6 +342,9 @@
           samples: 30,
           govTag: "正式验收",
           classification: "机密（研发内部）",
+          licenseType: "PROPRIETARY_INTERNAL",
+          commercialAllowed: true,
+          hasGroundTruth: true,
           containsPii: false,
           hash: "4b7d10e9",
           status: "已发布",
@@ -355,6 +361,9 @@
           samples: 150,
           govTag: "回归基准",
           classification: "内部",
+          licenseType: "PROPRIETARY_INTERNAL",
+          commercialAllowed: true,
+          hasGroundTruth: true,
           containsPii: false,
           hash: "7e21c0aa",
           status: "已发布",
@@ -363,6 +372,67 @@
             { src: "gold_chunks", target: "独立参考 · 必中片段与出处", isRef: true },
           ],
         },
+        {
+          id: "DS-WILDCHAT-MINI",
+          name: "WildChat-1M 微缩盲评池 v1",
+          applicableType: "general",
+          category: "office",
+          samples: 20,
+          govTag: "无真值盲评",
+          classification: "公开",
+          licenseType: "ODC-By",
+          commercialAllowed: true,
+          hasGroundTruth: false,
+          noticeRef: "NOTICE-ODC-By.txt",
+          containsPii: false,
+          hash: "5c9e12b4",
+          status: "已发布",
+          mappingCols: [
+            { src: "prompt", target: "执行输入 · 真实用户提问", isRef: false },
+          ],
+        },
+        {
+          id: "DS-FIN-NC-MINI",
+          name: "非商用金融研究样本示例 v1",
+          applicableType: "general",
+          category: "office",
+          samples: 15,
+          govTag: "非商研受限",
+          classification: "受限",
+          licenseType: "CC-BY-NC-4.0",
+          commercialAllowed: false,
+          hasGroundTruth: true,
+          noticeRef: "NOTICE-CC-BY-NC-4.0.txt",
+          containsPii: false,
+          hash: "8d02a7f3",
+          status: "已发布",
+          mappingCols: [
+            { src: "question", target: "执行输入 · 金融研究提问", isRef: false },
+            { src: "reference_answer", target: "独立参考 · 研究参考答案", isRef: true },
+          ],
+        },
+      ],
+      referenceDicts: [
+        {
+          id: "DICT-VSS-61",
+          name: "COVESA VSS v6.1 车载信号树",
+          version: "v6.1",
+          format: "JSON",
+          domainTag: "vehicle_signal",
+          licenseType: "MPL-2.0",
+          commercialAllowed: true,
+          noticeRef: "NOTICE-MPL-2.0.txt",
+          nodes: 1420,
+          sha256: "b62d8e94f019488a34c9127a5ef7a1440d2119c8e68f7f50f82112a9992bc0e1",
+          status: "已发布",
+          availability: "ACTIVE",
+        },
+      ],
+      companionEnvs: [
+        { id: "CENV-CAR-SIM", name: "CAR-bench 车控状态机", envRole: "SIMULATOR", envRoleLabel: "仿真环境", snapshotVersion: "v1.0.0-snap-202612", probeStatus: "UP", resetPolicy: "PER_ATTEMPT", resetHookRef: "hook://car-bench/reset", cleanState: "CLEANED" },
+        { id: "CENV-VANNA-DB", name: "Vanna 只读测试业务库快照", envRole: "READONLY_DB_SNAPSHOT", envRoleLabel: "只读快照库", snapshotVersion: "ro-pg-202612-sha", probeStatus: "UP", resetPolicy: "READONLY_VERIFY_ONLY", resetHookRef: "verify://vanna-ro/checksum", cleanState: "CLEANED" },
+        { id: "CENV-FIN-MCP", name: "静态快照 Mock MCP 服务", envRole: "MOCK_TOOL_SERVER", envRoleLabel: "Mock 工具服务", snapshotVersion: "mock-mcp-v1.0", probeStatus: "UP", resetPolicy: "POST_RUN", resetHookRef: "hook://mock-mcp/reset", cleanState: "NOT_EXECUTED" },
+        { id: "CENV-SIM-USER", name: "内网多轮模拟用户服务", envRole: "SIMULATED_USER", envRoleLabel: "模拟用户", snapshotVersion: "sim-user-v1.0", probeStatus: "UP", resetPolicy: "PER_ATTEMPT", resetHookRef: "hook://sim-user/reset", cleanState: "CLEANED" },
       ],
       scenarioTemplates: [
         {
@@ -832,6 +902,7 @@
           name: "Office 产物可打开与结构检查包 v1.2",
           type: "检查包",
           category: "office",
+          requiresGroundTruth: false,
           metricIds: ["M-OFFICE-OPEN", "M-OFFICE-STRUCT"],
           implRef: "pkg://office-checker-v1.2::verify_structure",
           inputContract: "output_file_ref（PPTX/DOCX/XLSX/MD）",
@@ -871,6 +942,9 @@
           name: "无答案拒答确定性规则评分器 v1.0",
           type: "确定性规则",
           category: "rag",
+          requiresGroundTruth: true,
+          acceptsReferenceDict: true,
+          boundReferenceDictId: "DICT-VSS-61",
           metricIds: ["M-RAG-REFUSE"],
           implRef: "rule://rag-refusal-v1.0",
           inputContract: "output_text, refusal_flag",
@@ -2026,6 +2100,10 @@
     return scorerId === officeJudge;
   }
   function scoringProblem(t) {
+    const selDs = t.datasetId ? getDataset(t.datasetId) : null;
+    if (selDs && selDs.commercialAllowed === false) {
+      return "NON_COMMERCIAL_ASSET_FORBIDDEN（403）：非商用许可资产禁止进入商用标准评测项目，请更换商用合规数据集";
+    }
     const affected = (t.metricIds || []).filter(id => isJudgeSuspendedForTask(t, id));
     if (affected.length) return officeJudgeRef + " 资格已暂停，影响 " +
       affected.map(id => id + " " + currentAsset(id)?.name).join("、") + "。请在第②步更换评分器或复核恢复资格";
@@ -2037,8 +2115,18 @@
       if (state.demoFlags.qualExpired) return "评分器或裁判资格已过期，请重新校准并复核资格";
       const metric = currentAsset(id);
       const effectiveScorerId = plan.scorer === "默认" ? metric?.defaultJudgeId : plan.scorer;
+      const effSc = effectiveScorerId ? state.scorers.find(s => s.id === effectiveScorerId) : null;
+      if (selDs && selDs.hasGroundTruth === false && (!effSc || effSc.requiresGroundTruth !== false)) {
+        return `GROUND_TRUTH_REQUIRED_BY_SCORER（422）：数据集「${selDs.name}」为无真值盲评池，指标 ${id} 不可挂载需标准答案的确定性自动评分器，请在逐指标评分中选择「人工」评分或无真值护栏指标`;
+      }
+      if (effSc && effSc.acceptsReferenceDict && effSc.boundReferenceDictId) {
+        const refDict = (state.referenceDicts || []).find(rd => rd.id === effSc.boundReferenceDictId);
+        if (refDict && refDict.availability === "RETIRED") {
+          return `参考字典已停用：评分器 ${effSc.id} 绑定的参考字典「${refDict.name} ${refDict.version}」已停用，请前往评分器管理（P06-UI-01）更换有效版本`;
+        }
+      }
       if (effectiveScorerId) {
-        const sc = state.scorers.find(s => s.id === effectiveScorerId);
+        const sc = effSc;
         const qualOk = Boolean(sc && selectable(sc) && sc.metricIds?.includes(id) &&
           String(sc.qualStatus || "").includes("正式") && (!sc.expires || sc.expires > Date.now()));
         if (!qualOk) {
@@ -2696,9 +2784,63 @@
     if (isCaseSetQaSuspended(item)) return "（抽检异常暂停新引用，待林工复核）";
     return retired(item) ? "（已停用，不可新绑定）" : "";
   }
+  const LICENSE_TRUTH_TABLE = {
+    "MIT": { commercialAllowed: true, noticeRequired: true, label: "MIT 开源" },
+    "Apache-2.0": { commercialAllowed: true, noticeRequired: true, label: "Apache-2.0" },
+    "MPL-2.0": { commercialAllowed: true, noticeRequired: true, label: "MPL-2.0" },
+    "CC-BY-4.0": { commercialAllowed: true, noticeRequired: true, label: "CC-BY-4.0" },
+    "ODC-By": { commercialAllowed: true, noticeRequired: true, label: "ODC-By" },
+    "CC-BY-NC-4.0": { commercialAllowed: false, noticeRequired: true, label: "CC-BY-NC-4.0（非商用）" },
+    "CC-BY-NC-SA-4.0": { commercialAllowed: false, noticeRequired: true, label: "CC-BY-NC-SA-4.0（非商用）" },
+    "OTHER_RESTRICTED": { commercialAllowed: false, noticeRequired: true, label: "受限/非商用" },
+    "PROPRIETARY_INTERNAL": { commercialAllowed: true, noticeRequired: false, label: "内部自研" },
+    "SYNTHETIC_INTERNAL": { commercialAllowed: true, noticeRequired: false, label: "内部合成" },
+  };
+  function validateBundleManifestJson(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return { ok: false, error: "INVALID_BUNDLE_MANIFEST：多容器制品清单内容不能为空" };
+    if (/(?:^|["'\s{,])(API_KEY|PASSWORD|SECRET|TOKEN|PRIVATE_KEY)\b/i.test(text)) {
+      return { ok: false, error: "INVALID_BUNDLE_MANIFEST（422）：清单疑似包含明文密钥/口令键名，严禁随清单上传，请移除 .env 敏感字段" };
+    }
+    let parsed;
+    try { parsed = JSON.parse(text); } catch (e) {
+      return { ok: false, error: "INVALID_BUNDLE_MANIFEST（422）：JSON 语法解析失败，请核对格式" };
+    }
+    if (!parsed || !Array.isArray(parsed.containers) || !parsed.containers.length) {
+      return { ok: false, error: "INVALID_BUNDLE_MANIFEST（422）：containers[] 至少包含 1 项容器镜像摘要" };
+    }
+    for (const c of parsed.containers) {
+      const digest = String(c.repo_digest || "");
+      const img = String(c.image_ref || "");
+      if (/:latest\b|:main\b/i.test(img) || !/^sha256:[0-9a-f]{64}$/.test(digest)) {
+        return { ok: false, error: `INVALID_BUNDLE_MANIFEST（422）：容器「${c.service_name || img || "未命名"}」缺少 64 位 sha256 摘要或使用了 :latest 标签` };
+      }
+    }
+    const bytes = new TextEncoder().encode(text);
+    const sha = WalkthroughContracts.sha256(bytes);
+    return { ok: true, sha256: sha, containers: parsed.containers };
+  }
+  function companionEnvProblem(t) {
+    if (!t || pathOf(t) !== paths[0]) return "";
+    const obj = getObject(t.objectId);
+    const ds = t.datasetId ? getDataset(t.datasetId) : null;
+    const needed = Boolean(t.companionEnvEnabled || obj?.requiresCompanionEnv || ds?.requiresCompanionEnv);
+    if (!needed) return "";
+    if (!t.companionEnvId) return "COMPANION_ENV_REQUIRED（422）：当前在线任务已声明依赖外部配套环境，请先在第①步绑定仿真环境或只读快照库";
+    const cenv = (state.companionEnvs || []).find(e => e.id === t.companionEnvId);
+    if (!cenv) return "COMPANION_ENV_REQUIRED（422）：所选配套环境不存在或已停用";
+    const reqRole = obj?.requiredCompanionRole || ds?.requiredCompanionRole || "";
+    if (reqRole && cenv.envRole !== reqRole) return `COMPANION_ENV_ROLE_MISMATCH（422）：需要角色 ${reqRole}，当前绑定为 ${cenv.envRole}`;
+    if (cenv.probeStatus !== "UP") return `COMPANION_ENV_PROBE_FAILED（422）：配套环境「${cenv.name}」健康探针未通过，已阻断在线启动（可补齐环境或切换离线评测）`;
+    return "";
+  }
   function datasetOption(d, selectedId) {
-    const reason = published(d) ? (availabilityLabel(d) || "（已发布）") : `（${esc(d.status)}，须先验证、确认并发布）`;
-    return `<option value="${esc(d.id)}" ${selectedId === d.id ? "selected" : ""} ${selectable(d) ? "" : "disabled"}>${esc(d.name)}${reason}（${d.samples} 样本 · ${esc(d.govTag)} · ${esc(frontLabelOf(d))}）</option>`;
+    const ncBlocked = d.commercialAllowed === false;
+    const noGtTag = d.hasGroundTruth === false ? " · 无真值盲评池" : "";
+    const reason = ncBlocked
+      ? "（非商用许可 · 商用项目禁选 403）"
+      : published(d) ? (availabilityLabel(d) || "（已发布）") : `（${esc(d.status)}，须先验证、确认并发布）`;
+    return `<option value="${esc(d.id)}" ${selectedId === d.id ? "selected" : ""} ${(!selectable(d) || ncBlocked) ? "disabled" : ""}>${esc(d.name)}${reason}（${d.samples} 样本 · ${esc(d.govTag)}${noGtTag} · ${esc(frontLabelOf(d))}）</option>`;
   }
   function versionButton(item) {
     if (!published(item)) return "";
@@ -5430,7 +5572,7 @@
       { k: "suites", label: "套件与环境" },
     ];
     const subMap = {
-      data: [{ k: "datasets", label: "数据集与列映射" }, { k: "references", label: "独立封存参考" }],
+      data: [{ k: "datasets", label: "数据集与列映射" }, { k: "references", label: "独立封存参考" }, { k: "ref_dicts", label: "参考字典 / 规则白名单" }],
       cases: [{ k: "casesets", label: "用例集" }, { k: "templates", label: "场景模板" }],
       scoring: [
         { k: "metrics", label: "指标与评分规约" },
@@ -5451,7 +5593,7 @@
     }
     let inner = "";
     if (state.assetCat === "objects") inner = renderObjectsInner();
-    else if (state.assetCat === "data") inner = state.assetSub === "references" ? renderReferencesInner() : renderDatasetsInner();
+    else if (state.assetCat === "data") inner = state.assetSub === "references" ? renderReferencesInner() : state.assetSub === "ref_dicts" ? renderRefDictsInner() : renderDatasetsInner();
     else if (state.assetCat === "cases") {
       inner = state.assetSub === "templates" ? renderTemplatesInner() : renderCaseSetsInner();
     } else if (state.assetCat === "scoring") {
@@ -6972,6 +7114,8 @@
                       <div class="badge-group">
                         ${badgeHtml(x.govTag||"常规（开发）",(x.govTag||"").includes("留出")?"warning":"neutral")}
                         ${badgeHtml(x.classification||"内部",classTone(x.classification||"内部"))}
+                        ${x.licenseType ? badgeHtml(x.licenseType, x.commercialAllowed === false ? "danger" : "info") : ""}
+                        ${x.hasGroundTruth === false ? badgeHtml("无真值盲评池", "warning") : ""}
                       </div>
                     </td>
                     <td class="mono col-nowrap">${esc(x.hash)} <button class="text-btn" data-copy="${esc(x.hash)}">复制</button></td>
@@ -6992,6 +7136,84 @@
         </div>
       </div>
     `;
+  }
+  function renderRefDictsInner() {
+    const dicts = state.referenceDicts || [];
+    return `
+      <div class="card" id="ref-dicts-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">参考字典 / 规则白名单资产（${dicts.length} · <code>reference_dict</code>）</h2>
+            <div class="muted">归属「数据与参考」大类，专用于静态 JSON / YAML 标准信号树或规则白名单（免表格按行拆表预览，按真实内容计算 64 位 SHA-256 锁版，供规则评分器精确版本引用）。</div>
+          </div>
+          <div class="header-actions">
+            ${button("+ 上传参考字典（JSON/YAML）", "btn-upload-ref-dict", writer() ? "" : "需写权限", true)}
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>名称与编号</th><th>格式与领域</th><th>许可与署名</th><th>节点统计与 SHA-256 锁版</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              ${dicts.map((rd, idx) => `
+                <tr>
+                  <td><strong>${esc(rd.name)}</strong><div class="muted mono">${esc(rd.id)} · ${esc(rd.version)}</div></td>
+                  <td>${badgeHtml(rd.format, "info")} <span class="muted mono">${esc(rd.domainTag)}</span></td>
+                  <td>${badgeHtml(rd.licenseType, rd.commercialAllowed === false ? "danger" : "success")}<div class="muted">${esc(rd.noticeRef || "内部免填")}</div></td>
+                  <td><div>${rd.nodes} 节点</div><div class="mono muted">${esc(rd.sha256.slice(0, 12))}…</div></td>
+                  <td class="col-nowrap">${badgeHtml(rd.availability === "RETIRED" ? "已停用新引用" : rd.status, rd.availability === "RETIRED" ? "warning" : "success")}</td>
+                  <td class="col-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-toggle-refdict-retire="${idx}" ${writer() ? "" : "disabled"}>${rd.availability === "RETIRED" ? "恢复新引用" : "停用新引用"}</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+  function openRefDictUploadModal() {
+    if (!writer()) return toast(denied);
+    dialog("上传参考字典 / 规则白名单（免表格拆行 · JSON/YAML）", `
+      <div class="muted" style="margin-bottom:8px;">直接校验 JSON/YAML 语法并计算真实 64 位 SHA-256，绕过表格按行拆表（<code>op146</code>）；外部开源许可发布前须填 <code>NOTICE</code> 署名文件。</div>
+      <div class="form-grid">
+        ${input("rd-name", "字典名称", "", "text", true)}
+        ${input("rd-ver", "精确版本号", "v6.2", "text", true)}
+        ${select("rd-fmt", "格式", ["JSON", "YAML"], "JSON", true)}
+        ${select("rd-domain", "领域标签", [["vehicle_signal", "vehicle_signal（车载信号）"], ["finance_glossary", "finance_glossary（金融口径）"], ["general", "general（通用）"]], "vehicle_signal", true)}
+        ${select("rd-lic", "许可类型（10 项真值表）", Object.keys(LICENSE_TRUTH_TABLE).map(k => [k, `${k} · ${LICENSE_TRUTH_TABLE[k].label}`]), "MPL-2.0", true)}
+        ${input("rd-notice", "NOTICE 署名文件（外部开源必填）", "", "text", false)}
+      </div>
+      <label class="field"><span>${reqLabel("字典正文（JSON 或 YAML 文本）", true)}</span><textarea id="rd-body" rows="5" placeholder='{"Vehicle":{"Cabin":{"HVAC":{"TargetTemperature":"float"}}}}'></textarea></label>
+    `, "校验并双签发布", () => {
+      const name = val("rd-name"), ver = val("rd-ver"), fmt = val("rd-fmt"), domain = val("rd-domain"), lic = val("rd-lic"), notice = val("rd-notice"), body = val("rd-body");
+      if (!name || !ver || !body) return warn("请填写必填项：字典名称、版本号与字典正文");
+      const licRule = LICENSE_TRUTH_TABLE[lic] || { commercialAllowed: false, noticeRequired: true };
+      if (licRule.noticeRequired && !notice) return warn("NOTICE_FILE_REQUIRED（422）：外部开源许可发布前必须填写 NOTICE 署名文件（已保留全部已填表单值）", "NOTICE_FILE_REQUIRED");
+      let nodes = 0;
+      if (fmt === "JSON") {
+        try {
+          const parsed = JSON.parse(body);
+          const countKeys = (v) => (v && typeof v === "object") ? Object.keys(v).reduce((s, k) => s + 1 + countKeys(v[k]), 0) : 0;
+          nodes = Math.max(1, countKeys(parsed));
+        } catch (_) {
+          return warn("INVALID_REFERENCE_DICT（422）：JSON 语法解析失败，表单已保留，请修正后重试", "INVALID_REFERENCE_DICT");
+        }
+      } else {
+        const lines = body.split(/\r?\n/).filter(l => l.trim() && !l.trim().startsWith("#"));
+        if (!lines.length || !lines.some(l => l.includes(":"))) return warn("INVALID_REFERENCE_DICT（422）：YAML 键值语法无效，表单已保留", "INVALID_REFERENCE_DICT");
+        nodes = lines.length;
+      }
+      const sha256 = WalkthroughContracts.sha256(new TextEncoder().encode(body));
+      state.referenceDicts ||= [];
+      state.referenceDicts.unshift({
+        id: uid("DICT"), name, version: ver, format: fmt, domainTag: domain,
+        licenseType: lic, commercialAllowed: licRule.commercialAllowed,
+        noticeRef: notice || "内部免填", nodes, sha256, status: "已发布", availability: "ACTIVE",
+      });
+      state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `上传并发布参考字典 ${name} ${ver}（${sha256.slice(0, 8)}）`, outcome: "成功" });
+      done(`参考字典「${name} ${ver}」已免拆行校验并锁版发布（SHA-256: ${sha256.slice(0, 8)}…）`);
+    });
   }
   function refsAllowed(x){
     return readable()&&!state.demoFlags.refLost&&x.purpose==="评测"&&x.allowed===state.currentRole&&!x.revoked&&currentAsset(x.asset)?.classification===x.level;
@@ -7941,6 +8163,16 @@
               ${select("owner","业务负责人",["赵经理"])}
             </div>
             ${input("deps","提示、知识、工具及环境依赖",x?.deps||"受控知识快照 v1")}
+            <div class="form-grid" style="margin-top:8px;">
+              ${select("obj-hosting-tier","正式准入分级（AIEV-194）",[["SELF_HOSTED","SELF_HOSTED（自研/可控部署 · 默认）"],["MANAGED_BLACKBOX","MANAGED_BLACKBOX（SaaS/第三方托管黑盒）"]],x?.hostingTier||"SELF_HOSTED")}
+              <div id="obj-proof-mode-wrap" ${(x?.hostingTier||"SELF_HOSTED")==="SELF_HOSTED"?"":"hidden"}>
+                ${select("obj-proof-mode","构建证明模式（AIEV-208 顺位 2）",[["SINGLE_BUILD_DIGEST","单构建摘要（build_sha256 · 默认）"],["ARTIFACT_BUNDLE_MANIFEST","多容器制品清单摘要（compose-digests.lock.json）"]],x?.proofMode||"SINGLE_BUILD_DIGEST")}
+              </div>
+            </div>
+            <div id="obj-manifest-wrap" ${(x?.hostingTier||"SELF_HOSTED")==="SELF_HOSTED"&&x?.proofMode==="ARTIFACT_BUNDLE_MANIFEST"?"":"hidden"} style="margin-top:6px;">
+              <label class="field"><span>多容器制品清单 JSON（含 containers[] 与 64 位 sha256 RepoDigests，严禁 :latest 或密钥明文）</span><textarea id="obj-manifest-json" rows="3" placeholder='{"schema_version":"1.0","compose_file_sha256":"sha256:...","containers":[{"service_name":"api","image_ref":"demo/api:1.0","repo_digest":"sha256:0000..."}]}'>${esc(x?.manifestJson||"")}</textarea></label>
+              ${x?.manifestSha256 ? `<div class="muted mono" style="font-size:12px;">当前清单整体摘要：${esc(x.manifestSha256.slice(0,16))}… · 状态：${esc(x.proofVerificationState||"VERIFIED")}</div>` : ""}
+            </div>
             <p id="accessNote" class="muted" style="margin:6px 0 0;"></p>
           </div>
         </details>
@@ -7954,8 +8186,12 @@
       if(by("vehicle-wrap"))by("vehicle-wrap").hidden=!by("isVehicle")?.checked;
       if(by("accessNote"))by("accessNote").textContent=["API","网页"].includes(val("access"))?"请填写合成内网 https 地址（如 https://demo.intranet/v1）":"请填写带版本的制品引用（如 demo@v1）";
       if(by("obj-access-summary"))by("obj-access-summary").textContent=`${val("access")||"API"} · ${val("delivery")||"服务"} · ${val("modelVer")||"默认基座"}`;
+      const ht = val("obj-hosting-tier") || "SELF_HOSTED";
+      const pm = val("obj-proof-mode") || "SINGLE_BUILD_DIGEST";
+      if(by("obj-proof-mode-wrap"))by("obj-proof-mode-wrap").hidden = ht !== "SELF_HOSTED";
+      if(by("obj-manifest-wrap"))by("obj-manifest-wrap").hidden = !(ht === "SELF_HOSTED" && pm === "ARTIFACT_BUNDLE_MANIFEST");
     };
-    for(const id of ["objAppType","objAgentSub","isVehicle","access","delivery","modelVer"]) on(id,syncObj,"onchange");
+    for(const id of ["objAppType","objAgentSub","isVehicle","access","delivery","modelVer","obj-hosting-tier","obj-proof-mode"]) on(id,syncObj,"onchange");
     syncObj();
     function save(test){
       if(locked||!readable()||!writer()&&!roleIs("sys_tech"))return warn(denied);
@@ -7967,12 +8203,33 @@
       const at=val("objAppType"), sub=val("objAgentSub")||"autonomous";
       const category = at==="model" ? "model" : (sub==="workflow"?"flow":sub==="autonomous"?(by("isVehicle")?.checked?"car":"office"):sub);
       const type=val("access")||"API", addr=val("addr");
+      const hostingTier = val("obj-hosting-tier") || "SELF_HOSTED";
+      const proofMode = hostingTier === "SELF_HOSTED" ? (val("obj-proof-mode") || "SINGLE_BUILD_DIGEST") : "MANAGED_ALTERNATIVE";
+      const manifestRaw = val("obj-manifest-json");
+      let manifestSha256 = x?.manifestSha256 || "";
+      let manifestContainers = x?.manifestContainers || [];
+      let proofVerificationState = x?.proofVerificationState || "VERIFIED";
+      if (hostingTier === "SELF_HOSTED" && proofMode === "ARTIFACT_BUNDLE_MANIFEST") {
+        const mv = validateBundleManifestJson(manifestRaw);
+        if (!mv.ok) {
+          by("obj-access-details")?.setAttribute("open", "");
+          return warn(mv.error, "INVALID_BUNDLE_MANIFEST");
+        }
+        if (x && x.manifestSha256 && x.manifestSha256 !== mv.sha256) {
+          proofVerificationState = "REVERIFY_REQUIRED";
+        } else {
+          proofVerificationState = "VERIFIED";
+        }
+        manifestSha256 = mv.sha256;
+        manifestContainers = mv.containers;
+      }
       const config={
         name:val("objectName"), category, objectType:objectTypeCode(category),
         type:frontLabelOf({category}),
         vehiclePlatform:(by("isVehicle")?.checked&&val("platform"))?val("platform"):"ENTERPRISE",
         swVersion:val("sw"), modelVersion:val("modelVer")||"default-model",
-        access:type, addr, auth:val("auth")||"示例授权", deps:val("deps")||"受控知识快照 v1", delivery:val("delivery")||"服务"
+        access:type, addr, auth:val("auth")||"示例授权", deps:val("deps")||"受控知识快照 v1", delivery:val("delivery")||"服务",
+        hostingTier, proofMode, manifestJson: manifestRaw, manifestSha256, manifestContainers, proofVerificationState
       };
       if(test&&(!addr||!config.auth)){
         by("obj-access-details")?.setAttribute("open","");
@@ -8221,6 +8478,34 @@
             </div>
           </details>
         ` : ""}
+        ${!isOffline ? `
+          <details id="wiz-companion-env-box" ${(t.companionEnvEnabled || obj?.requiresCompanionEnv) ? "open" : ""} style="margin-top:8px;">
+            <summary class="muted" style="cursor:pointer;font-size:12px;">配套环境与复位配置（外部仿真环境 / 只读快照库 / 模拟用户 · 选填，切换离线评测自动收起）</summary>
+            <div style="margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-subtle);">
+              <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin-bottom:8px;">
+                <input type="checkbox" id="wiz-companion-toggle" ${(t.companionEnvEnabled || obj?.requiresCompanionEnv) ? "checked" : ""} ${frozen ? "disabled" : ""} />
+                <span>启用外部配套仿真环境 / 只读快照库显式绑定与第③步只读探活（顺位 1）</span>
+              </label>
+              <div class="form-grid">
+                <div class="form-field" style="margin:0;">
+                  <label for="wiz-companion-select">绑定配套环境</label>
+                  <select id="wiz-companion-select" ${frozen ? "disabled" : ""}>
+                    <option value="">未绑定（仅无外部环境依赖任务可留空）</option>
+                    ${(state.companionEnvs || []).map(ce => `<option value="${esc(ce.id)}" ${t.companionEnvId === ce.id ? "selected" : ""}>${esc(ce.name)}（${esc(ce.envRoleLabel)} · ${esc(ce.snapshotVersion)} · 探针 ${esc(ce.probeStatus)}）</option>`).join("")}
+                  </select>
+                </div>
+                <div class="form-field" style="margin:0;">
+                  <label for="wiz-companion-reset">复位策略（执行完成后写入 P04-UI-07）</label>
+                  <select id="wiz-companion-reset" ${frozen ? "disabled" : ""}>
+                    <option value="PER_ATTEMPT" ${(t.companionResetPolicy || "PER_ATTEMPT") === "PER_ATTEMPT" ? "selected" : ""}>每次试次后自动复位（PER_ATTEMPT）</option>
+                    <option value="POST_RUN" ${t.companionResetPolicy === "POST_RUN" ? "selected" : ""}>任务结束后自动复位（POST_RUN）</option>
+                    <option value="READONLY_VERIFY_ONLY" ${t.companionResetPolicy === "READONLY_VERIFY_ONLY" ? "selected" : ""}>仅只读摘要核验（READONLY_VERIFY_ONLY）</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </details>
+        ` : ""}
         ${isOffline ? `<div style="margin-top:10px;">${input("prepare","离线结果来源说明（已有结果包来源、对象版本或线下操作取证说明）",t.preparation,"text",true)}</div>` : ""}
         ${t.historicalTrials?.length ? `<div class="muted" style="margin-top:8px;font-size:12px;">历史路径试评已只读留档（${t.historicalTrials.length} 条，不可作为当前新路径的通过依据，冻结前须重跑预检）。</div>` : ""}
         ${drafts.length?`<div class="muted" style="margin-top:6px;">提示：当前类别存在 ${drafts.length} 份待完善的数据集草稿，正式/专项评测须发布后再绑定。</div>`:""}
@@ -8232,8 +8517,11 @@
     const g=t.edits||t.gateRule;
     const exInfo = execModeSimple(t);
     const scInfo = scoringSummaryOf(t);
+    const selDs = t.datasetId ? getDataset(t.datasetId) : null;
+    const isNoGtDs = Boolean(selDs && selDs.hasGroundTruth === false);
     return `<div id="gateForm"><h3>复合准出门禁</h3><p>关键幻觉、致命、严重及强制占位符零容忍。缺测与待锁项不计入缺陷容限。</p>${grid(select("accOp","准确率比较",[">",">="],g.accOp),...Object.entries(gateLabels).map(([k,l])=>input(k,l,g[k]??0)))}
       <div id="invalid" role="alert">${esc(t.invalid)}</div><div id="edge">${edge(g)}</div>
+      ${isNoGtDs ? `<div class="alert alert-warning" id="wiz-no-gt-guardrail" style="margin-top:8px;"><div><strong>无真值盲评池硬护栏生效（顺位 3）：</strong>当前数据集「${esc(selDs.name)}」不含标准答案，不可挂载需标准答案的确定性自动评分器；请将相关指标设为「人工」评分或选择无真值护栏指标。</div></div>` : ""}
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;">
         <h3 data-fr="FR-P06-01" style="margin:0;">逐指标评分（在此定义自动 / 人工 / 混合评分）</h3>
         <span id="wiz-scoring-summary" class="muted" style="font-size:12px;">当前任务组合：${badgeHtml(exInfo.label, exInfo.tone)} × ${badgeHtml(scInfo.label, scInfo.tone)}（由下方各指标配置自动汇总）</span>
@@ -8737,7 +9025,21 @@
                     <td><strong>${esc(s.name)}</strong><div class="muted mono">${esc(s.id)} · ${esc(s.implRef)}</div></td>
                     <td class="col-nowrap">${badgeHtml(s.type, s.type === "模型裁判" ? "ai" : "info")}</td>
                     <td class="mono">${esc(s.metricIds.join(", "))}</td>
-                    <td><div>输入：${esc(s.inputContract)}</div><div class="muted">参考：${esc(s.refContract)}</div></td>
+                    <td>
+                      <div>输入：${esc(s.inputContract)}</div>
+                      <div class="muted">参考：${esc(s.refContract)}</div>
+                      ${(s.type === "确定性规则" || s.acceptsReferenceDict) ? `
+                        <div style="margin-top:4px;">
+                          <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                            <span class="muted">参考字典（精确版本）：</span>
+                            <select data-scorer-ref-dict="${idx}" style="max-width:240px;font-size:11.5px;" ${writer() ? "" : "disabled"}>
+                              <option value="">不绑定参考字典</option>
+                              ${(state.referenceDicts || []).filter(rd => rd.status === "已发布" && rd.availability !== "RETIRED").map(rd => `<option value="${esc(rd.id)}" ${s.boundReferenceDictId === rd.id ? "selected" : ""}>${esc(rd.name)} · ${esc(rd.version)}（${esc(rd.sha256.slice(0, 8))}）</option>`).join("")}
+                            </select>
+                          </label>
+                        </div>
+                      ` : ""}
+                    </td>
                     <td class="col-nowrap">${badgeHtml(s.qualStatus, s.qualStatus.includes("已获") ? "success" : "warning")}<div class="muted">${esc(s.status)}</div></td>
                     <td class="col-nowrap">
                       ${s.type === "模型裁判" && !s.qualStatus.includes("已获")
@@ -10825,16 +11127,20 @@
         verdict: "试评通过",
         time: "已验证"
       }) : null;
+      const manifestDrift = Boolean(obj?.hostingTier === "SELF_HOSTED" && obj?.proofMode === "ARTIFACT_BUNDLE_MANIFEST" && obj?.proofVerificationState === "REVERIFY_REQUIRED");
+      const compErr = companionEnvProblem(t);
       const preflightDims = [
-        { title: "1. 对象固定版本与接入就绪", ok: !objVerRetired && !objVerAccessGap, detail: objVerRetired ? `版本 ${curObjVer} 已停用` : objVerAccessGap ? objVerAccessGap.summary : `版本 ${curObjVer} 接入已验` },
+        { title: "1. 对象固定版本与接入就绪", ok: !objVerRetired && !objVerAccessGap && !manifestDrift, detail: objVerRetired ? `版本 ${curObjVer} 已停用` : manifestDrift ? "多容器制品清单摘要已变更（REVERIFY_REQUIRED），须先完成重验" : objVerAccessGap ? objVerAccessGap.summary : (obj?.proofMode === "ARTIFACT_BUNDLE_MANIFEST" ? `版本 ${curObjVer} · 多容器清单摘要已验（${esc((obj.manifestSha256 || "").slice(0, 8))}）` : `版本 ${curObjVer} 接入已验`) },
         { title: "2. 需求同源查重", ok: !dupReqTask, detail: dupReqTask ? `与已有任务 ${dupReqTask.id} 需求编号重复` : "无同源需求冲突" },
         { title: "3. 资产发布与可用性", ok: !blockedRefs && Boolean(t.datasetId || t.caseSetId), detail: blockedRefs ? `存在不可用资产：${unavailable(t).map((x) => x.name).join("、")}` : "数据集/用例集与指标可用" },
         { title: manualScoring ? "4. 人工评审协议" : "4. 评分器与裁判资格", ok: !scoreIssue,
           detail: scoreIssue || (manualScoring ? "已指定人工协议与证据，无需自动裁判" : "评分器资格有效") },
         { title: "5. 外部回传核验门禁", ok: !isImportMode || hasVerifiedImport, detail: isImportMode ? (hasVerifiedImport ? `已有核验通过回传包（${findUnconsumedVerifiedImportsForTask(t).length} 包可用）` : "缺少本任务匹配的核验通过回传包") : "平台受控执行（不依赖外部包）" },
-        { title: "6. 预算与权限范围", ok: !isTaskRevoked(t.id), detail: "权限与内网合规范围核验通过" },
+        { title: "6. 预算、配套环境与权限范围", ok: !isTaskRevoked(t.id) && !compErr, detail: compErr || (t.companionEnvId ? `配套环境只读探活通过（${esc((state.companionEnvs || []).find(e => e.id === t.companionEnvId)?.name || t.companionEnvId)}）` : "权限与内网合规范围核验通过") },
       ];
       const blockTrialDisable = isFrozen ? "方案已冻结，请新建修订后试评"
+        : manifestDrift ? "MANIFEST_DRIFT_REVERIFY_REQUIRED（409）：多容器清单摘要已变更，请先完成接入重验"
+        : compErr ? compErr
         : environmentProblem(t) ? environmentProblem(t)
         : needsCaseReplacement(t) ? "原用例集已暂停新引用，请重新选择用例集"
         : dupReqTask ? `需求编号重复（与 ${dupReqTask.id} 同源），请修改需求号后再试评`
@@ -10946,6 +11252,7 @@
               <div class="kpi-card" id="plan-business-rule"><strong>业务验收条件摘要</strong><p>${esc(t.acceptanceRule || "未填写")}</p></div>
               <div class="kpi-card" id="plan-gate-rule"><strong>结构化门槛（第②步配置）</strong><p>${t.gateRule ? esc(displayChange(t.gateRule)) + "，产物占位符上限 " + esc(t.gateRule.placeholder ?? 0) : "未配置"}</p></div>
             </div>
+            ${obj?.hostingTier === "SELF_HOSTED" && obj?.proofMode === "ARTIFACT_BUNDLE_MANIFEST" ? `<div class="alert alert-info" id="plan-manifest-disclosure"><div><strong>多容器制品清单锁版披露（P08 同步固化）：</strong>当前对象采用 <code>SELF_HOSTED（多容器制品清单锁版 · 未源码重建）</code>，清单摘要 <span class="mono">${esc((obj.manifestSha256 || "").slice(0, 16))}…</span>（${(obj.manifestContainers || []).length} 容器）。</div></div>` : ""}
             ${t.bizInheritedFromSuite && !t.acceptanceRuleModified ? `<div class="alert alert-success"><div><strong>业务确认已自动继承（来源套件 ${esc(t.suiteId)}）：</strong>复用已发布套件且验收标准与适用范围均未变更、授权有效，免重复打扰业务负责人（${esc(t.bizOwnerName)}）；技术确认仍须本人完成。</div></div>` : ""}
             <div class="grid-2">
               <div class="kpi-card">
@@ -12884,7 +13191,29 @@
         render(); toast(`指标「${m.name}」已通过独立审核并发布！`);
       };
     });
+    const btnUploadRefDict = document.getElementById("btn-upload-ref-dict"); if (btnUploadRefDict) btnUploadRefDict.onclick = openRefDictUploadModal;
+    main.querySelectorAll("[data-toggle-refdict-retire]").forEach((b) => {
+      b.onclick = () => {
+        if (!writer()) return toast(denied);
+        const rd = state.referenceDicts[Number(b.dataset.toggleRefdictRetire)];
+        if (!rd) return;
+        rd.availability = rd.availability === "RETIRED" ? "ACTIVE" : "RETIRED";
+        state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `${rd.availability === "RETIRED" ? "停用" : "恢复"}参考字典新引用 ${rd.id}（${rd.name} ${rd.version}）`, outcome: "成功" });
+        render(); toast(`参考字典「${rd.name} ${rd.version}」已${rd.availability === "RETIRED" ? "停用新引用（历史已冻结任务不变）" : "恢复新引用"}`);
+      };
+    });
     const btnNewScorer = document.getElementById("btn-new-scorer"); if (btnNewScorer) btnNewScorer.onclick = openNewScorerModal;
+    main.querySelectorAll("[data-scorer-ref-dict]").forEach((sel) => {
+      sel.onchange = (e) => {
+        if (!writer()) return toast(denied);
+        const sc = state.scorers[Number(sel.dataset.scorerRefDict)];
+        if (!sc) return;
+        sc.boundReferenceDictId = e.target.value;
+        const rd = (state.referenceDicts || []).find(x => x.id === e.target.value);
+        state.auditLogs.unshift({ time: "刚刚", actor: getRoleObj().name, action: `更新评分器 ${sc.id} 参考字典精确引用为 ${rd ? `${rd.id}@${rd.version}` : "未绑定"}`, outcome: "成功" });
+        render(); toast(rd ? `已将「${sc.name}」绑定至精确版本参考字典「${rd.name} ${rd.version}」` : `已解除「${sc.name}」参考字典绑定`);
+      };
+    });
     main.querySelectorAll("[data-approve-scorer]").forEach((b) => {
       b.onclick = () => {
         const sc = state.scorers[Number(b.dataset.approveScorer)];
@@ -13212,6 +13541,12 @@
       };
       const wEntry = document.getElementById("wiz-access-entry");
       if (wEntry) wEntry.onchange = (e) => { t.accessEntryId = e.target.value; render(); };
+      const wCompToggle = document.getElementById("wiz-companion-toggle");
+      if (wCompToggle) wCompToggle.onchange = (e) => { t.companionEnvEnabled = e.target.checked; if (!e.target.checked) t.companionEnvId = ""; dirty(t); render(); };
+      const wCompSel = document.getElementById("wiz-companion-select");
+      if (wCompSel) wCompSel.onchange = (e) => { t.companionEnvId = e.target.value; if (e.target.value) t.companionEnvEnabled = true; dirty(t); render(); };
+      const wCompReset = document.getElementById("wiz-companion-reset");
+      if (wCompReset) wCompReset.onchange = (e) => { t.companionResetPolicy = e.target.value; dirty(t); render(); };
       const btnP05Obs = document.getElementById("btn-open-p05-obs");
       if (btnP05Obs) btnP05Obs.onclick = () => {
         state.returnToTaskDraft = { taskId: t.id, step: 1, label: "工作流 Agent 可观测范围核验" };
