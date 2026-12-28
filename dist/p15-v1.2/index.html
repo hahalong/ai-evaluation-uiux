@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>P15-1 审计与合规 &amp; P15-2 稳定性与灾备｜4.30 底线版高保真 UI/UX 原型（V1.2-converged）</title>
+<style>
+:root{
+  --bg:#f4f7f9;--card:#ffffff;--surface-2:#f8fafc;--text:#0f172a;--muted:#475569;--subtle:#64748b;
+  --border:#e2e8f0;--border-strong:#cbd5e1;
+  --brand:#0f766e;--brand-h:#115e59;--brand-l:#f0fdfa;--brand-b:#99f6e4;
+  --ok:#059669;--ok-bg:#ecfdf5;--ok-b:#a7f3d0;
+  --warn:#b45309;--warn-bg:#fffbeb;--warn-b:#fde68a;
+  --err:#dc2626;--err-bg:#fef2f2;--err-b:#fecaca;
+  --info:#1d4ed8;--info-bg:#eff6ff;--info-b:#bfdbfe;
+  --purple:#6d28d9;--purple-bg:#f5f3ff;--purple-b:#ddd6fe;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:13.5px;line-height:1.55;overflow-x:clip;}
+button,input,select,textarea{font-family:inherit;font-size:12.5px;max-width:100%;}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #2563eb;outline-offset:2px;}
+.mono{font-family:var(--mono);font-size:11.8px;overflow-wrap:anywhere;}
+
+/* Top Production App Bar */
+.topbar{position:sticky;top:0;z-index:40;background:#0f172a;color:#f8fafc;border-bottom:1px solid #1e293b;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.brand-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;}
+.brand-mark{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#0d9488,#2563eb);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#fff;flex:0 0 auto;}
+.brand-name{font-weight:700;font-size:14.5px;letter-spacing:.1px;}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;}
+.pill-teal{background:#115e59;color:#ccfbf1;}
+.pill-proj{background:#1e293b;color:#cbd5e1;border:1px solid #334155;}
+.top-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;}
+.role-sel{padding:5px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#f8fafc;min-width:0;max-width:240px;}
+.prd-nav-link{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:7px;background:#0f766e;color:#fff;text-decoration:none;font-size:12px;font-weight:600;border:1px solid #0d9488;}
+.prd-nav-link:hover{background:#115e59;}
+
+/* Route Tabs */
+.tabs{background:#fff;border-bottom:1px solid var(--border);padding:8px 18px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.tab-btn{padding:7px 13px;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:6px;transition:all .15s;}
+.tab-btn:hover{background:var(--surface-2);color:var(--text);}
+.tab-btn.active{background:var(--brand-l);color:var(--brand);border-color:var(--brand-b);}
+.tab-cnt{font-size:11px;padding:1px 6px;border-radius:999px;background:#e2e8f0;color:#334155;font-weight:700;}
+.tab-btn.active .tab-cnt{background:#ccfbf1;color:#115e59;}
+
+/* Main Canvas */
+.wrap{max-width:1280px;margin:0 auto;padding:16px 18px 56px;}
+.view{display:none;}
+.view.active{display:block;}
+
+/* Banners */
+.banner{padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:12.8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid transparent;}
+.b-err{background:var(--err-bg);border-color:var(--err-b);color:#991b1b;}
+.b-warn{background:var(--warn-bg);border-color:var(--warn-b);color:#92400e;}
+.b-ok{background:var(--ok-bg);border-color:var(--ok-b);color:#065f46;}
+.b-info{background:var(--info-bg);border-color:var(--info-b);color:#1e40af;}
+.b-teal{background:var(--brand-l);border-color:var(--brand-b);color:#115e59;}
+
+/* Grids & Cards */
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(15,23,42,.03);min-width:0;}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;}
+.card-title{margin:0;font-size:15px;font-weight:700;color:var(--text);}
+.card-sub{margin:3px 0 0;font-size:12px;color:var(--subtle);}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:13px 15px;box-shadow:0 1px 2px rgba(15,23,42,.03);min-width:0;}
+.kpi-lbl{font-size:12px;color:var(--subtle);}
+.kpi-val{font-size:22px;font-weight:800;margin-top:3px;color:var(--text);}
+.kpi-foot{font-size:11.5px;color:var(--subtle);margin-top:3px;}
+
+/* Tags & Buttons */
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11.2px;font-weight:600;white-space:nowrap;border:1px solid transparent;}
+.t-crit{background:var(--err-bg);color:var(--err);border-color:var(--err-b);}
+.t-err{background:#fff1f2;color:#be123c;border-color:#fecdd3;}
+.t-warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-b);}
+.t-ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-b);}
+.t-info{background:var(--info-bg);color:var(--info);border-color:var(--info-b);}
+.t-teal{background:var(--brand-l);color:var(--brand);border-color:var(--brand-b);}
+.t-purple{background:var(--purple-bg);color:var(--purple);border-color:var(--purple-b);}
+.t-gray{background:#f1f5f9;color:#475569;border-color:#e2e8f0;}
+
+.btn{padding:6px 12px;border-radius:7px;border:1px solid var(--border-strong);background:#fff;cursor:pointer;font-weight:600;color:var(--text);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.btn:hover:not(:disabled){background:var(--surface-2);}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-brand{background:var(--brand);border-color:var(--brand);color:#fff;}
+.btn-brand:hover:not(:disabled){background:var(--brand-h);}
+.btn-info{background:var(--info);border-color:var(--info);color:#fff;}
+.btn-info:hover:not(:disabled){background:#1e40af;}
+.btn-danger{background:var(--err);border-color:var(--err);color:#fff;}
+.btn-danger:hover:not(:disabled){background:#b91c1c;}
+.btn-sm{padding:4px 9px;font-size:12px;}
+
+/* Filter Toolbar */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;}
+.input,.select,.textarea{padding:6px 10px;border:1px solid var(--border-strong);border-radius:7px;background:#fff;color:var(--text);}
+.textarea{width:100%;min-height:66px;resize:vertical;}
+
+/* Clean Responsive Data Rows (Zero horizontal overflow at 320px+) */
+.record-list{display:flex;flex-direction:column;gap:10px;}
+.record-card{border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px;min-width:0;}
+.record-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.record-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.record-title{font-weight:700;font-size:13.8px;color:var(--text);overflow-wrap:anywhere;}
+.record-meta{font-size:12.2px;color:var(--muted);overflow-wrap:anywhere;}
+.record-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+
+/* 4-Column Cancellation Matrix */
+.col-panel{border:1px solid var(--border);border-radius:10px;padding:13px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px;min-width:0;}
+.col-panel h4{margin:0;font-size:13.2px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:12.2px;border-bottom:1px dashed #e2e8f0;padding-bottom:6px;}
+.kv:last-child{border-bottom:none;padding-bottom:0;}
+.kv-k{color:var(--subtle);flex:0 0 auto;}
+.kv-v{font-weight:600;color:var(--text);text-align:right;overflow-wrap:anywhere;}
+
+/* Sub-tabs inside View */
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.subtab-btn{padding:5px 11px;border-radius:7px;border:1px solid var(--border);background:#fff;color:var(--muted);font-weight:600;cursor:pointer;}
+.subtab-btn.active{background:#0f172a;color:#fff;border-color:#0f172a;}
+
+/* Progress */
+.bar-bg{height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden;}
+.bar-fg{height:100%;background:var(--brand);transition:width .25s;}
+.bar-fg.ok{background:var(--ok);}
+.bar-fg.err{background:var(--err);}
+
+/* Skeleton & Empty States */
+.skeleton{background:linear-gradient(90deg,#e2e8f0 25%,#f1f5f9 50%,#e2e8f0 75%);background-size:200% 100%;height:62px;border-radius:9px;animation:shimmer 1.2s infinite;margin-bottom:10px;}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.empty-box{text-align:center;padding:28px 16px;border:1px dashed var(--border-strong);border-radius:10px;background:var(--surface-2);}
+.empty-box h4{margin:0 0 6px;font-size:14px;}
+.empty-box p{margin:0 0 12px;font-size:12.4px;color:var(--subtle);}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:80;padding:14px;}
+.modal-bg.open{display:flex;}
+.modal-box{background:#fff;border-radius:12px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);border:1px solid var(--border);}
+.modal-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.modal-head h3{margin:0;font-size:15px;}
+.modal-body{padding:14px 16px;display:flex;flex-direction:column;gap:10px;}
+.modal-foot{padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field label{font-size:12px;font-weight:600;color:var(--muted);}
+.field-err{font-size:12px;color:var(--err);font-weight:600;}
+
+/* Toast */
+.toast-wrap{position:fixed;right:14px;bottom:14px;z-index:90;display:flex;flex-direction:column;gap:8px;width:370px;max-width:calc(100vw - 28px);pointer-events:none;}
+.toast{pointer-events:auto;background:#0f172a;color:#f8fafc;border-radius:9px;padding:10px 13px;font-size:12.5px;border-left:4px solid #0d9488;box-shadow:0 8px 24px rgba(15,23,42,.22);overflow-wrap:anywhere;}
+.toast.ok{border-left-color:#22c55e;}
+.toast.err{border-left-color:#ef4444;}
+.toast.warn{border-left-color:#f59e0b;}
+
+/* Tucked-away QA / Review Walkthrough Drawer (Bottom of page, separate from product canvas) */
+details.qa-panel{margin-top:24px;border:1.5px dashed #94a3b8;border-radius:12px;background:#f8fafc;padding:12px 16px;}
+details.qa-panel summary{cursor:pointer;font-weight:700;font-size:13px;color:#334155;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+details.qa-panel summary::-webkit-details-marker{display:none;}
+.qa-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed #cbd5e1;align-items:center;}
+.qa-note{font-size:11.8px;color:var(--subtle);margin-top:8px;}
+.hidden{display:none!important;}
+
+@media(max-width:1024px){
+  .grid-4{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .grid-3{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:720px){
+  .grid-4,.grid-3,.grid-2{grid-template-columns:1fr;}
+  .topbar,.tabs,.wrap{padding-left:12px;padding-right:12px;}
+  .role-sel{max-width:100%;width:100%;}
+  .tab-btn{flex:1 1 calc(50% - 6px);justify-content:center;font-size:12px;padding:7px 8px;}
+  .btn{white-space:normal;text-align:left;overflow-wrap:anywhere;}
+}
+@media(max-width:380px){
+  .tab-btn{flex:1 1 100%;}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-row">
+    <span class="brand-mark" aria-hidden="true">AI</span>
+    <span class="brand-name">AI 评测平台 · 运维监控与只追加审计台</span>
+    <span class="pill pill-teal">P15-1 &amp; P15-2 · V1.2-converged</span>
+    <span class="pill pill-proj">当前项目：车载语音大模型评测（PRJ-CAR）</span>
+  </div>
+  <div class="top-controls">
+    <label for="roleSelect" style="font-size:12px;color:#cbd5e1;">登录身份：</label>
+    <select id="roleSelect" class="role-sel" aria-label="切换登录身份">
+      <option value="SECURITY_ADMIN">安全管理员（SECURITY_ADMIN）</option>
+      <option value="TECHNICAL">技术运维（TECHNICAL）</option>
+      <option value="ROUTED_ONCALL">路由值班人（命中启用规则）</option>
+      <option value="AUDITOR">只读审计员（AUDITOR · D-02）</option>
+      <option value="AUDITOR_STACKED">审计员兼值班（叠权优先拒写）</option>
+    </select>
+    <span id="budgetReadBadge" class="pill pill-proj">BUDGET_READ：已授权</span>
+    <a class="prd-nav-link" href="./prd-v1.2.html">阅读 V1.2 图文 PRD ↗</a>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="P15 治理路由导航">
+  <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="alerts">
+    <span>告警中心与规则（/operations）</span>
+    <span class="tab-cnt" id="cntAlerts">0</span>
+  </button>
+  <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="ops">
+    <span>运行处置与死信队列（op044 / 045）</span>
+    <span class="tab-cnt" id="cntDlq">0</span>
+  </button>
+  <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="cancel">
+    <span>任务取消四分栏与恢复（/tasks）</span>
+    <span class="tab-cnt" id="cntCancel">1</span>
+  </button>
+  <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="audit">
+    <span>只追加审计与灾备态势（/audit）</span>
+    <span class="tab-cnt" id="cntAudit">0</span>
+  </button>
+</nav>
+
+<main class="wrap">
+  <div id="globalBanners" aria-live="polite"></div>
+
+  <!-- VIEW 1: /operations 告警中心与规则 -->
+  <section class="view active" id="view-alerts" role="tabpanel" aria-label="告警中心与规则">
+    <div class="grid-4" id="alertKpis"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">实时告警队列（op142 / op143 / op144）</h2>
+          <p class="card-sub">覆盖 8 类固定检测器；已结案告警保持 <span class="mono">RESOLVED</span> 不可变，故障复发由系统新建关联 <span class="mono">OPEN</span> 告警并经 <span class="mono">history_refs</span> 串链</p>
+        </div>
+        <div class="subtabs" style="margin-bottom:0;">
+          <button type="button" class="subtab-btn active" data-alert-sub="list">告警队列</button>
+          <button type="button" class="subtab-btn" data-alert-sub="rules">告警规则与路由（op145）</button>
+        </div>
+      </div>
+
+      <div id="alertSubList">
+        <div class="toolbar">
+          <select id="fAlertState" class="select" aria-label="按告警状态筛选">
+            <option value="ALL">全部状态</option>
+            <option value="OPEN">OPEN（待认领）</option>
+            <option value="ACKNOWLEDGED">ACKNOWLEDGED（处置中）</option>
+            <option value="RESOLVED">RESOLVED（已举证结案）</option>
+          </select>
+          <select id="fAlertSev" class="select" aria-label="按告警级别筛选">
+            <option value="ALL">全部级别</option>
+            <option value="CRITICAL">CRITICAL</option>
+            <option value="ERROR">ERROR</option>
+            <option value="WARNING">WARNING</option>
+          </select>
+          <input type="search" id="fAlertQ" class="input" placeholder="搜索信号类型 / 资源 / 告警编号..." aria-label="搜索告警"/>
+          <button type="button" class="btn btn-sm" id="btnClearAlertF">清空筛选</button>
+        </div>
+        <div id="alertListWrap"></div>
+      </div>
+
+      <div id="alertSubRules" class="hidden">
+        <div class="card-head" style="border:none;padding-bottom:4px;margin-bottom:8px;">
+          <p class="card-sub" style="margin:0;">仅 <span class="mono">SECURITY_ADMIN</span> 可维护（<span class="mono">op145</span> 单条件阈值，十进制字符串；缺具名路由仍保留站内运维告警）</p>
+          <button type="button" class="btn btn-brand btn-sm" id="btnNewRule">新建规则（op145）</button>
+        </div>
+        <div id="ruleListWrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: /operations 运行处置与死信队列 -->
+  <section class="view" id="view-ops" role="tabpanel" aria-label="运行处置与死信队列">
+    <div class="banner b-info">
+      <span><strong>公共重放与 P14 财务计量硬隔离：</strong>本页 <span class="mono">op044(REPLAY)</span> 仅处理普通领域发布死信（<span class="mono">DEAD</span>）与已 <span class="mono">SENT</span> 消费 DLQ（按失败消费者定向重驱，禁把 <span class="mono">SENT</span> 全局改回 <span class="mono">PENDING</span>）；P14 财务计量专属补发走独立受控 Port（须 <span class="mono">SECURITY_ADMIN + BUDGET_REPLAY</span>）。</span>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">待处置死信列表（Outbox DEAD 与消费 DLQ 脱敏摘要）</h2>
+          <p class="card-sub">按 <span class="mono">5s / 30s / 2m / 10m / 30m</span> 退避第 6 次失败入 <span class="mono">DEAD</span>；仅呈现受控引用与脱敏原因，不展示完整载荷或堆栈、不支持人工改包</p>
+        </div>
+      </div>
+      <div id="dlqListWrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">运行处置执行状态追踪（GET /api/v1/operations/{id} · op045）</h2>
+          <p class="card-sub">受理 <span class="mono">202 Receipt</span> 由服务端返回 <span class="mono">request_id</span>；仅原请求人仍具授权或 <span class="mono">SECURITY_ADMIN</span> 可见，不可见统一 <span class="mono">404</span>；无独立完成证据不报 <span class="mono">SUCCEEDED</span></p>
+        </div>
+      </div>
+      <div id="opsJobsWrap"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: /tasks 取消四分栏与恢复观测 -->
+  <section class="view" id="view-cancel" role="tabpanel" aria-label="任务取消四分栏与恢复观测">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">任务取消核清四分栏 · <span class="mono">RUN-20261229-01</span>（op023/079 + op118/119）</h2>
+          <p class="card-sub">严格分离「外部核清（<span class="mono">op107</span>）」与「资源清理验证（<span class="mono">op108</span>）」；费用栏独立受 P14 <span class="mono">BUDGET_READ</span> 控制；<span class="mono">op067</span> SSE 启用前以轮询降级同步</p>
+        </div>
+        <div class="record-actions">
+          <button type="button" class="btn btn-brand btn-sm" id="btnReconcile">发起外部核清 op044(RECONCILE)</button>
+          <button type="button" class="btn btn-info btn-sm" id="btnVerifyCleanup">登记清理核验证据（op108）</button>
+        </div>
+      </div>
+      <div id="cancelStatusBanner"></div>
+      <div class="grid-4" id="cancelFourCols"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">权威运行记录与检查点恢复（op118 / op119 / op024 · C-11 已冻结）</h2>
+          <p class="card-sub">仅未完成样本由执行域新增技术 <span class="mono">attempt</span>（绝不增加独立样本数）；<span class="mono">op044</span> 不主动 <span class="mono">submit</span> 或派评分；检查点恢复 <span class="mono">op024</span> 保留任务 owner 授权</p>
+        </div>
+        <div class="record-actions">
+          <button type="button" class="btn btn-sm" id="btnDryRunPreview">只读恢复预览（零写入）</button>
+          <button type="button" class="btn btn-brand btn-sm" id="btnCheckpointResume">执行检查点恢复（op024）</button>
+        </div>
+      </div>
+      <div id="runtimeSummaryWrap"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: /audit 只追加审计与灾备态势 -->
+  <section class="view" id="view-audit" role="tabpanel" aria-label="只追加审计与灾备态势">
+    <div class="grid-2">
+      <div class="card" style="border-left:4px solid var(--err);margin-bottom:0;">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">4.30 生产分层禁删防线（DEC-P15-01）</h2>
+            <p class="card-sub">历史材料与审计只增不删（保留租约/重试等临时维护）；12 个月到期清理与 Legal Hold 延至 V1.1</p>
+          </div>
+          <span class="tag t-crit">分层锁定</span>
+        </div>
+        <div class="kv"><span class="kv-k">配置守卫</span><span class="kv-v mono">DATA_AUTO_PURGE_ENABLED = false（异常拒 /health/ready）</span></div>
+        <div class="kv"><span class="kv-k">数据库权限</span><span class="kv-v">历史材料与审计表已撤销应用/脚本 DELETE &amp; TRUNCATE</span></div>
+        <div class="kv"><span class="kv-k">对象存储</span><span class="kv-v">S3 历史桶生命周期已核对无自动删（版本实物受保）</span></div>
+        <div class="kv"><span class="kv-k">接口面</span><span class="kv-v">不暴露历史删除写接口；历史删除行数 = 0</span></div>
+      </div>
+
+      <div class="card" style="border-left:4px solid var(--brand);margin-bottom:0;">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">4.30 灾备演练与 10 并发压测追踪（D-03 口径已冻结）</h2>
+            <p class="card-sub">静态收敛完成，以下实测项待隔离环境执行并签核最终数值</p>
+          </div>
+          <span class="tag t-teal">待隔离实测</span>
+        </div>
+        <div class="kv"><span class="kv-k">隔离恢复演练（AC-R2-09a）</span><span class="kv-v">先隔离停派发 → PG+WAL+S3 实物取回验哈希 → 换代次</span></div>
+        <div class="kv"><span class="kv-k">旧代次与防重跑</span><span class="kv-v">验 op049/050/064/088（401/403/409）+ 30m 退避窗</span></div>
+        <div class="kv"><span class="kv-k">op111 人工续租边界</span><span class="kv-v">启用前单列未验证（503 不算通过，归 AIEV-36/163）</span></div>
+        <div class="kv"><span class="kv-k">10 并发压测（AC-FIX-A12a）</span><span class="kv-v">100 注册 / 20 活跃 / 10 并发 · 稳态 ≥30m（SLA 月报延 V1.1）</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">只追加审计摘要检索（GET /api/v1/audit-events · op048）</h2>
+          <p class="card-sub">仅当前授权项目对 <span class="mono">SECURITY_ADMIN / AUDITOR</span> 返回脱敏摘要（无原始 JSON 弹窗）；按 <span class="mono">from_at ~ to_at</span> UTC 左闭右开筛选，换条件清游标</p>
+        </div>
+        <span class="tag t-purple">APPEND-ONLY · 强 RLS</span>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="fAudAction" class="input" placeholder="action 前缀（如 ops.alert.）" aria-label="按 action 前缀筛选"/>
+        <input type="search" id="fAudRes" class="input" placeholder="resource_id 精确匹配..." aria-label="按 resource_id 精确筛选"/>
+        <input type="search" id="fAudTrace" class="input" placeholder="trace_id 精确匹配..." aria-label="按 trace_id 筛选"/>
+        <select id="fAudOutcome" class="select" aria-label="按审计结果筛选">
+          <option value="ALL">全部结果</option>
+          <option value="ALLOWED">ALLOWED</option>
+          <option value="DENIED">DENIED</option>
+        </select>
+        <button type="button" class="btn btn-sm" id="btnClearAudF">清空筛选（清游标）</button>
+      </div>
+      <div id="auditListWrap"></div>
+    </div>
+  </section>
+
+  <!-- Tucked-away QA / Reviewer Boundary Walkthrough Controls (Strictly outside main product chrome) -->
+  <details class="qa-panel" id="qaPanel">
+    <summary>
+      <span>评审与验收边界演练台（点击展开：切换 BUDGET_READ / 路由撤销 / CAS 409 / 空态 / 503 故障 / 故障复发建新单）</span>
+      <span class="tag t-gray">评审辅助 · 非生产控件</span>
+    </summary>
+    <div class="qa-grid">
+      <button type="button" class="btn btn-sm" id="qaToggleBudget">切换 BUDGET_READ 授权</button>
+      <button type="button" class="btn btn-sm" id="qaToggleRouteRevoke">模拟值班路由已撤销</button>
+      <button type="button" class="btn btn-sm" id="qaToggleTaskOwner">切换任务 Owner 身份（op024）</button>
+      <button type="button" class="btn btn-sm" id="qaToggleCas409">下次写注入 CAS 409</button>
+      <button type="button" class="btn btn-sm" id="qaTriggerRecurrence">模拟故障复发（新建关联 OPEN 告警）</button>
+      <button type="button" class="btn btn-sm" id="qaTriggerEscalate">模拟严重度升级（穿透冷却保认领人）</button>
+      <button type="button" class="btn btn-sm" id="qaTriggerInboxConflict">模拟后台 Inbox 异哈希冲突</button>
+      <select id="qaUiState" class="select" aria-label="切换异常界面态">
+        <option value="NORMAL">界面态：正常（200）</option>
+        <option value="LOADING">界面态：加载中（Skeleton）</option>
+        <option value="EMPTY_NO_DATA">界面态：无记录（不判健康）</option>
+        <option value="FAULT_503">界面态：数据库故障 503（仅留 Trace）</option>
+      </select>
+      <button type="button" class="btn btn-sm" id="qaReset">重置全部数据</button>
+    </div>
+    <p class="qa-note">证据边界说明：本离线原型用于呈现 V1.2-converged 信息架构、权限分界与核心产品流，不替代真实 PostgreSQL/RLS、RabbitMQ、对象存储与隔离灾备演练验收。</p>
+  </details>
+</main>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box" tabindex="-1">
+    <div class="modal-head">
+      <h3 id="modalTitle">操作</h3>
+      <button type="button" class="btn btn-sm" id="modalCloseBtn">关闭 (Esc)</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap" aria-live="assertive"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const VALID_EVIDENCES = {
+    "3f9a1c20-4b8d-4e5a-9c71-2a0b8c9d0e11": { kind: "evidence.record", title: "HIL-03 台架独立核验复位记录", related_signal: "RESOURCE_RESET_FAILED", available: true },
+    "7b2e4d10-8a1c-4f92-b031-9e4f5a6b7c88": { kind: "evidence.record", title: "DLQ 死信重放完成与下游核对回执", related_signal: "DLQ_EXHAUSTED", available: true },
+    "9c11a840-2d5e-4a7b-8e19-4c3d2e1f0a55": { kind: "evidence.record", title: "执行节点心跳与网络恢复确认单", related_signal: "WORKER_HEARTBEAT_LOST", available: true },
+    "11111111-2222-4333-8444-555555555555": { kind: "evidence.record", title: "无关项目/无关场景文档（应拒关）", related_signal: "UNRELATED", available: true }
+  };
+
+  let st = null;
+  let lastTrigger = null;
+
+  function initState(){
+    return {
+      role: "SECURITY_ADMIN",
+      hasBudgetRead: true,
+      routeRevoked: false,
+      isTaskOwner: true,
+      uiState: "NORMAL",
+      injectCas409: false,
+      activeTab: "alerts",
+      alertSub: "list",
+      fAlert: { state: "ALL", sev: "ALL", q: "" },
+      fAud: { action: "", res: "", trace: "", outcome: "ALL" },
+      alerts: [
+        {
+          id: "alt-20261229-06",
+          signal: "RESOURCE_RESET_FAILED",
+          dedup_key: "resource:HIL-03:iso:iso-92",
+          title: "受控台架 HIL-03 物理复位校验失败并转入隔离（故障复发新建关联单）",
+          severity: "CRITICAL",
+          state: "OPEN",
+          version: 1,
+          resource_id: "resource:HIL-03",
+          owner: null,
+          previous_alert_id: "alt-20261228-04",
+          evidence_refs: [],
+          history_refs: [
+            { type: "alert.previous", ref: "alt-20261228-04", note: "关联前单（2026-12-28 已举证结案 RESOLVED，不可变）" },
+            { type: "alert.action", ref: "act-201", note: "2026-12-29 00:42 系统同事务写 ops.alert 与 alert.raised Outbox" }
+          ]
+        },
+        {
+          id: "alt-20261229-05",
+          signal: "WORKER_HEARTBEAT_LOST",
+          dedup_key: "worker:wk-audio-04",
+          title: "执行节点 wk-audio-04 距最后有效心跳已超过 90s",
+          severity: "ERROR",
+          state: "ACKNOWLEDGED",
+          version: 2,
+          resource_id: "worker:wk-audio-04",
+          owner: "ROUTED_ONCALL",
+          previous_alert_id: null,
+          evidence_refs: [],
+          history_refs: [
+            { type: "alert.action", ref: "act-198", note: "2026-12-29 00:28 检测器自动发射（>90s 阈值）" },
+            { type: "alert.action", ref: "act-199", note: "2026-12-29 00:31 路由值班人 op143 CAS 认领（v1 -> v2）" }
+          ]
+        },
+        {
+          id: "alt-20261229-03",
+          signal: "DLQ_EXHAUSTED",
+          dedup_key: "dlq:9a4d2c10-6e3f-4c2b-9d12-8b7e1c4a5501",
+          title: "公共报告投递事件第 6 次发布失败转入 DEAD",
+          severity: "ERROR",
+          state: "OPEN",
+          version: 1,
+          resource_id: "outbox:9a4d2c10-6e3f-4c2b-9d12-8b7e1c4a5501",
+          owner: null,
+          previous_alert_id: null,
+          evidence_refs: [],
+          history_refs: [
+            { type: "alert.action", ref: "act-194", note: "2026-12-29 00:18 5 级退避耗尽，第 6 次入 DEAD 自动发射" }
+          ]
+        },
+        {
+          id: "alt-20261229-02",
+          signal: "BUDGET_HARD_EXHAUSTED",
+          dedup_key: "budget:acc-car-01:usg-8801",
+          title: "项目正式预算户首次跨零（按 usage_id 去重）",
+          severity: "WARNING",
+          state: "OPEN",
+          version: 1,
+          resource_id: "budget_account:acc-car-01",
+          owner: null,
+          previous_alert_id: null,
+          evidence_refs: [],
+          history_refs: [
+            { type: "alert.action", ref: "act-190", note: "2026-12-29 00:10 收到 P14 budget.exhausted（usage_id=usg-8801）" }
+          ]
+        },
+        {
+          id: "alt-20261228-04",
+          signal: "RESOURCE_RESET_FAILED",
+          dedup_key: "resource:HIL-03:iso:iso-88",
+          title: "受控台架 HIL-03 物理复位校验失败（历史已结案单，不可变）",
+          severity: "CRITICAL",
+          state: "RESOLVED",
+          version: 3,
+          resource_id: "resource:HIL-03",
+          owner: "TECHNICAL",
+          previous_alert_id: null,
+          evidence_refs: ["3f9a1c20-4b8d-4e5a-9c71-2a0b8c9d0e11"],
+          history_refs: [
+            { type: "alert.action", ref: "act-180", note: "2026-12-28 22:15 首次发射" },
+            { type: "alert.action", ref: "act-182", note: "2026-12-28 22:48 技术运维核验证据 3f9a1c20... 结案（RESOLVED 不可变）" }
+          ]
+        }
+      ],
+      rules: [
+        { id: "rule-queue-01", signal: "QUEUE_BACKLOG", metric: "queue_depth", op: ">", value: "200.0", window_sec: 300, cooldown_sec: 600, version: 2, route: "具名值班组 + 运维兜底" },
+        { id: "rule-hb-02", signal: "WORKER_HEARTBEAT_LOST", metric: "heartbeat_age_sec", op: ">", value: "90.0", window_sec: 60, cooldown_sec: 600, version: 1, route: "具名值班组" },
+        { id: "rule-reset-03", signal: "RESOURCE_RESET_FAILED", metric: "reset_failure_count", op: ">=", value: "1.0", window_sec: 60, cooldown_sec: 900, version: 1, route: "缺具名路由（站内运维兜底）" }
+      ],
+      dlqItems: [
+        {
+          event_id: "9a4d2c10-6e3f-4c2b-9d12-8b7e1c4a5501",
+          kind_label: "发布死信（Outbox DEAD）",
+          topic: "delivery.report.ready",
+          consumer: "report-dispatcher",
+          attempts: 6,
+          reason_safe: "下游报告投递网关 504 超时（载荷已按策略脱敏，不展示原文与堆栈）",
+          inbox_applied: false,
+          replayed: 0
+        },
+        {
+          event_id: "4e8a9c01-3b7d-4e22-a510-7c9d2e4f8812",
+          kind_label: "消费 DLQ（Outbox 已 SENT · 定向重驱）",
+          topic: "artifact.index.sync",
+          consumer: "search-indexer-v2",
+          attempts: 5,
+          reason_safe: "仅 search-indexer-v2 消费失败（另一消费者已成功；禁把 SENT 全局改回 PENDING）",
+          inbox_applied: false,
+          replayed: 0
+        }
+      ],
+      opsJobs: [
+        {
+          id: "op-20261229-001",
+          request_id: "req-srv-88401a",
+          kind: "RECONCILE",
+          status: "SUCCEEDED",
+          progress: 100,
+          actor: "TECHNICAL",
+          evidence_ref: "ev-reconcile-20261229-01",
+          note: "独立完成证据已落盘"
+        }
+      ],
+      cancel: {
+        run_id: "RUN-20261229-01",
+        reconciled_op107: false,
+        cleaned_op108: false,
+        preview_done: false,
+        resumed_op024: false,
+        late_trial: "trial-07（取消指令发出后 +1.2s 返回成功，领域已确认落盘）",
+        ext_action_id: "ext-act-88",
+        confirmed_amt: "¥88.40",
+        pending_amt: "¥54.40（未决预留）"
+      },
+      audits: [
+        { id: "aud-3003", ts: "2026-12-29T00:42:10Z", action: "ops.alert.raised", subject: "system:detector", resource_ref: "resource:HIL-03", trace_id: "trc-9003", outcome: "ALLOWED", summary: "同事务写 ops.alert(alt-20261229-06) 与 alert.raised Outbox，关联前单 alt-20261228-04" },
+        { id: "aud-3002", ts: "2026-12-29T00:31:04Z", action: "ops.alert.ack", subject: "user:oncall-01", resource_ref: "worker:wk-audio-04", trace_id: "trc-9002", outcome: "ALLOWED", summary: "op143 CAS 认领 alt-20261229-05（v1 -> v2）" },
+        { id: "aud-3001", ts: "2026-12-28T22:48:22Z", action: "ops.alert.resolve", subject: "user:tech-02", resource_ref: "resource:HIL-03", trace_id: "trc-9001", outcome: "ALLOWED", summary: "op144 核验证据 3f9a1c20... 结案 alt-20261228-04" }
+      ],
+      seq: 3004
+    };
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function isoNow(){ return new Date().toISOString().replace(/\.\d+Z$/,"Z"); }
+  function toast(msg, cls=""){
+    const el = document.createElement("div");
+    el.className = "toast " + cls;
+    el.textContent = msg;
+    document.getElementById("toastWrap").appendChild(el);
+    setTimeout(()=>el.remove(), 4200);
+  }
+  function addAudit(action, resourceRef, outcome, summary){
+    if(st.uiState === "FAULT_503") return; // 503 诚实边界：数据库不可用时不承诺写入故障库，仅留脱敏 trace
+    const id = "aud-" + st.seq;
+    const trc = "trc-9" + st.seq;
+    st.seq += 1;
+    st.audits.unshift({ id, ts: isoNow(), action, subject: "role:" + st.role.toLowerCase(), resource_ref: resourceRef, trace_id: trc, outcome, summary });
+    return trc;
+  }
+
+  function isAuditorRole(){ return st.role === "AUDITOR" || st.role === "AUDITOR_STACKED"; }
+  function canWriteOps(){ return !isAuditorRole() && (st.role === "SECURITY_ADMIN" || st.role === "TECHNICAL"); }
+
+  function guardWrite(action, resourceRef, allowedRoles, extra){
+    if(st.uiState === "FAULT_503"){
+      toast("503 底层数据库不可用：已回滚业务写入，保留脱敏 Trace（trace_id=trc-err-503），不承诺同步写入故障库", "err");
+      return false;
+    }
+    if(isAuditorRole()){
+      addAudit(action, resourceRef, "DENIED", "AUDITOR（含叠权）P15 写操作优先拒绝 403，同步收敛 allowed_actions");
+      toast("403 FORBIDDEN：只读审计员（含叠权）在 P15 所有写操作优先拒绝", "err");
+      renderAll();
+      return false;
+    }
+    if(!allowedRoles.includes(st.role)){
+      addAudit(action, resourceRef, "DENIED", `角色 ${st.role} 无权执行 ${action}`);
+      toast(`403 FORBIDDEN：当前身份 ${st.role} 无权执行该操作`, "err");
+      renderAll();
+      return false;
+    }
+    if(extra){
+      const err = extra();
+      if(err){
+        addAudit(action, resourceRef, "DENIED", `${err.status} ${err.msg}`);
+        toast(`${err.status}：${err.msg}`, "err");
+        renderAll();
+        return false;
+      }
+    }
+    if(st.injectCas409){
+      st.injectCas409 = false;
+      addAudit(action, resourceRef, "DENIED", "409 CAS expected_version 并发冲突，拒绝覆盖");
+      toast("409 并发版本冲突：目标版本已更新，请刷新后重试", "warn");
+      renderAll();
+      return false;
+    }
+    return true;
+  }
+
+  function openModal(title, bodyHtml, footHtml, trigger){
+    lastTrigger = trigger || document.activeElement;
+    document.getElementById("modalTitle").textContent = title;
+    document.getElementById("modalBody").innerHTML = bodyHtml;
+    document.getElementById("modalFoot").innerHTML = footHtml;
+    const bg = document.getElementById("modalBg");
+    bg.classList.add("open");
+    bg.querySelector(".modal-box").focus();
+  }
+  function closeModal(){
+    const bg = document.getElementById("modalBg");
+    if(!bg.classList.contains("open")) return;
+    bg.classList.remove("open");
+    if(lastTrigger && typeof lastTrigger.focus === "function") lastTrigger.focus();
+  }
+
+  function renderBanners(){
+    const b = [];
+    if(st.uiState === "FAULT_503"){
+      b.push(`<div class="banner b-err"><strong>503 依赖故障（Fail-Closed）</strong><span>数据库不可用，已阻断全部写操作并回滚业务；仅通过脱敏日志/Trace 留存故障证据，待恢复后核对（不承诺同时写入故障库）。</span></div>`);
+    }
+    if(st.role === "AUDITOR_STACKED"){
+      b.push(`<div class="banner b-warn"><strong>AUDITOR 叠权防线已生效</strong><span>当前主体同时持有只读审计员与值班角色：P15 写操作与旧幂等回执一律优先拒绝（403），仅保留只读查阅权限。</span></div>`);
+    }
+    if(st.role === "ROUTED_ONCALL" && st.routeRevoked){
+      b.push(`<div class="banner b-err"><strong>路由已撤销</strong><span>您的值班路由已失效，已认领告警的关闭处置权已同步失效（须由运维接管），旧幂等键重放亦返回 403。</span></div>`);
+    }
+    if(st.injectCas409){
+      b.push(`<div class="banner b-warn"><strong>已启用 CAS 409 冲突演练</strong><span>下一次提交将模拟并发版本冲突（409）。</span></div>`);
+    }
+    document.getElementById("globalBanners").innerHTML = b.join("");
+
+    const bb = document.getElementById("budgetReadBadge");
+    bb.textContent = st.hasBudgetRead ? "BUDGET_READ：已授权" : "BUDGET_READ：未授权";
+    bb.style.background = st.hasBudgetRead ? "#115e59" : "#334155";
+    bb.style.color = st.hasBudgetRead ? "#ccfbf1" : "#cbd5e1";
+  }
+
+  function renderSkeleton(){ return `<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>`; }
+
+  function sevTag(s){
+    if(s==="CRITICAL") return `<span class="tag t-crit">CRITICAL</span>`;
+    if(s==="ERROR") return `<span class="tag t-err">ERROR</span>`;
+    return `<span class="tag t-warn">WARNING</span>`;
+  }
+  function stateTag(s){
+    if(s==="OPEN") return `<span class="tag t-crit">OPEN</span>`;
+    if(s==="ACKNOWLEDGED") return `<span class="tag t-warn">ACKNOWLEDGED</span>`;
+    return `<span class="tag t-ok">RESOLVED（不可变）</span>`;
+  }
+
+  function renderAlerts(){
+    const openN = st.alerts.filter(a=>a.state==="OPEN").length;
+    const ackN = st.alerts.filter(a=>a.state==="ACKNOWLEDGED").length;
+    const resN = st.alerts.filter(a=>a.state==="RESOLVED").length;
+    const linkedN = st.alerts.filter(a=>a.previous_alert_id).length;
+    document.getElementById("cntAlerts").textContent = String(openN + ackN);
+
+    document.getElementById("alertKpis").innerHTML = `
+      <div class="kpi-card"><div class="kpi-lbl">待认领（OPEN）</div><div class="kpi-val" style="color:var(--err);">${openN}</div><div class="kpi-foot">8 类固定检测器 · 缺采样不判健康</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">处置中（ACKNOWLEDGED）</div><div class="kpi-val" style="color:var(--warn);">${ackN}</div><div class="kpi-foot">升级保留既有认领人并单记审计</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">已举证结案（RESOLVED）</div><div class="kpi-val" style="color:var(--ok);">${resN}</div><div class="kpi-foot">终态不可变 · 不改旧快照</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">复发新建关联单</div><div class="kpi-val" style="color:var(--purple);">${linkedN}</div><div class="kpi-foot">服从 op144 · history_refs 串链</div></div>
+    `;
+
+    document.getElementById("btnNewRule").classList.toggle("hidden", st.role !== "SECURITY_ADMIN");
+    const listWrap = document.getElementById("alertListWrap");
+    const ruleWrap = document.getElementById("ruleListWrap");
+
+    if(st.uiState === "LOADING"){
+      listWrap.innerHTML = renderSkeleton();
+      ruleWrap.innerHTML = renderSkeleton();
+      return;
+    }
+    if(st.uiState === "EMPTY_NO_DATA"){
+      listWrap.innerHTML = `<div class="empty-box"><h4>当前未查询到告警记录</h4><p>注意：无告警记录不等同于监控或采集系统健康，请核查采样心跳与就绪状态。</p></div>`;
+    } else {
+      const f = st.fAlert;
+      const q = f.q.trim().toLowerCase();
+      const rows = st.alerts.filter(a=>{
+        if(f.state !== "ALL" && a.state !== f.state) return false;
+        if(f.sev !== "ALL" && a.severity !== f.sev) return false;
+        if(q && !`${a.id} ${a.signal} ${a.title} ${a.resource_id} ${a.dedup_key}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if(!rows.length){
+        listWrap.innerHTML = `<div class="empty-box"><h4>当前筛选条件下无匹配告警</h4><p>请调整状态、级别或关键词。</p><button type="button" class="btn btn-brand btn-sm" data-act="clear-alert-f">清空筛选</button></div>`;
+      } else {
+        const readOnly = isAuditorRole();
+        listWrap.innerHTML = `<div class="record-list">${rows.map(a=>{
+          const showAck = !readOnly && a.state === "OPEN";
+          const showRes = !readOnly && a.state !== "RESOLVED";
+          return `
+            <article class="record-card" data-alert-id="${a.id}">
+              <div class="record-top">
+                <div class="record-badges">
+                  ${sevTag(a.severity)} ${stateTag(a.state)}
+                  <span class="tag t-gray mono">${esc(a.signal)}</span>
+                  <span class="tag t-info mono">v${a.version}</span>
+                  ${a.previous_alert_id ? `<span class="tag t-purple">复发关联前单：${esc(a.previous_alert_id)}</span>` : ""}
+                </div>
+                <span class="mono" style="color:var(--subtle);">${esc(a.id)}</span>
+              </div>
+              <div class="record-title">${esc(a.title)}</div>
+              <div class="record-meta">
+                资源：<span class="mono">${esc(a.resource_id)}</span> ·
+                去重键：<span class="mono">${esc(a.dedup_key)}</span> ·
+                认领人：<span class="mono">${esc(a.owner || "未认领")}</span>
+              </div>
+              <div class="record-actions">
+                ${showAck ? `<button type="button" class="btn btn-brand btn-sm" data-act="ack-alert" data-id="${a.id}">认领（op143）</button>` : ""}
+                ${showRes ? `<button type="button" class="btn btn-info btn-sm" data-act="resolve-alert" data-id="${a.id}">核验证据结案（op144）</button>` : ""}
+                <button type="button" class="btn btn-sm" data-act="view-history" data-id="${a.id}">历史引用链 history_refs（${a.history_refs.length}）</button>
+              </div>
+            </article>`;
+        }).join("")}</div>`;
+      }
+    }
+
+    const canEditRule = st.role === "SECURITY_ADMIN";
+    ruleWrap.innerHTML = `<div class="record-list">${st.rules.map(r=>`
+      <div class="record-card">
+        <div class="record-top">
+          <div class="record-badges">
+            <span class="tag t-teal mono">${esc(r.signal)}</span>
+            <span class="tag t-info mono">v${r.version}</span>
+            <span class="tag t-gray">单条件：${esc(r.metric)} ${esc(r.op)} "${esc(r.value)}"（${r.window_sec}s）</span>
+          </div>
+          <span class="mono" style="color:var(--subtle);">${esc(r.id)}</span>
+        </div>
+        <div class="record-meta">冷却期：<strong>${r.cooldown_sec}s</strong>（严重度升级穿透） · 路由：${esc(r.route)}</div>
+        <div class="record-actions">
+          ${canEditRule ? `<button type="button" class="btn btn-sm" data-act="edit-rule" data-id="${r.id}">编辑规则（op145 CAS）</button>` : `<span class="tag t-gray">仅 SECURITY_ADMIN 可修改</span>`}
+        </div>
+      </div>`).join("")}</div>`;
+  }
+
+  function renderOps(){
+    document.getElementById("cntDlq").textContent = String(st.dlqItems.filter(d=>!d.inbox_applied).length);
+    const dlqWrap = document.getElementById("dlqListWrap");
+    const jobsWrap = document.getElementById("opsJobsWrap");
+
+    if(st.uiState === "LOADING"){
+      dlqWrap.innerHTML = renderSkeleton();
+      jobsWrap.innerHTML = renderSkeleton();
+      return;
+    }
+    if(st.uiState === "EMPTY_NO_DATA"){
+      dlqWrap.innerHTML = `<div class="empty-box"><h4>当前无待处置死信</h4><p>未查询到 DEAD 发布死信或消费 DLQ 记录。</p></div>`;
+    } else {
+      dlqWrap.innerHTML = `<div class="record-list">${st.dlqItems.map(d=>`
+        <div class="record-card" data-dlq="${d.event_id}">
+          <div class="record-top">
+            <div class="record-badges">
+              <span class="tag ${d.inbox_applied ? "t-ok" : "t-crit"}">${d.inbox_applied ? "Inbox 已幂等完成" : esc(d.kind_label)}</span>
+              <span class="tag t-gray mono">${esc(d.topic)}</span>
+              <span class="tag t-info mono">consumer: ${esc(d.consumer)}</span>
+            </div>
+            <span class="mono" style="color:var(--subtle);">${esc(d.event_id)}</span>
+          </div>
+          <div class="record-meta">失败次数：${d.attempts} · 重放次数：${d.replayed} · 脱敏原因：${esc(d.reason_safe)}</div>
+          <div class="record-actions">
+            ${canWriteOps() ? `<button type="button" class="btn btn-brand btn-sm" data-act="open-replay" data-id="${d.event_id}">发起 op044(REPLAY)</button>` : `<span class="tag t-gray">当前角色无 op044 写权限（403）</span>`}
+          </div>
+        </div>`).join("")}</div>`;
+    }
+
+    // op045 visibility: SECURITY_ADMIN sees all; TECHNICAL sees own; others 404 invisible
+    const visibleJobs = st.opsJobs.filter(j => st.role === "SECURITY_ADMIN" || (st.role === "TECHNICAL" && j.actor === "TECHNICAL"));
+    if(!visibleJobs.length){
+      jobsWrap.innerHTML = `<div class="empty-box"><h4>无权查看或暂无操作状态（op045 不可见统一 404）</h4><p>仅原请求人仍具授权或 SECURITY_ADMIN 可查看对应操作进度。</p></div>`;
+    } else {
+      jobsWrap.innerHTML = `<div class="record-list">${visibleJobs.map(j=>`
+        <div class="record-card">
+          <div class="record-top">
+            <div class="record-badges">
+              <span class="tag t-teal mono">${esc(j.kind)}</span>
+              <span class="tag ${j.status==="SUCCEEDED" ? "t-ok" : "t-warn"}">${esc(j.status)}</span>
+              <span class="tag t-gray mono">Receipt request_id: ${esc(j.request_id)}</span>
+            </div>
+            <span class="mono" style="color:var(--subtle);">${esc(j.id)}</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fg ${j.status==="SUCCEEDED"?"ok":""}" style="width:${j.progress}%"></div></div>
+          <div class="record-meta">发起人：<span class="mono">${esc(j.actor)}</span> · 独立完成证据：<span class="mono">${esc(j.evidence_ref || "待落盘（无证据不报 SUCCEEDED）")}</span> · ${esc(j.note)}</div>
+          ${j.status !== "SUCCEEDED" ? `<div class="record-actions"><button type="button" class="btn btn-sm" data-act="finish-job" data-id="${j.id}">落盘独立完成证据并推进（op045）</button></div>` : ""}
+        </div>`).join("")}</div>`;
+    }
+  }
+
+  function renderCancel(){
+    const c = st.cancel;
+    const fullyCleared = c.reconciled_op107 && c.cleaned_op108;
+    document.getElementById("btnReconcile").classList.toggle("hidden", !canWriteOps());
+    document.getElementById("btnVerifyCleanup").classList.toggle("hidden", !canWriteOps());
+
+    let banner = "";
+    if(fullyCleared){
+      banner = `<div class="banner b-ok"><strong>四分栏已全部核清</strong><span>已完成 op107 外部核清与 op108 独立清理验证，台架隔离已安全释放，预算预留已按实际影响结算。</span></div>`;
+    } else if(c.reconciled_op107 && !c.cleaned_op108){
+      banner = `<div class="banner b-warn"><strong>已核清外部状态（op107），但仍缺 op108 清理证据 — 禁止释放隔离</strong><span>依据 V1.2 冻结红线：核清外部结果与物理台架清理验证严格分离，未取得 op108 清理证据前租约必须维持 QUARANTINED。</span></div>`;
+    } else {
+      banner = `<div class="banner b-warn"><strong>取消处理中（ACK ≠ CANCELLED）</strong><span>外部动作 <span class="mono">${esc(c.ext_action_id)}</span> 处于 <strong>UNKNOWN</strong>，已保留预留并隔离台架；op067 SSE 待启用，当前以轮询降级刷新。</span></div>`;
+    }
+    document.getElementById("cancelStatusBanner").innerHTML = banner;
+
+    document.getElementById("cancelFourCols").innerHTML = `
+      <div class="col-panel">
+        <h4><span>① 执行状态（op118）</span><span class="tag ${fullyCleared?"t-ok":"t-warn"}">${fullyCleared?"CANCELLED":"RECONCILING"}</span></h4>
+        <div class="kv"><span class="kv-k">运行单号</span><span class="kv-v mono">${esc(c.run_id)}</span></div>
+        <div class="kv"><span class="kv-k">取消意图</span><span class="kv-v">op023/079 已受理</span></div>
+        <div class="kv"><span class="kv-k">待核外部动作</span><span class="kv-v">${c.reconciled_op107 ? "0 项" : "1 项（UNKNOWN）"}</span></div>
+      </div>
+      <div class="col-panel">
+        <h4><span>② 实际影响（op119）</span><span class="tag t-purple">含迟到成功</span></h4>
+        <div class="kv"><span class="kv-k">迟到成功样本</span><span class="kv-v">${esc(c.late_trial)}</span></div>
+        <div class="kv"><span class="kv-k">外部动作状态</span><span class="kv-v mono">${esc(c.ext_action_id)} · ${c.reconciled_op107 ? "CANCELLED（已确认）" : "UNKNOWN（待核）"}</span></div>
+      </div>
+      <div class="col-panel">
+        <h4><span>③ 资源清理（op107 / op108）</span><span class="tag ${fullyCleared?"t-ok":"t-crit"}">${fullyCleared?"RELEASED":"QUARANTINED"}</span></h4>
+        <div class="kv"><span class="kv-k">外部核清（op107）</span><span class="kv-v">${c.reconciled_op107 ? "已完成" : "待核清"}</span></div>
+        <div class="kv"><span class="kv-k">清理证据（op108）</span><span class="kv-v">${c.cleaned_op108 ? "已验（ev-clean-08）" : "缺失（禁止释放隔离）"}</span></div>
+      </div>
+      <div class="col-panel">
+        <h4><span>④ 费用核清（P14 读 Port）</span><span class="tag ${st.hasBudgetRead?"t-teal":"t-gray"}">${st.hasBudgetRead?"BUDGET_READ":"服务端不返金额"}</span></h4>
+        <div class="kv"><span class="kv-k">预留状态</span><span class="kv-v">${fullyCleared ? "已按实耗结算" : "未决预留保留中"}</span></div>
+        <div class="kv"><span class="kv-k">金额摘要</span><span class="kv-v">${st.hasBudgetRead ? `${esc(c.confirmed_amt)} 已确认 / ${fullyCleared?"¥0.00 预留":esc(c.pending_amt)}` : "无 BUDGET_READ 权限（服务端已剥离金额）"}</span></div>
+      </div>
+    `;
+
+    document.getElementById("runtimeSummaryWrap").innerHTML = `
+      <div class="record-card">
+        <div class="record-top">
+          <div class="record-badges">
+            <span class="tag t-teal mono">op118 + op119</span>
+            <span class="tag t-ok">已完成独立样本：14 / 20（锁定不变）</span>
+            <span class="tag t-warn">待技术恢复样本：6 / 20（attempt + 1）</span>
+            <span class="tag t-info">当前任务 Owner：${st.isTaskOwner ? "是（可调 op024）" : "否（仅任务 Owner 可调 op024）"}</span>
+          </div>
+        </div>
+        <div class="record-meta">已聚合 6 类闭合投影：<span class="mono">Node(3) · Trial(20) · Attempt(26) · ManualExecution(0) · ExternalAction(4) · Checkpoint(2)</span></div>
+        ${c.preview_done ? `<div class="banner b-teal" style="margin:4px 0 0;"><strong>只读预览完成（写操作 = 0）</strong><span>仅对 6 条未完成 Trial 生成技术 attempt，绝不增加独立样本数；op044 不主动 submit 或派评分。</span></div>` : ""}
+        ${c.resumed_op024 ? `<div class="banner b-ok" style="margin:4px 0 0;"><strong>op024 检查点恢复已受理</strong><span>已校验任务 owner 授权、resume_key、expected_version 与有效输入证据。</span></div>` : ""}
+      </div>
+    `;
+  }
+
+  function renderAudit(){
+    document.getElementById("cntAudit").textContent = String(st.audits.length);
+    const wrap = document.getElementById("auditListWrap");
+    if(st.uiState === "LOADING"){ wrap.innerHTML = renderSkeleton(); return; }
+    if(st.role !== "SECURITY_ADMIN" && !isAuditorRole()){
+      wrap.innerHTML = `<div class="empty-box"><h4>无审计检索权限（403）</h4><p>4.30 <span class="mono">op048</span> 仅在当前授权项目内对 <span class="mono">SECURITY_ADMIN</span> 与 <span class="mono">AUDITOR</span>（D-02）开放脱敏摘要。</p></div>`;
+      return;
+    }
+    if(st.uiState === "EMPTY_NO_DATA"){
+      wrap.innerHTML = `<div class="empty-box"><h4>当前未查询到审计摘要</h4><p>尚未产生符合当前条件的只追加审计记录。</p></div>`;
+      return;
+    }
+    const f = st.fAud;
+    const act = f.action.trim().toLowerCase();
+    const res = f.res.trim();
+    const trc = f.trace.trim();
+    const rows = st.audits.filter(e=>{
+      if(act && !e.action.toLowerCase().startsWith(act)) return false;
+      if(res && e.resource_ref !== res) return false;
+      if(trc && e.trace_id !== trc) return false;
+      if(f.outcome !== "ALL" && e.outcome !== f.outcome) return false;
+      return true;
+    });
+    if(!rows.length){
+      wrap.innerHTML = `<div class="empty-box"><h4>当前筛选无匹配审计记录</h4><p>已清空分页游标，请放宽 action 前缀或精确匹配条件。</p><button type="button" class="btn btn-brand btn-sm" data-act="clear-aud-f">清空筛选</button></div>`;
+      return;
+    }
+    wrap.innerHTML = `<div class="record-list">${rows.map(e=>`
+      <div class="record-card">
+        <div class="record-top">
+          <div class="record-badges">
+            <span class="tag ${e.outcome==="ALLOWED"?"t-ok":"t-crit"}">${esc(e.outcome)}</span>
+            <span class="tag t-info mono">${esc(e.action)}</span>
+            <span class="tag t-gray mono">${esc(e.subject)}</span>
+          </div>
+          <span class="mono" style="color:var(--subtle);">${esc(e.ts)} · ${esc(e.id)}</span>
+        </div>
+        <div class="record-meta">
+          资源：<span class="mono">${esc(e.resource_ref)}</span> · Trace：<span class="mono">${esc(e.trace_id)}</span><br/>
+          授权脱敏摘要：${esc(e.summary)}
+        </div>
+      </div>`).join("")}</div>`;
+  }
+
+  function renderAll(){
+    renderBanners();
+    renderAlerts();
+    renderOps();
+    renderCancel();
+    renderAudit();
+  }
+
+  // Modals & Business Actions
+  function openAckModal(id, btn){
+    const a = st.alerts.find(x=>x.id===id); if(!a) return;
+    openModal(`认领告警 ${a.id}（op143 · 成功 200）`, `
+      <div class="record-meta">信号：<span class="mono">${esc(a.signal)}</span> · 当前版本：<span class="mono">v${a.version}</span></div>
+      <div class="field"><label for="mAckNote">认领说明（写入 ops.alert_action）</label><textarea id="mAckNote" class="textarea">已接手排查根因并跟踪处置</textarea></div>
+    `, `<button type="button" class="btn btn-sm" id="mCancel">取消</button><button type="button" class="btn btn-brand btn-sm" id="mOk">确认认领（expected_version=${a.version}）</button>`, btn);
+    document.getElementById("mCancel").onclick = closeModal;
+    document.getElementById("mOk").onclick = ()=>{
+      const note = document.getElementById("mAckNote").value.trim() || "确认认领";
+      const ok = guardWrite("ops.alert.ack", a.resource_id, ["SECURITY_ADMIN","TECHNICAL","ROUTED_ONCALL"], ()=>{
+        if(st.role==="ROUTED_ONCALL" && st.routeRevoked) return { status:403, msg:"值班路由已撤销，禁止认领" };
+        return null;
+      });
+      closeModal();
+      if(!ok) return;
+      a.state = "ACKNOWLEDGED";
+      a.owner = st.role;
+      a.version += 1;
+      a.history_refs.push({ type:"alert.action", ref:`act-${st.seq}`, note:`${isoNow()} ${st.role} op143 CAS 认领（v${a.version-1}->v${a.version}）：${note}` });
+      addAudit("ops.alert.ack", a.resource_id, "ALLOWED", `op143 认领 ${a.id} 成功（200）`);
+      toast(`告警 ${a.id} 认领成功（200 · v${a.version}）`, "ok");
+      renderAll();
+    };
+  }
+
+  function openResolveModal(id, btn){
+    const a = st.alerts.find(x=>x.id===id); if(!a) return;
+    openModal(`核验证据结案 ${a.id}（op144 · 成功 200）`, `
+      <div class="record-meta">状态：<strong>${a.state}</strong> · 版本：<span class="mono">v${a.version}</span> · 结案后保持 <span class="mono">RESOLVED</span> 不可变</div>
+      <div class="field">
+        <label for="mEvId">关联 evidence.record UUID（须真实存在、同项目且与本故障相关）</label>
+        <input id="mEvId" class="input mono" list="evChoices" placeholder="例如 3f9a1c20-4b8d-4e5a-9c71-2a0b8c9d0e11"/>
+        <datalist id="evChoices">${Object.entries(VALID_EVIDENCES).map(([k,v])=>`<option value="${k}">${esc(v.title)}</option>`).join("")}</datalist>
+      </div>
+      <div class="field"><label for="mResReason">结案原因（必填）</label><textarea id="mResReason" class="textarea">根因已消除并通过独立证据核验</textarea></div>
+      <div id="mResErr" class="field-err" role="alert"></div>
+    `, `<button type="button" class="btn btn-sm" id="mCancel">取消</button><button type="button" class="btn btn-info btn-sm" id="mOk">核验并结案（200）</button>`, btn);
+    document.getElementById("mCancel").onclick = closeModal;
+    document.getElementById("mOk").onclick = ()=>{
+      const evId = document.getElementById("mEvId").value.trim();
+      const reason = document.getElementById("mResReason").value.trim();
+      const errEl = document.getElementById("mResErr");
+      const ok = guardWrite("ops.alert.resolve", a.resource_id, ["SECURITY_ADMIN","TECHNICAL","ROUTED_ONCALL"], ()=>{
+        if(st.role==="ROUTED_ONCALL"){
+          if(st.routeRevoked) return { status:403, msg:"值班路由已撤销，已失去处置权，须由运维接管" };
+          if(a.state==="OPEN") return { status:403, msg:"非运维角色禁止直接关闭 OPEN 告警" };
+          if(a.owner !== "ROUTED_ONCALL") return { status:403, msg:"仅可关闭本人已认领且路由仍有效的告警" };
+        }
+        if(!reason) return { status:422, msg:"结案原因去空白后不可为空" };
+        if(!UUID_RE.test(evId)) return { status:422, msg:"resolution_evidence_refs 必须为合法 UUID 格式（422）" };
+        const rec = VALID_EVIDENCES[evId];
+        if(!rec) return { status:404, msg:`证据 ${evId} 在当前项目 evidence.record 中不存在（404）` };
+        if(rec.related_signal === "UNRELATED") return { status:422, msg:"所选证据与当前故障无关，拒绝结案" };
+        return null;
+      });
+      if(!ok){ errEl.textContent = "结案未通过校验或权限守卫（详见提示与审计流）。"; return; }
+      a.state = "RESOLVED";
+      a.version += 1;
+      a.evidence_refs = [evId];
+      a.history_refs.push({ type:"alert.action", ref:`act-${st.seq}`, note:`${isoNow()} ${st.role} 核验证据 ${evId} 结案（RESOLVED 不可变）` });
+      addAudit("ops.alert.resolve", a.resource_id, "ALLOWED", `op144 核验证据 ${evId} 结案 ${a.id}（200）`);
+      closeModal();
+      toast(`告警 ${a.id} 已核验证据结案（RESOLVED 不可变）`, "ok");
+      renderAll();
+    };
+  }
+
+  function openReplayModal(eventId, btn){
+    const d = st.dlqItems.find(x=>x.event_id===eventId); if(!d) return;
+    openModal(`发起运行处置 op044(REPLAY)`, `
+      <div class="record-meta">目标事件：<span class="mono">${esc(d.event_id)}</span> · 类型：${esc(d.kind_label)}</div>
+      <div class="record-meta">封闭请求体仅含 <span class="mono">kind / scope / reason / expected_version</span>（不含 <span class="mono">request_id</span>，由服务端在 <span class="mono">202 Receipt</span> 返回）</div>
+      <div class="field"><label for="mRepReason">处置原因（去空白非空）</label><input id="mRepReason" class="input" value="核查下游恢复后按原 event_id 执行受控重放"/></div>
+      <div id="mRepErr" class="field-err" role="alert"></div>
+    `, `<button type="button" class="btn btn-sm" id="mCancel">取消</button><button type="button" class="btn btn-brand btn-sm" id="mOk">提交 op044（返回 202 Receipt）</button>`, btn);
+    document.getElementById("mCancel").onclick = closeModal;
+    document.getElementById("mOk").onclick = ()=>{
+      const reason = document.getElementById("mRepReason").value.trim();
+      const ok = guardWrite("ops.operation.replay", `outbox:${d.event_id}`, ["SECURITY_ADMIN","TECHNICAL"], ()=>{
+        if(!reason) return { status:422, msg:"reason 去空白后不可为空" };
+        return null;
+      });
+      if(!ok){ document.getElementById("mRepErr").textContent = "提交已被拦截。"; return; }
+      const srvReqId = `req-srv-${st.seq}`;
+      const opId = `op-${st.seq}`;
+      d.replayed += 1;
+      if(d.inbox_applied){
+        addAudit("ops.operation.replay", `outbox:${d.event_id}`, "ALLOWED", `op044 受理(Receipt ${srvReqId})：目标已在 Inbox 幂等命中，零重复副作用`);
+        closeModal();
+        toast(`202 Receipt(${srvReqId})：Inbox 已幂等命中，零重复业务副作用`, "ok");
+        renderAll();
+        return;
+      }
+      st.opsJobs.unshift({
+        id: opId, request_id: srvReqId, kind: "REPLAY", status: "QUEUED", progress: 25,
+        actor: st.role, evidence_ref: null, note: `已通过 eval_control 排队（按 ${d.consumer} 重驱，重置 PENDING 只算排队）`
+      });
+      addAudit("ops.operation.replay", `outbox:${d.event_id}`, "ALLOWED", `op044(REPLAY) 受理成功，服务端 202 Receipt request_id=${srvReqId}`);
+      closeModal();
+      toast(`202 Receipt 已受理（服务端 request_id=${srvReqId}），请在下方 op045 追踪独立完成证据`, "ok");
+      renderAll();
+    };
+  }
+
+  function openRuleModal(ruleId, btn){
+    const r = ruleId ? st.rules.find(x=>x.id===ruleId) : null;
+    openModal(r ? `编辑告警规则 ${r.id}（op145）` : "新建告警规则（op145 · expected_version=0）", `
+      <div class="field"><label for="mRuleSig">信号枚举</label><input id="mRuleSig" class="input mono" value="${r?esc(r.signal):"SCORER_UNAVAILABLE"}" ${r?"readonly":""}/></div>
+      <div class="field"><label for="mRuleVal">单条件阈值（十进制字符串）</label><input id="mRuleVal" class="input mono" value="${r?esc(r.value):"3.0"}"/></div>
+      <div class="field"><label for="mRuleCd">冷却期（秒）</label><input id="mRuleCd" type="number" class="input" value="${r?r.cooldown_sec:600}"/></div>
+    `, `<button type="button" class="btn btn-sm" id="mCancel">取消</button><button type="button" class="btn btn-brand btn-sm" id="mOk">保存规则（200）</button>`, btn);
+    document.getElementById("mCancel").onclick = closeModal;
+    document.getElementById("mOk").onclick = ()=>{
+      const val = document.getElementById("mRuleVal").value.trim();
+      const cd = Number(document.getElementById("mRuleCd").value) || 600;
+      const sig = document.getElementById("mRuleSig").value.trim() || "CUSTOM";
+      const ok = guardWrite("ops.alert_rule.upsert", r ? r.id : "rule-new", ["SECURITY_ADMIN"], ()=>{
+        if(!/^\d+(\.\d+)?$/.test(val)) return { status:422, msg:"threshold.value 必须为十进制数字字符串" };
+        return null;
+      });
+      closeModal();
+      if(!ok) return;
+      if(r){ r.value = val; r.cooldown_sec = cd; r.version += 1; addAudit("ops.alert_rule.upsert", r.id, "ALLOWED", `op145 更新 ${r.id} 至 v${r.version}（200）`); }
+      else { const nid = `rule-new-${st.rules.length+1}`; st.rules.unshift({ id:nid, signal:sig, metric:"error_count", op:">=", value:val, window_sec:60, cooldown_sec:cd, version:1, route:"站内运维兜底" }); addAudit("ops.alert_rule.upsert", nid, "ALLOWED", `op145 新建 ${nid}（200）`); }
+      toast("op145 规则保存成功（200）", "ok");
+      renderAll();
+    };
+  }
+
+  function bind(){
+    document.getElementById("roleSelect").onchange = (e)=>{
+      st.role = e.target.value;
+      toast(`已切换登录身份：${st.role}`);
+      renderAll();
+    };
+    document.querySelectorAll(".tab-btn").forEach(b=>b.onclick = ()=>{
+      st.activeTab = b.dataset.tab;
+      document.querySelectorAll(".tab-btn").forEach(x=>{ const on = x===b; x.classList.toggle("active",on); x.setAttribute("aria-selected",on?"true":"false"); });
+      document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active", v.id === "view-"+st.activeTab));
+    });
+    document.querySelectorAll("[data-alert-sub]").forEach(b=>b.onclick = ()=>{
+      st.alertSub = b.dataset.alertSub;
+      document.querySelectorAll("[data-alert-sub]").forEach(x=>x.classList.toggle("active", x===b));
+      document.getElementById("alertSubList").classList.toggle("hidden", st.alertSub !== "list");
+      document.getElementById("alertSubRules").classList.toggle("hidden", st.alertSub !== "rules");
+    });
+
+    document.getElementById("fAlertState").onchange = e=>{ st.fAlert.state = e.target.value; renderAlerts(); };
+    document.getElementById("fAlertSev").onchange = e=>{ st.fAlert.sev = e.target.value; renderAlerts(); };
+    document.getElementById("fAlertQ").oninput = e=>{ st.fAlert.q = e.target.value; renderAlerts(); };
+    document.getElementById("btnClearAlertF").onclick = clearAlertF;
+
+    document.getElementById("fAudAction").oninput = e=>{ st.fAud.action = e.target.value; renderAudit(); };
+    document.getElementById("fAudRes").oninput = e=>{ st.fAud.res = e.target.value; renderAudit(); };
+    document.getElementById("fAudTrace").oninput = e=>{ st.fAud.trace = e.target.value; renderAudit(); };
+    document.getElementById("fAudOutcome").onchange = e=>{ st.fAud.outcome = e.target.value; renderAudit(); };
+    document.getElementById("btnClearAudF").onclick = clearAudF;
+
+    document.getElementById("btnNewRule").onclick = e=>openRuleModal(null, e.currentTarget);
+
+    document.getElementById("btnReconcile").onclick = ()=>{
+      if(!guardWrite("ops.operation.reconcile", "external_action:ext-act-88", ["SECURITY_ADMIN","TECHNICAL"])) return;
+      st.cancel.reconciled_op107 = true;
+      addAudit("ops.operation.reconcile", "external_action:ext-act-88", "ALLOWED", "事务外先 query 完成 op107 核清；待 op108 清理证据后才可释放隔离");
+      toast("op107 外部核清完成！注意：缺 op108 清理证据前租约维持 QUARANTINED", "warn");
+      renderAll();
+    };
+    document.getElementById("btnVerifyCleanup").onclick = ()=>{
+      if(!guardWrite("resource.cleanup.verify", "resource:HIL-03", ["SECURITY_ADMIN","TECHNICAL"])) return;
+      st.cancel.cleaned_op108 = true;
+      addAudit("resource.cleanup.verify", "resource:HIL-03", "ALLOWED", "已登记 op108 独立清理核验证据 ev-clean-08");
+      toast("op108 清理证据已核验，若 op107 同步核清则安全释放隔离", "ok");
+      renderAll();
+    };
+    document.getElementById("btnDryRunPreview").onclick = ()=>{
+      st.cancel.preview_done = true;
+      toast("只读恢复预览已生成（零数据库写入）", "ok");
+      renderCancel();
+    };
+    document.getElementById("btnCheckpointResume").onclick = ()=>{
+      const ok = guardWrite("workflow.checkpoint.resume", "run:RUN-20261229-01", ["SECURITY_ADMIN","TECHNICAL","ROUTED_ONCALL"], ()=>{
+        if(!st.isTaskOwner) return { status:403, msg:"op024 检查点恢复保留任务 owner 授权，运维身份不自动获得恢复权" };
+        return null;
+      });
+      if(!ok) return;
+      st.cancel.resumed_op024 = true;
+      addAudit("workflow.checkpoint.resume", "run:RUN-20261229-01", "ALLOWED", "任务 owner 校验通过，op024 恢复受理（技术 attempt+1，独立样本数不变）");
+      toast("op024 检查点恢复已受理（技术 attempt+1，独立样本数不变）", "ok");
+      renderAll();
+    };
+
+    // QA Panel controls
+    document.getElementById("qaToggleBudget").onclick = ()=>{ st.hasBudgetRead = !st.hasBudgetRead; toast(`BUDGET_READ 已切换为：${st.hasBudgetRead?"已授权":"未授权"}`); renderAll(); };
+    document.getElementById("qaToggleRouteRevoke").onclick = ()=>{ st.routeRevoked = !st.routeRevoked; toast(`路由撤销态：${st.routeRevoked?"已撤销":"有效"}`); renderAll(); };
+    document.getElementById("qaToggleTaskOwner").onclick = ()=>{ st.isTaskOwner = !st.isTaskOwner; toast(`当前身份是否为任务 Owner：${st.isTaskOwner?"是":"否"}`); renderAll(); };
+    document.getElementById("qaToggleCas409").onclick = ()=>{ st.injectCas409 = !st.injectCas409; renderBanners(); };
+    document.getElementById("qaUiState").onchange = e=>{ st.uiState = e.target.value; renderAll(); };
+    document.getElementById("qaTriggerRecurrence").onclick = ()=>{
+      const prev = st.alerts.find(a=>a.state==="RESOLVED");
+      if(!prev) return;
+      const nid = `alt-20261229-${st.seq}`;
+      st.alerts.unshift({
+        id: nid, signal: prev.signal, dedup_key: `${prev.dedup_key}:r${st.seq}`,
+        title: `${prev.title.replace("（历史已结案单，不可变）","")}（复发新建关联单）`,
+        severity: prev.severity, state: "OPEN", version: 1, resource_id: prev.resource_id, owner: null,
+        previous_alert_id: prev.id, evidence_refs: [],
+        history_refs: [
+          { type:"alert.previous", ref: prev.id, note:`关联前单（保持 RESOLVED 不可变）` },
+          { type:"alert.action", ref:`act-${st.seq}`, note:`${isoNow()} 同事务写 ops.alert 与 alert.raised Outbox` }
+        ]
+      });
+      addAudit("ops.alert.raised", prev.resource_id, "ALLOWED", `故障复发新建关联告警 ${nid}（前单 ${prev.id} 保持 RESOLVED 不可变）`);
+      toast(`已按 op144 新建关联 OPEN 告警 ${nid}（旧单 ${prev.id} 保持 RESOLVED 不可变）`, "warn");
+      renderAll();
+    };
+    document.getElementById("qaTriggerEscalate").onclick = ()=>{
+      const a = st.alerts.find(x=>x.id==="alt-20261229-05"); if(!a) return;
+      a.severity = "CRITICAL"; a.version += 1;
+      a.history_refs.push({ type:"alert.action", ref:`act-${st.seq}`, note:`${isoNow()} 严重度升级至 CRITICAL（突破冷却、保留既有认领人 ${a.owner}）` });
+      addAudit("ops.alert.escalated", a.resource_id, "ALLOWED", `告警 ${a.id} 突破冷却升级为 CRITICAL，保留既有认领人 ${a.owner}`);
+      toast(`告警 ${a.id} 已突破冷却升级为 CRITICAL，并保留既有认领人`, "warn");
+      renderAll();
+    };
+    document.getElementById("qaTriggerInboxConflict").onclick = ()=>{
+      const nid = `alt-inbox-${st.seq}`;
+      st.alerts.unshift({
+        id: nid, signal: "ARTIFACT_HASH_MISMATCH", dedup_key: `inbox:report-dispatcher:9a4d2c10`,
+        title: "后台 Inbox 同 event_id 异摘要冲突（已回滚业务并独立事务隔离告警）",
+        severity: "CRITICAL", state: "OPEN", version: 1, resource_id: "inbox:report-dispatcher:9a4d2c10", owner: null,
+        previous_alert_id: null, evidence_refs: [],
+        history_refs: [{ type:"alert.action", ref:`act-${st.seq}`, note:`${isoNow()} 业务事务已回滚，独立事务落拒绝审计与 CRITICAL 告警并终止重投` }]
+      });
+      addAudit("integration.inbox.hash_conflict", "inbox:report-dispatcher:9a4d2c10", "DENIED", "异步 MQ 同 event_id 异摘要：回滚业务→独立事务持久化拒绝与 CRITICAL 告警并终止重投");
+      toast("后台 Inbox 异摘要冲突：业务回滚，独立事务已落 CRITICAL 告警并终止重投", "err");
+      renderAll();
+    };
+    document.getElementById("qaReset").onclick = ()=>{
+      st = initState();
+      document.getElementById("roleSelect").value = st.role;
+      document.getElementById("qaUiState").value = st.uiState;
+      clearAlertF(); clearAudF();
+      toast("已重置演示数据");
+      renderAll();
+    };
+
+    // Delegated clicks
+    document.querySelector(".wrap").addEventListener("click", e=>{
+      const btn = e.target.closest("[data-act]"); if(!btn) return;
+      const act = btn.dataset.act, id = btn.dataset.id;
+      if(act==="clear-alert-f") clearAlertF();
+      else if(act==="clear-aud-f") clearAudF();
+      else if(act==="ack-alert") openAckModal(id, btn);
+      else if(act==="resolve-alert") openResolveModal(id, btn);
+      else if(act==="edit-rule") openRuleModal(id, btn);
+      else if(act==="open-replay") openReplayModal(id, btn);
+      else if(act==="finish-job"){
+        const j = st.opsJobs.find(x=>x.id===id); if(!j) return;
+        j.status = "SUCCEEDED"; j.progress = 100; j.evidence_ref = `ev-inbox-${st.seq}`; j.note = "目标消费者 Inbox 独立完成证据已落盘";
+        const d = st.dlqItems.find(x=>j.note.includes(x.consumer));
+        if(d) d.inbox_applied = true;
+        addAudit("ops.operation.completed", j.id, "ALLOWED", `独立完成证据 ${j.evidence_ref} 落盘，op045 推进至 SUCCEEDED`);
+        toast(`作业 ${j.id} 已凭独立证据推进至 SUCCEEDED`, "ok");
+        renderAll();
+      } else if(act==="view-history"){
+        const a = st.alerts.find(x=>x.id===id); if(!a) return;
+        openModal(`历史引用链 history_refs · ${a.id}（复用 op142，不新增接口）`, `
+          <div class="record-list">${a.history_refs.map(h=>`
+            <div class="record-card">
+              <div class="record-top"><span class="tag ${h.type==="alert.previous"?"t-purple":"t-info"} mono">${esc(h.type)}</span><span class="mono">${esc(h.ref)}</span></div>
+              <div class="record-meta">${esc(h.note)}</div>
+            </div>`).join("")}</div>
+        `, `<button type="button" class="btn btn-brand btn-sm" id="mOk">关闭</button>`, btn);
+        document.getElementById("mOk").onclick = closeModal;
+      }
+    });
+
+    document.getElementById("modalCloseBtn").onclick = closeModal;
+    document.getElementById("modalBg").onclick = e=>{ if(e.target===e.currentTarget) closeModal(); };
+    document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeModal(); });
+  }
+
+  function clearAlertF(){ st.fAlert={state:"ALL",sev:"ALL",q:""}; document.getElementById("fAlertState").value="ALL"; document.getElementById("fAlertSev").value="ALL"; document.getElementById("fAlertQ").value=""; renderAlerts(); }
+  function clearAudF(){ st.fAud={action:"",res:"",trace:"",outcome:"ALL"}; document.getElementById("fAudAction").value=""; document.getElementById("fAudRes").value=""; document.getElementById("fAudTrace").value=""; document.getElementById("fAudOutcome").value="ALL"; renderAudit(); }
+
+  st = initState();
+  bind();
+  renderAll();
+})();
+</script>
+</body>
+</html>
