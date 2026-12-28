@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P14 预算与成本 · 三种项目级管理模式细化 PRD（V2.6-R2-draft）</title>
+<style>
+:root{--paper:#fff;--surface:#f8fafc;--ink:#0f172a;--ink2:#334155;--mute:#475569;--hair:#cbd5e1;--hair-s:#e2e8f0;--accent:#0f766e;--accent-soft:#f0fdfa;--accent-t:#115e59;--blue:#1d4ed8;--blue-soft:#eff6ff;--warn:#92400e;--warn-soft:#fffbeb;--err:#991b1b;--err-soft:#fef2f2;--ok:#065f46;--ok-soft:#ecfdf5;}
+*{box-sizing:border-box;overflow-wrap:anywhere}
+html{scroll-behavior:smooth}
+body{margin:0;padding:24px clamp(14px,3.5vw,48px) 64px;background:var(--paper);color:var(--ink);font:14.5px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.layout{max-width:1380px;margin:0 auto;display:grid;grid-template-columns:236px minmax(0,1fr);gap:32px;align-items:start}
+.toc{position:sticky;top:18px;max-height:calc(100vh - 36px);overflow-y:auto;padding-right:12px;border-right:1px solid var(--hair-s)}
+.toc-brand{font-size:13px;font-weight:700;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--hair-s)}
+.toc-brand span{display:block;font-size:12px;font-weight:500;color:var(--mute);margin-top:2px}
+.toc a{display:block;padding:6px 8px;font-size:12.6px;color:var(--ink2);text-decoration:none;border-left:2px solid transparent;border-radius:0 6px 6px 0}
+.toc a:hover{background:var(--accent-soft);color:var(--accent-t);border-left-color:var(--accent)}
+.doc{min-width:0}
+.hero{padding-bottom:18px;border-bottom:2px solid var(--ink)}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px 14px;font-size:12.4px;color:var(--mute);margin-bottom:8px}
+h1{margin:0 0 8px;font-size:clamp(24px,3vw,34px);line-height:1.22}
+.hero-sub{font-size:15px;font-weight:600;color:var(--accent-t);margin:0 0 12px}
+.status-band{margin:14px 0 0;padding:12px 16px;background:var(--accent-soft);border-left:4px solid var(--accent);color:var(--accent-t);font-size:13.6px}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 4px;padding:12px 0;border-top:1px solid var(--hair-s);border-bottom:1px solid var(--hair-s)}
+.kpi-num{font-size:21px;font-weight:700;color:var(--ink)}
+.kpi-label{font-size:12px;color:var(--mute);margin-top:3px}
+section{margin-top:38px;padding-top:14px;border-top:1px solid var(--hair-s)}
+section:first-of-type{margin-top:22px;border-top:none;padding-top:0}
+h2{margin:0 0 12px;font-size:21px;color:var(--ink);scroll-margin-top:16px}
+h3{margin:20px 0 8px;font-size:16px;color:var(--accent-t);scroll-margin-top:16px}
+p,li{color:var(--ink2)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#f1f5f9;color:#0f172a;padding:1px 5px;border-radius:3px}
+pre{background:#0f172a;color:#e2e8f0;padding:13px;border-radius:8px;overflow-x:auto;font-size:12.2px;line-height:1.55}
+.callout{margin:12px 0;padding:11px 14px;border-left:3px solid var(--accent);background:var(--accent-soft);font-size:13.6px}
+.callout-warn{border-left-color:#d97706;background:var(--warn-soft);color:var(--warn)}
+.table-wrap{margin:12px 0 18px;overflow-x:auto;border-top:2px solid var(--ink);border-bottom:1px solid var(--hair)}
+table{width:100%;border-collapse:collapse;font-size:12.6px;line-height:1.52;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--hair-s)}
+th{background:var(--surface);font-weight:700;color:var(--ink);font-size:12px}
+.p0{color:var(--err);font-weight:700} .p1{color:var(--blue);font-weight:700}
+.badge{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700}
+.b-m1{background:#f1f5f9;color:#334155} .b-m2{background:#dbeafe;color:#1e40af} .b-m3{background:#ccfbf1;color:#115e59}
+.b-new{background:#d1fae5;color:#065f46} .b-dec{background:#fef3c7;color:#92400e} .b-v2{background:#fee2e2;color:#991b1b}
+figure{margin:16px 0 22px;padding:12px 0;border-top:1px solid var(--hair-s);border-bottom:1px solid var(--hair-s)}
+figure svg{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--hair-s);border-radius:8px;cursor:zoom-in}
+figure svg:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.fig-title{font-size:15px;font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.fig-hint{font-size:11.5px;font-weight:500;color:var(--mute)}
+figcaption{margin-top:7px;font-size:12.2px;color:var(--mute)}
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+.filter-bar input,.filter-bar select{padding:6px 10px;border:1px solid var(--hair);border-radius:6px;font-size:12.8px;max-width:100%}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal-bg.open{display:flex}
+.modal-box{background:#fff;border-radius:12px;max-width:96vw;max-height:92vh;overflow:auto;padding:16px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.modal-close{position:sticky;top:0;float:right;padding:5px 11px;border-radius:6px;border:1px solid var(--hair);background:#fff;cursor:pointer;font-weight:700}
+@media(max-width:960px){.layout{grid-template-columns:1fr}.toc{position:static;border-right:none;border-bottom:1px solid var(--hair-s);display:flex;flex-wrap:wrap;gap:4px 10px;padding-bottom:10px}.toc-brand{width:100%}.kpi-strip{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.kpi-strip{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc" aria-label="文档目录">
+    <div class="toc-brand">AI 评测平台 · P14<span>V2.6-R2 三种项目级管理模式</span></div>
+    <a href="#s1">01 业务背景、作用域与场景</a>
+    <a href="#s2">02 目标、角色、批次与术语</a>
+    <a href="#s3">03 架构图与 6 边状态迁移表</a>
+    <a href="#s4">04 模式配置、执行与落账迁移</a>
+    <a href="#s5">05 单价扩展候选 DEC-P14-04</a>
+    <a href="#s6">06 模块交接、OpenAPI 与样例</a>
+    <a href="#s7">07 性能安全与错误码对照</a>
+    <a href="#s8">08 验收矩阵（22 条全展开）</a>
+    <a href="#app">附录 待裁决与 AIEV-259 替代</a>
+  </nav>
+
+  <main class="doc">
+    <header class="hero">
+      <div class="hero-meta">
+        <span>版本：V2.6-R2-draft（待独立复验）</span>
+        <span>代码基线：ai-evaluation-platform integration/aiev41-v0.1-baseline@34f8422</span>
+        <span>关联：AIEV-259 V1.19-draft（③④⑤ 作用域对齐）</span>
+        <span>日期：2026-12-27</span>
+        <span>最终验收：龙海燕 · 负责：姜都 · 编写：Product Manager</span>
+        <span><a href="./index.html" style="color:var(--accent-t);font-weight:700">打开配套高保真原型</a></span>
+      </div>
+      <h1>P14 预算与成本 · 三种项目级管理模式细化 PRD（V2.6-R2）</h1>
+      <p class="hero-sub">项目级作用域（AIEV-259 ③④⑤）显式拆分为「不管控 / 仅统计成本 / 强制预算管控」，引入 TRACKING_ACCOUNT 闭环无正式账户落账、全量存量账户无损迁移、归档只读守卫与全量 22 条可检验收矩阵</p>
+      <div class="status-band">
+        <strong>R2 修订声明：</strong>完整闭环 PRD-UIUX-Reviewer 主审（<code>REV-P14-01</code>～<code>08</code>）与 Product Owner 协同意见；保留 <code>AIEV-16</code> V2.5-R4 与 <code>V2.6-R1-draft</code> 原件不覆盖；严格继承 12-23 方案 B（V1 零设备计费）、D-01/D-02 确认裁决、V1 无增额审批流、<code>FE08⑤</code> 物理单资源隔离门控、<code>AC-V2-13</code> 700/820 核清与三维度实时撤权。4 项待裁决（<code>DEC-P14-04</code>～<code>07</code>）待 R2 复验通过后呈报龙海燕终审。
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi-item"><div class="kpi-num">3 种模式</div><div class="kpi-label">仅覆盖 AIEV-259 ③④⑤ 项目级作用域</div></div>
+        <div class="kpi-item"><div class="kpi-num">双账户类型</div><div class="kpi-label">FORMAL_BUDGET 与 TRACKING_ACCOUNT 语义强隔离</div></div>
+        <div class="kpi-item"><div class="kpi-num">0 元 / 0 条</div><div class="kpi-label">三模式下 V1 设备 EVT-01 · 账单 · EV13 恒为 0</div></div>
+        <div class="kpi-item"><div class="kpi-num">22 条 AC</div><div class="kpi-label">AC-V2-01~15 + AC-V2-16~22 逐条独立可检</div></div>
+      </div>
+    </header>
+
+    <section id="s1">
+      <h2>1　用户要完成什么</h2>
+      <h3>1.1　为什么做与 AIEV-259 作用域边界</h3>
+      <p>在现行集成基线 <code>ai-evaluation-platform@34f8422</code>（原 <code>AIEV-16</code> 合入提交 <code>34ac3c38</code>）中，预算管控无项目级前台配置入口，仅靠后台是否建户隐式判定。本版通过显式枚举 <code>budget_control_mode</code> 打通「不管控 / 仅统计成本 / 强制预算管控」闭环，并划清与 <code>AIEV-259</code>（<code>V1.19-draft</code>）的硬边界：</p>
+      <ul>
+        <li><strong>严格项目级作用域（③④⑤）</strong>：<code>budget_control_mode</code> 仅覆盖具备 <code>project_id</code> 的 <strong>③ 已关联项目、④ 待关联独立项目、⑤ 企业评测中心选型项目</strong>。</li>
+        <li><strong>严禁改动 ①② 探索池</strong>：无 <code>project_id</code> 的 <strong>① 个人探索（12 元探索池）</strong> 与 <strong>② 部门未立项探索（38 元探索池）</strong> 继续受 <code>BLK-01</code> 与 <code>DEC-01/P-DEC-01</code> 探索池限额计费管控，绝非项目级 <code>UNMANAGED</code>。</li>
+        <li><strong>四条款同步替代</strong>：待龙海燕终审批准本案后，在项目级作用域同步替代 <code>AIEV-259</code> 的 <code>P-DEC-02</code>、<code>SW-05</code>、<code>SW-07</code>、<code>EX-17</code>（详见附录 B）。</li>
+      </ul>
+
+      <h3>1.2　首批场景与贯穿示例（三项目并存合成基线）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>场景 ID</th><th>合成项目与初始模式</th><th>操作主线</th><th>成功标志</th><th>失败恢复</th></tr></thead>
+          <tbody>
+            <tr><td><code>SC-01</code></td><td><code>PRJ-EXP</code> 语音探索项目<br><span class="badge b-m1">不管控 UNMANAGED</span></td><td>林工启动 <code>TASK-301</code>，产生 <code>40k Token</code> 用量 <code>USG-EXP-01</code></td><td>预检/启动零预留、缺价不阻断；原始用量入库；流水与 P08 标「不管控·未计价」，零计费凭证、零计费 <code>EV13</code>、绝不捏造 <code>¥0</code></td><td>撤权/无启动权 <code>403</code>；占 <code>HIL-03</code> 仍走单资源租约</td></tr>
+            <tr><td><code>SC-02</code></td><td><code>PRJ-CAR</code> 车载语音大模型评测<br><span class="badge b-m2">仅统计成本 COST_TRACKING_ONLY</span></td><td>已开正式户 <code>L=¥10,000</code>（初始 <code>C=¥6,200</code>），设参考上限 <strong><code>¥8,000</code></strong>、预警线 <strong><code>80%</code></strong>；<code>USG-TOK-25</code> 入账 <code>¥250</code>（达 <code>80.6%</code>），再推高超 <code>¥8,000</code></td><td>达 <code>80%</code> 即刻触发橙色一级参考预警；达 <code>100%</code> 触发超参考上限二级告警；两次启动零预留放行，写 <code>LED-2026-901</code> 并发四字段 <code>EV13</code>，<strong><code>EVT-03a</code> 恒为 0</strong></td><td>缺单价按 <code>DEC-P14-06</code> 不阻断启动，落 <code>UNPRICED</code>（禁显 <code>¥0</code>，超 24h 告警定价员）待补价补计</td></tr>
+            <tr><td><code>SC-03</code></td><td><code>PRJ-EXP</code>（未开户）/ <code>PRJ-CAR</code>（已开户）/ 耗尽户 / 归档项目</td><td><code>PRJ-EXP</code> 带参（参考上限 <code>¥5,000</code>、预警线 <code>75%</code>）切仅统计；未开户或 <code>A≤0</code> 升强控；已归档项目改配置；并发旧版本提交</td><td>切仅统计自动建 <code>TRACKING_ACCOUNT</code> 并精确落盘 <code>5000/75%</code>；未开户 <code>422 BUDGET_ACCOUNT_REQUIRED</code>；<code>A≤0</code> <code>422 BUDGET_BALANCE_EXHAUSTED</code>；归档 <code>409 PROJECT_ARCHIVED</code>；旧版本 <code>409 VERSION_CONFLICT</code></td><td>历史账本零改动，全部拒绝写入审计日志</td></tr>
+            <tr><td><code>SC-04</code></td><td><code>PRJ-ENT</code> 企业智能体可靠性评测<br><span class="badge b-m3">强制预算管控 STRICT_BUDGET_CONTROL</span></td><td>赵负责人尝试降级 → 陈管理员在 <code>R=600, P=200</code> 降级 → 核清 <code>R=0, P=0</code> 后填原因 ≥5 字降级</td><td>负责人/<code>OPS</code>/<code>VIEWER</code>/审计员 <code>403</code>；<code>R&gt;0</code> 返回 <code>409 ACTIVE_RESERVATIONS_EXIST</code>；核清填因降级成功，<code>LED-2026-888</code> 永久不变，历史 <code>UNPRICED</code>/<code>PENDING_AUDIT</code> 仍按原模式收口</td><td>原因不足 5 字 <code>422</code>；全部 403/409/422 均写审计记录</td></tr>
+            <tr><td><code>SC-05</code></td><td>三项目 × 五身份 × 三维度撤权 × 物理 <code>HIL-03</code></td><td><code>PRJ-EXP</code> 获租 <code>HIL-03</code> 派发后切 <code>PRJ-ENT</code> 核验门控；撤财务读权改 <code>PRJ-CAR</code> 预警线 <code>80→85</code>；<code>503</code> 测试全部写动作</td><td><code>PRJ-ENT</code> 见 <code>LEASED_OTHER</code> 且计数独立为 <code>0</code>（耗尽停派禁点启动）；撤财务读权改预警线<strong>绝不清空原参考上限 <code>¥8,000</code></strong>；<code>503</code> 阻断启动、切模式、发单价与 P02 确认</td><td>切身份/撤权即清提示；撤财务读权刷新持久</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="s2">
+      <h2>2　目标、三模式全景、角色矩阵、批次与术语</h2>
+      <h3>2.1　业务目标与衡量口径</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>目标</th><th>衡量口径与样本条件</th><th>阈值与来源</th><th>测量方式</th><th>关联 AC</th></tr></thead>
+          <tbody>
+            <tr><td>消除隐式开户管控黑盒</td><td>100% 活跃项目（AIEV-259 ③④⑤）具显式 <code>budget_control_mode</code> 且双入口同源</td><td>100%</td><td>双入口接口与页面核对</td><td><code>AC-V2-16</code>、<code>AC-V2-21</code></td></tr>
+            <tr><td>三模式执行与落账零冲突</td><td>不管控零计费凭证；仅统计（含无正式户 <code>TRACKING_ACCOUNT</code>）零预留零 <code>EVT-03a</code>；强控并发防超支</td><td>0 串扰、0 Schema 冲突</td><td>三模式对照 + 并发压测</td><td><code>AC-V2-03</code>、<code>AC-V2-17</code>、<code>AC-V2-18</code></td></tr>
+            <tr><td>财务守恒与存量零绕过</td><td>历史 <code>LED-*</code> 变更 = 0；<code>R&gt;0/P&gt;0</code> 降级放行 = 0；存量耗尽/到期账户 100% 回填强控；归档写入放行 = 0</td><td>0 脏账、0 绕过</td><td>6 边切换 + 归档/迁移验证</td><td><code>AC-V2-19</code>、<code>AC-V2-20</code>、<code>AC-V2-22</code></td></tr>
+            <tr><td>兼容 V2.5-R4 与方案 B</td><td><code>AC-V2-01~15</code> 零回退；三模式设备 <code>EVT-01/账单/EV13 = 0</code></td><td>100% 回归</td><td>Playwright + 后端回归</td><td><code>AC-V2-01~15</code>、<code>AC-V2-22</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2.2　三种项目级管理模式全景对照</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>能力维度</th><th><span class="badge b-m1">不管控</span> <code>UNMANAGED</code></th><th><span class="badge b-m2">仅统计成本（推荐默认）</span> <code>COST_TRACKING_ONLY</code></th><th><span class="badge b-m3">强制预算管控</span> <code>STRICT_BUDGET_CONTROL</code></th></tr></thead>
+          <tbody>
+            <tr><td><strong>记录原始用量</strong></td><td>✅ 完整记录（Token / P07 工时 / 设备本地时段）</td><td>✅ 完整记录</td><td>✅ 完整记录</td></tr>
+            <tr><td><strong>计算成本与落账模型</strong></td><td>❌ 不计价、不写凭证（标 <code>UNMANAGED_USAGE_ONLY</code>）</td><td>✅ 按 <code>occurred_at</code> 入账写 <code>LED-*</code>（无正式户自动挂 <code>TRACKING_ACCOUNT</code>，有正式户复用 <code>FORMAL_BUDGET</code>）</td><td>✅ 入账写 <code>LED-*</code> 并核销预留 <code>R</code>（强制挂载 <code>FORMAL_BUDGET</code>）</td></tr>
+            <tr><td><strong>正式预算账户与 <code>A &gt; 0</code></strong></td><td>❌ 不需要（历史账户保留只读）</td><td>❌ 可选（参考线 <code>warning_percent</code> 一级预警 / <code>100%</code> 二级告警，绝不拦截）</td><td>✅ 强制必需 <code>FORMAL_BUDGET</code>、<code>L &gt; 0</code>、有效周期且切入时 <code>A &gt; 0</code></td></tr>
+            <tr><td><strong>启动前预检 <code>API-04</code></strong></td><td>直接放行，不查单价不查余额</td><td>返回非设备估价 <code>[min, max]</code>，不因额度拦截；缺价推荐告警不阻断（<code>DEC-P14-06</code>）</td><td>校验单价、账户、非停派与 <code>A ≥ max</code>；缺价/耗尽/超额硬阻断</td></tr>
+            <tr><td><strong>正式启动 <code>API-05</code> 与冻结</strong></td><td>零预留（<code>R=0</code>），不锁账户</td><td>零预留（<code>R=0</code>），记录运行快照（模式 + 账户 ID）</td><td>固定锁序原子冻结 <code>R</code>，同键回执不可变，多运行隔离</td></tr>
+            <tr><td><strong>超预算拦截与 <code>EVT-03a</code></strong></td><td>❌ 永不拦截、永不发 <code>EVT-03a</code></td><td>❌ 永不拦截、永不发 <code>EVT-03a</code></td><td>✅ 真实消耗使 <code>A</code> 首次由 <code>&gt;0</code> 跨至 <code>≤0</code> 单次触发 <code>EVT-03a</code></td></tr>
+            <tr><td><strong>P08 <code>EV13</code> 与展示口径</strong></td><td>不发计费 <code>EV13</code>；流水与 P08 标「不管控·未计价」禁显 <code>¥0</code>；设备费 = 0</td><td>入账发四字段 <code>EV13</code>；<code>UNPRICED</code> 标「待补价」禁显 <code>¥0</code>（超 24h 告警）；设备费 = 0</td><td>入账发四字段 <code>EV13</code>；设备费 = 0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2.2.1　角色权限矩阵、三阶段映射与职责分离（继承 D-01 / D-02 &amp; AIEV-259 §2.2.1）</h3>
+      <div class="callout">
+        <strong>三阶段与 D-02 职责分离映射：</strong>「获该项目授权的平台管理员」对应 <code>AIEV-259 §2.2.1</code> 的 S1 <code>SECURITY_ADMIN</code> / S3 <code>BUDGET_APPROVER</code>；按 <code>D-02</code> 与 <code>PRICE_APPROVER</code>（单价发布）、<code>AUDITOR</code>（只读审计）<strong>三者互不兼授</strong>。原型中「陈管理员」兼持降级与定价权仅为合成演示组合身份，生产/S3 须由不同自然人分持。
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>角色 / 身份</th><th>可见项目</th><th>查看模式</th><th>向上收紧</th><th>向下放宽/降级</th><th>改预警/参考线</th><th>单价配置台</th><th>启动/改范围</th></tr></thead>
+          <tbody>
+            <tr><td>项目成员（林工）</td><td>仅 <code>PRJ-EXP</code>、<code>PRJ-CAR</code></td><td>✅（无财务读权仅见模式名）</td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>✅ 所属项目</td></tr>
+            <tr><td>项目负责人（赵负责人）</td><td><code>PRJ-EXP / CAR / ENT</code></td><td>✅</td><td>✅（升强控须已开正式户且 <code>A&gt;0</code>）</td><td>❌ 受控禁降（<code>DEC-P14-07</code>）</td><td>✅（无财务读权禁清参考上限）</td><td>❌ <code>403</code></td><td>✅ 所属项目</td></tr>
+            <tr><td>全授权管理员（陈管理员 · 演示组合身份；生产为 S1 <code>SECURITY_ADMIN</code> / S3 <code>BUDGET_APPROVER</code> + 独立 <code>PRICE_APPROVER</code>）</td><td>已授权三项目</td><td>✅</td><td>✅</td><td>✅（原因 ≥5 字且 <code>R=0,P=0</code>）</td><td>✅</td><td>仅独立 <code>PRICE_APPROVER</code></td><td>非启动人禁改</td></tr>
+            <tr><td>局部授权平台管理员（周管理员 · <strong>仅获 <code>PRJ-CAR</code> 财务与预算配置权、无独立定价权</strong> · D-02）</td><td><strong>仅 <code>PRJ-CAR</code></strong></td><td>仅 <code>PRJ-CAR</code></td><td>仅 <code>PRJ-CAR</code></td><td>仅 <code>PRJ-CAR</code></td><td>仅 <code>PRJ-CAR</code></td><td><strong>❌ 无定价权（403）</strong></td><td>❌ <code>403</code></td></tr>
+            <tr><td>只读审计员（王审计 · <code>AUDITOR</code>）</td><td>授权审计范围</td><td>✅ 只读</td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ 禁止访问</td><td>❌ <code>403</code></td></tr>
+            <tr><td>运维角色（<code>OPS</code> · AIEV-259 §2.2.1）</td><td>仅运维视图</td><td>授权只读</td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td></tr>
+            <tr><td>只读访客（<code>VIEWER</code> · AIEV-259 §2.2.1）</td><td>授权只读视图</td><td>授权只读</td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2.3　交付批次、依赖与非目标</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>批次</th><th>本期交付范围（V2.6-R2）</th><th>依赖与前置条件</th><th>延期项与非目标</th></tr></thead>
+          <tbody>
+            <tr><td><strong>V2.6 主范围</strong></td><td>项目级三模式枚举与 <code>account_kind</code>（<code>FORMAL_BUDGET</code>/<code>TRACKING_ACCOUNT</code>）；项目设置主入口与 <code>/budgets</code> 联动；6 边切换守卫/归档 409/耗尽 422/共享 CAS/审计；三模式预检/启动/Outbox/<code>FE08⑤</code>/P08；全量存量迁移</td><td>依赖 <code>ai-evaluation-platform@34f8422</code> 与 <code>AIEV-166</code>；对接 <code>AIEV-259</code> ③④⑤；需经 R2 复验与龙海燕终审</td><td>① <code>AIEV-259</code> ①② 个人/部门探索池计费机制；② 预算增额审批流（V1 留空）；③ 设备计费 <code>EVT-01</code>（方案 B 转 V2）；④ 历史账本重算/冲正</td></tr>
+            <tr><td><strong>候选扩展（<code>DEC-P14-04</code>）</strong></td><td>模型 Token 单价按「供应商 + 模型 + 输入/输出」细化（人工统一费率、设备不计费）</td><td>待龙海燕裁决拆至 V2.6.1（推荐）或与 V2.6 合并</td><td>未批准前不改动现行 <code>API-08</code> 必填契约</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2.4　业务术语与枚举定义</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>术语 / 枚举</th><th>权威定义</th><th>前台中文</th><th>易混淆辨析</th></tr></thead>
+          <tbody>
+            <tr><td><code>budget_control_mode</code></td><td>项目级（③④⑤）管理模式枚举：<code>UNMANAGED</code> / <code>COST_TRACKING_ONLY</code> / <code>STRICT_BUDGET_CONTROL</code></td><td>不管控 / 仅统计成本 / 强制预算管控</td><td>不覆盖 ①② 探索池；不替代成员权限、归档态、取消态或设备租约检查</td></tr>
+            <tr><td><code>account_kind</code></td><td><code>dispatch.budget_account</code> 账户类型枚举：<code>FORMAL_BUDGET</code> \| <code>TRACKING_ACCOUNT</code></td><td>正式预算账户 / 成本跟踪账户</td><td><code>TRACKING_ACCOUNT</code> 仅作无正式户核算挂载户，<strong>绝不视作 <code>has_active_account=true</code></strong>，禁冻结、禁发 <code>EVT-03a</code></td></tr>
+            <tr><td><code>UNMANAGED_USAGE_ONLY</code></td><td>不管控模式原始用量计费状态</td><td>仅记用量（不管控）</td><td>与 <code>UNPRICED</code> 严格区分：升模式后永不追溯补计，绝不显 <code>¥0</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="s3">
+      <h2>3　架构、对象关系、状态机与门控总图</h2>
+
+      <figure>
+        <div class="fig-title"><span>图 3-1　信息架构与双入口联动图（单一数据源 P14 · 共享 mode_version &amp; X-Project-Id）</span><span class="fig-hint">点击或按 Enter 放大查看</span></div>
+        <svg class="zoomable" tabindex="0" role="img" aria-label="图 3-1 信息架构与双入口联动图" viewBox="0 0 920 310" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="a1" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#334155" d="M0 0L8 4L0 8Z"/></marker></defs>
+          <rect x="20" y="18" width="265" height="106" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="152" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">业务侧主配置入口（项目设置域）</text>
+          <text x="152" y="64" text-anchor="middle" font-size="12" fill="#1e293b">项目设置 → 预算与成本</text>
+          <text x="152" y="84" text-anchor="middle" font-size="11.2" fill="#475569">/projects/{id}/settings/budget</text>
+          <text x="152" y="106" text-anchor="middle" font-size="11.2" fill="#1d4ed8">单项目隔离审计 · 归档只读 · 共享 CAS</text>
+
+          <rect x="328" y="18" width="265" height="106" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+          <text x="460" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">平台治理入口（FE17）</text>
+          <text x="460" y="64" text-anchor="middle" font-size="12" fill="#1e293b">平台管理 → 预算与用量</text>
+          <text x="460" y="84" text-anchor="middle" font-size="11.2" fill="#475569">/budgets</text>
+          <text x="460" y="106" text-anchor="middle" font-size="11.2" fill="#0f766e">三模式总览/两级预警/流水/单价台 + 深链</text>
+
+          <rect x="636" y="18" width="264" height="106" rx="10" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+          <text x="768" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">任务执行内嵌入口（FE08）</text>
+          <text x="768" y="64" text-anchor="middle" font-size="12" fill="#1e293b">评测任务 → 预检与 FE08⑤ 门控</text>
+          <text x="768" y="84" text-anchor="middle" font-size="11.2" fill="#475569">/tasks/{taskId}</text>
+          <text x="768" y="106" text-anchor="middle" font-size="11.2" fill="#b45309">按模式放行/冻结 + 物理台架跨项目隔离</text>
+
+          <rect x="120" y="182" width="680" height="104" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+          <text x="460" y="206" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">P14 单一数据源（ai-evaluation-platform@34f8422 演进 · 仅覆盖 AIEV-259 ③④⑤）</text>
+          <text x="460" y="229" text-anchor="middle" font-size="12" fill="#1e293b">project_budget_policy (mode_version) + budget_account (account_kind: FORMAL_BUDGET | TRACKING_ACCOUNT)</text>
+          <text x="460" y="250" text-anchor="middle" font-size="11.5" fill="#334155">全量强制 X-Project-Id 头 ｜ API-03 &amp; API-10 共享 mode_version CAS ｜ API-04/05/08 ｜ AIEV-166 审计</text>
+          <text x="460" y="271" text-anchor="middle" font-size="11.2" font-weight="700" fill="#047857">不覆盖 AIEV-259 ①② 探索池；503 依赖异常全模式 fail-closed 拦截</text>
+
+          <path d="M285 71 H326" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a1)"/>
+          <path d="M328 57 H287" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a1)"/>
+          <text x="306" y="48" text-anchor="middle" font-size="10.5" fill="#475569">无损跳转</text>
+
+          <path d="M152 124 V180" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#a1)"/>
+          <path d="M460 124 V180" fill="none" stroke="#0f766e" stroke-width="1.5" marker-end="url(#a1)"/>
+          <path d="M768 124 V180" fill="none" stroke="#d97706" stroke-width="1.5" marker-end="url(#a1)"/>
+        </svg>
+        <figcaption>职责色标：蓝项目设置域、青绿平台治理域（FE17）、橙任务执行域（P02/FE08）、翠绿 P14 唯一写入层。</figcaption>
+      </figure>
+
+      <figure>
+        <div class="fig-title"><span>图 3-2　对象关系与双账户语义隔离图（兼容 0001_design.sql / 0022_p14_finance.sql 外键）</span><span class="fig-hint">点击或按 Enter 放大查看</span></div>
+        <svg class="zoomable" tabindex="0" role="img" aria-label="图 3-2 对象关系与双账户语义隔离图" viewBox="0 0 920 296" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="a2" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#334155" d="M0 0L8 4L0 8Z"/></marker></defs>
+          <rect x="20" y="34" width="165" height="88" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+          <text x="102" y="58" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Project（③④⑤）</text>
+          <text x="102" y="78" text-anchor="middle" font-size="11.2" fill="#334155">project_id · status</text>
+          <text x="102" y="96" text-anchor="middle" font-size="10.8" fill="#64748b">ARCHIVED 全写 409</text>
+
+          <rect x="225" y="20" width="230" height="114" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+          <text x="340" y="43" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">ProjectBudgetPolicy（新增）</text>
+          <text x="340" y="63" text-anchor="middle" font-size="11.2" fill="#1e293b">budget_control_mode (3 枚举)</text>
+          <text x="340" y="81" text-anchor="middle" font-size="11.2" fill="#1e293b">mode_version (API-03/10 共享 CAS)</text>
+          <text x="340" y="99" text-anchor="middle" font-size="11.2" fill="#1e293b">reference_budget_limit · warning_%</text>
+          <text x="340" y="117" text-anchor="middle" font-size="10.6" fill="#047857">变更写 AIEV-166，不改历史凭证</text>
+
+          <rect x="492" y="20" width="220" height="114" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+          <text x="602" y="43" text-anchor="middle" font-size="12.5" font-weight="700" fill="#115e59">BudgetAccount (account_kind)</text>
+          <text x="602" y="63" text-anchor="middle" font-size="11" fill="#065f46">FORMAL_BUDGET：正式户 (L&gt;0, 强控)</text>
+          <text x="602" y="81" text-anchor="middle" font-size="11" fill="#1d4ed8">TRACKING_ACCOUNT：仅统计挂载户</text>
+          <text x="602" y="99" text-anchor="middle" font-size="10.6" fill="#991b1b">TRACKING 绝不满足 has_active_account</text>
+          <text x="602" y="117" text-anchor="middle" font-size="10.6" fill="#475569">新开 FORMAL 不被历史 TRACKING 冲减</text>
+
+          <rect x="744" y="20" width="156" height="114" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.4"/>
+          <text x="822" y="43" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991b1b">Reservation</text>
+          <text x="822" y="63" text-anchor="middle" font-size="11" fill="#1e293b">仅 FORMAL + 强控</text>
+          <text x="822" y="81" text-anchor="middle" font-size="11" fill="#1e293b">(project_id, run_id)</text>
+          <text x="822" y="99" text-anchor="middle" font-size="10.8" fill="#991b1b">R&gt;0/P&gt;0 禁降级 409</text>
+          <text x="822" y="117" text-anchor="middle" font-size="10.6" fill="#991b1b">TRACKING 严禁冻结</text>
+
+          <rect x="110" y="182" width="335" height="94" rx="8" fill="#fff7ed" stroke="#d97706" stroke-width="1.4"/>
+          <text x="277" y="205" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">UsageEntry（三模式均记录原始用量）</text>
+          <text x="277" y="225" text-anchor="middle" font-size="11.2" fill="#1e293b">天然键 (source_system, source_event_id, charge_item)</text>
+          <text x="277" y="243" text-anchor="middle" font-size="11.2" fill="#1e293b">不管控 → UNMANAGED_USAGE_ONLY (account_id 可空)</text>
+          <text x="277" y="261" text-anchor="middle" font-size="11" fill="#b45309">仅统计/强控 → 绑定 FORMAL 或 TRACKING，支持 UNPRICED 收口</text>
+
+          <rect x="492" y="182" width="408" height="94" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+          <text x="696" y="205" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">BudgetLedgerEntry（NOT NULL account_id · 永久不可变）</text>
+          <text x="696" y="225" text-anchor="middle" font-size="11.2" fill="#1e293b">仅统计/强控写 CONFIRM 凭证 LED-*，满足 confirmed_charge() 内连接</text>
+          <text x="696" y="243" text-anchor="middle" font-size="11.2" fill="#1e293b">经 Outbox 发四字段 UUID EV13 (usage.recorded) 至 P08</text>
+          <text x="696" y="261" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">模式切换绝不修改、不删除、不重定价历史凭证</text>
+
+          <path d="M185 77 H223" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#a2)"/>
+          <path d="M455 77 H490" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#a2)"/>
+          <path d="M712 77 H742" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#a2)"/>
+          <path d="M340 134 V180" fill="none" stroke="#d97706" stroke-width="1.4" marker-end="url(#a2)"/>
+          <path d="M602 134 V180" fill="none" stroke="#0f766e" stroke-width="1.4" marker-end="url(#a2)"/>
+          <path d="M445 229 H490" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a2)"/>
+        </svg>
+        <figcaption>通过 <code>account_kind</code> 完美满足 <code>budget_ledger</code>/<code>meter_receipt</code>/<code>meter_input</code> 的 <code>account_id NOT NULL</code> 外键与 <code>confirmed_charge()</code> 校验，同时守住 <code>has_active_account</code> 正式开户语义隔离。</figcaption>
+      </figure>
+
+      <figure>
+        <div class="fig-title"><span>图 3-3　三种项目级管理模式状态迁移图（6 条有向边 + 归档/耗尽/预留守卫）</span><span class="fig-hint">点击或按 Enter 放大查看</span></div>
+        <svg class="zoomable" tabindex="0" role="img" aria-label="图 3-3 三种项目级管理模式状态迁移图" viewBox="0 0 920 340" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a-up" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#059669" d="M0 0L8 4L0 8Z"/></marker>
+            <marker id="a-dn" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#dc2626" d="M0 0L8 4L0 8Z"/></marker>
+          </defs>
+          <line x1="24" y1="20" x2="54" y2="20" stroke="#059669" stroke-width="2"/>
+          <text x="62" y="24" font-size="11.2" fill="#065f46" font-weight="600">向上收紧（负责人/获权管理员 · 归档409 · 升强控须正式户且A&gt;0）</text>
+          <line x1="420" y1="20" x2="450" y2="20" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3"/>
+          <text x="458" y="24" font-size="11.2" fill="#991b1b" font-weight="600">向下放宽（仅获权管理员 · 原因≥5字 · 脱强控 R=0,P=0）</text>
+
+          <rect x="28" y="112" width="230" height="106" rx="12" fill="#f1f5f9" stroke="#475569" stroke-width="1.8"/>
+          <text x="143" y="139" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">模式 1：不管控</text>
+          <text x="143" y="158" text-anchor="middle" font-size="11.5" fill="#475569">UNMANAGED</text>
+          <text x="143" y="180" text-anchor="middle" font-size="11.5" fill="#334155">记用量 ✅ ｜ 算成本 ❌ ｜ 拦截 ❌</text>
+          <text x="143" y="200" text-anchor="middle" font-size="10.8" fill="#64748b">仅从未开户存量项目兼容映射</text>
+
+          <rect x="345" y="112" width="230" height="106" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+          <text x="460" y="139" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">模式 2：仅统计成本</text>
+          <text x="460" y="158" text-anchor="middle" font-size="11.5" fill="#1d4ed8">COST_TRACKING_ONLY（默认推荐）</text>
+          <text x="460" y="180" text-anchor="middle" font-size="11.5" fill="#1e293b">记用量 ✅ ｜ 算成本 ✅ ｜ 拦截 ❌</text>
+          <text x="460" y="200" text-anchor="middle" font-size="10.8" fill="#1d4ed8">无正式户挂 TRACKING · 两级参考预警</text>
+
+          <rect x="662" y="112" width="230" height="106" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+          <text x="777" y="139" text-anchor="middle" font-size="14" font-weight="700" fill="#065f46">模式 3：强制预算管控</text>
+          <text x="777" y="158" text-anchor="middle" font-size="11.5" fill="#047857">STRICT_BUDGET_CONTROL</text>
+          <text x="777" y="180" text-anchor="middle" font-size="11.5" fill="#1e293b">记用量 ✅ ｜ 算成本 ✅ ｜ 拦截 ✅</text>
+          <text x="777" y="200" text-anchor="middle" font-size="10.8" fill="#047857">存量全量已开户(含耗尽/到期)回填</text>
+
+          <path d="M258 144 H343" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#a-up)"/>
+          <text x="301" y="136" text-anchor="middle" font-size="10.5" fill="#065f46" font-weight="600">E1 升仅统计</text>
+          <path d="M345 186 H260" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#a-dn)"/>
+          <text x="301" y="202" text-anchor="middle" font-size="10.2" fill="#991b1b" font-weight="600">E6 降不管控(UNPRICED收口)</text>
+
+          <path d="M575 144 H660" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#a-up)"/>
+          <text x="618" y="132" text-anchor="middle" font-size="10.5" fill="#065f46" font-weight="600">E3 升强控</text>
+          <text x="618" y="144" text-anchor="middle" font-size="9.5" fill="#047857">(正式户且 A&gt;0)</text>
+          <path d="M662 186 H577" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#a-dn)"/>
+          <text x="618" y="202" text-anchor="middle" font-size="10.5" fill="#991b1b" font-weight="600">E4 降仅统计</text>
+          <text x="618" y="214" text-anchor="middle" font-size="9.5" fill="#991b1b">(R=0,P=0+填因)</text>
+
+          <path d="M143 112 C143 56, 777 56, 777 110" fill="none" stroke="#059669" stroke-width="1.7" marker-end="url(#a-up)"/>
+          <text x="460" y="68" text-anchor="middle" font-size="10.8" fill="#065f46" font-weight="600">E2 直升强制预算管控（须 FORMAL_BUDGET 且 A&gt;0，否则 422 ACCOUNT_REQUIRED / BALANCE_EXHAUSTED）</text>
+
+          <path d="M777 218 C777 294, 143 294, 143 220" fill="none" stroke="#dc2626" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#a-dn)"/>
+          <text x="460" y="284" text-anchor="middle" font-size="10.8" fill="#991b1b" font-weight="600">E5 直降不管控（仅获权管理员 · R=0,P=0 否则 409 · 原因≥5字 · 历史凭证只读保留 · 旧 UNPRICED 仍收口）</text>
+        </svg>
+        <figcaption>全部 6 条有向边强制校验非归档（<code>409 PROJECT_ARCHIVED</code>）、<code>X-Project-Id</code>、共享 <code>mode_version</code> CAS 与只追加审计。</figcaption>
+      </figure>
+
+      <h3>3.2　项目级模式状态迁移矩阵（6 条有向边全展开）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>边号与当前模式</th><th>触发动作</th><th>允许角色</th><th>服务端强守卫</th><th>目标模式</th><th>写入与副作用</th><th>拒绝/重放</th><th>AC</th></tr></thead>
+          <tbody>
+            <tr><td><code>E1</code> 不管控</td><td>升仅统计成本</td><td>负责人 / 获权管理员</td><td>未归档；<code>expected_version</code> 匹配；未撤权</td><td><code>COST_TRACKING_ONLY</code></td><td>更新模式与 <code>mode_version+1</code>，持久化透传参考线/预警线；无正式户幂等建 <code>TRACKING_ACCOUNT</code>；写审计；不追溯历史</td><td>归档/冲突 <code>409</code>；无权 <code>403</code></td><td><code>AC-V2-19</code></td></tr>
+            <tr><td><code>E2</code> 不管控</td><td>直升强制管控</td><td>负责人 / 获权管理员</td><td>未归档；CAS；存在有效 <code>FORMAL_BUDGET</code>（<code>L&gt;0</code>、有效周期）且 <strong><code>A &gt; 0</code>、非停派</strong></td><td><code>STRICT_BUDGET_CONTROL</code></td><td>更新模式、<code>mode_version+1</code> 与预警线；写审计；新启动即强预留；不追溯历史</td><td>无正式户 <code>422 BUDGET_ACCOUNT_REQUIRED</code>；<code>A≤0</code> <code>422 BUDGET_BALANCE_EXHAUSTED</code></td><td><code>AC-V2-19</code></td></tr>
+            <tr><td><code>E3</code> 仅统计成本</td><td>升强制管控</td><td>负责人 / 获权管理员</td><td>未归档；CAS；存在有效 <code>FORMAL_BUDGET</code> 且 <strong><code>A &gt; 0</code>、非停派</strong></td><td><code>STRICT_BUDGET_CONTROL</code></td><td>更新模式与版本；写审计；零预留在途运行按 §4.3 规则收口（不中断）</td><td>无正式户 <code>422</code>；<code>A≤0</code> <code>422 BUDGET_BALANCE_EXHAUSTED</code>（不误发增量 <code>EVT-03a</code>）</td><td><code>AC-V2-19</code></td></tr>
+            <tr><td><code>E4</code> 强制管控</td><td>降仅统计成本</td><td>仅获权管理员（S1 <code>SECURITY_ADMIN</code> / S3 <code>BUDGET_APPROVER</code>）</td><td>未归档；CAS；原因 ≥5 字；<strong><code>R == 0</code> 且 <code>P == 0</code></strong></td><td><code>COST_TRACKING_ONLY</code></td><td>更新模式、版本及透传参考线/预警线；保留原正式户与 <code>LED-*</code> 只读；写降级审计</td><td><code>R&gt;0/P&gt;0</code> <code>409</code>；缺因 <code>422</code>；无权 <code>403</code>（全写审计）</td><td><code>AC-V2-20</code></td></tr>
+            <tr><td><code>E5</code> 强制管控</td><td>直降不管控</td><td>仅获权管理员</td><td>未归档；CAS；原因 ≥5 字；<strong><code>R == 0</code> 且 <code>P == 0</code></strong></td><td><code>UNMANAGED</code></td><td>更新模式与版本；历史凭证只读；历史 <code>UNPRICED</code>/<code>PENDING_AUDIT</code> 仍按原 <code>occurred_at</code> 模式补计收口</td><td>同 <code>E4</code>（全写审计）</td><td><code>AC-V2-20</code></td></tr>
+            <tr><td><code>E6</code> 仅统计成本</td><td>降不管控</td><td>仅获权管理员</td><td>未归档；CAS；原因 ≥5 字</td><td><code>UNMANAGED</code></td><td>更新模式与版本；历史凭证只读；<strong>历史 <code>UNPRICED</code> 与 <code>PENDING_AUDIT</code> 仍按原 <code>occurred_at</code> 补价入账并发 <code>EV13</code></strong>；新用量落 <code>UNMANAGED_USAGE_ONLY</code></td><td>缺因 <code>422</code>；无权 <code>403</code>；冲突/归档 <code>409</code>（全写审计）</td><td><code>AC-V2-20</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure>
+        <div class="fig-title"><span>图 3-4　三模式跨模块执行与物理台架 HIL-03 隔离门控协作图（V1 方案 B）</span><span class="fig-hint">点击或按 Enter 放大查看</span></div>
+        <svg class="zoomable" tabindex="0" role="img" aria-label="图 3-4 三模式跨模块执行与物理台架门控协作图" viewBox="0 0 920 340" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="a4" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#334155" d="M0 0L8 4L0 8Z"/></marker></defs>
+          <rect x="20" y="16" width="880" height="72" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="460" y="40" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">P02 任务编排与 FE08⑤ 门控（三模式统一三步无环框架 + 物理单资源按项目隔离）</text>
+          <text x="460" y="61" text-anchor="middle" font-size="11.6" fill="#1e293b">① 查权限/未取消/非归档 + 按模式查 P14 预算 → ② 取物理台架 HIL-03 单资源租约（他项占用显 LEASED_OTHER）→ ③ 终检最多派一次</text>
+          <text x="460" y="79" text-anchor="middle" font-size="11" fill="#1d4ed8">各项目派发计数严格独立；非强控仅放行预算子项，绝不放宽权限、取消态或台架互斥租约</text>
+
+          <rect x="20" y="128" width="275" height="104" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+          <text x="157" y="151" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">分支 A：不管控 (UNMANAGED)</text>
+          <text x="157" y="172" text-anchor="middle" font-size="11.2" fill="#334155">API-04/05 零预留放行（缺价不拦）</text>
+          <text x="157" y="191" text-anchor="middle" font-size="11.2" fill="#334155">落 UNMANAGED_USAGE_ONLY</text>
+          <text x="157" y="210" text-anchor="middle" font-size="11.2" font-weight="700" fill="#475569">零凭证 · 零 EV13 · P08 禁显 ¥0</text>
+
+          <rect x="322" y="128" width="275" height="104" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="459" y="151" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">分支 B：仅统计成本 (COST_TRACKING)</text>
+          <text x="459" y="172" text-anchor="middle" font-size="11.2" fill="#1e293b">API-04 两级参考预警 · API-05 R=0</text>
+          <text x="459" y="191" text-anchor="middle" font-size="11.2" fill="#1e293b">挂 TRACKING 或 FORMAL 写 LED-*</text>
+          <text x="459" y="210" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1d4ed8">发 EV13 → P08 · 永不发 EVT-03a</text>
+
+          <rect x="625" y="128" width="275" height="104" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="762" y="151" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">分支 C：强制预算管控 (STRICT)</text>
+          <text x="762" y="172" text-anchor="middle" font-size="11.2" fill="#1e293b">耗尽/缺价硬拦 · API-05 锁序冻结 R</text>
+          <text x="762" y="191" text-anchor="middle" font-size="11.2" fill="#1e293b">Outbox 核销 R · 取消核清 700/820</text>
+          <text x="762" y="210" text-anchor="middle" font-size="11.2" font-weight="700" fill="#047857">发 EV13 → P08 · A≤0 单次 EVT-03a</text>
+
+          <rect x="20" y="264" width="420" height="58" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.4"/>
+          <text x="230" y="287" text-anchor="middle" font-size="12.2" font-weight="700" fill="#115e59">AIEV-163 资源池（方案 B · V1 零设备计费）</text>
+          <text x="230" y="307" text-anchor="middle" font-size="11.2" fill="#334155">三模式下设备均零 EVT-01、零账单、与 P14 零同步互查</text>
+
+          <rect x="470" y="264" width="430" height="58" rx="8" fill="#fff7ed" stroke="#d97706" stroke-width="1.4"/>
+          <text x="685" y="287" text-anchor="middle" font-size="12.2" font-weight="700" fill="#92400e">P08 评测报告 &amp; AIEV-166 只追加审计</text>
+          <text x="685" y="307" text-anchor="middle" font-size="11.2" fill="#334155">P08 禁显 ¥0（标不管控/待补价）；AIEV-166 全量记录成功与 403/409/422 拒绝</text>
+
+          <path d="M157 88 V126" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#a4)"/>
+          <path d="M460 88 V126" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#a4)"/>
+          <path d="M762 88 V126" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a4)"/>
+          <path d="M460 232 L620 262" fill="none" stroke="#d97706" stroke-width="1.4" marker-end="url(#a4)"/>
+          <path d="M762 232 L720 262" fill="none" stroke="#059669" stroke-width="1.4" marker-end="url(#a4)"/>
+        </svg>
+        <figcaption>职责色标：蓝 P02、灰/蓝/绿 P14 三模式、青绿 P15 资源池、橙 P08/审计。</figcaption>
+      </figure>
+    </section>
+
+    <section id="s4">
+      <h2>4　项目级模式配置、字段契约、落账与迁移规则</h2>
+      <h3>4.1　字段契约与原子判定边界（<code>F109-V26-01</code>）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>中文字段</th><th>契约字段与类型</th><th>必填与可编辑态</th><th>约束与服务端校验</th><th>保密与失误防呆</th></tr></thead>
+          <tbody>
+            <tr><td>项目级管理模式</td><td><code>budget_control_mode</code> (Enum)</td><td>必填；新建默认推荐 <code>COST_TRACKING_ONLY</code>（<code>DEC-P14-05</code>，<code>UI-WS-04</code> 明示未开户不拦截）</td><td>升强控验 <code>FORMAL_BUDGET</code> 且 <code>A&gt;0</code>；脱强控验 <code>R=0,P=0</code>；归档 <code>409</code></td><td>模式名非敏感，失败保留当前选态</td></tr>
+            <tr><td>预期配置版本号</td><td><code>expected_version</code> (Int)</td><td><strong><code>API-03</code> 与 <code>API-10</code> 均必传</strong>（共享 <code>mode_version</code>）</td><td>不符返回 <code>409 VERSION_CONFLICT</code> 并写拒绝审计</td><td>保留草稿原因，提示刷新</td></tr>
+            <tr><td>变更原因</td><td><code>change_reason</code> (String 5..300)</td><td>升模式选填；<strong>降级必填</strong></td><td>降级去空白 <code>len &gt;= 5</code>，否则 <code>422</code></td><td>焦点定位输入框，写审计</td></tr>
+            <tr><td>参考预算上限（可选）</td><td><code>reference_budget_limit</code> (Decimal String, nullable)</td><td>仅 <code>COST_TRACKING_ONLY</code> 选填；<code>API-03</code> 与 <code>API-10</code> 均原子透传持久化</td><td><code>&gt; 0</code> 两位小数；<strong>无财务读权时前端禁编且严禁回传该字段，服务端按未传保留原值，绝不静默清空为 null</strong></td><td>撤财务读权全量遮蔽且零数据破坏</td></tr>
+            <tr><td>预警线（%）</td><td><code>warning_percent</code> (Int 1..100)</td><td><code>COST_TRACKING_ONLY</code> 与强控可配（默认 80%）；<code>API-03</code>/<code>API-10</code> 均透传</td><td>仅统计达 <code>warning_percent</code> 橙色一级预警、达 <code>100%</code> 二级告警（均不拦）；强控不改 <code>L</code>、不解停派</td><td>越界 <code>422</code> 留值修正</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>判定优先级</th><th>触发条件</th><th>服务端返回与写入边界</th><th>验收</th></tr></thead>
+          <tbody>
+            <tr><td>1. 依赖不可用</td><td>预算服务 <code>503</code></td><td>全视图阻断（含模式写、启动、单价发布、P02 确认）；禁静默降级</td><td><code>AC-V2-22</code></td></tr>
+            <tr><td>2. 项目已归档</td><td><code>project_status == ARCHIVED</code></td><td>前台只读；<code>API-03/10/05</code> 返回 <code>409 PROJECT_ARCHIVED</code>，写拒绝审计</td><td><code>AC-V2-19/20</code></td></tr>
+            <tr><td>3. 权限拒收</td><td>撤成员/审计员/<code>OPS</code>/<code>VIEWER</code>/负责人降级</td><td>返回 <code>403</code>，零业务写入，写拒绝审计</td><td><code>AC-V2-10/20</code></td></tr>
+            <tr><td>4. 升强控前置</td><td>无 <code>FORMAL_BUDGET</code> 或 <code>A ≤ 0</code>/已停派</td><td>分别返 <code>422 BUDGET_ACCOUNT_REQUIRED</code> 或 <code>422 BUDGET_BALANCE_EXHAUSTED</code>，写拒绝审计</td><td><code>AC-V2-19</code></td></tr>
+            <tr><td>5. 脱强控预留</td><td><code>R &gt; 0</code> 或 <code>P &gt; 0</code></td><td>返 <code>409 ACTIVE_RESERVATIONS_EXIST</code>（无财务读权隐金额），写拒绝审计</td><td><code>AC-V2-20</code></td></tr>
+            <tr><td>6. 并发版本冲突</td><td><code>expected_version != mode_version</code></td><td><code>API-03</code> 与 <code>API-10</code> 均返 <code>409 VERSION_CONFLICT</code>，写拒绝审计</td><td><code>AC-V2-19</code></td></tr>
+            <tr><td>7. 校验通过</td><td>合法 <code>API-03</code> 或弹窗确认 <code>API-10</code></td><td>单事务更新策略与透传参数、<code>mode_version+1</code>、按需建 <code>TRACKING_ACCOUNT</code>、写当前项目审计历史</td><td><code>AC-V2-19/20</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>4.3　无正式账户落账模型、存量迁移与跨模式在途收口（<code>F109-V26-03</code>）</h3>
+      <ul>
+        <li><strong>双类型账户落账模型（对齐 <code>0001_design.sql</code> &amp; <code>0022_p14_finance.sql</code>）</strong>：<code>dispatch.budget_account</code> 新增 <code>account_kind</code>（<code>FORMAL_BUDGET</code> \| <code>TRACKING_ACCOUNT</code>）。未开正式户进入 <code>COST_TRACKING_ONLY</code> 时自动幂等创建 <code>TRACKING_ACCOUNT</code>（<code>limit_amount=0, stopped=false</code>）挂载 <code>usage_entry</code>、<code>meter_receipt</code>、<code>budget_ledger(CONFIRM)</code> 并满足 <code>confirmed_charge()</code> 投递 <code>EV13</code>；严禁冻结预留或发 <code>EVT-03a</code>；<code>has_active_account</code> <strong>仅认定 <code>FORMAL_BUDGET</code></strong>。</li>
+        <li><strong>历史仅统计成本与新开正式户归属</strong>：历史 <code>TRACKING_ACCOUNT</code> 凭证永久只读保留于项目历史流水，<strong>不冲减</strong>新开 <code>FORMAL_BUDGET</code> 的可用额 <code>A</code>（新正式户起步 <code>C_formal=0, A=L</code>）；若项目已有 <code>FORMAL_BUDGET</code>（如 <code>PRJ-CAR</code>），仅统计期直接复用该正式户入账累计 <code>C</code>，升强控时验 <code>A = L - C - P - R &gt; 0</code>。</li>
+        <li><strong>存量项目全量无损迁移（修复耗尽/到期账户绕过风险）</strong>：<strong>凡历史已开立 <code>budget_account</code> 的项目——含 <code>ACTIVE</code>、<code>stopped=true</code>（耗尽停派 <code>EXHAUSTED</code>）与 <code>cycle_end &lt;= now()</code>（周期到期）——一律标 <code>FORMAL_BUDGET</code> 并回填 <code>STRICT_BUDGET_CONTROL</code></strong>（保留原停派态、不误发增量 <code>EVT-03a</code>）；仅历史上从未开户的旧项目回填 <code>UNMANAGED</code>。须过 <code>INIT-01~08</code> 双路径验证。</li>
+        <li><strong>升级强控前零预留（<code>R=0</code>）在途运行晚到入账</strong>：挂 <code>TRACKING_ACCOUNT</code> 启动的晚到回执归原跟踪户入账发 <code>EV13</code>，不冲新正式户、不发 <code>EVT-03a</code>；挂同一 <code>FORMAL_BUDGET</code> 启动的晚到回执计入 <code>C</code>，若使强控态正式户 <code>A</code> 首次由 <code>&gt;0</code> 跨至 <code>≤0</code> 则标 <code>stopped=true</code> 并单次发 <code>EVT-03a</code>（在途不中断）。</li>
+        <li><strong>降级后历史 <code>UNPRICED</code>/<code>PENDING_AUDIT</code> 收口与 P08 口径</strong>：降级为 <code>UNMANAGED</code> 后，历史 <code>UNPRICED</code> 与 <code>PENDING_AUDIT</code> 仍按原 <code>occurred_at</code> 模式补价/补证入账并发 <code>EV13</code>；<code>UNPRICED</code> 滞留超 24h 自动告警 <code>PRICE_APPROVER</code>；流水与 P08 报告对不管控显「不管控·未计价」、对缺价显「待补价」，<strong>全站禁显 <code>¥0</code></strong>。</li>
+      </ul>
+    </section>
+
+    <section id="s5">
+      <h2>5　关联候选扩展：单价维度细化（<code>DEC-P14-04</code> · 待裁决）</h2>
+      <div class="callout callout-warn">
+        <strong>未批准候选声明：</strong>单价升级为「供应商 + 模型 + 输入/输出 Token」（人工统一费率、设备 V1 不收费）与三模式解耦。评审与 PO 均赞同拆至 <strong>V2.6.1 独立交付</strong>，本轮 V2.6 专注落地三模式与无账户落账迁移，待龙海燕裁决。
+      </div>
+    </section>
+
+    <section id="s6">
+      <h2>6　模块交接、OpenAPI 基线对齐与 JSON 样例</h2>
+      <div class="callout">
+        <strong>与现行 <code>contracts/http/openapi.json@34f8422</code> 强对齐：</strong>① 全部 <code>/api/v2/budgets/*</code> 端点强制带请求头 <code>X-Project-Id</code>（UUID），写接口同带 <code>Idempotency-Key</code>；② <code>API-03</code>（<code>budgetSettings</code>）与 <code>API-10</code>（<code>PATCH /mode</code>）<strong>共享同一 <code>project_budget_policy.mode_version</code> CAS 锁</strong>，前者改同模式预警/参考上限（无财务读权禁传参考上限），后者切模式并原子透传参考上限/预警线。
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>编号与现行 opId</th><th>方法与路径</th><th>强制请求头与 V2.6 契约</th><th>幂等与守卫</th></tr></thead>
+          <tbody>
+            <tr><td><code>API-01</code> (<code>budgetProjects</code>)<br><code>API-01b</code> <span class="badge b-new">新增</span></td><td><code>GET /api/v2/budgets/projects</code><br><code>GET /api/v2/budgets/projects/{id}/policy</code></td><td><code>X-Project-Id</code>；返回 <code>budget_control_mode</code>、<code>mode_version</code>、<code>project_status</code>、<code>has_active_account</code>（仅 <code>FORMAL_BUDGET</code>）、<code>account_kind</code>、<code>active_reservation_count</code>、<code>reference_budget_limit</code>、<code>warning_percent</code></td><td>撤财务读权保留模式名但全量遮蔽金额；未授权 <code>403/404</code></td></tr>
+            <tr><td><code>API-03</code> (<code>budgetSettings</code>)</td><td><code>PATCH /api/v2/budgets/projects/{id}/settings</code></td><td><code>X-Project-Id</code>, <code>Idempotency-Key</code>；同模式修改 <code>warning_percent</code> / <code>reference_budget_limit</code>（无财务读权禁传），带共享 <code>expected_version</code></td><td>归档 <code>409</code>；版本冲突 <code>409</code>；禁静默清空参考上限；写审计</td></tr>
+            <tr><td><code>API-10</code> <span class="badge b-new">新增</span></td><td><code>PATCH /api/v2/budgets/projects/{id}/mode</code></td><td><code>X-Project-Id</code>, <code>Idempotency-Key</code>；切 <code>budget_control_mode</code> + <code>expected_version</code> + <code>change_reason</code> + 可选透传 <code>reference_budget_limit</code> / <code>warning_percent</code></td><td>归档 <code>409</code>；无正式户/<code>A≤0</code> <code>422</code>；<code>R&gt;0/P&gt;0</code> <code>409</code>；无权 <code>403</code>；必写审计</td></tr>
+            <tr><td><code>API-04</code> (<code>budgetEstimate</code>)</td><td><code>POST /api/v2/budgets/preflight</code></td><td><code>X-Project-Id</code>；增返模式、<code>reservation_required</code>、<code>REFERENCE_WARNING_REACHED</code> / <code>REFERENCE_THRESHOLD_EXCEEDED</code> / <code>PRICE_MISSING_NON_BLOCKING</code></td><td>只读零副作用；仅强控在缺价/耗尽/超额硬拦</td></tr>
+            <tr><td><code>API-05</code> (<code>budgetStart</code>)</td><td><code>POST /api/v2/budgets/reservations</code></td><td><code>X-Project-Id</code>, <code>Idempotency-Key</code>；非强控返回 <code>reservation_id=null</code>（<code>R=0</code>）并绑定快照 <code>account_id</code>；强控原子锁序冻结</td><td>三模式均严查权限/取消/归档/503</td></tr>
+            <tr><td><code>EVT-02 / 03a</code></td><td><code>usage.recorded</code> / <code>budget.exhausted</code></td><td>仅统计（挂 <code>TRACKING</code> 或 <code>FORMAL</code>）与强控确认入账发四字段 UUID <code>EV13</code>；仅强控 <code>FORMAL_BUDGET</code> 首次跨 <code>A≤0</code> 发 <code>EVT-03a</code></td><td>不管控零凭证零 <code>EV13</code>；P08 禁显 <code>¥0</code>；三模式零设备费</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>6.1　<code>API-10</code> 请求与 <code>409</code> 拒绝 JSON 样例</h3>
+      <pre>// 请求体（Header 须含 X-Project-Id 与 Idempotency-Key）
+{
+  "budget_control_mode": "COST_TRACKING_ONLY",
+  "expected_version": 3,
+  "change_reason": "项目已转入常规回归阶段，经预算负责人同意改按仅统计成本执行",
+  "reference_budget_limit": "5000.00",
+  "warning_percent": 80
+}</pre>
+      <pre>// 409 ACTIVE_RESERVATIONS_EXIST 拒绝样例（无财务读权时 message 与 details 严禁含金额数字）
+{
+  "code": "ACTIVE_RESERVATIONS_EXIST",
+  "message": "当前项目存在 1 笔在途预留（未用预留 ¥600.00），请等待运行结束或取消核清后再降级管控模式。",
+  "details": {
+    "project_id": "PRJ-ENT",
+    "current_mode": "STRICT_BUDGET_CONTROL",
+    "active_reservation_count": 1
+  }
+}</pre>
+    </section>
+
+    <section id="s7">
+      <h2>7　性能、安全与异常错误码对照</h2>
+      <h3>7.0　性能、安全与无障碍要求</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>维度</th><th>前提与样本</th><th>可验证要求</th><th>失败处置</th><th>AC</th></tr></thead>
+          <tbody>
+            <tr><td>权限隔离与防数据破坏</td><td>5 身份 + <code>OPS</code>/<code>VIEWER</code> + 三维度撤权</td><td>周管理员仅见 <code>PRJ-CAR</code> 禁见单价台；撤财务读权保留模式名全脱敏且保存预警线绝不清空 <code>refLimit</code>；物理 <code>HIL-03</code> 跨项目显 <code>LEASED_OTHER</code></td><td><code>403/404</code> 零泄露；切身份/撤权即清提示</td><td><code>AC-V2-10</code>、<code>AC-V2-21</code></td></tr>
+            <tr><td>并发与审计</td><td>并发 <code>API-03</code> / <code>API-10</code> + 全量拒绝</td><td>共享 <code>mode_version</code> CAS 仅一次成功；全部成功与 <code>403/409/422</code> 拒绝写入 <code>AIEV-166</code> 并在单项目历史表按当前项目隔离展示</td><td><code>409 VERSION_CONFLICT</code> 保草稿；审计失败同回滚</td><td><code>AC-V2-15</code>、<code>AC-V2-19</code>、<code>AC-V2-20</code></td></tr>
+            <tr><td>响应式与无障碍</td><td><code>320/768/820/1024/1280/1440px</code></td><td>全视口 <code>0 px</code> 溢出；1280px 视图 2 项目选择器单行紧凑；原型弹窗与本页 SVG 放大弹窗 <code>Esc</code> 关闭后焦点精确回归触发元素</td><td>窄屏自动折叠，表格局部滚动</td><td><code>AC-V2-15</code>、<code>AC-V2-22</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>7.1　错误码全量对照</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>错误码与状态</th><th>触发条件</th><th>中文提示</th><th>保留与审计</th></tr></thead>
+          <tbody>
+            <tr><td><code>422 BUDGET_ACCOUNT_REQUIRED</code></td><td>无有效 <code>FORMAL_BUDGET</code>（仅 <code>TRACKING_ACCOUNT</code> 不算）或周期无效尝试升强控</td><td>该项目尚未开通有效正式预算账户，无法启用强制预算管控。请先完成项目开户。</td><td>保留原模式，写拒绝审计</td></tr>
+            <tr><td><code>422 BUDGET_BALANCE_EXHAUSTED</code></td><td>已有正式户但 <code>A ≤ 0</code> 或 <code>stopped=true</code> 尝试升强控</td><td>当前正式预算账户可用额已耗尽或已停派，请先补充额度或启用新周期账户后再升级。</td><td>保留原模式，不误发 <code>EVT-03a</code>，写拒绝审计</td></tr>
+            <tr><td><code>409 PROJECT_ARCHIVED</code></td><td>已归档项目调用 <code>API-03</code> / <code>API-10</code> / <code>API-05</code></td><td>该项目已归档，预算模式、预警配置与新任务启动均锁定为只读。</td><td>零写入，写拒绝审计</td></tr>
+            <tr><td><code>409 ACTIVE_RESERVATIONS_EXIST</code></td><td><code>R&gt;0</code> 或 <code>P&gt;0</code> 尝试脱离强控</td><td>当前项目仍有在途运行占用预留，暂不可降级。请待核清（R=0, P=0）后再操作。</td><td>绝不清零预留，无财务读权隐金额，写拒绝审计</td></tr>
+            <tr><td><code>409 VERSION_CONFLICT</code></td><td><code>API-03</code> 或 <code>API-10</code> 的 <code>expected_version</code> 过期</td><td>项目预算配置已被他人更新，请刷新最新状态后再确认提交。</td><td>保留草稿不覆写，写拒绝审计</td></tr>
+            <tr><td><code>422 CHANGE_REASON_REQUIRED</code></td><td>降级未填原因或去空白不足 5 字</td><td>放宽管控级别属于敏感变更，请填写不少于 5 个字的变更原因。</td><td>焦点定位输入框，写拒绝审计</td></tr>
+            <tr><td><code>403 MODE_DOWNGRADE_FORBIDDEN</code></td><td>负责人/成员/<code>OPS</code>/<code>VIEWER</code>/审计员尝试降级</td><td>当前身份无权放宽该项目预算管控级别，请联系已获本项目授权的平台管理员处理。</td><td>零写入，写拒绝审计</td></tr>
+            <tr><td><code>503 BUDGET_SERVICE_UNAVAILABLE</code></td><td>预算服务依赖不可用</td><td>预算服务暂时不可用，已暂停模式修改、单价发布与任务派发，请稍后重试。</td><td>全模式 fail-closed，禁静默降级继续付费</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="s8">
+      <h2>8　验收矩阵（全量 22 条逐行独立可检：AC-V2-01 ~ AC-V2-22）</h2>
+      <div class="filter-bar">
+        <input id="acSearch" type="search" placeholder="搜索任意单条编号或关键词（如 AC-V2-02、AC-V2-11、409、TRACKING）" oninput="filterAc()" style="min-width:280px;flex:1 1 260px">
+        <select id="acBatch" onchange="filterAc()">
+          <option value="all">全部版本条目（22 条）</option>
+          <option value="V2.6">仅 V2.6 新增（AC-V2-16 ~ 22 · 7 条）</option>
+          <option value="V2.5">仅 V2.5 继承回归（AC-V2-01 ~ 15 · 15 条）</option>
+        </select>
+        <span id="acCountStat" style="font-size:12.2px;color:var(--mute)">当前显示 22 / 22 条</span>
+      </div>
+      <div class="table-wrap">
+        <table id="acTbl">
+          <thead><tr><th>验收编号</th><th>优先级</th><th>批次</th><th>场景与可观察验收标准</th></tr></thead>
+          <tbody>
+            <tr data-batch="V2.6"><td><code>AC-V2-16</code> <span class="badge b-new">新增</span></td><td class="p0">P0</td><td>V2.6</td><td>双入口同源、权限隔离与单项目审计历史：项目设置页与 <code>/budgets</code> 展示一致的模式与版本；周管理员仅见 <code>PRJ-CAR</code>，林工不见 <code>PRJ-ENT</code>，<code>OPS</code>/<code>VIEWER</code> 禁写 <code>403</code>；视图 2 审计历史表仅显示当前项目记录。</td></tr>
+            <tr data-batch="V2.6"><td><code>AC-V2-17</code> <span class="badge b-new">新增</span></td><td class="p0">P0</td><td>V2.6</td><td>不管控模式闭环与物理单资源隔离（<code>PRJ-EXP</code>）：预检/启动零预留且缺价不拦；流水与 P08 标 <code>UNMANAGED_USAGE_ONLY</code>（禁显 <code>¥0</code>），零凭证、零 <code>EV13</code>、零 <code>EVT-03a</code>；<code>PRJ-EXP</code> 持 <code>HIL-03</code> 时他项见 <code>LEASED_OTHER</code> 且计数独立。</td></tr>
+            <tr data-batch="V2.6"><td><code>AC-V2-18</code> <span class="badge b-new">新增</span></td><td class="p0">P0</td><td>V2.6</td><td>仅统计成本模式闭环（<code>PRJ-CAR</code> 参考上限 <code>¥8,000</code>/预警线 <code>80%</code> + 未开户 <code>TRACKING_ACCOUNT</code>）：<code>C=¥6,450</code>（<code>80.6%</code>）即橙色一级预警，超 <code>¥8,000</code> 二级告警，启动零预留放行；写 <code>LED-2026-901</code> 发四字段 <code>EV13</code>，<code>EVT-03a=0</code>；缺价落 <code>UNPRICED</code>（禁显 <code>¥0</code>、超 24h 告警）；无正式户挂 <code>TRACKING_ACCOUNT</code> 落账且不满足 <code>has_active_account</code>。</td></tr>
+            <tr data-batch="V2.6"><td><code>AC-V2-19</code> <span class="badge b-new">新增</span></td><td class="p0">P0</td><td>V2.6</td><td>向上收紧模式、带参持久化、余额/归档守卫与共享 CAS：<code>PRJ-EXP</code> 填 <code>5000/75%</code> 切仅统计精确落盘；未开户升强控 <code>422 BUDGET_ACCOUNT_REQUIRED</code>；<code>A≤0</code> 升强控 <code>422 BUDGET_BALANCE_EXHAUSTED</code>；归档态 <code>409 PROJECT_ARCHIVED</code>；<code>API-03</code> 与 <code>API-10</code> 共享 <code>mode_version</code> 并发返回 <code>409 VERSION_CONFLICT</code>；新正式户不被历史 <code>TRACKING_ACCOUNT</code> 冲减；零预留在途晚到按 §4.3 收口。</td></tr>
+            <tr data-batch="V2.6"><td><code>AC-V2-20</code> <span class="badge b-new">新增</span></td><td class="p0">P0</td><td>V2.6</td><td>向下降级守卫、历史不可变与拒绝审计：负责人/审计员/<code>OPS</code>/<code>VIEWER</code> 降级 <code>403</code>；<code>R&gt;0/P&gt;0</code> <code>409 ACTIVE_RESERVATIONS_EXIST</code>；原因 &lt;5 字 <code>422</code>；核清填因降级成功，历史 <code>LED-2026-888</code> 永久不变，历史 <code>UNPRICED</code>/<code>PENDING_AUDIT</code> 仍按原 <code>occurred_at</code> 收口；全部 403/409/422 拒绝均写入审计历史。</td></tr>
+            <tr data-batch="V2.6"><td><code>AC-V2-21</code> <span class="badge b-new">新增</span></td><td class="p0">P0</td><td>V2.6</td><td>三模式 × 三维度实时撤权与防静默清数：撤财务读权保留模式名但全量遮蔽金额（刷新持久），且撤财务读权下保存预警线 <code>80→85</code> 时既有 <code>PRJ-CAR.refLimit=8000</code> <strong>恒保持不变（零抹除）</strong>；撤成员清空项目；撤派发权三模式均拦启动。</td></tr>
+            <tr data-batch="V2.6"><td><code>AC-V2-22</code> <span class="badge b-new">新增</span></td><td class="p1">P1</td><td>V2.6</td><td>六视口（<code>320/768/820/1024/1280/1440px</code>）<code>0 px</code> 溢出、1280px 视图 2 项目选择器紧凑对齐、原型弹窗与本页 SVG 放大 <code>Esc</code> 焦点回归、<code>503</code> 全阻断（含单价发布与 P02 确认）及存量全量（含 <code>EXHAUSTED</code>/到期）回填强控迁移（<code>INIT-01~08</code>）。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-01</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>强控模式开户幂等与 <code>A = L - C - P - R</code> 精确到分不变量：重复开户不建第二账户，历史已开户项目（含耗尽/到期）回填强控保持原账务状态。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-02</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>强控模式只读预检与启动防重：必需非设备项缺价硬阻断（<code>PRICE_MISSING</code>），设备未定价不阻断；同幂等键连点恒回首次冻结额（¥580），耗尽停派态禁点启动。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-03</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>强控模式高并发防超支：双并发超额启动按固定锁序仅 1 笔成功，另一笔返回 <code>BUDGET_INSUFFICIENT</code> 且 <code>A</code> 绝不为负，保留任务草稿。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-04</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>非设备计量（Token 125k=¥250 / P07 工时）双 Outbox 自动入账与四字段 UUID <code>EV13</code>（<code>usage_id</code>, <code>source_event_key</code>, <code>quantity</code>, <code>unit</code>）；三模式设备 <code>EVT-01/账单/EV13 = 0</code>。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-05</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>非设备项缺有效单价落 <code>UNPRICED</code>（禁填 <code>¥0</code>）；管理员补发对应时段单价后按 <code>occurred_at</code> 自动补计，绝不重定价历史已入账记录。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-06</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>D-02 独立定价权校验与单价区间防重叠：周管理员（无定价权）与审计员隐藏配置台且发布 <code>403</code>；生效区间重叠/倒挂返回 <code>409</code> 拒发，不追溯历史账本。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-07</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>仅强制预算管控模式下，真实消耗使 <code>A</code> 首次由 <code>&gt;0</code> 跨至 <code>≤0</code> 时单次触发 <code>EVT-03a: budget.exhausted</code> 停新（冻结恰满不误停、在途不中断）；非强控模式永不触发。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-08</code></td><td>留空</td><td>V2.5 继承</td><td>V1 预算增额与审批流留空：核查全站 4 视图零增额审批入口与零增额副作用。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-09</code></td><td class="p0">P0</td><td>V2.5 继承</td><td><code>FE08⑤</code> 物理单资源 <code>HIL-03</code> 三步无环门控（跨三模式对照）：清理隔离阻断、回池仅触发重检、获租后终检 <code>0→1</code> 同轮恒 <code>1</code>、跨项目显 <code>LEASED_OTHER</code>，与 P14 零同步互查。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-10</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>跨项目隔离与 D-02 局部管理员边界：林工/周管理员/审计员/<code>OPS</code>/<code>VIEWER</code> 严格按项目与角色隔离，无权项目零存在性泄露、零写入。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-11</code></td><td class="p1">P1</td><td>V2.5 继承</td><td>预警线与参考上限权限及语义：负责人/获权管理员可改（共享 CAS <code>mode_version</code>），审计员/成员/<code>OPS</code>/<code>VIEWER</code> 禁改 <code>403</code>；修改预警线不改变预算上限 <code>L</code>、不解除停派。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-12</code></td><td>V2 留存</td><td>V2.5 继承</td><td>12-23 方案 B 设备计费转 V2（待 <code>D-03</code>）：三模式下设备 <code>EVT-01/账单/EV13</code> 恒为 0，严禁 V1 自动追扣历史设备时段。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-13</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>强控模式取消核清与正常结束精确数值夹具：<code>L=1000, R=600</code> 下取消终态确 <code>300</code>/预 <code>0</code>/可 <code>700</code>，正常结束终态确 <code>180</code>/预 <code>0</code>/可 <code>820</code>，重复结束零二次释放。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-14</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>已确认非设备计量防覆写与待核补证：同源异值 <code>409 CONFLICT</code> 拒覆写原凭证与 P08；<code>PENDING_AUDIT</code> 补证后一次转正。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-15</code></td><td class="p1">P1</td><td>V2.5 继承</td><td><code>AIEV-166</code> 只追加审计与无障碍闭环：所有关键写与 <code>403/409/422</code> 拒绝写入审计；六视口零溢出；键盘操作弹窗与焦点归位。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="app">
+      <h2>附录　待裁决项与 AIEV-259 / 上位基线影响</h2>
+      <h3>附录 A　四项待裁决（待 R2 复验通过后提交龙海燕终审）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>待裁决 ID</th><th>决策议题</th><th>推荐方案（原型默认）</th><th>备选方案</th><th>评审与 PO 意见</th></tr></thead>
+          <tbody>
+            <tr><td><code>DEC-P14-04</code> <span class="badge b-dec">待决</span></td><td>模型 Token 单价升级为「供应商+模型+输入/输出」</td><td>拆至 V2.6.1 独立交付，本轮先落地三模式</td><td>与三模式在 V2.6 同批合并交付</td><td>主审与 PO 均赞同拆 V2.6.1</td></tr>
+            <tr><td><code>DEC-P14-05</code> <span class="badge b-dec">待决</span></td><td>新建项目（③④⑤）默认管理模式</td><td>默认 <code>COST_TRACKING_ONLY</code>（挂 <code>TRACKING_ACCOUNT</code>；<code>UI-WS-04</code> 明示未开户不拦，<code>op065</code> 开户引导升强控）</td><td>默认不管控，或按项目类型分层默认</td><td>有条件赞同推荐（已补 <code>TRACKING_ACCOUNT</code> 与 <code>AIEV-259</code> 替代）</td></tr>
+            <tr><td><code>DEC-P14-06</code> <span class="badge b-dec">待决</span></td><td>仅统计成本模式下缺单价是否拦截启动</td><td>不阻断启动，入账标 <code>UNPRICED</code>（禁显 <code>¥0</code>，超 24h 告警定价员，降级后亦收口）</td><td>与强控一致硬阻断启动</td><td>主审与 PO 均赞同推荐</td></tr>
+            <tr><td><code>DEC-P14-07</code> <span class="badge b-dec">待决</span></td><td>向下放宽/降级模式的权限边界</td><td>仅获本项目授权平台管理员（S1 <code>SECURITY_ADMIN</code> / S3 <code>BUDGET_APPROVER</code>，遵 D-02；填因 + <code>R=0,P=0</code>）</td><td>允许项目负责人直接降级</td><td>主审与 PO 均强烈赞同推荐</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>附录 B　AIEV-259 作用域边界与四条款替代清单</h3>
+      <div class="callout">
+        <strong>1. 作用域硬边界：</strong>本项目级 <code>budget_control_mode</code> 仅覆盖 <code>AIEV-259</code> <strong>③ 已关联项目、④ 待关联独立项目、⑤ 企业评测中心选型项目</strong>；<strong>绝不覆盖也不放宽</strong> ① 个人探索（12 元探索池）与 ② 部门未立项探索（38 元探索池）。<br>
+        <strong>2. 四条款同步替代（获龙海燕终审批准本案后生效）：</strong>① <code>P-DEC-02</code> → 项目级 ③④⑤ 由三模式分级策略替代；② <code>SW-07</code> → 改为按项目模式生效（强控严守、受控降级须管理员+填因+<code>R=0,P=0</code>，且 <code>503</code> 全模式 fail-closed）；③ <code>SW-05</code> → 改为强控硬阻断、仅统计按 <code>DEC-P14-06</code> 落 <code>UNPRICED</code> 禁显 <code>¥0</code>、不管控不查价；④ <code>EX-17</code> → 补充 <code>503</code> 全三模式阻断留草稿，缺价按模式区分。<br>
+        <strong>3. 上位基线（只读未改动）：</strong>主 PRD 与 GitHub 整体 UI/UX（<code>hahalong/ai-evaluation-uiux@903d8c2</code>）待终审批准后按双基线同步门禁立项同步；集成代码基线 <code>ai-evaluation-platform@34f8422</code> 当前仅需求复验阶段，未动代码。
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="zoomModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="图形放大查看" onclick="if(event.target===this)closeZoom()">
+  <div class="modal-box">
+    <button id="btnCloseZoom" class="modal-close" onclick="closeZoom()">关闭 (Esc)</button>
+    <div id="zoomContent" style="margin-top:34px;min-width:min(90vw,1120px)"></div>
+  </div>
+</div>
+
+<script>
+let zoomTriggerEl = null;
+
+function filterAc(){
+  const q = (document.getElementById('acSearch').value || '').trim().toLowerCase();
+  const b = document.getElementById('acBatch').value;
+  let visible = 0;
+  const rows = document.querySelectorAll('#acTbl tbody tr');
+  rows.forEach(tr => {
+    const okBatch = (b === 'all') || (tr.dataset.batch === b);
+    const okText = !q || tr.textContent.toLowerCase().includes(q);
+    const show = okBatch && okText;
+    tr.style.display = show ? '' : 'none';
+    if(show) visible++;
+  });
+  const stat = document.getElementById('acCountStat');
+  if(stat) stat.textContent = '当前显示 ' + visible + ' / ' + rows.length + ' 条';
+}
+
+function openZoom(svg){
+  zoomTriggerEl = svg;
+  document.getElementById('zoomContent').innerHTML = svg.outerHTML;
+  document.getElementById('zoomModal').classList.add('open');
+  const closeBtn = document.getElementById('btnCloseZoom');
+  if(closeBtn) closeBtn.focus();
+}
+
+function closeZoom(){
+  const modal = document.getElementById('zoomModal');
+  if(!modal.classList.contains('open')) return;
+  modal.classList.remove('open');
+  if(zoomTriggerEl && typeof zoomTriggerEl.focus === 'function'){
+    zoomTriggerEl.focus();
+  }
+}
+
+document.querySelectorAll('svg.zoomable').forEach(svg => {
+  svg.addEventListener('click', () => openZoom(svg));
+  svg.addEventListener('keydown', e => {
+    if(e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      openZoom(svg);
+    }
+  });
+});
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') closeZoom();
+});
+</script>
+</body>
+</html>
