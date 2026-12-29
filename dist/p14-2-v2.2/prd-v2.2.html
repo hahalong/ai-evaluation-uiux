@@ -408,7 +408,7 @@ h5{font-size:13.6px;color:#0f766e;margin:18px 0 6px;padding:5px 10px;background:
 <h3 id="sec-19">3.1 详细五泳道全生命周期流程图（图 3 上篇 + 图 4 下篇）</h3>
 <p>为把从「设备登记 → 首次放行 → 派发门控 → Worker/Executor/Adapter 调起受控设备与续租 → 结束/异常清理与双侧注销 → 统一结算 → 隔离复放与告警独立结案」的每一个环节讲透，将端到端流程拆为<strong>上下两张五泳道细粒度流程图</strong>（均支持点击放大查看）：</p>
 <ul><li><strong>上篇（图 3）</strong>：聚焦 <strong>人 → 前端/P14-1/P02 → P14-2 <code>dispatch</code> → <code>Worker/Executor/Adapter/Connector</code> → 受控设备本体</strong>，展示 3 类设备两级归属登记（含跳 P01 刷新）、首次放行、三步门控、物理硬互斥与自动化轮询/人工 2–4h TTL、真实调起设备与自动心跳续租。</li><li><strong>下篇（图 4）</strong>：聚焦 <strong>人 → <code>Worker/Executor</code>/清理脚本 → 受控设备+P08 证据 → P14-2 统一结算核 → P15-2 告警</strong>，展示自动 <code>T4</code> vs 人工提前终止/失权直走 <code>T6</code>、双侧清理写证、<code>op108/op064</code> 锁内 7 项裁决、隔离复放 <code>T8</code> 与 <code>op144</code> 独立结案。</li></ul>
-<figure class="diagram-card" id="fig-e2e-a"><div class="diagram-head"><div><div class="diagram-cap">图 3｜详细五泳道流程图（上篇）：设备分类登记 → 首次放行 → 三步门控 → Worker/Executor/Adapter 调起受控设备与续租</div><div class="diagram-meta"><span class="ptag ptag-m2">细粒度泳道 · 上篇</span><span class="ptag ptag-r">含两级归属分支 · 预算/预约/A8-07 决策节点 · Worker→Executor→Adapter→受控实体逐跳交互</span></div></div><button type="button" class="zoom-btn" data-zoom="fig-e2e-a">放大查看 ↗</button></div><div class="diagram-body"><svg viewBox="0 0 1160 660" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="P14-2详细五泳道流程图上篇">
+<figure class="diagram-card" id="fig-e2e-a"><div class="diagram-head"><div><div class="diagram-cap">图 3｜详细五泳道流程图（上篇）：设备分类登记 → 首次放行 → 三步门控 → Worker/Executor/Adapter 调起受控设备与续租</div><div class="diagram-meta"><span class="ptag ptag-m2">细粒度泳道 · 上篇</span><span class="ptag ptag-r">含两级归属分支 · 预算/互斥/A8-07 决策节点 · Worker→Executor→Adapter→受控实体逐跳交互</span></div></div><button type="button" class="zoom-btn" data-zoom="fig-e2e-a">放大查看 ↗</button></div><div class="diagram-body"><svg viewBox="0 0 1160 660" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="P14-2详细五泳道流程图上篇">
   <defs>
     <filter id="sh" x="-4%" y="-6%" width="108%" height="116%">
       <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.06"/>
@@ -892,7 +892,7 @@ h5{font-size:13.6px;color:#0f766e;margin:18px 0 6px;padding:5px 10px;background:
 
   <rect x="112" y="96" width="230" height="104" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2" filter="url(#sh)"/>
   <text x="227" y="124" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#991b1b">QUARANTINED（维护隔离）</text>
-  <text x="227" y="147" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.4" text-anchor="middle" fill="#7f1d1d">D1.1 新登记初态 · 不可预约/领取</text>
+  <text x="227" y="147" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.4" text-anchor="middle" fill="#7f1d1d">D1.1 新登记初态 · 不可直接领取</text>
   <text x="227" y="167" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.2" text-anchor="middle" fill="#991b1b">每次隔离落唯一 isolation_id</text>
   <text x="227" y="186" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="#b91c1c">仅独立核验复位 T8 才可放行</text>
 

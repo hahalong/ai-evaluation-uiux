@@ -608,11 +608,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
 
   function guardWrite(){
     if(st.uiState === "FAULT_503"){
-      toast("503 SERVICE_UNAVAILABLE：底层依赖异常，已阻断全部登记、派发、续期、清理与复位写入", "err");
-      return false;
-    }
-    if(st.role === "AUDITOR"){
-      toast("403 FORBIDDEN：只读审计员（AUDITOR · D-02）禁止执行任何写操作", "err");
+      toast("503 SERVICE_UNAVAILABLE：底层依赖异常，已阻断全部登记、派发、清理与复位写入", "err");
       return false;
     }
     return true;
@@ -787,11 +783,10 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   }
 
   function renderCleanup(){
-    const isAuditor = st.role === "AUDITOR";
     const projAttempts = st.formalAttempts.filter(a => a.project_id === st.project);
     const wcVisible = st.webCleanup.project_id === st.project;
     document.getElementById("cntClean").textContent = String(projAttempts.filter(a=>a.status==="PENDING").length + (wcVisible && st.webCleanup.status==="PENDING" ? 1 : 0));
-    document.getElementById("channelBActions").classList.toggle("hidden", isAuditor);
+    document.getElementById("channelBActions").classList.remove("hidden");
 
     // Formal Attempts (project isolated!)
     const fWrap = document.getElementById("formalCleanupWrap");
@@ -806,7 +801,6 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
               <span class="tag t-info mono">${esc(fa.id)}</span>
               <span class="tag ${fa.status==="CLEANED"?"t-ok":(fa.status==="FAILED_ISOLATED"?"t-crit":"t-warn")}">${esc(fa.status)}</span>
               <span class="tag t-gray mono">rev=${fa.revision}</span>
-              ${fa.linked_manual_id ? `<span class="tag t-purple">来自提前交权 T4</span>` : ""}
             </div>
             <span class="mono">${esc(fa.resource_key)}</span>
           </div>
@@ -814,11 +808,10 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
             原持有人：<span class="mono">${esc(fa.holder_role)}</span> · 提交者：<span class="mono">${esc(fa.submitter_role)}</span> · <strong>本次授权核验人：<span class="mono">${esc(fa.authorized_verifier_role)}</span></strong><br/>
             ${esc(fa.note)}
           </div>
-          ${isAuditor ? "" : `<div class="record-actions">
+          <div class="record-actions">
             <button type="button" class="btn btn-brand btn-sm" data-act="op108-clean" data-aid="${esc(fa.id)}" ${settled?"disabled":""} title="op108 CLEANED">通过独立清理核验${settled?"（已结算）":""}</button>
-            ${fa.linked_manual_id && !settled ? `<button type="button" class="btn btn-danger btn-sm" data-act="op108-expire" data-aid="${esc(fa.id)}" title="T4 截止未清转 T6">模拟 T4 到点未清（转隔离 T6）</button>` : ""}
             <button type="button" class="btn btn-sm" data-act="op108-na" data-aid="${esc(fa.id)}" ${settled?"disabled":""} title="op108 NOT_APPLICABLE">占环境申请免清理（应 409）</button>
-          </div>`}
+          </div>
         </div>`;
       }).join("")}</div>`;
     }
@@ -834,11 +827,11 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       wWrap.innerHTML = `
         <div class="record-card">
           <div class="record-top"><div class="record-badges"><span class="tag t-purple mono">${esc(wc.resource_key)}</span>${webRes?stateTag(webRes.state, webRes.substate):""}<span class="tag ${wc.status==="CLEANED"?"t-ok":(wc.status==="FAILED_ISOLATED"?"t-crit":"t-warn")}">${esc(wc.status)}</span></div><span class="tag t-gray">零 Cookie/口令采集</span></div>
-          <label class="check-row"><input type="checkbox" id="chkWebBrowser" ${wc.browser_cleared?"checked":""} ${isAuditor||settled?"disabled":""}/><span>侧 ① 浏览器上下文 / LocalStorage / 缓存已彻底清理（<span class="mono">browser_closed</span>）</span></label>
-          <label class="check-row"><input type="checkbox" id="chkWebServer" ${wc.server_logout?"checked":""} ${isAuditor||settled?"disabled":""}/><span>侧 ② 服务端租户会话注销回执已核验（<span class="mono">session_cleared</span>）</span></label>
-          ${isAuditor ? "" : `<div class="record-actions">
+          <label class="check-row"><input type="checkbox" id="chkWebBrowser" ${wc.browser_cleared?"checked":""} ${settled?"disabled":""}/><span>侧 ① 浏览器上下文 / LocalStorage / 缓存已彻底清理（<span class="mono">browser_closed</span>）</span></label>
+          <label class="check-row"><input type="checkbox" id="chkWebServer" ${wc.server_logout?"checked":""} ${settled?"disabled":""}/><span>侧 ② 服务端租户会话注销回执已核验（<span class="mono">session_cleared</span>）</span></label>
+          <div class="record-actions">
             <button type="button" class="btn btn-brand btn-sm" id="btnSubmitWebClean" ${settled?"disabled":""}>提交双侧清理核验${settled?"（已结算）":""}</button>
-          </div>`}
+          </div>
         </div>
       `;
       const cb1 = document.getElementById("chkWebBrowser");
@@ -1170,27 +1163,15 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     const fa = st.formalAttempts.find(a=>a.id===aid && a.project_id===st.project);
     if(!fa){ toast("404 NOT_FOUND：当前项目无此核验记录（越域隐藏）", "err"); return; }
     if(fa.status !== "PENDING"){ toast("409 ALREADY_SETTLED：该租约已完成单次结算，严禁重复提交（至多结算一次）", "err"); return; }
-    // REV-P142-13: In-lock state check! Resource MUST still be LEASED & linked manual lease MUST still be active/T4 (reject stale op108 after T6)!
+    // REV-P142-13: In-lock state check! Resource MUST still be LEASED (reject stale op108 after T6)!
     const res = st.resources.find(r=>r.id===fa.resource_id);
-    if(!res || res.state !== "LEASED" || (fa.linked_manual_id && st.manualLease.manual_execution_id === fa.linked_manual_id && st.manualLease.state !== "PENDING_CLEANUP_T4")){
+    if(!res || res.state !== "LEASED"){
       toast("409 STALE_LEASE_SETTLEMENT：目标资源或租约已因 T6 隔离/终结，拒绝迟到 op108 结算（已入审计，绝不改写隔离事实或重复记时段）", "err");
       renderAll();
       return;
     }
     if(mode === "na"){
       toast("409 RESOURCE_OCCUPIED：租约仍占用环境，禁止提交 NOT_APPLICABLE（须无租约且附 platform.vacant 证据）", "err");
-      return;
-    }
-    if(mode === "expire"){
-      fa.status = "FAILED_ISOLATED"; fa.revision += 1;
-      fa.note = "T4 固定清理截止已到仍未获独立清理核验通过，已转 T6 维护隔离（保原 epoch 不变）";
-      res.state = "QUARANTINED"; res.substate = null; res.iso_id = `iso-t4exp-${st.seq++}`; res.owner_project = null; res.owner_task = null;
-      if(fa.linked_manual_id && st.manualLease.manual_execution_id === fa.linked_manual_id){
-        st.manualLease.state = "QUARANTINED";
-      }
-      st.usageLogs.unshift({ project_id: st.project, lease_id: `ls-exp-${st.seq++}`, resource: fa.resource_key, started_at: "2026-12-29T01:50:00Z", ended_at: "null（T4 超期隔离）", duration: "null", last_obs: isoNow(), outcome: "T4 超期未清隔离（T6）" });
-      toast(`T4 到点未清：${fa.resource_key} 已转 QUARANTINED（T6 · 保原 epoch 不变）`, "err");
-      renderAll();
       return;
     }
     // REV-P142-04: Enforce submitter block, holder block, AND explicit per-attempt verifier authorization!
@@ -1242,7 +1223,11 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       if(st.budgetExhausted){ st.gateResult = `<div class="banner b-err"><strong>派发被拦截（预算受限）</strong><span>P14-1 强控模式余额耗尽，未扣减或锁定任何台架。</span></div>`; renderFe08(); return; }
       if(p === "hil_manual" && hil03.state === "LEASED"){ st.gateResult = `<div class="banner b-warn"><strong>409 RESOURCE_BUSY（人工启动冲突）</strong><span>HIL-03 当前已被占用，请按外部共享日历错峰重试。</span></div>`; renderFe08(); return; }
       if(st.a807Paused){ st.gateResult = `<div class="banner b-err"><strong>派发被拦截（A8-07 暂停复检）</strong><span>终检发现 dispatch_fence_version 已失效，安全中止派发并保留草稿。</span></div>`; renderFe08(); return; }
-      st.gateResult = `<div class="banner b-ok"><strong>三步门控全部通过</strong><span>${p==="stateless" ? "无状态任务已直接派发（未创建任何虚构设备租约）。" : (p==="hil_auto" && hil03.state==="LEASED" ? "自动化任务已入 P02 作业队列，Worker 将按 op049 204 退避轮询直至台架空闲自动续跑。" : "单资源租约已原子锁定（epoch+1），终检通过已派发。")}</span></div>`;
+      if(p === "hil_auto" && hil03.state === "LEASED"){
+        st.gateResult = `<div class="banner b-warn"><strong>已进入 P02 作业队列排队等待（尚未开始执行）</strong><span>预算与终检已通过，当前台架 HIL-03 占用中；自动化任务已入 P02 作业队列，Worker 将按 op049 204 退避轮询直至台架空闲自动续跑。</span></div>`;
+      } else {
+        st.gateResult = `<div class="banner b-ok"><strong>三步门控全部通过</strong><span>${p==="stateless" ? "无状态任务已直接派发（未创建任何虚构设备租约）。" : "单资源租约已原子锁定（epoch+1），终检通过已派发。"}</span></div>`;
+      }
       renderFe08();
     };
 
@@ -1280,7 +1265,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     document.getElementById("qaToggleManualRevoke").onclick = ()=>{
       st.manualRevoked = true;
       const m = st.manualLease;
-      if(m.state === "ACTIVE" || m.state === "PENDING_CLEANUP_T4"){
+      if(m.state === "ACTIVE"){
         m.state = "QUARANTINED";
         const sim = st.resources.find(r=>r.id===m.resource_id);
         if(sim){ sim.state = "QUARANTINED"; sim.substate = null; sim.iso_id = `iso-revoke-${st.seq++}`; sim.owner_project = null; sim.owner_task = null; }
@@ -1331,7 +1316,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
             a.note = "目标资源已主动隔离（T6），原待核验项已终结（迟到 op108 拒写）";
           }
         });
-        if(st.manualLease.resource_id === r.id && (st.manualLease.state === "ACTIVE" || st.manualLease.state === "PENDING_CLEANUP_T4")){
+        if(st.manualLease.resource_id === r.id && st.manualLease.state === "ACTIVE"){
           st.manualLease.state = "QUARANTINED";
         }
         toast(`主动隔离成功：${r.key} 已转 QUARANTINED（保原 epoch=${r.epoch}，隔离号 ${r.iso_id}；计划隔离不发复位失败告警）`, "warn");
@@ -1339,7 +1324,6 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       }
       else if(act==="op108-clean") handleOp108(aid, "clean");
       else if(act==="op108-na") handleOp108(aid, "na");
-      else if(act==="op108-expire") handleOp108(aid, "expire");
     });
 
     document.getElementById("modalCloseBtn").onclick = closeModal;
