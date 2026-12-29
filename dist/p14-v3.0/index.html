@@ -1,0 +1,1421 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AI 评测平台｜P14-1 预算与成本管理（V3.0 高保真原型）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' fill='white'%3E¥%3C/text%3E%3C/svg%3E"/>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.55;overflow-x:clip;}
+button,input,select,textarea{font:inherit;}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh;}
+.nav{background:#0f172a;color:#e2e8f0;padding:18px 14px;display:flex;flex-direction:column;gap:6px;}
+.nav-logo{font-size:15px;font-weight:800;color:#fff;padding:4px 8px;}
+.nav-sub{font-size:11.5px;color:#94a3b8;padding:0 8px 12px;border-bottom:1px solid #1e293b;margin-bottom:8px;}
+.nav-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:8px;border:none;background:transparent;color:#cbd5e1;font-size:13px;font-weight:600;cursor:pointer;text-align:left;}
+.nav-btn:hover{background:#1e293b;color:#fff;}
+.nav-btn.active{background:#2563eb;color:#fff;}
+.nav-badge{padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#f59e0b;color:#0f172a;}
+.nav-foot{margin-top:auto;padding-top:12px;border-top:1px solid #1e293b;display:flex;flex-direction:column;gap:8px;}
+.prd-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;border-radius:8px;background:#0f766e;color:#fff;text-decoration:none;font-size:12px;font-weight:700;}
+.prd-link:hover{background:#115e59;}
+.content{display:flex;flex-direction:column;min-width:0;max-width:100%;overflow-x:clip;}
+.topbar{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.top-title{font-size:16px;font-weight:800;color:#0f172a;}
+.top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.role-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:12px;font-weight:700;}
+.sync-meta{font-size:11.5px;color:#64748b;}
+.main{padding:20px 22px 48px;max-width:100%;overflow-x:clip;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px;}
+.kpi{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;}
+.kpi-lbl{font-size:12px;color:#64748b;margin-bottom:4px;}
+.kpi-val{font-size:20px;font-weight:800;color:#0f172a;}
+.kpi-sub{font-size:11.5px;color:#475569;margin-top:4px;}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px;margin-bottom:16px;}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.card-title{font-size:15px;font-weight:800;color:#0f172a;margin:0;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;}
+.btn:hover{background:#f8fafc;}
+.btn:disabled{opacity:.48;cursor:not-allowed;}
+.btn-primary{background:#2563eb;border-color:#2563eb;color:#fff;}
+.btn-primary:hover{background:#1d4ed8;}
+.btn-emerald{background:#059669;border-color:#059669;color:#fff;}
+.btn-emerald:hover{background:#047857;}
+.btn-amber{background:#d97706;border-color:#d97706;color:#fff;}
+.btn-danger{background:#dc2626;border-color:#dc2626;color:#fff;}
+.btn-sm{padding:4px 9px;font-size:11.8px;}
+.banner{padding:11px 14px;border-radius:10px;font-size:12.8px;margin-bottom:14px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.banner-amber{background:#fffbeb;border:1px solid #fcd34d;color:#92400e;}
+.banner-red{background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;}
+.banner-blue{background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a;}
+.banner-green{background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;}
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;}
+.tag-strict{background:#dcfce7;color:#166534;}
+.tag-track{background:#dbeafe;color:#1e40af;}
+.tag-unm{background:#f1f5f9;color:#475569;}
+.tag-warn{background:#fef3c7;color:#92400e;}
+.tag-err{background:#fee2e2;color:#991b1b;}
+.tag-free{background:#ccfbf1;color:#0f766e;}
+.tag-fb{background:#ffedd5;color:#9a3412;}
+.table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:10px;}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:680px;}
+th,td{padding:9px 11px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:middle;}
+th{background:#f8fafc;font-weight:700;color:#334155;white-space:nowrap;}
+tr:last-child td{border-bottom:none;}
+.bar-wrap{height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden;display:flex;margin:6px 0;}
+.bar-set{background:#2563eb;}
+.bar-pro{background:#f59e0b;}
+.bar-res{background:#8b5cf6;}
+.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0;}
+.mode-card{border:2px solid #e2e8f0;border-radius:12px;padding:14px;cursor:pointer;background:#fff;transition:border-color .15s;}
+.mode-card.selected{border-color:#2563eb;background:#eff6ff;}
+.mode-card h4{margin:0 0 6px;font-size:14px;color:#0f172a;}
+.mode-card p{margin:0;font-size:12px;color:#475569;}
+.filter-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;}
+.input,.select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;background:#fff;color:#0f172a;}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;}
+.field label{font-size:12px;font-weight:700;color:#334155;}
+.field-err{font-size:11.8px;color:#dc2626;font-weight:600;min-height:16px;}
+.toast-stack{position:fixed;right:18px;top:18px;z-index:9000;display:flex;flex-direction:column;gap:8px;max-width:360px;}
+.toast{padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:600;box-shadow:0 6px 18px rgba(15,23,42,.16);background:#0f172a;color:#fff;}
+.toast.ok{background:#065f46;}
+.toast.warn{background:#92400e;}
+.toast.err{background:#991b1b;}
+.modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:9500;padding:14px;}
+.modal-mask.open{display:flex;}
+.modal-box{background:#fff;border-radius:14px;width:min(96vw,680px);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(15,23,42,.25);}
+.modal-head{padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.modal-title{font-size:15px;font-weight:800;color:#0f172a;}
+.modal-body{padding:16px 18px;overflow-y:auto;}
+.modal-foot{padding:12px 18px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;background:#f8fafc;}
+details.sim-drawer{margin-top:26px;background:#fff;border:1px dashed #94a3b8;border-radius:12px;padding:12px 16px;}
+details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#334155;}
+.sim-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;}
+.hidden{display:none!important;}
+@media (max-width:1024px){
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .mode-grid{grid-template-columns:1fr;}
+}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr;}
+  .nav{flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;}
+  .nav-sub,.nav-foot{display:none;}
+  .nav-btn{width:auto;padding:6px 10px;font-size:12px;}
+  .main{padding:14px 12px 42px;}
+  .topbar{padding:10px 12px;}
+  .kpi-grid{grid-template-columns:1fr;}
+  .form-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<div class="app">
+  <aside class="nav" aria-label="主导航">
+    <div class="nav-logo">AI 评测平台</div>
+    <div class="nav-sub">P14-1 预算与成本 · V3.0</div>
+    <button type="button" class="nav-btn active" data-view="overview" id="navOverview">
+      <span>预算与成本总览</span>
+      <span class="nav-badge" id="navUnpricedBadge">2 待定价</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="settings" id="navSettings">
+      <span>项目预算设置</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="prices" id="navPrices">
+      <span>多维单价台</span>
+      <span class="nav-badge" id="navMissingBadge">2 待补价</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="fe08" id="navFe08">
+      <span>FE08⑤ 派发预检</span>
+    </button>
+    <div class="nav-foot">
+      <a class="prd-link" href="./prd-v3.0.html" target="_blank" rel="noopener">查看 V3.0 图文 PRD ↗</a>
+    </div>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <div>
+        <div class="top-title" id="pageHeading">预算与成本总览</div>
+        <div class="sync-meta" id="syncStatusText">数据同步正常 · 上次成功同步：<span id="lastSyncTime">2026-12-29 19:30:00</span></div>
+      </div>
+      <div class="top-right">
+        <span class="role-pill" id="roleBadge">当前角色：平台管理员 (PLATFORM_ADMIN)</span>
+        <button type="button" class="btn btn-sm" id="manualRefreshBtn">刷新同步</button>
+        <a class="btn btn-sm" href="./prd-v3.0.html" target="_blank" rel="noopener">V3.0 PRD ↗</a>
+      </div>
+    </header>
+
+    <main class="main">
+      <div id="faultBanner" class="banner banner-red hidden" role="alert">
+        <div><strong>依赖故障（503 Fail-Closed）</strong>：账本或作业状态查询暂时不可用，自动轮询已暂停（非终态），请稍后重试。</div>
+        <button type="button" class="btn btn-sm" id="recover503Btn">模拟恢复服务</button>
+      </div>
+
+      <!-- VIEW 1: OVERVIEW -->
+      <section id="view-overview" class="view-pane">
+        <div id="globalKpiWrap" class="kpi-grid"></div>
+        <div id="overviewUnpricedBanner" class="banner banner-amber hidden"></div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">项目级预算与 Token 双维台账（仅覆盖 ③④⑤ 项目级作用域，不动 ①② 探索池）</h3>
+            <div class="filter-row" style="margin:0;">
+              <input id="projSearch" class="input" type="search" placeholder="筛选项目名或模式..." aria-label="筛选项目"/>
+              <select id="projModeFilter" class="select" aria-label="按模式筛选">
+                <option value="">全部模式</option>
+                <option value="STRICT_BUDGET_CONTROL">强制预算管控</option>
+                <option value="COST_TRACKING_ONLY">仅统计成本</option>
+                <option value="UNMANAGED">不管控</option>
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" id="openAccountBtn">+ 开立正式预算账户</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>项目</th>
+                  <th>管理模式</th>
+                  <th>账户类型</th>
+                  <th>Token 用量（入 / 出）</th>
+                  <th>已确权 / 兜底估算</th>
+                  <th>预占 / 暂估</th>
+                  <th>可用余额 / 预警</th>
+                  <th>待定价</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="projectTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" id="ledgerCard">
+          <div class="card-head">
+            <h3 class="card-title" id="ledgerTitle">只追加账本流水明细（immutable_record）</h3>
+            <div class="filter-row" style="margin:0;">
+              <select id="ledgerProjectSel" class="select" aria-label="选择账本项目"></select>
+              <select id="ledgerKindFilter" class="select" aria-label="筛选分录类型">
+                <option value="">全部类型</option>
+                <option value="RESERVE">RESERVE 预占</option>
+                <option value="PROVISION">PROVISION 暂估</option>
+                <option value="CONFIRM">CONFIRM 实耗确权</option>
+                <option value="RELEASE">RELEASE 终态释放</option>
+                <option value="UNPRICED">UNPRICED 待定价原始用量</option>
+                <option value="EXCLUSION">meter_exclusion 非计费豁免</option>
+              </select>
+              <button type="button" class="btn btn-emerald btn-sm" id="triggerRepriceFromLedgerBtn">一键回溯补计待定价用量</button>
+            </div>
+          </div>
+          <div id="conservationPanel"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>发生时间</th>
+                  <th>任务 / 试次</th>
+                  <th>分录类型</th>
+                  <th>计费维度（provider / model）</th>
+                  <th>原始用量</th>
+                  <th>金额变动（CNY）</th>
+                  <th>定价状态 / 匹配层级</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" id="taskBoundSummaryCard">
+          <div class="card-head">
+            <h3 class="card-title">当前选中任务受影响费用摘要（严格按 run_id 显式关联防串单）</h3>
+            <select id="summaryRunSel" class="select" aria-label="选择任务运行"></select>
+          </div>
+          <div id="taskSummaryBody"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: SETTINGS -->
+      <section id="view-settings" class="view-pane hidden">
+        <div id="settingsNoPerm" class="banner banner-red hidden"></div>
+        <div id="settingsContent">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">项目设置 → 预算与成本模式（API-01b / API-10）</h3>
+              <div class="filter-row" style="margin:0;">
+                <select id="settingsProjectSel" class="select" aria-label="选择配置项目"></select>
+                <span class="tag tag-track" id="settingsVerTag">mode_version: 1</span>
+              </div>
+            </div>
+            <div id="settingsStatusBanner"></div>
+            <div class="mode-grid" id="modeCardsWrap">
+              <div class="mode-card" data-mode="UNMANAGED" tabindex="0" role="radio" aria-checked="false">
+                <h4>不管控（UNMANAGED）</h4>
+                <p>零预检阻断、不写预算账本（保留基础日志）。不影响 ①② 探索池限额。</p>
+              </div>
+              <div class="mode-card" data-mode="COST_TRACKING_ONLY" tabindex="0" role="radio" aria-checked="false">
+                <h4>仅统计成本（COST_TRACKING_ONLY · 新建默认）</h4>
+                <p>无需正式户（自动建 TRACKING_ACCOUNT）。初期缺单价也零阻断，记 UNPRICED 待补价回溯。</p>
+              </div>
+              <div class="mode-card" data-mode="STRICT_BUDGET_CONTROL" tabindex="0" role="radio" aria-checked="false">
+                <h4>强制预算管控（STRICT_BUDGET_CONTROL）</h4>
+                <p>须有有效正式预算户。启动预占 RESERVE，首跨 &lt;=0 置 stopped + EVT-03a，在途不强杀。</p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="modeExpectedVerInput">期望版本号 expected_mode_version（严格 CAS 校验）</label>
+                <input id="modeExpectedVerInput" class="input" type="text" value="1"/>
+                <div class="field-err" id="modeVerErr"></div>
+              </div>
+              <div class="field">
+                <label for="modeReasonInput">变更原因说明（选填，写入只追加审计）</label>
+                <input id="modeReasonInput" class="input" type="text" placeholder="例如：正式评测阶段开启预算强控"/>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              <button type="button" class="btn btn-primary" id="saveModeBtn">保存模式切换 (API-10)</button>
+              <button type="button" class="btn" id="openWarnModalBtn">配置预警阈值 (API-03)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PRICES -->
+      <section id="view-prices" class="view-pane hidden">
+        <div class="banner banner-amber" id="missingPriceBanner"></div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">多维生效单价台（provider + model + input/output Token · 零公网依赖）</h3>
+            <div class="filter-row" style="margin:0;">
+              <button type="button" class="btn btn-sm" id="refreshCatalogBtn">刷新上游模型目录 (API-08d)</button>
+              <button type="button" class="btn btn-amber btn-sm" id="openTemplateModalBtn">导入离线参考价模板（草稿）</button>
+              <button type="button" class="btn btn-sm" id="openBatchCsvBtn">CSV/JSON 批量导入</button>
+              <button type="button" class="btn btn-primary btn-sm" id="openAddPriceBtn">+ 新增单条单价</button>
+            </div>
+          </div>
+          <div class="filter-row">
+            <input id="priceSearch" class="input" type="search" placeholder="筛选 provider / model / 策略..." aria-label="筛选单价"/>
+            <span class="tag tag-unm">受控设备与独占环境（P14-2）：V1 方案 B 不计费</span>
+            <span class="tag tag-track">匹配顺序：精确 → 供应商 * → 全局 * → UNPRICED</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>计费项</th>
+                  <th>供应商 (provider_key)</th>
+                  <th>模型 (model_key)</th>
+                  <th>策略</th>
+                  <th>单价（CNY / 百万 Token 或工时）</th>
+                  <th>生效时段</th>
+                  <th>版本</th>
+                  <th>说明</th>
+                </tr>
+              </thead>
+              <tbody id="priceTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">历史待定价回溯补计作业（API-11 · 202 异步受理 + 短轮询 + 同源鉴权）</h3>
+            <div class="filter-row" style="margin:0;">
+              <button type="button" class="btn btn-emerald btn-sm" id="openRepriceModalBtn">触发回溯补计 (202 ACK)</button>
+              <button type="button" class="btn btn-sm" id="viewHiddenJobProbeBtn">查看指定回执详情（鉴权探针）</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>作业 ID</th>
+                  <th>项目</th>
+                  <th>过滤范围</th>
+                  <th>状态（中间态 / 终态）</th>
+                  <th>结果摘要</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="repriceJobTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: FE08 -->
+      <section id="view-fe08" class="view-pane hidden">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">FE08⑤ 任务派发前预算预检与三模式门控（API-04 / API-05）</h3>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="fe08ProjectSel">选择派发项目</label>
+              <select id="fe08ProjectSel" class="select"></select>
+            </div>
+            <div class="field">
+              <label for="fe08ModelSel">选择本次调用模型（来源：上游对象目录 + 裁判模型）</label>
+              <select id="fe08ModelSel" class="select"></select>
+            </div>
+            <div class="field">
+              <label for="fe08InTokens">预估输入 Token 数</label>
+              <input id="fe08InTokens" class="input" type="number" min="1000" step="10000" value="500000"/>
+            </div>
+            <div class="field">
+              <label for="fe08OutTokens">预估输出 Token 数</label>
+              <input id="fe08OutTokens" class="input" type="number" min="1000" step="10000" value="200000"/>
+            </div>
+          </div>
+          <div id="fe08ResultBox" style="margin-top:8px;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" id="fe08RunEstimateBtn">刷新预检 (API-04)</button>
+            <button type="button" class="btn btn-emerald" id="fe08StartBtn">确认启动并落账 (API-05)</button>
+            <button type="button" class="btn" id="fe08SettleCompleteBtn">模拟执行完成（CONFIRM + RELEASE）</button>
+            <button type="button" class="btn" id="fe08SettleCancelBtn">模拟中途取消（已花照扣 + 释放余量）</button>
+            <button type="button" class="btn" id="fe08SettleCacheBtn">模拟缓存命中豁免（meter_exclusion）</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLLAPSIBLE SIMULATION DRAWER -->
+      <details class="sim-drawer" id="simDrawer">
+        <summary>评审演练台（折叠收纳｜角色切换 · 故障注入 · 异步推进 · 数据重置，业务主屏纯净）</summary>
+        <div class="sim-grid">
+          <label for="roleSwitcher" style="font-size:12px;font-weight:700;">切换系统角色：</label>
+          <select id="roleSwitcher" class="select" aria-label="切换系统角色">
+            <option value="PLATFORM_ADMIN">平台管理员 (PLATFORM_ADMIN)</option>
+            <option value="PROJECT_OWNER">项目负责人 (PROJECT_OWNER · 仅项目A/B)</option>
+            <option value="EVALUATOR">评测成员 (EVALUATOR · 仅本人任务)</option>
+            <option value="OPS_ADMIN">技术运维 (OPS_ADMIN · 只读运维边界)</option>
+          </select>
+          <button type="button" class="btn btn-sm" id="simToggle503Btn">注入 / 恢复 503 依赖故障</button>
+          <button type="button" class="btn btn-sm" id="simAdvanceJobBtn">推进最新 202 补计作业至终态</button>
+          <button type="button" class="btn btn-sm" id="simFailJobBtn">模拟补计查询失败（UNKNOWN/不误释放）</button>
+          <button type="button" class="btn btn-sm" id="simEmptyCatalogBtn">切换上游模型目录为空态</button>
+          <button type="button" class="btn btn-sm" id="simArchiveProjCBtn">切换项目 C 归档状态</button>
+          <button type="button" class="btn btn-danger btn-sm" id="simResetBtn">重置全部合成数据</button>
+        </div>
+      </details>
+    </main>
+  </div>
+</div>
+
+<!-- REUSABLE MODAL -->
+<div class="modal-mask" id="modalMask" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle"></div>
+      <button type="button" class="btn btn-sm" id="modalCloseBtn">关闭</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const ROLE_LABELS = {
+    PLATFORM_ADMIN: '平台管理员 (PLATFORM_ADMIN)',
+    PROJECT_OWNER: '项目负责人 (PROJECT_OWNER)',
+    EVALUATOR: '评测成员 (EVALUATOR)',
+    OPS_ADMIN: '技术运维 (OPS_ADMIN)'
+  };
+  const MODE_LABELS = {
+    STRICT_BUDGET_CONTROL: '强制预算管控',
+    COST_TRACKING_ONLY: '仅统计成本',
+    UNMANAGED: '不管控'
+  };
+  const OFFLINE_TEMPLATE = [
+    { provider_key: 'aliyun-dashscope', model_key: 'qwen-max', input_pm: 20.00, output_pm: 60.00, ref_date: '2026-12-01' },
+    { provider_key: 'volcengine-ark', model_key: 'doubao-pro-32k', input_pm: 0.80, output_pm: 2.00, ref_date: '2026-12-01' },
+    { provider_key: 'deepseek', model_key: 'deepseek-v3', input_pm: 2.00, output_pm: 8.00, ref_date: '2026-12-01' },
+    { provider_key: 'openai', model_key: 'gpt-4o-2024-11-20', input_pm: 18.00, output_pm: 72.00, ref_date: '2026-12-01' }
+  ];
+
+  let state = null;
+  let pollTimer = null;
+
+  function initialState() {
+    return {
+      role: 'PLATFORM_ADMIN',
+      view: 'overview',
+      fault503: false,
+      emptyCatalog: false,
+      lastSync: '2026-12-29 19:30:00',
+      selectedLedgerProject: 'proj-b',
+      selectedSettingsProject: 'proj-b',
+      selectedSummaryRun: 'run-a1',
+      fe08Project: 'proj-b',
+      fe08Model: 'volcengine-ark/doubao-pro-32k',
+      lastActiveRunId: null,
+      upstreamCatalog: [
+        { provider_key: 'aliyun-dashscope', model_key: 'qwen-max', hosting: 'MANAGED_BLACKBOX', source: '被测对象' },
+        { provider_key: 'volcengine-ark', model_key: 'doubao-pro-32k', hosting: 'MANAGED_BLACKBOX', source: '被测对象' },
+        { provider_key: 'self-hosted-vllm', model_key: 'qwen2.5-72b-instruct', hosting: 'SELF_HOSTED', source: '自建模型' },
+        { provider_key: 'deepseek', model_key: 'deepseek-v3', hosting: 'MANAGED_BLACKBOX', source: '准入裁判模型' }
+      ],
+      projects: [
+        {
+          id: 'proj-a', name: '智能座舱大模型正式评测（项目 A）', archived: false,
+          mode: 'STRICT_BUDGET_CONTROL', mode_version: 3, account_kind: 'FORMAL_BUDGET', has_active_account: true,
+          limit: 1000.00, settled: 520.00, provisional: 40.00, reserved: 120.00, warning_percent: 80, stopped: false, unknown_usage: false,
+          in_tokens: 14200000, out_tokens: 4600000, ownerAllowed: true, evaluatorRuns: ['run-a1']
+        },
+        {
+          id: 'proj-b', name: '新接入多模型对比试点（项目 B）', archived: false,
+          mode: 'COST_TRACKING_ONLY', mode_version: 2, account_kind: 'TRACKING_ACCOUNT', has_active_account: false,
+          limit: 0.00, settled: 86.40, provisional: 0.00, reserved: 0.00, warning_percent: 80, stopped: false, unknown_usage: false,
+          in_tokens: 8900000, out_tokens: 3100000, ownerAllowed: true, evaluatorRuns: ['run-b1']
+        },
+        {
+          id: 'proj-c', name: '内部离线脚本验证（项目 C）', archived: false,
+          mode: 'UNMANAGED', mode_version: 1, account_kind: 'NONE', has_active_account: false,
+          limit: 0.00, settled: 0.00, provisional: 0.00, reserved: 0.00, warning_percent: 80, stopped: false, unknown_usage: false,
+          in_tokens: 650000, out_tokens: 180000, ownerAllowed: false, evaluatorRuns: []
+        }
+      ],
+      prices: [
+        { id: 'pr-1', charge_item: 'model.input_tokens', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', pricing_policy: 'PRICED', unit_price_pm: 16.00, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '企业签约 8 折' },
+        { id: 'pr-2', charge_item: 'model.output_tokens', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', pricing_policy: 'PRICED', unit_price_pm: 48.00, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '企业签约 8 折' },
+        { id: 'pr-3', charge_item: 'p07.seconds', provider_key: '-', model_key: '-', pricing_policy: 'PRICED', unit_price_pm: 120.00, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '人工复核统一工时（元/小时）' }
+      ],
+      ledger: [
+        { id: 'lg-1', project_id: 'proj-a', run_id: 'run-a1', task_label: '任务 T-101 / run-a1', time: '2026-12-29 14:10', kind: 'RESERVE', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 0, out_tokens: 0, amount: 120.00, pricing_state: 'RESERVED', match_level: 'EXACT', owner: 'EVALUATOR' },
+        { id: 'lg-2', project_id: 'proj-a', run_id: 'run-a1', task_label: '任务 T-101 / run-a1', time: '2026-12-29 14:25', kind: 'CONFIRM', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 2000000, out_tokens: 800000, amount: 70.40, pricing_state: 'CONFIRMED', match_level: 'EXACT', owner: 'EVALUATOR' },
+        { id: 'lg-3', project_id: 'proj-a', run_id: 'run-a2', task_label: '任务 T-102 / run-a2', time: '2026-12-29 15:00', kind: 'CONFIRM', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 3000000, out_tokens: 1000000, amount: 96.00, pricing_state: 'CONFIRMED', match_level: 'EXACT', owner: 'PROJECT_OWNER' },
+        { id: 'lg-4', project_id: 'proj-b', run_id: 'run-b1', task_label: '任务 T-201 / run-b1', time: '2026-12-29 16:05', kind: 'UNPRICED', provider_key: 'volcengine-ark', model_key: 'doubao-pro-32k', in_tokens: 4000000, out_tokens: 1500000, amount: null, pricing_state: 'UNPRICED', match_level: 'NONE', owner: 'EVALUATOR' },
+        { id: 'lg-5', project_id: 'proj-b', run_id: 'run-b2', task_label: '任务 T-202 / run-b2', time: '2026-12-29 16:40', kind: 'UNPRICED', provider_key: 'self-hosted-vllm', model_key: 'qwen2.5-72b-instruct', in_tokens: 3500000, out_tokens: 1200000, amount: null, pricing_state: 'UNPRICED', match_level: 'NONE', owner: 'PROJECT_OWNER' }
+      ],
+      repriceJobs: [
+        { id: 'job-rep-001', project_id: 'proj-a', created_by_role: 'PLATFORM_ADMIN', filter: '全项目', state: 'COMPLETED', updated_count: 3, remaining_unpriced: 0, added_amount: 42.80, created_at: '2026-12-28 18:10', error_msg: '' }
+      ]
+    };
+  }
+
+  function fmtMoney(v) { return '¥' + Number(v || 0).toFixed(2); }
+  function fmtTokens(n) {
+    if (!n) return '0';
+    if (n >= 1000000) return (n / 1000000).toFixed(2) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+    return String(n);
+  }
+  function getProj(id) { return state.projects.find(p => p.id === id); }
+  function availableOf(p) { return +(p.limit - (p.settled + p.provisional + p.reserved)).toFixed(2); }
+
+  function showToast(msg, cls) {
+    const stack = document.getElementById('toastStack');
+    const el = document.createElement('div');
+    el.className = 'toast ' + (cls || '');
+    el.textContent = msg;
+    stack.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 4200);
+  }
+
+  // Shared strict validator (Guardrail #5: empty / -99 / non-int => 422; stale => 409)
+  function validateExpectedVersion(rawVal, actualVer) {
+    const s = String(rawVal == null ? '' : rawVal).trim();
+    if (!s || !/^\d+$/.test(s)) {
+      return { ok: false, status: 422, code: 'INVALID_EXPECTED_VERSION', msg: '422 INVALID_EXPECTED_VERSION：版本号必填且须为非负整数' };
+    }
+    const num = Number(s);
+    if (!Number.isSafeInteger(num) || num < 0) {
+      return { ok: false, status: 422, code: 'INVALID_EXPECTED_VERSION', msg: '422 INVALID_EXPECTED_VERSION：版本号不得为负数或非法数值' };
+    }
+    if (num !== actualVer) {
+      return { ok: false, status: 409, code: 'VERSION_CONFLICT', msg: '409 VERSION_CONFLICT：期望版本 ' + num + ' 已过期，当前最新版本为 ' + actualVer };
+    }
+    return { ok: true, value: num };
+  }
+
+  // Same-source authz for reprice jobs (Guardrail #4)
+  function canViewJob(job) {
+    if (!job) return false;
+    if (state.role === 'PLATFORM_ADMIN') return true;
+    if (state.role === 'PROJECT_OWNER') {
+      const p = getProj(job.project_id);
+      return !!(p && p.ownerAllowed);
+    }
+    return false; // EVALUATOR & OPS_ADMIN cannot see admin reprice jobs
+  }
+
+  function canAccessProject(p) {
+    if (!p) return false;
+    if (state.role === 'PLATFORM_ADMIN') return true;
+    if (state.role === 'PROJECT_OWNER') return p.ownerAllowed;
+    if (state.role === 'EVALUATOR') return p.evaluatorRuns.length > 0;
+    return false;
+  }
+
+  function closeModal() {
+    const mask = document.getElementById('modalMask');
+    mask.classList.remove('open');
+    document.getElementById('modalTitle').textContent = '';
+    document.getElementById('modalBody').innerHTML = '';
+    document.getElementById('modalFoot').innerHTML = '';
+  }
+
+  function openModal(title, bodyHtml, footHtml) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = bodyHtml;
+    document.getElementById('modalFoot').innerHTML = footHtml;
+    document.getElementById('modalMask').classList.add('open');
+  }
+
+  // Guardrail #2: clear ALL transient UI & cached filters on first frame of role switch
+  function clearTransientUi() {
+    document.getElementById('toastStack').innerHTML = '';
+    closeModal();
+    const ids = ['projSearch', 'projModeFilter', 'ledgerKindFilter', 'priceSearch'];
+    ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  }
+
+  // 3-tier price matching: EXACT -> PROVIDER_FALLBACK -> GLOBAL_FALLBACK -> UNPRICED
+  function matchPrice(chargeItem, providerKey, modelKey) {
+    const findOne = (pk, mk) => state.prices.find(r => r.charge_item === chargeItem && r.provider_key === pk && r.model_key === mk);
+    let r = findOne(providerKey, modelKey);
+    if (r) return { row: r, level: 'EXACT' };
+    r = findOne(providerKey, '*');
+    if (r) return { row: r, level: 'PROVIDER_FALLBACK' };
+    r = findOne('*', '*');
+    if (r) return { row: r, level: 'GLOBAL_FALLBACK' };
+    return { row: null, level: 'NONE' };
+  }
+
+  function calcModelCost(providerKey, modelKey, inTok, outTok) {
+    const mIn = matchPrice('model.input_tokens', providerKey, modelKey);
+    const mOut = matchPrice('model.output_tokens', providerKey, modelKey);
+    if (!mIn.row || !mOut.row) return { priced: false, amount: null, level: 'NONE', policy: 'UNPRICED' };
+    const amt = +(((inTok * mIn.row.unit_price_pm) + (outTok * mOut.row.unit_price_pm)) / 1000000).toFixed(2);
+    const level = (mIn.level === 'EXACT' && mOut.level === 'EXACT') ? 'EXACT' :
+      (mIn.level === 'GLOBAL_FALLBACK' || mOut.level === 'GLOBAL_FALLBACK') ? 'GLOBAL_FALLBACK' : 'PROVIDER_FALLBACK';
+    const policy = (mIn.row.pricing_policy === 'FREE_INCLUDED' && mOut.row.pricing_policy === 'FREE_INCLUDED') ? 'FREE_INCLUDED' :
+      (level === 'EXACT' ? 'PRICED' : 'FALLBACK');
+    return { priced: true, amount: amt, level, policy };
+  }
+
+  function getMissingModels() {
+    const map = new Map();
+    const add = (pk, mk, src) => {
+      if (!pk || !mk || pk === '-' || pk === '*') return;
+      const k = pk + '/' + mk;
+      const mIn = matchPrice('model.input_tokens', pk, mk);
+      const mOut = matchPrice('model.output_tokens', pk, mk);
+      if (!mIn.row || !mOut.row) {
+        if (!map.has(k)) map.set(k, { provider_key: pk, model_key: mk, sources: new Set(), unpriced_rows: 0 });
+        map.get(k).sources.add(src);
+      }
+    };
+    if (!state.emptyCatalog) {
+      state.upstreamCatalog.forEach(c => add(c.provider_key, c.model_key, c.source));
+    }
+    state.ledger.filter(l => l.pricing_state === 'UNPRICED').forEach(l => {
+      add(l.provider_key, l.model_key, '已产生用量');
+      const k = l.provider_key + '/' + l.model_key;
+      if (map.has(k)) map.get(k).unpriced_rows++;
+    });
+    return Array.from(map.values());
+  }
+
+  function switchView(v) {
+    const allowedViews = getAllowedViews();
+    if (!allowedViews.includes(v)) v = allowedViews[0];
+    state.view = v;
+    if (window.location.hash !== '#' + v) {
+      history.replaceState(null, '', '#' + v);
+    }
+    document.querySelectorAll('.view-pane').forEach(s => s.classList.add('hidden'));
+    const pane = document.getElementById('view-' + v);
+    if (pane) pane.classList.remove('hidden');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+    const titles = {
+      overview: '预算与成本总览',
+      settings: '项目设置 → 预算与成本',
+      prices: '多维单价与待补价台',
+      fe08: 'FE08⑤ 派发前预算预检'
+    };
+    document.getElementById('pageHeading').textContent = titles[v] || '预算与成本';
+    render();
+  }
+
+  function getAllowedViews() {
+    if (state.role === 'PLATFORM_ADMIN') return ['overview', 'settings', 'prices', 'fe08'];
+    if (state.role === 'PROJECT_OWNER') return ['overview', 'settings', 'prices', 'fe08'];
+    if (state.role === 'EVALUATOR') return ['overview', 'prices', 'fe08'];
+    return ['overview']; // OPS_ADMIN sees read-only health/alert boundary only
+  }
+
+  function renderNavAndHeader() {
+    document.getElementById('roleBadge').textContent = '当前角色：' + ROLE_LABELS[state.role];
+    const allowed = getAllowedViews();
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.toggle('hidden', !allowed.includes(btn.dataset.view));
+    });
+    const unpricedVisible = state.ledger.filter(l => l.pricing_state === 'UNPRICED' && canAccessProject(getProj(l.project_id))).length;
+    const unpricedBadge = document.getElementById('navUnpricedBadge');
+    if (state.role === 'OPS_ADMIN' || unpricedVisible === 0) {
+      unpricedBadge.classList.add('hidden');
+    } else {
+      unpricedBadge.classList.remove('hidden');
+      unpricedBadge.textContent = unpricedVisible + ' 待定价';
+    }
+    const missingBadge = document.getElementById('navMissingBadge');
+    const missCount = getMissingModels().length;
+    if (state.role !== 'PLATFORM_ADMIN' || missCount === 0) {
+      missingBadge.classList.add('hidden');
+    } else {
+      missingBadge.classList.remove('hidden');
+      missingBadge.textContent = missCount + ' 待补价';
+    }
+    document.getElementById('faultBanner').classList.toggle('hidden', !state.fault503);
+    const hasActiveJob = state.repriceJobs.some(j => j.state === 'QUEUED' || j.state === 'RUNNING');
+    const syncText = document.getElementById('syncStatusText');
+    if (state.fault503) {
+      syncText.innerHTML = '<strong style="color:#dc2626;">503 故障暂停轮询（非终态）</strong> · 上次成功同步：<span id="lastSyncTime">' + state.lastSync + '</span>';
+    } else if (hasActiveJob) {
+      syncText.innerHTML = '<strong style="color:#d97706;">补计作业短轮询中…</strong> · 上次成功同步：<span id="lastSyncTime">' + state.lastSync + '</span>';
+    } else {
+      syncText.innerHTML = '数据同步正常（终态已停轮询） · 上次成功同步：<span id="lastSyncTime">' + state.lastSync + '</span>';
+    }
+  }
+
+  function renderOverview() {
+    const kpiWrap = document.getElementById('globalKpiWrap');
+    const banner = document.getElementById('overviewUnpricedBanner');
+    const openBtn = document.getElementById('openAccountBtn');
+    const repriceBtn = document.getElementById('triggerRepriceFromLedgerBtn');
+
+    if (state.role === 'OPS_ADMIN') {
+      kpiWrap.innerHTML =
+        '<div class="kpi"><div class="kpi-lbl">财务写权限边界（职责分离）</div><div class="kpi-val">只读运维</div><div class="kpi-sub">仅监控 meter:{project_id} 告警与健康态，无权查看/修改预算与采购价</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">Outbox 交付队列健康</div><div class="kpi-val">0 耗尽</div><div class="kpi-sub">5 级退避正常（5/30/120/600/1800s）</div></div>';
+      banner.classList.remove('hidden');
+      banner.className = 'banner banner-blue';
+      banner.innerHTML = '<div><strong>技术运维只读边界</strong>：按 4.30 职责分离规则，OPS_ADMIN 不可查看项目预算金额、采购单价或执行财务补发，相关写接口统一返回 <code>403 PERMISSION_DENIED</code>。</div>';
+      openBtn.classList.add('hidden');
+      repriceBtn.classList.add('hidden');
+      document.getElementById('projectTableBody').innerHTML = '<tr><td colspan="9" style="color:#64748b;">当前角色（OPS_ADMIN）无项目财务台账读取权限（403 脱敏收口）。</td></tr>';
+      document.getElementById('ledgerTableBody').innerHTML = '<tr><td colspan="7" style="color:#64748b;">无财务流水读取权限。</td></tr>';
+      document.getElementById('conservationPanel').innerHTML = '';
+      document.getElementById('taskSummaryBody').innerHTML = '<p style="font-size:12.5px;color:#64748b;">无任务财务摘要读取权限。</p>';
+      return;
+    }
+
+    openBtn.classList.toggle('hidden', state.role !== 'PLATFORM_ADMIN');
+    repriceBtn.classList.toggle('hidden', state.role !== 'PLATFORM_ADMIN');
+
+    const visibleProjs = state.projects.filter(canAccessProject);
+    const visibleLedger = state.ledger.filter(l => {
+      const p = getProj(l.project_id);
+      if (!canAccessProject(p)) return false;
+      if (state.role === 'EVALUATOR') return l.owner === 'EVALUATOR';
+      return true;
+    });
+
+    const totalSettled = visibleProjs.reduce((s, p) => s + p.settled, 0);
+    const totalIn = visibleProjs.reduce((s, p) => s + p.in_tokens, 0);
+    const totalOut = visibleProjs.reduce((s, p) => s + p.out_tokens, 0);
+    const unpricedCnt = visibleLedger.filter(l => l.pricing_state === 'UNPRICED').length;
+    const totalAvail = visibleProjs.filter(p => p.has_active_account).reduce((s, p) => s + availableOf(p), 0);
+
+    if (state.role === 'EVALUATOR') {
+      const myCost = visibleLedger.filter(l => l.amount != null).reduce((s, l) => s + (l.kind === 'CONFIRM' ? l.amount : 0), 0);
+      kpiWrap.innerHTML =
+        '<div class="kpi"><div class="kpi-lbl">本人任务已确权费用</div><div class="kpi-val">' + fmtMoney(myCost) + '</div><div class="kpi-sub">仅展示本人任务范围，隐藏项目总账户余额</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">本人任务待定价记录</div><div class="kpi-val">' + unpricedCnt + ' 条</div><div class="kpi-sub">已记原始 Token，待管理员补价后重算</div></div>';
+    } else {
+      kpiWrap.innerHTML =
+        '<div class="kpi"><div class="kpi-lbl">授权范围已确权成本</div><div class="kpi-val">' + fmtMoney(totalSettled) + '</div><div class="kpi-sub">含精确单价与兜底参考价入账</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">累计模型 Token 消耗（入 / 出）</div><div class="kpi-val">' + fmtTokens(totalIn) + ' / ' + fmtTokens(totalOut) + '</div><div class="kpi-sub">第 1 天零价格即可准确看 Token 账</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">待定价用量（UNPRICED）</div><div class="kpi-val" style="color:' + (unpricedCnt > 0 ? '#d97706' : '#059669') + ';">' + unpricedCnt + ' 条</div><div class="kpi-sub">不伪造 ¥0 · 补价后可一键回溯补计</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">正式预算户合计可用余额</div><div class="kpi-val">' + fmtMoney(totalAvail) + '</div><div class="kpi-sub">公式：总额 - (已实耗 + 暂估 + 预占)</div></div>';
+    }
+
+    if (unpricedCnt > 0) {
+      banner.classList.remove('hidden');
+      banner.className = 'banner banner-amber';
+      banner.innerHTML = '<div><strong>存在 ' + unpricedCnt + ' 条历史待定价（UNPRICED）用量</strong>：已完整记录原始 provider/model 与输入/输出 Token，未伪造 ¥0，也不阻断仅统计项目继续评测。</div>' +
+        (state.role === 'PLATFORM_ADMIN' ? '<button type="button" class="btn btn-amber btn-sm" id="bannerGoPricesBtn">前往单价台补价并回溯 →</button>' : '');
+      const bBtn = document.getElementById('bannerGoPricesBtn');
+      if (bBtn) bBtn.onclick = () => switchView('prices');
+    } else {
+      banner.classList.add('hidden');
+    }
+
+    const q = (document.getElementById('projSearch').value || '').trim().toLowerCase();
+    const mf = document.getElementById('projModeFilter').value;
+    const rows = visibleProjs.filter(p => (!q || p.name.toLowerCase().includes(q) || p.mode.toLowerCase().includes(q)) && (!mf || p.mode === mf));
+
+    const tbody = document.getElementById('projectTableBody');
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" style="color:#64748b;">当前筛选无匹配项目。<button type="button" class="btn btn-sm" id="clearProjFilterBtn">一键清空筛选</button></td></tr>';
+      const cb = document.getElementById('clearProjFilterBtn');
+      if (cb) cb.onclick = () => { document.getElementById('projSearch').value = ''; document.getElementById('projModeFilter').value = ''; renderOverview(); };
+    } else {
+      tbody.innerHTML = rows.map(p => {
+        const modeCls = p.mode === 'STRICT_BUDGET_CONTROL' ? 'tag-strict' : (p.mode === 'COST_TRACKING_ONLY' ? 'tag-track' : 'tag-unm');
+        const avail = availableOf(p);
+        const pUnp = state.ledger.filter(l => l.project_id === p.id && l.pricing_state === 'UNPRICED').length;
+        const warnHit = p.has_active_account && p.limit > 0 && ((p.settled + p.provisional + p.reserved) / p.limit * 100 >= p.warning_percent);
+        const availCell = state.role === 'EVALUATOR' ? '<span style="color:#64748b;">按任务隔离隐藏</span>' :
+          (p.has_active_account ? (fmtMoney(avail) + (p.stopped ? ' <span class="tag tag-err">已超额停新</span>' : (warnHit ? ' <span class="tag tag-warn">达预警线</span>' : ''))) : '<span style="color:#64748b;">无上限（仅统计）</span>');
+        return '<tr>' +
+          '<td><strong>' + p.name + '</strong>' + (p.archived ? ' <span class="tag tag-err">已归档</span>' : '') + '</td>' +
+          '<td><span class="tag ' + modeCls + '">' + MODE_LABELS[p.mode] + '</span></td>' +
+          '<td><code>' + p.account_kind + '</code></td>' +
+          '<td>' + fmtTokens(p.in_tokens) + ' / ' + fmtTokens(p.out_tokens) + '</td>' +
+          '<td>' + (state.role === 'EVALUATOR' ? '本人可见' : fmtMoney(p.settled)) + '</td>' +
+          '<td>' + (state.role === 'EVALUATOR' ? '—' : (fmtMoney(p.reserved) + ' / ' + fmtMoney(p.provisional))) + '</td>' +
+          '<td>' + availCell + '</td>' +
+          '<td>' + (pUnp > 0 ? '<span class="tag tag-warn">' + pUnp + ' 条待定价</span>' : '<span class="tag tag-strict">0</span>') + '</td>' +
+          '<td><button type="button" class="btn btn-sm" data-inspect-proj="' + p.id + '">看账本</button>' +
+          (state.role !== 'EVALUATOR' ? ' <button type="button" class="btn btn-sm" data-cfg-proj="' + p.id + '">配模式</button>' : '') + '</td>' +
+          '</tr>';
+      }).join('');
+      tbody.querySelectorAll('[data-inspect-proj]').forEach(b => b.onclick = () => { state.selectedLedgerProject = b.dataset.inspectProj; renderOverview(); });
+      tbody.querySelectorAll('[data-cfg-proj]').forEach(b => b.onclick = () => { state.selectedSettingsProject = b.dataset.cfgProj; switchView('settings'); });
+    }
+
+    // Ledger project selector
+    const sel = document.getElementById('ledgerProjectSel');
+    if (!visibleProjs.some(p => p.id === state.selectedLedgerProject) && visibleProjs.length) {
+      state.selectedLedgerProject = visibleProjs[0].id;
+    }
+    sel.innerHTML = visibleProjs.map(p => '<option value="' + p.id + '"' + (p.id === state.selectedLedgerProject ? ' selected' : '') + '>' + p.name + '</option>').join('');
+    const curP = getProj(state.selectedLedgerProject);
+    const cons = document.getElementById('conservationPanel');
+    if (curP && state.role !== 'EVALUATOR' && curP.has_active_account) {
+      const pctS = Math.min(100, curP.settled / curP.limit * 100);
+      const pctP = Math.min(100 - pctS, curP.provisional / curP.limit * 100);
+      const pctR = Math.min(100 - pctS - pctP, curP.reserved / curP.limit * 100);
+      cons.innerHTML = '<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;">' +
+        '<strong>四金额守恒</strong>：总额 ' + fmtMoney(curP.limit) + ' = 已实耗 ' + fmtMoney(curP.settled) + ' + 暂估 ' + fmtMoney(curP.provisional) + ' + 预占 ' + fmtMoney(curP.reserved) + ' + <strong>可用 ' + fmtMoney(availableOf(curP)) + '</strong>（预警线 ' + curP.warning_percent + '%）' +
+        '<div class="bar-wrap"><div class="bar-set" style="width:' + pctS + '%"></div><div class="bar-pro" style="width:' + pctP + '%"></div><div class="bar-res" style="width:' + pctR + '%"></div></div></div>';
+    } else if (curP && state.role !== 'EVALUATOR') {
+      cons.innerHTML = '<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12.5px;">当前项目账户类型 <code>' + curP.account_kind + '</code>（<code>has_active_account = false</code>），不设正式预算上限，仅累加实耗与 Token 用量。</div>';
+    } else {
+      cons.innerHTML = '';
+    }
+
+    const kf = document.getElementById('ledgerKindFilter').value;
+    const lRows = visibleLedger.filter(l => l.project_id === state.selectedLedgerProject && (!kf || l.kind === kf));
+    document.getElementById('ledgerTableBody').innerHTML = lRows.length ? lRows.map(l => {
+      const amtTxt = l.amount == null ? '<span class="tag tag-warn">待定价（未填 0）</span>' : (l.kind === 'RELEASE' ? '-' + fmtMoney(l.amount) + ' (释放预占)' : (l.kind === 'RESERVE' ? '+' + fmtMoney(l.amount) + ' (预占)' : fmtMoney(l.amount)));
+      const stateTag = l.pricing_state === 'UNPRICED' ? '<span class="tag tag-warn">UNPRICED</span>' :
+        (l.match_level === 'PROVIDER_FALLBACK' || l.match_level === 'GLOBAL_FALLBACK' ? '<span class="tag tag-fb">兜底参考价</span>' :
+        (l.match_level === 'FREE_INCLUDED' ? '<span class="tag tag-free">0元自建免计费</span>' : '<span class="tag tag-strict">' + l.pricing_state + '</span>'));
+      return '<tr><td>' + l.time + '</td><td>' + l.task_label + '</td><td><code>' + l.kind + '</code></td><td><code>' + l.provider_key + ' / ' + l.model_key + '</code></td><td>入 ' + fmtTokens(l.in_tokens) + ' / 出 ' + fmtTokens(l.out_tokens) + '</td><td>' + amtTxt + '</td><td>' + stateTag + '</td></tr>';
+    }).join('') : '<tr><td colspan="7" style="color:#64748b;">当前筛选条件下暂无账本记录。</td></tr>';
+
+    // Guardrail #3: explicit run_id binding summary (never cross-task leak!)
+    const runs = Array.from(new Set(visibleLedger.map(l => l.run_id)));
+    const rSel = document.getElementById('summaryRunSel');
+    if (!runs.includes(state.selectedSummaryRun) && runs.length) state.selectedSummaryRun = runs[0];
+    rSel.innerHTML = runs.map(rid => '<option value="' + rid + '"' + (rid === state.selectedSummaryRun ? ' selected' : '') + '>' + rid + '</option>').join('');
+    const boundRows = visibleLedger.filter(l => l.run_id && l.run_id === state.selectedSummaryRun);
+    const bAmt = boundRows.filter(l => l.kind === 'CONFIRM' && l.amount != null).reduce((s, l) => s + l.amount, 0);
+    const bUnp = boundRows.filter(l => l.pricing_state === 'UNPRICED').length;
+    document.getElementById('taskSummaryBody').innerHTML = boundRows.length ?
+      '<div style="font-size:13px;">显式关联 <code>run_id = ' + state.selectedSummaryRun + '</code>：共 ' + boundRows.length + ' 条记录，已确权费用 <strong>' + fmtMoney(bAmt) + '</strong>，待定价 <strong>' + bUnp + '</strong> 条（严格按 run_id 过滤，零跨任务串单）。</div>' :
+      '<div style="font-size:12.5px;color:#64748b;">当前角色在该任务下无可展示记录。</div>';
+  }
+
+  function renderSettings() {
+    const noPerm = document.getElementById('settingsNoPerm');
+    const content = document.getElementById('settingsContent');
+    if (state.role !== 'PLATFORM_ADMIN' && state.role !== 'PROJECT_OWNER') {
+      noPerm.classList.remove('hidden');
+      noPerm.textContent = '403 PERMISSION_DENIED：当前角色无权修改项目预算管理模式或预警阈值。';
+      content.classList.add('hidden');
+      return;
+    }
+    noPerm.classList.add('hidden');
+    content.classList.remove('hidden');
+
+    const visibleProjs = state.projects.filter(canAccessProject);
+    if (!visibleProjs.some(p => p.id === state.selectedSettingsProject)) state.selectedSettingsProject = visibleProjs[0].id;
+    const sel = document.getElementById('settingsProjectSel');
+    sel.innerHTML = visibleProjs.map(p => '<option value="' + p.id + '"' + (p.id === state.selectedSettingsProject ? ' selected' : '') + '>' + p.name + '</option>').join('');
+    const p = getProj(state.selectedSettingsProject);
+    document.getElementById('settingsVerTag').textContent = 'mode_version: ' + p.mode_version;
+    document.getElementById('modeExpectedVerInput').value = String(p.mode_version);
+    document.getElementById('modeVerErr').textContent = '';
+
+    const b = document.getElementById('settingsStatusBanner');
+    b.className = 'banner ' + (p.archived ? 'banner-red' : (p.has_active_account ? 'banner-green' : 'banner-blue'));
+    b.innerHTML = p.archived ? '<strong>项目已归档</strong>：归档项目禁止修改预算模式（409 PROJECT_ARCHIVED）。' :
+      '当前账户类型：<code>' + p.account_kind + '</code> ｜ <code>has_active_account = ' + p.has_active_account + '</code> ｜ 当前预警线：' + p.warning_percent + '%';
+
+    document.querySelectorAll('.mode-card').forEach(card => {
+      const selM = card.dataset.mode === p.mode;
+      card.classList.toggle('selected', selM);
+      card.setAttribute('aria-checked', selM ? 'true' : 'false');
+    });
+  }
+
+  function renderPrices() {
+    const isAdmin = state.role === 'PLATFORM_ADMIN';
+    ['openTemplateModalBtn', 'openBatchCsvBtn', 'openAddPriceBtn', 'openRepriceModalBtn'].forEach(id => {
+      document.getElementById(id).classList.toggle('hidden', !isAdmin);
+    });
+
+    const missing = getMissingModels();
+    const mb = document.getElementById('missingPriceBanner');
+    if (missing.length) {
+      mb.classList.remove('hidden');
+      mb.innerHTML = '<div><strong>待补价模型清单（共 ' + missing.length + ' 个，自动聚合上游目录与已产生用量）</strong>：' +
+        missing.map(m => '<span class="tag tag-warn" style="margin:2px 4px;">' + m.provider_key + ' / ' + m.model_key + (m.unpriced_rows ? '（' + m.unpriced_rows + '条待定价）' : '') + '</span>').join('') +
+        '</div>' + (isAdmin ? '<button type="button" class="btn btn-amber btn-sm" id="quickPriceFirstBtn">为首个待补价模型配价</button>' : '');
+      const qb = document.getElementById('quickPriceFirstBtn');
+      if (qb) qb.onclick = () => openAddPriceModal(missing[0].provider_key, missing[0].model_key);
+    } else {
+      mb.classList.add('hidden');
+    }
+
+    const q = (document.getElementById('priceSearch').value || '').trim().toLowerCase();
+    const rows = state.prices.filter(r => !q || (r.provider_key + ' ' + r.model_key + ' ' + r.pricing_policy + ' ' + r.charge_item).toLowerCase().includes(q));
+    document.getElementById('priceTableBody').innerHTML = rows.map(r => {
+      const polTag = r.pricing_policy === 'FREE_INCLUDED' ? '<span class="tag tag-free">FREE_INCLUDED (0元自建)</span>' :
+        (r.pricing_policy === 'FALLBACK' ? '<span class="tag tag-fb">FALLBACK (兜底估算)</span>' : '<span class="tag tag-strict">PRICED (正式收费)</span>');
+      return '<tr><td><code>' + r.charge_item + '</code></td><td><code>' + r.provider_key + '</code></td><td><code>' + r.model_key + '</code></td><td>' + polTag + '</td><td><strong>' + fmtMoney(r.unit_price_pm) + '</strong></td><td>' + r.valid_from + ' ~ ' + r.valid_until + '</td><td>v' + r.version_no + '</td><td>' + (isAdmin ? r.note : '生效单价（脱敏备注）') + '</td></tr>';
+    }).join('');
+
+    const visibleJobs = state.repriceJobs.filter(canViewJob);
+    document.getElementById('repriceJobTableBody').innerHTML = visibleJobs.length ? visibleJobs.map(j => {
+      const stCls = j.state === 'COMPLETED' ? 'tag-strict' : (j.state === 'QUEUED' || j.state === 'RUNNING' ? 'tag-warn' : 'tag-err');
+      const summary = j.state === 'QUEUED' || j.state === 'RUNNING' ? '202 已受理排队处理中（未终态，绝不提前标记完成）' :
+        (j.state === 'COMPLETED' ? '已补计 ' + j.updated_count + ' 条（+' + fmtMoney(j.added_amount) + '），剩余待定价 0 条' :
+        (j.state === 'PARTIAL_UNPRICED' ? '已补计 ' + j.updated_count + ' 条，仍有 ' + j.remaining_unpriced + ' 条缺时段保持 UNPRICED' :
+        '查询失败 / UNKNOWN（原记录严格保留 UNPRICED，未伪造释放）'));
+      return '<tr><td><code>' + j.id + '</code></td><td>' + (getProj(j.project_id)?.name || j.project_id) + '</td><td>' + j.filter + '</td><td><span class="tag ' + stCls + '">' + j.state + '</span></td><td>' + summary + '</td><td><button type="button" class="btn btn-sm" data-view-job="' + j.id + '">查看回执</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" style="color:#64748b;">当前角色无可见的回溯补计作业记录。</td></tr>';
+
+    document.querySelectorAll('[data-view-job]').forEach(b => b.onclick = () => openJobReceiptModal(b.dataset.viewJob));
+  }
+
+  function renderFe08() {
+    const visibleProjs = state.projects.filter(canAccessProject);
+    const pSel = document.getElementById('fe08ProjectSel');
+    if (!visibleProjs.some(p => p.id === state.fe08Project) && visibleProjs.length) state.fe08Project = visibleProjs[0].id;
+    pSel.innerHTML = visibleProjs.map(p => '<option value="' + p.id + '"' + (p.id === state.fe08Project ? ' selected' : '') + '>' + p.name + ' [' + MODE_LABELS[p.mode] + ']</option>').join('');
+
+    const mSel = document.getElementById('fe08ModelSel');
+    mSel.innerHTML = state.upstreamCatalog.map(m => {
+      const v = m.provider_key + '/' + m.model_key;
+      return '<option value="' + v + '"' + (v === state.fe08Model ? ' selected' : '') + '>' + v + '（' + m.source + ' · ' + m.hosting + '）</option>';
+    }).join('');
+
+    const p = getProj(state.fe08Project);
+    const [pk, mk] = (state.fe08Model || 'aliyun-dashscope/qwen-max').split('/');
+    const inT = Number(document.getElementById('fe08InTokens').value || 0);
+    const outT = Number(document.getElementById('fe08OutTokens').value || 0);
+    const res = calcModelCost(pk, mk, inT, outT);
+    const box = document.getElementById('fe08ResultBox');
+    const startBtn = document.getElementById('fe08StartBtn');
+
+    if (p.mode === 'UNMANAGED') {
+      box.innerHTML = '<div class="banner banner-blue"><div><strong>不管控模式（UNMANAGED）</strong>：当前项目不纳入预算管控与账本写入，直接放行任务启动（不影响 ①② 探索池）。</div></div>';
+      startBtn.disabled = false;
+    } else if (p.mode === 'COST_TRACKING_ONLY') {
+      if (!res.priced) {
+        box.innerHTML = '<div class="banner banner-amber"><div><strong>仅统计成本 · 初期无价零阻断放行</strong>：模型 <code>' + pk + ' / ' + mk + '</code> 尚未配置单价。本次任务<strong>正常放行</strong>，执行后将完整记录真实输入/输出 Token（标 <code>UNPRICED</code>，绝不伪造 ¥0），待日后补价后可一键回溯算钱。</div></div>';
+      } else {
+        box.innerHTML = '<div class="banner banner-green"><div><strong>仅统计成本 · 放行并记录估算</strong>：匹配级别 <code>' + res.level + '</code>（策略 <code>' + res.policy + '</code>），参考估算费用 <strong>' + fmtMoney(res.amount) + '</strong>，不预占、不设预算上限。</div></div>';
+      }
+      startBtn.disabled = false;
+    } else {
+      // STRICT_BUDGET_CONTROL
+      if (p.stopped || p.unknown_usage) {
+        box.innerHTML = '<div class="banner banner-red"><div><strong>409 BUDGET_BLOCKED（已拦截）</strong>：正式账户已超额停机（stopped=' + p.stopped + '）或存在未决挂起回执（unknown_usage=' + p.unknown_usage + '），请先增额或核清。</div></div>';
+        startBtn.disabled = true;
+      } else if (!res.priced) {
+        box.innerHTML = '<div class="banner banner-red"><div><strong>409 PRICE_MISSING（强控模式缺价拦截）</strong>：目标模型 <code>' + pk + ' / ' + mk + '</code> 无精确价且无显式兜底价，无法计算强控预占上限。<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-sm btn-primary" id="exit1Btn">出路 1：去单价台补价/套模板</button>' +
+          '<button type="button" class="btn btn-sm btn-emerald" id="exit2Btn">出路 2：显式标 0 元自建或配 * 兜底</button>' +
+          '<button type="button" class="btn btn-sm btn-amber" id="exit3Btn">出路 3：切为「仅统计成本」先跑量后补价</button></div></div></div>';
+        startBtn.disabled = true;
+        setTimeout(() => {
+          const e1 = document.getElementById('exit1Btn');
+          const e2 = document.getElementById('exit2Btn');
+          const e3 = document.getElementById('exit3Btn');
+          if (e1) e1.onclick = () => { switchView('prices'); if (state.role === 'PLATFORM_ADMIN') openAddPriceModal(pk, mk); };
+          if (e2) e2.onclick = () => { switchView('prices'); if (state.role === 'PLATFORM_ADMIN') openAddPriceModal(pk, mk, 'FREE_INCLUDED'); };
+          if (e3) e3.onclick = () => { state.selectedSettingsProject = p.id; switchView('settings'); };
+        }, 0);
+      } else if (availableOf(p) < res.amount) {
+        box.innerHTML = '<div class="banner banner-red"><div><strong>409 BUDGET_INSUFFICIENT（余额不足）</strong>：本次预占上限 ' + fmtMoney(res.amount) + ' 超过当前可用余额 ' + fmtMoney(availableOf(p)) + '。</div></div>';
+        startBtn.disabled = true;
+      } else {
+        box.innerHTML = '<div class="banner banner-green"><div><strong>强制管控 · 预检通过</strong>：匹配 <code>' + res.level + '</code>（<code>' + res.policy + '</code>），本次将预占 <code>RESERVE</code> <strong>' + fmtMoney(res.amount) + '</strong>，启动后剩余可用额 <strong>' + fmtMoney(availableOf(p) - res.amount) + '</strong>。</div></div>';
+        startBtn.disabled = false;
+      }
+    }
+  }
+
+  function render() {
+    renderNavAndHeader();
+    if (state.view === 'overview') renderOverview();
+    if (state.view === 'settings') renderSettings();
+    if (state.view === 'prices') renderPrices();
+    if (state.view === 'fe08') renderFe08();
+  }
+
+  // Modal Flows
+  function openAccountModal() {
+    openModal('开立正式预算账户（API-01a · 仅平台管理员）',
+      '<div class="field"><label>目标项目</label><select id="mAccProj" class="select">' +
+      state.projects.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join('') + '</select></div>' +
+      '<div class="form-grid">' +
+      '<div class="field"><label>预算上限（CNY）</label><input id="mAccLimit" class="input" type="text" value="500.00"/></div>' +
+      '<div class="field"><label>期望版本 expected_version</label><input id="mAccVer" class="input" type="text" value="1"/></div>' +
+      '</div><div class="field-err" id="mAccErr"></div>',
+      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mAccSaveBtn">确认开户</button>'
+    );
+    document.getElementById('mCancelBtn').onclick = closeModal;
+    document.getElementById('mAccSaveBtn').onclick = () => {
+      const p = getProj(document.getElementById('mAccProj').value);
+      const vCheck = validateExpectedVersion(document.getElementById('mAccVer').value, 1);
+      if (!vCheck.ok) { document.getElementById('mAccErr').textContent = vCheck.msg; return; }
+      const lim = Number(document.getElementById('mAccLimit').value);
+      if (!Number.isFinite(lim) || lim < 0) { document.getElementById('mAccErr').textContent = '422 INVALID_LIMIT：额度须为非负数字'; return; }
+      if (p.has_active_account && p.limit !== lim) {
+        document.getElementById('mAccErr').textContent = '409 OPENING_CONFLICT：该周期已存在不同额度的正式预算户';
+        return;
+      }
+      p.account_kind = 'FORMAL_BUDGET';
+      p.has_active_account = true;
+      p.limit = lim;
+      p.stopped = false;
+      closeModal();
+      showToast('已为「' + p.name + '」开立正式预算账户（' + fmtMoney(lim) + '）', 'ok');
+      render();
+    };
+  }
+
+  function openWarnModal() {
+    const p = getProj(state.selectedSettingsProject);
+    openModal('配置预算预警阈值（API-03）',
+      '<div class="form-grid">' +
+      '<div class="field"><label>预警阈值 warning_percent（1..100）</label><input id="mWarnPct" class="input" type="number" value="' + p.warning_percent + '"/></div>' +
+      '<div class="field"><label>期望版本 expected_mode_version</label><input id="mWarnVer" class="input" type="text" value="' + p.mode_version + '"/></div>' +
+      '</div><div class="field-err" id="mWarnErr"></div>',
+      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mWarnSaveBtn">保存预警阈值</button>'
+    );
+    document.getElementById('mCancelBtn').onclick = closeModal;
+    document.getElementById('mWarnSaveBtn').onclick = () => {
+      const vc = validateExpectedVersion(document.getElementById('mWarnVer').value, p.mode_version);
+      if (!vc.ok) { document.getElementById('mWarnErr').textContent = vc.msg; return; }
+      const pct = Number(document.getElementById('mWarnPct').value);
+      if (!Number.isInteger(pct) || pct < 1 || pct > 100) { document.getElementById('mWarnErr').textContent = '422 INVALID_WARNING_PERCENT：预警线须为 1~100 整数'; return; }
+      p.warning_percent = pct;
+      p.mode_version++;
+      closeModal();
+      showToast('预警阈值已更新为 ' + pct + '%（mode_version=' + p.mode_version + '）', 'ok');
+      render();
+    };
+  }
+
+  function openAddPriceModal(prefillPk, prefillMk, prefillPolicy) {
+    const catOpts = state.emptyCatalog ? '' : state.upstreamCatalog.map(c => '<option value="' + c.provider_key + '/' + c.model_key + '">' + c.provider_key + ' / ' + c.model_key + '（' + c.source + '）</option>').join('');
+    const emptyGuide = state.emptyCatalog ?
+      '<div class="banner banner-amber" style="margin-bottom:8px;"><div>上游模型目录暂无已登记对象。<a href="#upstream-objects" target="_blank" rel="noopener">新标签前往对象注册中心建档 ↗</a>，或直接在下方预录入合规 provider/model。</div></div>' : '';
+    openModal('新增多维单价（API-08b · 只追加不可变版本）',
+      emptyGuide +
+      '<div class="field"><label>从上游已登记模型选择（不复制上游建档表单）</label><select id="mPrCat" class="select"><option value="">-- 手工录入或选择上游模型 --</option>' + catOpts + '</select></div>' +
+      '<div class="form-grid">' +
+      '<div class="field"><label>provider_key（支持 * 兜底）</label><input id="mPrPk" class="input" value="' + (prefillPk || '') + '" placeholder="如 volcengine-ark 或 *"/></div>' +
+      '<div class="field"><label>model_key（支持 * 兜底）</label><input id="mPrMk" class="input" value="' + (prefillMk || '') + '" placeholder="如 doubao-pro-32k 或 *"/></div>' +
+      '<div class="field"><label>定价策略 pricing_policy</label><select id="mPrPolicy" class="select">' +
+        '<option value="PRICED"' + (prefillPolicy === 'PRICED' ? ' selected' : '') + '>PRICED（正式收费 &gt; 0）</option>' +
+        '<option value="FREE_INCLUDED"' + (prefillPolicy === 'FREE_INCLUDED' ? ' selected' : '') + '>FREE_INCLUDED（显式 0 元自建免计费）</option>' +
+        '<option value="FALLBACK"' + (prefillPolicy === 'FALLBACK' ? ' selected' : '') + '>FALLBACK（显式 * 兜底估算价）</option>' +
+      '</select></div>' +
+      '<div class="field"><label>期望版本 expected_version</label><input id="mPrVer" class="input" type="text" value="0"/></div>' +
+      '<div class="field"><label>输入 Token 单价（元/百万 Token）</label><input id="mPrIn" class="input" type="text" value="' + (prefillPolicy === 'FREE_INCLUDED' ? '0' : '1.00') + '"/></div>' +
+      '<div class="field"><label>输出 Token 单价（元/百万 Token）</label><input id="mPrOut" class="input" type="text" value="' + (prefillPolicy === 'FREE_INCLUDED' ? '0' : '3.00') + '"/></div>' +
+      '</div><div class="field"><label>说明</label><input id="mPrNote" class="input" value="企业采购确认价"/></div><div class="field-err" id="mPrErr"></div>',
+      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mPrSaveBtn">发布生效版本</button>'
+    );
+    document.getElementById('mCancelBtn').onclick = closeModal;
+    document.getElementById('mPrCat').onchange = (e) => {
+      if (!e.target.value) return;
+      const [pk, mk] = e.target.value.split('/');
+      document.getElementById('mPrPk').value = pk;
+      document.getElementById('mPrMk').value = mk;
+    };
+    document.getElementById('mPrPolicy').onchange = (e) => {
+      if (e.target.value === 'FREE_INCLUDED') {
+        document.getElementById('mPrIn').value = '0';
+        document.getElementById('mPrOut').value = '0';
+      } else if (e.target.value === 'FALLBACK') {
+        document.getElementById('mPrMk').value = '*';
+      }
+    };
+    document.getElementById('mPrSaveBtn').onclick = () => {
+      const pk = document.getElementById('mPrPk').value.trim();
+      const mk = document.getElementById('mPrMk').value.trim();
+      const policy = document.getElementById('mPrPolicy').value;
+      const inP = Number(document.getElementById('mPrIn').value);
+      const outP = Number(document.getElementById('mPrOut').value);
+      const existCount = state.prices.filter(r => r.charge_item === 'model.input_tokens' && r.provider_key === pk && r.model_key === mk).length;
+      const vc = validateExpectedVersion(document.getElementById('mPrVer').value, existCount);
+      if (!vc.ok) { document.getElementById('mPrErr').textContent = vc.msg; return; }
+      if (!pk || !mk) { document.getElementById('mPrErr').textContent = '422 INVALID_PRICE_INPUT：provider_key 与 model_key 必填'; return; }
+      if (policy === 'FREE_INCLUDED' && (inP !== 0 || outP !== 0)) {
+        document.getElementById('mPrErr').textContent = '422 INVALID_PRICE_INPUT：FREE_INCLUDED 策略单价必须为 0'; return;
+      }
+      if (policy !== 'FREE_INCLUDED' && (!(inP > 0) || !(outP > 0))) {
+        document.getElementById('mPrErr').textContent = '422 INVALID_PRICE_INPUT：收费或兜底单价必须大于 0'; return;
+      }
+      if (policy === 'FALLBACK' && mk !== '*') {
+        document.getElementById('mPrErr').textContent = '422 INVALID_PRICE_INPUT：兜底价 model_key 须为 *'; return;
+      }
+      const note = document.getElementById('mPrNote').value.trim() || '管理员发布';
+      const vno = existCount + 1;
+      state.prices.push(
+        { id: 'pr-' + Date.now() + 'i', charge_item: 'model.input_tokens', provider_key: pk, model_key: mk, pricing_policy: policy, unit_price_pm: inP, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: vno, note },
+        { id: 'pr-' + Date.now() + 'o', charge_item: 'model.output_tokens', provider_key: pk, model_key: mk, pricing_policy: policy, unit_price_pm: outP, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: vno, note }
+      );
+      closeModal();
+      showToast('已发布 ' + pk + ' / ' + mk + ' 生效单价（' + policy + '），可点击回溯补计历史待定价用量', 'ok');
+      render();
+    };
+  }
+
+  function openTemplateModal() {
+    openModal('导入内置离线主流参考价模板（仅载入草稿 · 绝不自动生效）',
+      '<div class="banner banner-blue"><div>离线版本化参考价包（无公网连接）。请按企业实际采购折扣调整系数并勾选后点击「批量发布」。</div></div>' +
+      '<div class="field"><label>企业采购折扣系数（例如 0.85 表示 85 折）</label><input id="mTplDisc" class="input" type="number" step="0.05" min="0.1" max="2" value="0.80"/></div>' +
+      '<div class="table-wrap"><table style="min-width:520px;"><thead><tr><th>选</th><th>provider / model</th><th>折后输入价</th><th>折后输出价</th></tr></thead><tbody id="mTplRows"></tbody></table></div>',
+      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mTplPubBtn">确认批量发布所选草稿</button>'
+    );
+    const draw = () => {
+      const d = Number(document.getElementById('mTplDisc').value || 1);
+      document.getElementById('mTplRows').innerHTML = OFFLINE_TEMPLATE.map((t, i) =>
+        '<tr><td><input type="checkbox" class="tpl-chk" data-idx="' + i + '" checked/></td><td><code>' + t.provider_key + ' / ' + t.model_key + '</code></td><td>' + fmtMoney(t.input_pm * d) + '</td><td>' + fmtMoney(t.output_pm * d) + '</td></tr>'
+      ).join('');
+    };
+    draw();
+    document.getElementById('mTplDisc').oninput = draw;
+    document.getElementById('mCancelBtn').onclick = closeModal;
+    document.getElementById('mTplPubBtn').onclick = () => {
+      const d = Number(document.getElementById('mTplDisc').value || 1);
+      let added = 0;
+      document.querySelectorAll('.tpl-chk:checked').forEach(chk => {
+        const t = OFFLINE_TEMPLATE[Number(chk.dataset.idx)];
+        if (!matchPrice('model.input_tokens', t.provider_key, t.model_key).row) {
+          state.prices.push(
+            { id: 'pr-tpl-' + Date.now() + added + 'i', charge_item: 'model.input_tokens', provider_key: t.provider_key, model_key: t.model_key, pricing_policy: 'PRICED', unit_price_pm: +(t.input_pm * d).toFixed(2), valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '离线模板 ' + (d * 100).toFixed(0) + '% 折扣确认发布' },
+            { id: 'pr-tpl-' + Date.now() + added + 'o', charge_item: 'model.output_tokens', provider_key: t.provider_key, model_key: t.model_key, pricing_policy: 'PRICED', unit_price_pm: +(t.output_pm * d).toFixed(2), valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '离线模板 ' + (d * 100).toFixed(0) + '% 折扣确认发布' }
+          );
+          added++;
+        }
+      });
+      closeModal();
+      showToast('已从离线参考价模板批量发布 ' + added + ' 组模型单价', 'ok');
+      render();
+    };
+  }
+
+  function openBatchCsvModal() {
+    openModal('CSV / JSON 批量导入企业采购价（API-08c · 全批原子回滚）',
+      '<div class="field"><label>每行格式：provider_key,model_key,policy(PRICED/FREE_INCLUDED),input_pm,output_pm</label>' +
+      '<textarea id="mBatchText" class="input" rows="5">self-hosted-vllm,qwen2.5-72b-instruct,FREE_INCLUDED,0,0\nvolcengine-ark,doubao-pro-32k,PRICED,0.8,2.0</textarea></div>' +
+      '<div class="field"><label>批次期望版本 expected_version</label><input id="mBatchVer" class="input" type="text" value="1"/></div>' +
+      '<div class="field-err" id="mBatchErr"></div>',
+      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mBatchRunBtn">校验并原子发布</button>'
+    );
+    document.getElementById('mCancelBtn').onclick = closeModal;
+    document.getElementById('mBatchRunBtn').onclick = () => {
+      const vc = validateExpectedVersion(document.getElementById('mBatchVer').value, 1);
+      if (!vc.ok) { document.getElementById('mBatchErr').textContent = vc.msg; return; }
+      const lines = document.getElementById('mBatchText').value.trim().split('\n').filter(Boolean);
+      const parsed = [];
+      for (let i = 0; i < lines.length; i++) {
+        const cols = lines[i].split(',').map(s => s.trim());
+        if (cols.length !== 5) { document.getElementById('mBatchErr').textContent = '422 INVALID_PRICE_INPUT：第 ' + (i + 1) + ' 行列数不足，整批已回滚'; return; }
+        const [pk, mk, pol, inS, outS] = cols;
+        const inP = Number(inS), outP = Number(outS);
+        if (pol === 'FREE_INCLUDED' && (inP !== 0 || outP !== 0)) { document.getElementById('mBatchErr').textContent = '422 INVALID_PRICE_INPUT：第 ' + (i + 1) + ' 行 FREE_INCLUDED 须为 0，整批回滚'; return; }
+        if (pol !== 'FREE_INCLUDED' && (!(inP > 0) || !(outP > 0))) { document.getElementById('mBatchErr').textContent = '422 INVALID_PRICE_INPUT：第 ' + (i + 1) + ' 行单价须 > 0，整批回滚'; return; }
+        parsed.push({ pk, mk, pol, inP, outP });
+      }
+      parsed.forEach((r, idx) => {
+        state.prices.push(
+          { id: 'pr-csv-' + Date.now() + idx + 'i', charge_item: 'model.input_tokens', provider_key: r.pk, model_key: r.mk, pricing_policy: r.pol, unit_price_pm: r.inP, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: 'CSV 批量导入' },
+          { id: 'pr-csv-' + Date.now() + idx + 'o', charge_item: 'model.output_tokens', provider_key: r.pk, model_key: r.mk, pricing_policy: r.pol, unit_price_pm: r.outP, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: 'CSV 批量导入' }
+        );
+      });
+      closeModal();
+      showToast('CSV 批量导入成功（共 ' + parsed.length + ' 组模型，全批原子生效）', 'ok');
+      render();
+    };
+  }
+
+  function openRepriceModal() {
+    openModal('触发历史待定价一键回溯补计（API-11 · 返回 202 QUEUED 中间态）',
+      '<div class="field"><label>目标项目</label><select id="mRepProj" class="select">' +
+      state.projects.filter(p => p.mode !== 'UNMANAGED').map(p => '<option value="' + p.id + '"' + (p.id === state.selectedLedgerProject ? ' selected' : '') + '>' + p.name + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>期望版本 expected_version（防误操作）</label><input id="mRepVer" class="input" type="text" value="1"/></div>' +
+      '<div class="field-err" id="mRepErr"></div>',
+      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-emerald" id="mRepRunBtn">提交补计作业 (202 ACK)</button>'
+    );
+    document.getElementById('mCancelBtn').onclick = closeModal;
+    document.getElementById('mRepRunBtn').onclick = () => {
+      const vc = validateExpectedVersion(document.getElementById('mRepVer').value, 1);
+      if (!vc.ok) { document.getElementById('mRepErr').textContent = vc.msg; return; }
+      const pid = document.getElementById('mRepProj').value;
+      const unpCount = state.ledger.filter(l => l.project_id === pid && l.pricing_state === 'UNPRICED').length;
+      if (unpCount === 0) {
+        document.getElementById('mRepErr').textContent = '409 ALREADY_CONFIRMED：该项目当前无待定价记录，已阻止重复无效提交';
+        return;
+      }
+      const jid = 'job-rep-' + String(state.repriceJobs.length + 1).padStart(3, '0');
+      state.repriceJobs.unshift({
+        id: jid, project_id: pid, created_by_role: state.role, filter: '全项目 (' + unpCount + '条待定价)',
+        state: 'QUEUED', updated_count: 0, remaining_unpriced: unpCount, added_amount: 0, created_at: '2026-12-29 19:35', error_msg: ''
+      });
+      closeModal();
+      showToast('202 ACCEPTED：补计作业 ' + jid + ' 已入队（QUEUED 琥珀中间态，正在轮询）', 'warn');
+      startPolling();
+      render();
+    };
+  }
+
+  function openJobReceiptModal(jobId) {
+    const job = state.repriceJobs.find(j => j.id === jobId);
+    // Guardrail #4: same-source authz -> 404 zero leak
+    if (!canViewJob(job)) {
+      openModal('404 REPRICE_JOB_NOT_FOUND',
+        '<div class="banner banner-red"><div><strong>404 REPRICE_JOB_NOT_FOUND</strong>：补计作业不存在或当前角色无权查看（同源鉴权，零泄漏作业号、项目与金额）。</div></div>',
+        '<button type="button" class="btn" id="mCancelBtn">关闭</button>'
+      );
+      document.getElementById('mCancelBtn').onclick = closeModal;
+      return;
+    }
+    openModal('回溯补计作业回执 · ' + job.id,
+      '<p><strong>状态</strong>：<code>' + job.state + '</code></p>' +
+      '<p><strong>范围</strong>：' + job.filter + '</p>' +
+      '<p><strong>已补计确权</strong>：' + job.updated_count + ' 条（新增金额 ' + fmtMoney(job.added_amount) + '）</p>' +
+      '<p><strong>仍待定价</strong>：' + job.remaining_unpriced + ' 条（' + (job.remaining_unpriced > 0 ? '未覆盖时段保持 UNPRICED，未伪造已核清' : '已全部核清') + '）</p>',
+      '<button type="button" class="btn" id="mCancelBtn">关闭</button>'
+    );
+    document.getElementById('mCancelBtn').onclick = closeModal;
+  }
+
+  function advanceLatestRepriceJob(forceUnknown) {
+    const job = state.repriceJobs.find(j => j.state === 'QUEUED' || j.state === 'RUNNING');
+    if (!job) { showToast('当前无进行中的补计作业', 'warn'); return; }
+    if (forceUnknown) {
+      job.state = 'UNKNOWN';
+      job.error_msg = '查询超时，原记录严格保留 UNPRICED';
+      stopPolling();
+      showToast('作业 ' + job.id + ' 查询超时（UNKNOWN）：未补计记录保持 UNPRICED，绝不伪造已释放', 'err');
+      render();
+      return;
+    }
+    const p = getProj(job.project_id);
+    let updated = 0, still = 0, added = 0;
+    state.ledger.filter(l => l.project_id === job.project_id && l.pricing_state === 'UNPRICED').forEach(l => {
+      const c = calcModelCost(l.provider_key, l.model_key, l.in_tokens, l.out_tokens);
+      if (c.priced) {
+        l.kind = 'CONFIRM';
+        l.amount = c.amount;
+        l.pricing_state = 'CONFIRMED';
+        l.match_level = c.policy === 'FREE_INCLUDED' ? 'FREE_INCLUDED' : c.level;
+        p.settled = +(p.settled + c.amount).toFixed(2);
+        added = +(added + c.amount).toFixed(2);
+        updated++;
+      } else {
+        still++;
+      }
+    });
+    job.updated_count = updated;
+    job.remaining_unpriced = still;
+    job.added_amount = added;
+    job.state = still > 0 ? 'PARTIAL_UNPRICED' : 'COMPLETED';
+    if (p.mode === 'STRICT_BUDGET_CONTROL' && availableOf(p) <= 0) p.stopped = true;
+    if (still === 0) p.unknown_usage = false;
+    stopPolling();
+    showToast('作业 ' + job.id + ' 到达终态 ' + job.state + '（已补计 ' + updated + ' 条，仍待定价 ' + still + ' 条）', still > 0 ? 'warn' : 'ok');
+    render();
+  }
+
+  function startPolling() {
+    stopPolling();
+    pollTimer = setInterval(() => {
+      if (state.fault503) return;
+      const active = state.repriceJobs.some(j => j.state === 'QUEUED' || j.state === 'RUNNING');
+      if (!active) { stopPolling(); return; }
+      const now = new Date();
+      state.lastSync = '2026-12-29 ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+      renderNavAndHeader();
+    }, 5000);
+  }
+  function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+
+  function bindEvents() {
+    document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchView(b.dataset.view));
+    document.getElementById('modalCloseBtn').onclick = closeModal;
+    document.getElementById('modalMask').onclick = (e) => { if (e.target.id === 'modalMask') closeModal(); };
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    document.getElementById('manualRefreshBtn').onclick = () => {
+      if (state.fault503) {
+        // Guardrail #6: NEVER advance lastSync during 503 fault
+        showToast('503 DEPENDENCY_UNAVAILABLE：刷新失败，保留上次成功同步时间 ' + state.lastSync, 'err');
+        return;
+      }
+      state.lastSync = '2026-12-29 19:36:12';
+      showToast('已同步最新账本与单价状态', 'ok');
+      render();
+    };
+    document.getElementById('recover503Btn').onclick = () => { state.fault503 = false; showToast('503 故障已恢复', 'ok'); render(); };
+
+    document.getElementById('projSearch').oninput = renderOverview;
+    document.getElementById('projModeFilter').onchange = renderOverview;
+    document.getElementById('ledgerProjectSel').onchange = (e) => { state.selectedLedgerProject = e.target.value; renderOverview(); };
+    document.getElementById('ledgerKindFilter').onchange = renderOverview;
+    document.getElementById('summaryRunSel').onchange = (e) => { state.selectedSummaryRun = e.target.value; renderOverview(); };
+    document.getElementById('openAccountBtn').onclick = openAccountModal;
+    document.getElementById('triggerRepriceFromLedgerBtn').onclick = openRepriceModal;
+
+    // Settings
+    document.getElementById('settingsProjectSel').onchange = (e) => { state.selectedSettingsProject = e.target.value; renderSettings(); };
+    document.querySelectorAll('.mode-card').forEach(card => {
+      const pick = () => {
+        document.querySelectorAll('.mode-card').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-checked', 'false'); });
+        card.classList.add('selected');
+        card.setAttribute('aria-checked', 'true');
+      };
+      card.onclick = pick;
+      card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+    });
+    document.getElementById('saveModeBtn').onclick = () => {
+      const p = getProj(state.selectedSettingsProject);
+      const targetMode = document.querySelector('.mode-card.selected')?.dataset.mode;
+      const errEl = document.getElementById('modeVerErr');
+      errEl.textContent = '';
+      const vc = validateExpectedVersion(document.getElementById('modeExpectedVerInput').value, p.mode_version);
+      if (!vc.ok) { errEl.textContent = vc.msg; return; }
+      if (p.archived) { errEl.textContent = '409 PROJECT_ARCHIVED：已归档项目禁止修改预算模式'; return; }
+      if (targetMode === 'STRICT_BUDGET_CONTROL' && !p.has_active_account) {
+        errEl.textContent = '409 FORMAL_ACCOUNT_REQUIRED：尚无有效正式预算账户，请先由平台管理员开户';
+        return;
+      }
+      p.mode = targetMode;
+      p.mode_version++;
+      if (targetMode === 'COST_TRACKING_ONLY' && !p.has_active_account) p.account_kind = 'TRACKING_ACCOUNT';
+      showToast('项目「' + p.name + '」已切换至 ' + MODE_LABELS[targetMode] + '（mode_version=' + p.mode_version + '）', 'ok');
+      render();
+    };
+    document.getElementById('openWarnModalBtn').onclick = openWarnModal;
+
+    // Prices
+    document.getElementById('priceSearch').oninput = renderPrices;
+    document.getElementById('refreshCatalogBtn').onclick = () => { showToast('已刷新上游对象注册中心与裁判模型目录（' + (state.emptyCatalog ? 0 : state.upstreamCatalog.length) + ' 个）', 'ok'); renderPrices(); };
+    document.getElementById('openTemplateModalBtn').onclick = openTemplateModal;
+    document.getElementById('openBatchCsvBtn').onclick = openBatchCsvModal;
+    document.getElementById('openAddPriceBtn').onclick = () => openAddPriceModal();
+    document.getElementById('openRepriceModalBtn').onclick = openRepriceModal;
+    document.getElementById('viewHiddenJobProbeBtn').onclick = () => openJobReceiptModal('job-rep-001');
+
+    // FE08
+    document.getElementById('fe08ProjectSel').onchange = (e) => { state.fe08Project = e.target.value; renderFe08(); };
+    document.getElementById('fe08ModelSel').onchange = (e) => { state.fe08Model = e.target.value; renderFe08(); };
+    document.getElementById('fe08RunEstimateBtn').onclick = () => { renderFe08(); showToast('预检已按当前模式与生效单价刷新', 'ok'); };
+    document.getElementById('fe08StartBtn').onclick = () => {
+      const p = getProj(state.fe08Project);
+      const [pk, mk] = state.fe08Model.split('/');
+      const inT = Number(document.getElementById('fe08InTokens').value || 0);
+      const outT = Number(document.getElementById('fe08OutTokens').value || 0);
+      const res = calcModelCost(pk, mk, inT, outT);
+      const runId = 'run-live-' + String(state.ledger.length + 1);
+      state.lastActiveRunId = runId;
+      p.in_tokens += inT; p.out_tokens += outT;
+      if (p.mode === 'UNMANAGED') {
+        showToast('UNMANAGED 任务 ' + runId + ' 已放行（零账本写入）', 'ok');
+      } else if (p.mode === 'COST_TRACKING_ONLY') {
+        if (!res.priced) {
+          state.ledger.unshift({ id: 'lg-' + Date.now(), project_id: p.id, run_id: runId, task_label: '任务 ' + runId, time: '2026-12-29 19:36', kind: 'UNPRICED', provider_key: pk, model_key: mk, in_tokens: inT, out_tokens: outT, amount: null, pricing_state: 'UNPRICED', match_level: 'NONE', owner: state.role === 'EVALUATOR' ? 'EVALUATOR' : 'PROJECT_OWNER' });
+          showToast('仅统计任务 ' + runId + ' 已放行并记录原始 Token（UNPRICED，不阻断）', 'warn');
+        } else {
+          p.settled = +(p.settled + res.amount).toFixed(2);
+          state.ledger.unshift({ id: 'lg-' + Date.now(), project_id: p.id, run_id: runId, task_label: '任务 ' + runId, time: '2026-12-29 19:36', kind: 'CONFIRM', provider_key: pk, model_key: mk, in_tokens: inT, out_tokens: outT, amount: res.amount, pricing_state: 'CONFIRMED', match_level: res.policy === 'FREE_INCLUDED' ? 'FREE_INCLUDED' : res.level, owner: state.role === 'EVALUATOR' ? 'EVALUATOR' : 'PROJECT_OWNER' });
+          showToast('仅统计任务 ' + runId + ' 已落账 ' + fmtMoney(res.amount), 'ok');
+        }
+      } else {
+        p.reserved = +(p.reserved + res.amount).toFixed(2);
+        state.ledger.unshift({ id: 'lg-' + Date.now(), project_id: p.id, run_id: runId, task_label: '任务 ' + runId, time: '2026-12-29 19:36', kind: 'RESERVE', provider_key: pk, model_key: mk, in_tokens: 0, out_tokens: 0, amount: res.amount, pricing_state: 'RESERVED', match_level: res.level, owner: state.role === 'EVALUATOR' ? 'EVALUATOR' : 'PROJECT_OWNER' });
+        showToast('强制管控任务 ' + runId + ' 已预占 RESERVE ' + fmtMoney(res.amount), 'ok');
+      }
+      render();
+    };
+    document.getElementById('fe08SettleCompleteBtn').onclick = () => {
+      const p = getProj('proj-a');
+      if (p.reserved <= 0) { showToast('项目 A 当前无待核清预占', 'warn'); return; }
+      const used = +(p.reserved * 0.6).toFixed(2);
+      const rel = +(p.reserved - used).toFixed(2);
+      p.settled = +(p.settled + used).toFixed(2);
+      p.reserved = 0;
+      state.ledger.unshift(
+        { id: 'lg-rel-' + Date.now(), project_id: 'proj-a', run_id: 'run-a1', task_label: '任务 T-101 / run-a1', time: '2026-12-29 19:37', kind: 'RELEASE', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 0, out_tokens: 0, amount: rel, pricing_state: 'RELEASED', match_level: 'EXACT', owner: 'EVALUATOR' },
+        { id: 'lg-cfm-' + Date.now(), project_id: 'proj-a', run_id: 'run-a1', task_label: '任务 T-101 / run-a1', time: '2026-12-29 19:37', kind: 'CONFIRM', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 1800000, out_tokens: 600000, amount: used, pricing_state: 'CONFIRMED', match_level: 'EXACT', owner: 'EVALUATOR' }
+      );
+      showToast('项目 A 已实耗确权 ' + fmtMoney(used) + ' 并释放余量 RELEASE ' + fmtMoney(rel), 'ok');
+      render();
+    };
+    document.getElementById('fe08SettleCancelBtn').onclick = () => {
+      const p = getProj('proj-a');
+      if (p.reserved <= 0) { showToast('项目 A 当前无待核清预占', 'warn'); return; }
+      const spent = Math.min(12.00, p.reserved);
+      const rel = +(p.reserved - spent).toFixed(2);
+      p.settled = +(p.settled + spent).toFixed(2);
+      p.reserved = 0;
+      state.ledger.unshift({ id: 'lg-can-' + Date.now(), project_id: 'proj-a', run_id: 'run-a1', task_label: '任务 T-101（取消收口）', time: '2026-12-29 19:37', kind: 'RELEASE', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 0, out_tokens: 0, amount: rel, pricing_state: 'RELEASED', match_level: 'EXACT', owner: 'EVALUATOR' });
+      showToast('任务取消收口：已发生调用照扣 ' + fmtMoney(spent) + '，仅释放未消耗预占 ' + fmtMoney(rel), 'warn');
+      render();
+    };
+    document.getElementById('fe08SettleCacheBtn').onclick = () => {
+      state.ledger.unshift({ id: 'lg-exc-' + Date.now(), project_id: 'proj-a', run_id: 'run-a1', task_label: '任务 T-101（缓存命中豁免）', time: '2026-12-29 19:37', kind: 'EXCLUSION', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 500000, out_tokens: 100000, amount: 0.00, pricing_state: 'CONFIRMED', match_level: 'FREE_INCLUDED', owner: 'EVALUATOR' });
+      showToast('已写入 meter_exclusion 非计费豁免，核销限额且扣费 ¥0.00', 'ok');
+      render();
+    };
+
+    // Simulation drawer
+    document.getElementById('roleSwitcher').onchange = (e) => {
+      state.role = e.target.value;
+      clearTransientUi(); // Guardrail #2
+      switchView(state.view);
+    };
+    document.getElementById('simToggle503Btn').onclick = () => {
+      state.fault503 = !state.fault503;
+      showToast(state.fault503 ? '已注入 503 依赖故障（轮询已暂停，非终态）' : '已恢复服务连接', state.fault503 ? 'err' : 'ok');
+      render();
+    };
+    document.getElementById('simAdvanceJobBtn').onclick = () => advanceLatestRepriceJob(false);
+    document.getElementById('simFailJobBtn').onclick = () => advanceLatestRepriceJob(true);
+    document.getElementById('simEmptyCatalogBtn').onclick = () => { state.emptyCatalog = !state.emptyCatalog; showToast('上游模型目录空态：' + state.emptyCatalog, 'warn'); render(); };
+    document.getElementById('simArchiveProjCBtn').onclick = () => { const c = getProj('proj-c'); c.archived = !c.archived; showToast('项目 C 归档态：' + c.archived, 'warn'); render(); };
+    document.getElementById('simResetBtn').onclick = () => { stopPolling(); state = initialState(); clearTransientUi(); document.getElementById('roleSwitcher').value = 'PLATFORM_ADMIN'; switchView('overview'); showToast('合成数据已重置', 'ok'); };
+
+    window.addEventListener('hashchange', () => {
+      const h = (window.location.hash || '').replace('#', '');
+      if (['overview', 'settings', 'prices', 'fe08'].includes(h)) switchView(h);
+    });
+  }
+
+  state = initialState();
+  bindEvents();
+  const initHash = (window.location.hash || '').replace('#', '');
+  switchView(['overview', 'settings', 'prices', 'fe08'].includes(initHash) ? initHash : 'overview');
+})();
+</script>
+</body>
+</html>

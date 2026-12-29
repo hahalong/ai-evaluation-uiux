@@ -1,0 +1,39 @@
+{
+  "prd": {
+    "overflow": {
+      "320x640": 0,
+      "375x812": 0,
+      "768x1024": 0,
+      "1024x768": 0,
+      "1280x800": 0,
+      "1440x900": 0
+    },
+    "ops": 22,
+    "acs": 28,
+    "contract_col_px": 290,
+    "svg_zoom_esc": "5/5 PASS",
+    "errors": 0
+  },
+  "proto": {
+    "overflow_checks": 24,
+    "all_zero_overflow": true,
+    "errors": 0
+  },
+  "guardrails": {
+    "G5_shared_strict_validator": "PASS",
+    "G1_202_unknown_reprice": "PASS",
+    "G6_503_honest_sync": "PASS",
+    "G2_role_switch_clear_ui": "PASS",
+    "G4_same_source_404_zero_leak": "PASS",
+    "G3_explicit_run_binding": "PASS"
+  },
+  "business_flows": {
+    "unpriced_tracking_vs_strict": "PASS"
+  },
+  "hygiene": {
+    "prd-v3.0.html": "PASS",
+    "index.html": "PASS",
+    "P14-1-预算与成本管理细化PRD-V3.0.md": "PASS",
+    "P14-1-操作映射与验收追溯矩阵-V3.0.md": "PASS"
+  }
+}
