@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>P14 预算与成本 · 三种项目级管理模式高保真原型（V2.6-R2-draft）</title>
+<title>P14 预算与成本 · 三种项目级管理模式高保真原型（V2.6-R2）</title>
 <style>
 :root{--bg:#f4f7f9;--card:#fff;--text:#0f172a;--muted:#475569;--border:#e2e8f0;--brand:#0f766e;--brand-l:#f0fdfa;--ok:#059669;--warn:#d97706;--err:#dc2626;--info:#2563eb;}
 *{box-sizing:border-box;}
@@ -83,15 +83,15 @@ td{padding:8px 9px;border-bottom:1px solid #f1f5f9;vertical-align:top;overflow-w
 </head>
 <body>
 <header class="topbar">
-  <div class="title">P14 预算与成本 · 高保真原型 <span class="pill pill-teal">V2.6-R2-draft · 三种项目级管理模式</span></div>
+  <div class="title">P14 预算与成本 · 高保真原型 <span class="pill pill-teal">V2.6-R2 · 三种项目级管理模式</span></div>
   <div class="controls">
     <label for="roleSelect" style="font-size:12px;color:#cbd5e1;">当前登录身份：</label>
     <select id="roleSelect" class="role-sel" onchange="onRoleChange(this.value)">
-      <option value="member">林工（项目成员 · 仅属探索/车载）</option>
-      <option value="owner">赵负责人（项目负责人 · 三项目 · 禁降级）</option>
-      <option value="approver">陈管理员（演示组合管理员 · 生产按 D-02 分持）</option>
-      <option value="approver_scoped">周管理员（仅车载配置权 · 无定价权 · D-02）</option>
-      <option value="auditor">王审计（只读审计员 · 禁写/禁配置台）</option>
+      <option value="member">项目成员（仅属探索/车载）</option>
+      <option value="owner">项目负责人（三项目 · 禁降级）</option>
+      <option value="approver">演示组合平台管理员（生产按 D-02 分持）</option>
+      <option value="approver_scoped">局部授权平台管理员（仅车载配置权 · 无定价权 · D-02）</option>
+      <option value="auditor">只读审计员（禁写/禁配置台）</option>
     </select>
     <span id="badgeMemberRev" class="pill t-err hidden">已撤项目成员</span>
     <span id="badgeFinRev" class="pill t-warn hidden">已撤财务读权</span>
@@ -289,11 +289,11 @@ const MODE_META = {
 };
 
 const ROLES = {
-  member:          { id:'member',          name:'林工',     title:'项目成员',           projects:['PRJ-EXP','PRJ-CAR'],          canReadFin:true, canUpgrade:false, canDowngrade:false, canPolicy:false, canPrice:false, canLaunch:true,  canViewConfig:false, canViewAudit:false },
-  owner:           { id:'owner',           name:'赵负责人', title:'项目负责人',         projects:['PRJ-EXP','PRJ-CAR','PRJ-ENT'], canReadFin:true, canUpgrade:true,  canDowngrade:false, canPolicy:true,  canPrice:false, canLaunch:true,  canViewConfig:false, canViewAudit:false },
-  approver:        { id:'approver',        name:'陈管理员', title:'演示组合平台管理员', projects:['PRJ-EXP','PRJ-CAR','PRJ-ENT'], canReadFin:true, canUpgrade:true,  canDowngrade:true,  canPolicy:true,  canPrice:true,  canLaunch:false, canViewConfig:true,  canViewAudit:true  },
-  approver_scoped: { id:'approver_scoped', name:'周管理员', title:'局部授权平台管理员', projects:['PRJ-CAR'],                    canReadFin:true, canUpgrade:true,  canDowngrade:true,  canPolicy:true,  canPrice:false, canLaunch:false, canViewConfig:false, canViewAudit:true  },
-  auditor:         { id:'auditor',         name:'王审计',   title:'只读审计员',         projects:['PRJ-EXP','PRJ-CAR','PRJ-ENT'], canReadFin:true, canUpgrade:false, canDowngrade:false, canPolicy:false, canPrice:false, canLaunch:false, canViewConfig:false, canViewAudit:true  }
+  member:          { id:'member',          name:'项目成员',     title:'项目成员',           projects:['PRJ-EXP','PRJ-CAR'],          canReadFin:true, canUpgrade:false, canDowngrade:false, canPolicy:false, canPrice:false, canLaunch:true,  canViewConfig:false, canViewAudit:false },
+  owner:           { id:'owner',           name:'项目负责人', title:'项目负责人',         projects:['PRJ-EXP','PRJ-CAR','PRJ-ENT'], canReadFin:true, canUpgrade:true,  canDowngrade:false, canPolicy:true,  canPrice:false, canLaunch:true,  canViewConfig:false, canViewAudit:false },
+  approver:        { id:'approver',        name:'演示组合平台管理员', title:'演示组合平台管理员', projects:['PRJ-EXP','PRJ-CAR','PRJ-ENT'], canReadFin:true, canUpgrade:true,  canDowngrade:true,  canPolicy:true,  canPrice:true,  canLaunch:false, canViewConfig:true,  canViewAudit:true  },
+  approver_scoped: { id:'approver_scoped', name:'局部授权平台管理员', title:'局部授权平台管理员', projects:['PRJ-CAR'],                    canReadFin:true, canUpgrade:true,  canDowngrade:true,  canPolicy:true,  canPrice:false, canLaunch:false, canViewConfig:false, canViewAudit:true  },
+  auditor:         { id:'auditor',         name:'只读审计员',   title:'只读审计员',         projects:['PRJ-EXP','PRJ-CAR','PRJ-ENT'], canReadFin:true, canUpgrade:false, canDowngrade:false, canPolicy:false, canPrice:false, canLaunch:false, canViewConfig:false, canViewAudit:true  }
 };
 
 let modalTriggerEl = null;
@@ -358,7 +358,7 @@ function defaultState(){
     ],
     modeHistory: [
       { ts:'2026-12-27 09:00', projectId:'PRJ-EXP', actor:'系统迁移脚本', from:'历史未开户项目', to:'不管控 (UNMANAGED)', ver:'v1', reason:'仅从未开户存量项目无损兼容映射', result:'成功' },
-      { ts:'2026-12-27 09:00', projectId:'PRJ-CAR', actor:'赵负责人', from:'不管控', to:'仅统计成本 (COST_TRACKING_ONLY)', ver:'v2', reason:'研发迭代期需成本透明核算但不阻断测试', result:'成功' },
+      { ts:'2026-12-27 09:00', projectId:'PRJ-CAR', actor:'项目负责人', from:'不管控', to:'仅统计成本 (COST_TRACKING_ONLY)', ver:'v2', reason:'研发迭代期需成本透明核算但不阻断测试', result:'成功' },
       { ts:'2026-12-27 09:00', projectId:'PRJ-ENT', actor:'系统迁移脚本', from:'历史已开户项目（含耗尽态）', to:'强制预算管控 (STRICT_BUDGET_CONTROL)', ver:'v3', reason:'存量全量已开户项目自动保持强控零绕过', result:'成功' }
     ],
     anomalies: [
@@ -1371,8 +1371,8 @@ function renderV4(){
   } else {
     guard.classList.remove('hidden');
     guard.textContent = r.id === 'approver_scoped'
-      ? 'D-02 权限隔离验证（周管理员）：仅获车载项目财务与预算配置权、未获独立单价管理权，全局单价配置台已隐藏且服务端发布返回 403；下方仅展示 PRJ-CAR 异常对账记录。'
-      : '只读审计模式（王审计）：全局单价配置台仅限独立定价管理员访问，已隐藏；下方仅只读展示异常对账日志。';
+      ? 'D-02 权限隔离验证（局部授权平台管理员）：仅获车载项目财务与预算配置权、未获独立单价管理权，全局单价配置台已隐藏且服务端发布返回 403；下方仅展示 PRJ-CAR 异常对账记录。'
+      : '只读审计模式（只读审计员）：全局单价配置台仅限独立定价管理员访问，已隐藏；下方仅只读展示异常对账日志。';
     cfg.classList.add('hidden');
     anm.classList.remove('hidden');
     document.getElementById('v4AuditModeTag').textContent = r.id==='auditor' ? '审计员只读（禁写）' : '局部授权范围（仅 PRJ-CAR）';

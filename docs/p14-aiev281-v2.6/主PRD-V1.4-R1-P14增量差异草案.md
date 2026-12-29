@@ -1,7 +1,7 @@
-# 主 PRD（V1.4-R1）P14 预算与成本增量差异草案（AIEV-281 · 待终审批准）
+# 主 PRD（V1.4-R1）P14 预算与成本增量差异草案（AIEV-281 · 2026-12-28 龙海燕已批准确认）
 
 - **状态声明**：候选增量差异草案（**未修改只读飞书主 PRD 原件，亦未覆写仓库中 `V1.4-R1` 原始定稿文件**）；待龙海燕最终验收并裁决 `DEC-P14-04`～`07` 后，方按批准结论正式纳入主 PRD 新版本并标记为已确认全局基线。
-- **依据**：`AIEV-281` P14 `V2.6-R2-draft` 细化 PRD（2026-12-27 经 `PRD-UIUX-Reviewer` 独立复验明确 **通过**，无未解决 P0/P1；`Product Owner` 协同意见已全量闭环）。
+- **依据**：`AIEV-281` P14 `V2.6-R2` 细化 PRD（2026-12-27 经 `PRD-UIUX-Reviewer` 独立复验明确 **通过**，无未解决 P0/P1；`Product Owner` 协同意见已全量闭环）。
 - **前置基线**：主 PRD `V1.4-R1`（`§4.4`、`§6.14`、`F-31`）、`AIEV-16` P14 V2.5-R4 裁决落实版、`ai-evaluation-platform@34f8422`、`AIEV-259` `V1.19-draft`。
 
 ---
@@ -12,7 +12,7 @@
 |---|---|---|---|
 | **需求清单 `F-31`** | 用量与价格版本记录（B1）、原子预算预留与到顶控制（B2）；对应 `P14`、`AC-12/AC-15` | 增补**项目级三种管理模式（`UNMANAGED` / `COST_TRACKING_ONLY` / `STRICT_BUDGET_CONTROL`）**及「项目设置 → 预算与成本」统一受控配置入口；明确仅覆盖项目级作用域（`AIEV-259` ③④⑤），不改变 ①② 个人/部门探索池 | 消除“后台开户即隐式强控、无开关可配”黑盒；影响 P14、P02、P08 与 `AIEV-259` |
 | **§4.4 模块分工 `P14`** | B1 真实用量与价格版本记录（未定价不置零）；B2 原子预算预留、80% 预警、到顶停派、在途核清、结算冲正与选型成本输出 | 补充：① 落实 12-23 方案 B（V1 零设备计费，设备计费转 V2）与 `D-01/D-02` 职责分离（`BUDGET_APPROVER`/`PRICE_APPROVER`/`AUDITOR` 互不兼授）；② 显式区分项目级三模式，支持未开正式户项目以独立 `TRACKING_ACCOUNT` 闭环成本核算且与 `has_active_account` 强语义隔离 | 与已集成基线 `ai-evaluation-platform@34f8422` 与 `AIEV-254` 裁决一致 |
-| **§6.14 P14（预算与资源）入口与规则** | 入口：平台管理 → 用量与价格视图；单一 B1/B2 规则 | 1. **双入口同源**：新增业务侧主配置入口**「项目设置 → 预算与成本」**（`/projects/{id}/settings/budget`），与平台治理入口「平台管理 → 预算与用量」（`/budgets`）共用 P14 单一数据源 `project_budget_policy`（共享 `mode_version` CAS 与 `X-Project-Id` 头）。<br>2. **三种项目级管理模式**（仅覆盖 `AIEV-259` ③④⑤）：<br>   - **不管控（`UNMANAGED`）**：仅记原始用量（`UNMANAGED_USAGE_ONLY`），不计价、零凭证、零计费 `EV13`、禁显 `¥0`；<br>   - **仅统计成本（`COST_TRACKING_ONLY` · 推荐默认 `DEC-P14-05`）**：记用量 + 按发生时单价入账写凭证并发 `EV13`（无正式户自动挂 `TRACKING_ACCOUNT`，新开正式户不被历史跟踪成本冲减）；零预留、两级参考预警（80% / 100%）、永不拦截、永不发 `EVT-03a`；缺价推荐落 `UNPRICED` 禁显 `¥0` 且超 24h 告警（`DEC-P14-06`）；<br>   - **强制预算管控（`STRICT_BUDGET_CONTROL`）**：要求有效 `FORMAL_BUDGET` 且切入时 `A > 0`（否则 `422 BUDGET_ACCOUNT_REQUIRED` / `422 BUDGET_BALANCE_EXHAUSTED`），沿用 V2.5 固定锁序冻结、取消核清 700/820 与真实消耗跨 `A <= 0` 单次发 `EVT-03a`。<br>3. **6 条切换守卫与存量全量迁移**：归档项目全写 `409 PROJECT_ARCHIVED`；脱离强控仅获权平台管理员可执行（`DEC-P14-07`）且须原因 ≥5 字与 `R=0, P=0`（`409 ACTIVE_RESERVATIONS_EXIST`）；历史凭证永久只读，降级后旧 `UNPRICED`/`PENDING_AUDIT` 仍按原 `occurred_at` 收口；`503` 全模式 fail-closed；存量迁移将全量历史已开户（含 `ACTIVE`/`stopped=true EXHAUSTED`/周期到期）一律回填强控，仅从未开户旧项目回填不管控。<br>4. **三模式共守底线**：非强控仅放行预算子项，绝不放宽成员权限、撤权、归档态、取消态或独占台架 `HIL-03` 单资源租约隔离（跨项目显 `LEASED_OTHER`）。 | 全面对齐 `AIEV-281` `V2.6-R2-draft` |
+| **§6.14 P14（预算与资源）入口与规则** | 入口：平台管理 → 用量与价格视图；单一 B1/B2 规则 | 1. **双入口同源**：新增业务侧主配置入口**「项目设置 → 预算与成本」**（`/projects/{id}/settings/budget`），与平台治理入口「平台管理 → 预算与用量」（`/budgets`）共用 P14 单一数据源 `project_budget_policy`（共享 `mode_version` CAS 与 `X-Project-Id` 头）。<br>2. **三种项目级管理模式**（仅覆盖 `AIEV-259` ③④⑤）：<br>   - **不管控（`UNMANAGED`）**：仅记原始用量（`UNMANAGED_USAGE_ONLY`），不计价、零凭证、零计费 `EV13`、禁显 `¥0`；<br>   - **仅统计成本（`COST_TRACKING_ONLY` · 推荐默认 `DEC-P14-05`）**：记用量 + 按发生时单价入账写凭证并发 `EV13`（无正式户自动挂 `TRACKING_ACCOUNT`，新开正式户不被历史跟踪成本冲减）；零预留、两级参考预警（80% / 100%）、永不拦截、永不发 `EVT-03a`；缺价推荐落 `UNPRICED` 禁显 `¥0` 且超 24h 告警（`DEC-P14-06`）；<br>   - **强制预算管控（`STRICT_BUDGET_CONTROL`）**：要求有效 `FORMAL_BUDGET` 且切入时 `A > 0`（否则 `422 BUDGET_ACCOUNT_REQUIRED` / `422 BUDGET_BALANCE_EXHAUSTED`），沿用 V2.5 固定锁序冻结、取消核清 700/820 与真实消耗跨 `A <= 0` 单次发 `EVT-03a`。<br>3. **6 条切换守卫与存量全量迁移**：归档项目全写 `409 PROJECT_ARCHIVED`；脱离强控仅获权平台管理员可执行（`DEC-P14-07`）且须原因 ≥5 字与 `R=0, P=0`（`409 ACTIVE_RESERVATIONS_EXIST`）；历史凭证永久只读，降级后旧 `UNPRICED`/`PENDING_AUDIT` 仍按原 `occurred_at` 收口；`503` 全模式 fail-closed；存量迁移将全量历史已开户（含 `ACTIVE`/`stopped=true EXHAUSTED`/周期到期）一律回填强控，仅从未开户旧项目回填不管控。<br>4. **三模式共守底线**：非强控仅放行预算子项，绝不放宽成员权限、撤权、归档态、取消态或独占台架 `HIL-03` 单资源租约隔离（跨项目显 `LEASED_OTHER`）。 | 全面对齐 `AIEV-281` `V2.6-R2` |
 
 ---
 

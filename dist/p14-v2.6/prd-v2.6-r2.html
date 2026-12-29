@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P14 预算与成本 · 三种项目级管理模式细化 PRD（V2.6-R2-draft）</title>
+<title>P14 预算与成本 · 三种项目级管理模式细化 PRD（V2.6-R2）</title>
 <style>
 :root{--paper:#fff;--surface:#f8fafc;--ink:#0f172a;--ink2:#334155;--mute:#475569;--hair:#cbd5e1;--hair-s:#e2e8f0;--accent:#0f766e;--accent-soft:#f0fdfa;--accent-t:#115e59;--blue:#1d4ed8;--blue-soft:#eff6ff;--warn:#92400e;--warn-soft:#fffbeb;--err:#991b1b;--err-soft:#fef2f2;--ok:#065f46;--ok-soft:#ecfdf5;}
 *{box-sizing:border-box;overflow-wrap:anywhere}
@@ -69,23 +69,23 @@ figcaption{margin-top:7px;font-size:12.2px;color:var(--mute)}
     <a href="#s6">06 模块交接、OpenAPI 与样例</a>
     <a href="#s7">07 性能安全与错误码对照</a>
     <a href="#s8">08 验收矩阵（22 条全展开）</a>
-    <a href="#app">附录 待裁决与 AIEV-259 替代</a>
+    <a href="#app">附录 已批准裁决与 AIEV-259 替代</a>
   </nav>
 
   <main class="doc">
     <header class="hero">
       <div class="hero-meta">
-        <span>版本：V2.6-R2-draft（待独立复验）</span>
+        <span>版本：V2.6-R2（已通过 R2 复验 · 2026-12-28 龙海燕批准确认）</span>
         <span>代码基线：ai-evaluation-platform integration/aiev41-v0.1-baseline@34f8422</span>
         <span>关联：AIEV-259 V1.19-draft（③④⑤ 作用域对齐）</span>
         <span>日期：2026-12-27</span>
-        <span>最终验收：龙海燕 · 负责：姜都 · 编写：Product Manager</span>
+        <span>最终验收：龙海燕 · 编写：Product Manager</span>
         <span><a href="./index.html" style="color:var(--accent-t);font-weight:700">打开配套高保真原型</a></span>
       </div>
       <h1>P14 预算与成本 · 三种项目级管理模式细化 PRD（V2.6-R2）</h1>
       <p class="hero-sub">项目级作用域（AIEV-259 ③④⑤）显式拆分为「不管控 / 仅统计成本 / 强制预算管控」，引入 TRACKING_ACCOUNT 闭环无正式账户落账、全量存量账户无损迁移、归档只读守卫与全量 22 条可检验收矩阵</p>
       <div class="status-band">
-        <strong>R2 修订声明：</strong>完整闭环 PRD-UIUX-Reviewer 主审（<code>REV-P14-01</code>～<code>08</code>）与 Product Owner 协同意见；保留 <code>AIEV-16</code> V2.5-R4 与 <code>V2.6-R1-draft</code> 原件不覆盖；严格继承 12-23 方案 B（V1 零设备计费）、D-01/D-02 确认裁决、V1 无增额审批流、<code>FE08⑤</code> 物理单资源隔离门控、<code>AC-V2-13</code> 700/820 核清与三维度实时撤权。4 项待裁决（<code>DEC-P14-04</code>～<code>07</code>）待 R2 复验通过后呈报龙海燕终审。
+        <strong>R2 修订声明：</strong>完整闭环 PRD-UIUX-Reviewer 主审（<code>REV-P14-01</code>～<code>08</code>）与 Product Owner 协同意见；保留 <code>AIEV-16</code> V2.5-R4 与 <code>V2.6-R1-draft</code> 原件不覆盖；严格继承 12-23 方案 B（V1 零设备计费）、D-01/D-02 确认裁决、V1 无增额审批流、<code>FE08⑤</code> 物理单资源隔离门控、<code>AC-V2-13</code> 700/820 核清与三维度实时撤权。4 项裁决（<code>DEC-P14-04</code>～<code>07</code>）已于 2026-12-28 经龙海燕批准全按推荐执行，并已合并 PR #28 上线。
       </div>
       <div class="kpi-strip">
         <div class="kpi-item"><div class="kpi-num">3 种模式</div><div class="kpi-label">仅覆盖 AIEV-259 ③④⑤ 项目级作用域</div></div>
@@ -102,7 +102,7 @@ figcaption{margin-top:7px;font-size:12.2px;color:var(--mute)}
       <ul>
         <li><strong>严格项目级作用域（③④⑤）</strong>：<code>budget_control_mode</code> 仅覆盖具备 <code>project_id</code> 的 <strong>③ 已关联项目、④ 待关联独立项目、⑤ 企业评测中心选型项目</strong>。</li>
         <li><strong>严禁改动 ①② 探索池</strong>：无 <code>project_id</code> 的 <strong>① 个人探索（12 元探索池）</strong> 与 <strong>② 部门未立项探索（38 元探索池）</strong> 继续受 <code>BLK-01</code> 与 <code>DEC-01/P-DEC-01</code> 探索池限额计费管控，绝非项目级 <code>UNMANAGED</code>。</li>
-        <li><strong>四条款同步替代</strong>：待龙海燕终审批准本案后，在项目级作用域同步替代 <code>AIEV-259</code> 的 <code>P-DEC-02</code>、<code>SW-05</code>、<code>SW-07</code>、<code>EX-17</code>（详见附录 B）。</li>
+        <li><strong>四条款同步替代</strong>：2026-12-28 龙海燕已批准确认本案（全按推荐执行），，在项目级作用域同步替代 <code>AIEV-259</code> 的 <code>P-DEC-02</code>、<code>SW-05</code>、<code>SW-07</code>、<code>EX-17</code>（详见附录 B）。</li>
       </ul>
 
       <h3>1.2　首批场景与贯穿示例（三项目并存合成基线）</h3>
@@ -110,10 +110,10 @@ figcaption{margin-top:7px;font-size:12.2px;color:var(--mute)}
         <table>
           <thead><tr><th>场景 ID</th><th>合成项目与初始模式</th><th>操作主线</th><th>成功标志</th><th>失败恢复</th></tr></thead>
           <tbody>
-            <tr><td><code>SC-01</code></td><td><code>PRJ-EXP</code> 语音探索项目<br><span class="badge b-m1">不管控 UNMANAGED</span></td><td>林工启动 <code>TASK-301</code>，产生 <code>40k Token</code> 用量 <code>USG-EXP-01</code></td><td>预检/启动零预留、缺价不阻断；原始用量入库；流水与 P08 标「不管控·未计价」，零计费凭证、零计费 <code>EV13</code>、绝不捏造 <code>¥0</code></td><td>撤权/无启动权 <code>403</code>；占 <code>HIL-03</code> 仍走单资源租约</td></tr>
+            <tr><td><code>SC-01</code></td><td><code>PRJ-EXP</code> 语音探索项目<br><span class="badge b-m1">不管控 UNMANAGED</span></td><td>项目成员启动 <code>TASK-301</code>，产生 <code>40k Token</code> 用量 <code>USG-EXP-01</code></td><td>预检/启动零预留、缺价不阻断；原始用量入库；流水与 P08 标「不管控·未计价」，零计费凭证、零计费 <code>EV13</code>、绝不捏造 <code>¥0</code></td><td>撤权/无启动权 <code>403</code>；占 <code>HIL-03</code> 仍走单资源租约</td></tr>
             <tr><td><code>SC-02</code></td><td><code>PRJ-CAR</code> 车载语音大模型评测<br><span class="badge b-m2">仅统计成本 COST_TRACKING_ONLY</span></td><td>已开正式户 <code>L=¥10,000</code>（初始 <code>C=¥6,200</code>），设参考上限 <strong><code>¥8,000</code></strong>、预警线 <strong><code>80%</code></strong>；<code>USG-TOK-25</code> 入账 <code>¥250</code>（达 <code>80.6%</code>），再推高超 <code>¥8,000</code></td><td>达 <code>80%</code> 即刻触发橙色一级参考预警；达 <code>100%</code> 触发超参考上限二级告警；两次启动零预留放行，写 <code>LED-2026-901</code> 并发四字段 <code>EV13</code>，<strong><code>EVT-03a</code> 恒为 0</strong></td><td>缺单价按 <code>DEC-P14-06</code> 不阻断启动，落 <code>UNPRICED</code>（禁显 <code>¥0</code>，超 24h 告警定价员）待补价补计</td></tr>
             <tr><td><code>SC-03</code></td><td><code>PRJ-EXP</code>（未开户）/ <code>PRJ-CAR</code>（已开户）/ 耗尽户 / 归档项目</td><td><code>PRJ-EXP</code> 带参（参考上限 <code>¥5,000</code>、预警线 <code>75%</code>）切仅统计；未开户或 <code>A≤0</code> 升强控；已归档项目改配置；并发旧版本提交</td><td>切仅统计自动建 <code>TRACKING_ACCOUNT</code> 并精确落盘 <code>5000/75%</code>；未开户 <code>422 BUDGET_ACCOUNT_REQUIRED</code>；<code>A≤0</code> <code>422 BUDGET_BALANCE_EXHAUSTED</code>；归档 <code>409 PROJECT_ARCHIVED</code>；旧版本 <code>409 VERSION_CONFLICT</code></td><td>历史账本零改动，全部拒绝写入审计日志</td></tr>
-            <tr><td><code>SC-04</code></td><td><code>PRJ-ENT</code> 企业智能体可靠性评测<br><span class="badge b-m3">强制预算管控 STRICT_BUDGET_CONTROL</span></td><td>赵负责人尝试降级 → 陈管理员在 <code>R=600, P=200</code> 降级 → 核清 <code>R=0, P=0</code> 后填原因 ≥5 字降级</td><td>负责人/<code>OPS</code>/<code>VIEWER</code>/审计员 <code>403</code>；<code>R&gt;0</code> 返回 <code>409 ACTIVE_RESERVATIONS_EXIST</code>；核清填因降级成功，<code>LED-2026-888</code> 永久不变，历史 <code>UNPRICED</code>/<code>PENDING_AUDIT</code> 仍按原模式收口</td><td>原因不足 5 字 <code>422</code>；全部 403/409/422 均写审计记录</td></tr>
+            <tr><td><code>SC-04</code></td><td><code>PRJ-ENT</code> 企业智能体可靠性评测<br><span class="badge b-m3">强制预算管控 STRICT_BUDGET_CONTROL</span></td><td>项目负责人尝试降级 → 全授权平台管理员在 <code>R=600, P=200</code> 降级 → 核清 <code>R=0, P=0</code> 后填原因 ≥5 字降级</td><td>负责人/<code>OPS</code>/<code>VIEWER</code>/审计员 <code>403</code>；<code>R&gt;0</code> 返回 <code>409 ACTIVE_RESERVATIONS_EXIST</code>；核清填因降级成功，<code>LED-2026-888</code> 永久不变，历史 <code>UNPRICED</code>/<code>PENDING_AUDIT</code> 仍按原模式收口</td><td>原因不足 5 字 <code>422</code>；全部 403/409/422 均写审计记录</td></tr>
             <tr><td><code>SC-05</code></td><td>三项目 × 五身份 × 三维度撤权 × 物理 <code>HIL-03</code></td><td><code>PRJ-EXP</code> 获租 <code>HIL-03</code> 派发后切 <code>PRJ-ENT</code> 核验门控；撤财务读权改 <code>PRJ-CAR</code> 预警线 <code>80→85</code>；<code>503</code> 测试全部写动作</td><td><code>PRJ-ENT</code> 见 <code>LEASED_OTHER</code> 且计数独立为 <code>0</code>（耗尽停派禁点启动）；撤财务读权改预警线<strong>绝不清空原参考上限 <code>¥8,000</code></strong>；<code>503</code> 阻断启动、切模式、发单价与 P02 确认</td><td>切身份/撤权即清提示；撤财务读权刷新持久</td></tr>
           </tbody>
         </table>
@@ -153,17 +153,17 @@ figcaption{margin-top:7px;font-size:12.2px;color:var(--mute)}
 
       <h3>2.2.1　角色权限矩阵、三阶段映射与职责分离（继承 D-01 / D-02 &amp; AIEV-259 §2.2.1）</h3>
       <div class="callout">
-        <strong>三阶段与 D-02 职责分离映射：</strong>「获该项目授权的平台管理员」对应 <code>AIEV-259 §2.2.1</code> 的 S1 <code>SECURITY_ADMIN</code> / S3 <code>BUDGET_APPROVER</code>；按 <code>D-02</code> 与 <code>PRICE_APPROVER</code>（单价发布）、<code>AUDITOR</code>（只读审计）<strong>三者互不兼授</strong>。原型中「陈管理员」兼持降级与定价权仅为合成演示组合身份，生产/S3 须由不同自然人分持。
+        <strong>三阶段与 D-02 职责分离映射：</strong>「获该项目授权的平台管理员」对应 <code>AIEV-259 §2.2.1</code> 的 S1 <code>SECURITY_ADMIN</code> / S3 <code>BUDGET_APPROVER</code>；按 <code>D-02</code> 与 <code>PRICE_APPROVER</code>（单价发布）、<code>AUDITOR</code>（只读审计）<strong>三者互不兼授</strong>。原型中「演示组合平台管理员」兼持降级与定价权仅为合成演示组合身份，生产/S3 须由不同自然人分持。
       </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>角色 / 身份</th><th>可见项目</th><th>查看模式</th><th>向上收紧</th><th>向下放宽/降级</th><th>改预警/参考线</th><th>单价配置台</th><th>启动/改范围</th></tr></thead>
           <tbody>
-            <tr><td>项目成员（林工）</td><td>仅 <code>PRJ-EXP</code>、<code>PRJ-CAR</code></td><td>✅（无财务读权仅见模式名）</td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>✅ 所属项目</td></tr>
-            <tr><td>项目负责人（赵负责人）</td><td><code>PRJ-EXP / CAR / ENT</code></td><td>✅</td><td>✅（升强控须已开正式户且 <code>A&gt;0</code>）</td><td>❌ 受控禁降（<code>DEC-P14-07</code>）</td><td>✅（无财务读权禁清参考上限）</td><td>❌ <code>403</code></td><td>✅ 所属项目</td></tr>
-            <tr><td>全授权管理员（陈管理员 · 演示组合身份；生产为 S1 <code>SECURITY_ADMIN</code> / S3 <code>BUDGET_APPROVER</code> + 独立 <code>PRICE_APPROVER</code>）</td><td>已授权三项目</td><td>✅</td><td>✅</td><td>✅（原因 ≥5 字且 <code>R=0,P=0</code>）</td><td>✅</td><td>仅独立 <code>PRICE_APPROVER</code></td><td>非启动人禁改</td></tr>
-            <tr><td>局部授权平台管理员（周管理员 · <strong>仅获 <code>PRJ-CAR</code> 财务与预算配置权、无独立定价权</strong> · D-02）</td><td><strong>仅 <code>PRJ-CAR</code></strong></td><td>仅 <code>PRJ-CAR</code></td><td>仅 <code>PRJ-CAR</code></td><td>仅 <code>PRJ-CAR</code></td><td>仅 <code>PRJ-CAR</code></td><td><strong>❌ 无定价权（403）</strong></td><td>❌ <code>403</code></td></tr>
-            <tr><td>只读审计员（王审计 · <code>AUDITOR</code>）</td><td>授权审计范围</td><td>✅ 只读</td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ 禁止访问</td><td>❌ <code>403</code></td></tr>
+            <tr><td>项目成员</td><td>仅 <code>PRJ-EXP</code>、<code>PRJ-CAR</code></td><td>✅（无财务读权仅见模式名）</td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>✅ 所属项目</td></tr>
+            <tr><td>项目负责人</td><td><code>PRJ-EXP / CAR / ENT</code></td><td>✅</td><td>✅（升强控须已开正式户且 <code>A&gt;0</code>）</td><td>❌ 受控禁降（<code>DEC-P14-07</code>）</td><td>✅（无财务读权禁清参考上限）</td><td>❌ <code>403</code></td><td>✅ 所属项目</td></tr>
+            <tr><td>全授权平台管理员（演示组合身份；生产为 S1 <code>SECURITY_ADMIN</code> / S3 <code>BUDGET_APPROVER</code> + 独立 <code>PRICE_APPROVER</code>）</td><td>已授权三项目</td><td>✅</td><td>✅</td><td>✅（原因 ≥5 字且 <code>R=0,P=0</code>）</td><td>✅</td><td>仅独立 <code>PRICE_APPROVER</code></td><td>非启动人禁改</td></tr>
+            <tr><td>局部授权平台管理员（<strong>仅获 <code>PRJ-CAR</code> 财务与预算配置权、无独立定价权</strong> · D-02）</td><td><strong>仅 <code>PRJ-CAR</code></strong></td><td>仅 <code>PRJ-CAR</code></td><td>仅 <code>PRJ-CAR</code></td><td>仅 <code>PRJ-CAR</code></td><td>仅 <code>PRJ-CAR</code></td><td><strong>❌ 无定价权（403）</strong></td><td>❌ <code>403</code></td></tr>
+            <tr><td>只读审计员（<code>AUDITOR</code>）</td><td>授权审计范围</td><td>✅ 只读</td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ 禁止访问</td><td>❌ <code>403</code></td></tr>
             <tr><td>运维角色（<code>OPS</code> · AIEV-259 §2.2.1）</td><td>仅运维视图</td><td>授权只读</td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td></tr>
             <tr><td>只读访客（<code>VIEWER</code> · AIEV-259 §2.2.1）</td><td>授权只读视图</td><td>授权只读</td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td><td>❌ <code>403</code></td></tr>
           </tbody>
@@ -441,7 +441,7 @@ figcaption{margin-top:7px;font-size:12.2px;color:var(--mute)}
     </section>
 
     <section id="s5">
-      <h2>5　关联候选扩展：单价维度细化（<code>DEC-P14-04</code> · 待裁决）</h2>
+      <h2>5　关联候选扩展：单价维度细化（<code>DEC-P14-04</code> · 已批准按推荐执行）</h2>
       <div class="callout callout-warn">
         <strong>未批准候选声明：</strong>单价升级为「供应商 + 模型 + 输入/输出 Token」（人工统一费率、设备 V1 不收费）与三模式解耦。评审与 PO 均赞同拆至 <strong>V2.6.1 独立交付</strong>，本轮 V2.6 专注落地三模式与无账户落账迁移，待龙海燕裁决。
       </div>
@@ -494,7 +494,7 @@ figcaption{margin-top:7px;font-size:12.2px;color:var(--mute)}
         <table>
           <thead><tr><th>维度</th><th>前提与样本</th><th>可验证要求</th><th>失败处置</th><th>AC</th></tr></thead>
           <tbody>
-            <tr><td>权限隔离与防数据破坏</td><td>5 身份 + <code>OPS</code>/<code>VIEWER</code> + 三维度撤权</td><td>周管理员仅见 <code>PRJ-CAR</code> 禁见单价台；撤财务读权保留模式名全脱敏且保存预警线绝不清空 <code>refLimit</code>；物理 <code>HIL-03</code> 跨项目显 <code>LEASED_OTHER</code></td><td><code>403/404</code> 零泄露；切身份/撤权即清提示</td><td><code>AC-V2-10</code>、<code>AC-V2-21</code></td></tr>
+            <tr><td>权限隔离与防数据破坏</td><td>5 身份 + <code>OPS</code>/<code>VIEWER</code> + 三维度撤权</td><td>局部授权平台管理员仅见 <code>PRJ-CAR</code> 禁见单价台；撤财务读权保留模式名全脱敏且保存预警线绝不清空 <code>refLimit</code>；物理 <code>HIL-03</code> 跨项目显 <code>LEASED_OTHER</code></td><td><code>403/404</code> 零泄露；切身份/撤权即清提示</td><td><code>AC-V2-10</code>、<code>AC-V2-21</code></td></tr>
             <tr><td>并发与审计</td><td>并发 <code>API-03</code> / <code>API-10</code> + 全量拒绝</td><td>共享 <code>mode_version</code> CAS 仅一次成功；全部成功与 <code>403/409/422</code> 拒绝写入 <code>AIEV-166</code> 并在单项目历史表按当前项目隔离展示</td><td><code>409 VERSION_CONFLICT</code> 保草稿；审计失败同回滚</td><td><code>AC-V2-15</code>、<code>AC-V2-19</code>、<code>AC-V2-20</code></td></tr>
             <tr><td>响应式与无障碍</td><td><code>320/768/820/1024/1280/1440px</code></td><td>全视口 <code>0 px</code> 溢出；1280px 视图 2 项目选择器单行紧凑；原型弹窗与本页 SVG 放大弹窗 <code>Esc</code> 关闭后焦点精确回归触发元素</td><td>窄屏自动折叠，表格局部滚动</td><td><code>AC-V2-15</code>、<code>AC-V2-22</code></td></tr>
           </tbody>
@@ -534,7 +534,7 @@ figcaption{margin-top:7px;font-size:12.2px;color:var(--mute)}
         <table id="acTbl">
           <thead><tr><th>验收编号</th><th>优先级</th><th>批次</th><th>场景与可观察验收标准</th></tr></thead>
           <tbody>
-            <tr data-batch="V2.6"><td><code>AC-V2-16</code> <span class="badge b-new">新增</span></td><td class="p0">P0</td><td>V2.6</td><td>双入口同源、权限隔离与单项目审计历史：项目设置页与 <code>/budgets</code> 展示一致的模式与版本；周管理员仅见 <code>PRJ-CAR</code>，林工不见 <code>PRJ-ENT</code>，<code>OPS</code>/<code>VIEWER</code> 禁写 <code>403</code>；视图 2 审计历史表仅显示当前项目记录。</td></tr>
+            <tr data-batch="V2.6"><td><code>AC-V2-16</code> <span class="badge b-new">新增</span></td><td class="p0">P0</td><td>V2.6</td><td>双入口同源、权限隔离与单项目审计历史：项目设置页与 <code>/budgets</code> 展示一致的模式与版本；局部授权平台管理员仅见 <code>PRJ-CAR</code>，项目成员不见 <code>PRJ-ENT</code>，<code>OPS</code>/<code>VIEWER</code> 禁写 <code>403</code>；视图 2 审计历史表仅显示当前项目记录。</td></tr>
             <tr data-batch="V2.6"><td><code>AC-V2-17</code> <span class="badge b-new">新增</span></td><td class="p0">P0</td><td>V2.6</td><td>不管控模式闭环与物理单资源隔离（<code>PRJ-EXP</code>）：预检/启动零预留且缺价不拦；流水与 P08 标 <code>UNMANAGED_USAGE_ONLY</code>（禁显 <code>¥0</code>），零凭证、零 <code>EV13</code>、零 <code>EVT-03a</code>；<code>PRJ-EXP</code> 持 <code>HIL-03</code> 时他项见 <code>LEASED_OTHER</code> 且计数独立。</td></tr>
             <tr data-batch="V2.6"><td><code>AC-V2-18</code> <span class="badge b-new">新增</span></td><td class="p0">P0</td><td>V2.6</td><td>仅统计成本模式闭环（<code>PRJ-CAR</code> 参考上限 <code>¥8,000</code>/预警线 <code>80%</code> + 未开户 <code>TRACKING_ACCOUNT</code>）：<code>C=¥6,450</code>（<code>80.6%</code>）即橙色一级预警，超 <code>¥8,000</code> 二级告警，启动零预留放行；写 <code>LED-2026-901</code> 发四字段 <code>EV13</code>，<code>EVT-03a=0</code>；缺价落 <code>UNPRICED</code>（禁显 <code>¥0</code>、超 24h 告警）；无正式户挂 <code>TRACKING_ACCOUNT</code> 落账且不满足 <code>has_active_account</code>。</td></tr>
             <tr data-batch="V2.6"><td><code>AC-V2-19</code> <span class="badge b-new">新增</span></td><td class="p0">P0</td><td>V2.6</td><td>向上收紧模式、带参持久化、余额/归档守卫与共享 CAS：<code>PRJ-EXP</code> 填 <code>5000/75%</code> 切仅统计精确落盘；未开户升强控 <code>422 BUDGET_ACCOUNT_REQUIRED</code>；<code>A≤0</code> 升强控 <code>422 BUDGET_BALANCE_EXHAUSTED</code>；归档态 <code>409 PROJECT_ARCHIVED</code>；<code>API-03</code> 与 <code>API-10</code> 共享 <code>mode_version</code> 并发返回 <code>409 VERSION_CONFLICT</code>；新正式户不被历史 <code>TRACKING_ACCOUNT</code> 冲减；零预留在途晚到按 §4.3 收口。</td></tr>
@@ -546,11 +546,11 @@ figcaption{margin-top:7px;font-size:12.2px;color:var(--mute)}
             <tr data-batch="V2.5"><td><code>AC-V2-03</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>强控模式高并发防超支：双并发超额启动按固定锁序仅 1 笔成功，另一笔返回 <code>BUDGET_INSUFFICIENT</code> 且 <code>A</code> 绝不为负，保留任务草稿。</td></tr>
             <tr data-batch="V2.5"><td><code>AC-V2-04</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>非设备计量（Token 125k=¥250 / P07 工时）双 Outbox 自动入账与四字段 UUID <code>EV13</code>（<code>usage_id</code>, <code>source_event_key</code>, <code>quantity</code>, <code>unit</code>）；三模式设备 <code>EVT-01/账单/EV13 = 0</code>。</td></tr>
             <tr data-batch="V2.5"><td><code>AC-V2-05</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>非设备项缺有效单价落 <code>UNPRICED</code>（禁填 <code>¥0</code>）；管理员补发对应时段单价后按 <code>occurred_at</code> 自动补计，绝不重定价历史已入账记录。</td></tr>
-            <tr data-batch="V2.5"><td><code>AC-V2-06</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>D-02 独立定价权校验与单价区间防重叠：周管理员（无定价权）与审计员隐藏配置台且发布 <code>403</code>；生效区间重叠/倒挂返回 <code>409</code> 拒发，不追溯历史账本。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-06</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>D-02 独立定价权校验与单价区间防重叠：局部授权平台管理员（无定价权）与审计员隐藏配置台且发布 <code>403</code>；生效区间重叠/倒挂返回 <code>409</code> 拒发，不追溯历史账本。</td></tr>
             <tr data-batch="V2.5"><td><code>AC-V2-07</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>仅强制预算管控模式下，真实消耗使 <code>A</code> 首次由 <code>&gt;0</code> 跨至 <code>≤0</code> 时单次触发 <code>EVT-03a: budget.exhausted</code> 停新（冻结恰满不误停、在途不中断）；非强控模式永不触发。</td></tr>
             <tr data-batch="V2.5"><td><code>AC-V2-08</code></td><td>留空</td><td>V2.5 继承</td><td>V1 预算增额与审批流留空：核查全站 4 视图零增额审批入口与零增额副作用。</td></tr>
             <tr data-batch="V2.5"><td><code>AC-V2-09</code></td><td class="p0">P0</td><td>V2.5 继承</td><td><code>FE08⑤</code> 物理单资源 <code>HIL-03</code> 三步无环门控（跨三模式对照）：清理隔离阻断、回池仅触发重检、获租后终检 <code>0→1</code> 同轮恒 <code>1</code>、跨项目显 <code>LEASED_OTHER</code>，与 P14 零同步互查。</td></tr>
-            <tr data-batch="V2.5"><td><code>AC-V2-10</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>跨项目隔离与 D-02 局部管理员边界：林工/周管理员/审计员/<code>OPS</code>/<code>VIEWER</code> 严格按项目与角色隔离，无权项目零存在性泄露、零写入。</td></tr>
+            <tr data-batch="V2.5"><td><code>AC-V2-10</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>跨项目隔离与 D-02 局部管理员边界：项目成员/局部授权平台管理员/审计员/<code>OPS</code>/<code>VIEWER</code> 严格按项目与角色隔离，无权项目零存在性泄露、零写入。</td></tr>
             <tr data-batch="V2.5"><td><code>AC-V2-11</code></td><td class="p1">P1</td><td>V2.5 继承</td><td>预警线与参考上限权限及语义：负责人/获权管理员可改（共享 CAS <code>mode_version</code>），审计员/成员/<code>OPS</code>/<code>VIEWER</code> 禁改 <code>403</code>；修改预警线不改变预算上限 <code>L</code>、不解除停派。</td></tr>
             <tr data-batch="V2.5"><td><code>AC-V2-12</code></td><td>V2 留存</td><td>V2.5 继承</td><td>12-23 方案 B 设备计费转 V2（待 <code>D-03</code>）：三模式下设备 <code>EVT-01/账单/EV13</code> 恒为 0，严禁 V1 自动追扣历史设备时段。</td></tr>
             <tr data-batch="V2.5"><td><code>AC-V2-13</code></td><td class="p0">P0</td><td>V2.5 继承</td><td>强控模式取消核清与正常结束精确数值夹具：<code>L=1000, R=600</code> 下取消终态确 <code>300</code>/预 <code>0</code>/可 <code>700</code>，正常结束终态确 <code>180</code>/预 <code>0</code>/可 <code>820</code>，重复结束零二次释放。</td></tr>
@@ -562,11 +562,11 @@ figcaption{margin-top:7px;font-size:12.2px;color:var(--mute)}
     </section>
 
     <section id="app">
-      <h2>附录　待裁决项与 AIEV-259 / 上位基线影响</h2>
-      <h3>附录 A　四项待裁决（待 R2 复验通过后提交龙海燕终审）</h3>
+      <h2>附录　已批准裁决与 AIEV-259 / 上位基线影响</h2>
+      <h3>附录 A　四项裁决结论（2026-12-28 龙海燕已批准全按推荐执行）</h3>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>待裁决 ID</th><th>决策议题</th><th>推荐方案（原型默认）</th><th>备选方案</th><th>评审与 PO 意见</th></tr></thead>
+          <thead><tr><th>裁决 ID</th><th>决策议题</th><th>推荐方案（原型默认）</th><th>备选方案</th><th>评审与 PO 意见</th></tr></thead>
           <tbody>
             <tr><td><code>DEC-P14-04</code> <span class="badge b-dec">待决</span></td><td>模型 Token 单价升级为「供应商+模型+输入/输出」</td><td>拆至 V2.6.1 独立交付，本轮先落地三模式</td><td>与三模式在 V2.6 同批合并交付</td><td>主审与 PO 均赞同拆 V2.6.1</td></tr>
             <tr><td><code>DEC-P14-05</code> <span class="badge b-dec">待决</span></td><td>新建项目（③④⑤）默认管理模式</td><td>默认 <code>COST_TRACKING_ONLY</code>（挂 <code>TRACKING_ACCOUNT</code>；<code>UI-WS-04</code> 明示未开户不拦，<code>op065</code> 开户引导升强控）</td><td>默认不管控，或按项目类型分层默认</td><td>有条件赞同推荐（已补 <code>TRACKING_ACCOUNT</code> 与 <code>AIEV-259</code> 替代）</td></tr>
@@ -580,7 +580,7 @@ figcaption{margin-top:7px;font-size:12.2px;color:var(--mute)}
       <div class="callout">
         <strong>1. 作用域硬边界：</strong>本项目级 <code>budget_control_mode</code> 仅覆盖 <code>AIEV-259</code> <strong>③ 已关联项目、④ 待关联独立项目、⑤ 企业评测中心选型项目</strong>；<strong>绝不覆盖也不放宽</strong> ① 个人探索（12 元探索池）与 ② 部门未立项探索（38 元探索池）。<br>
         <strong>2. 四条款同步替代（获龙海燕终审批准本案后生效）：</strong>① <code>P-DEC-02</code> → 项目级 ③④⑤ 由三模式分级策略替代；② <code>SW-07</code> → 改为按项目模式生效（强控严守、受控降级须管理员+填因+<code>R=0,P=0</code>，且 <code>503</code> 全模式 fail-closed）；③ <code>SW-05</code> → 改为强控硬阻断、仅统计按 <code>DEC-P14-06</code> 落 <code>UNPRICED</code> 禁显 <code>¥0</code>、不管控不查价；④ <code>EX-17</code> → 补充 <code>503</code> 全三模式阻断留草稿，缺价按模式区分。<br>
-        <strong>3. 上位基线（只读未改动）：</strong>主 PRD 与 GitHub 整体 UI/UX（<code>hahalong/ai-evaluation-uiux@903d8c2</code>）待终审批准后按双基线同步门禁立项同步；集成代码基线 <code>ai-evaluation-platform@34f8422</code> 当前仅需求复验阶段，未动代码。
+        <strong>3. 上位基线（只读未改动）：</strong>2026-12-28 龙海燕已批准确认本案并合并 PR #28 同步至 GitHub 整体 UI/UX（飞书主 PRD 保持只读，增量差异已归档）；集成代码基线 <code>ai-evaluation-platform@34f8422</code> 未改动。
       </div>
     </section>
   </main>
