@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f766e'/%3E%3Ctext x='16' y='21' font-size='13' font-weight='700' text-anchor='middle' fill='%23fff'%3EP14%3C/text%3E%3C/svg%3E"/>
+<title>P14-1 预算与成本管理｜完整记账规则、三模式与多维定价细化 PRD（V2.7-R4）</title>
+<style>
+:root{--bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#475569;--border:#e2e8f0;--brand:#0f766e;--brand-l:#f0fdfa;--blue:#1d4ed8;--warn:#92400e;--err:#991b1b;}
+*{box-sizing:border-box;}
+html,body{margin:0;overflow-x:clip;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.72;}
+.layout{display:flex;min-height:100vh;max-width:100%;}
+.sidebar{width:292px;flex-shrink:0;background:#0f172a;color:#e2e8f0;position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 14px;}
+.brand{font-size:14px;font-weight:700;color:#fff;padding-bottom:12px;border-bottom:1px solid #334155;margin-bottom:12px;}
+.brand small{display:block;color:#94a3b8;font-weight:400;margin-top:4px;font-size:11.5px;line-height:1.45;}
+.toc-search{width:100%;padding:7px 10px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12px;margin-bottom:10px;}
+.toc a{display:block;text-decoration:none;color:#cbd5e1;padding:5px 8px;border-radius:6px;font-size:12.4px;margin:2px 0;}
+.toc a:hover{background:#1e293b;color:#fff;}
+.toc a.l2{font-weight:600;color:#f8fafc;margin-top:8px;}
+.toc a.l3{padding-left:16px;font-size:11.8px;color:#94a3b8;}
+.main{flex:1;min-width:0;max-width:100%;overflow-x:clip;padding:24px 32px 64px;}
+.hero{background:linear-gradient(135deg,#0f766e,#1e3a8a);color:#fff;border-radius:14px;padding:22px 24px;margin-bottom:22px;}
+.hero h1{font-size:22px;margin:0 0 8px;line-height:1.35;}
+.hero p{margin:0;font-size:13.8px;opacity:.95;}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;}
+.hero-pill{background:rgba(255,255,255,.17);padding:4px 10px;border-radius:999px;font-size:12px;}
+.proto-link-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:8px;background:#fff;color:#0f766e!important;text-decoration:none;font-size:12.5px;font-weight:700;border:1px solid #ccfbf1;}
+.proto-link-btn:hover{background:#f0fdfa;}
+.glossary-jump-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.15);color:#fff!important;text-decoration:none;font-size:12.4px;font-weight:600;border:1px solid rgba(255,255,255,.35);}
+.glossary-jump-btn:hover{background:rgba(255,255,255,.26);}
+h2{font-size:19px;color:#0f172a;border-bottom:2px solid #cbd5e1;padding-bottom:6px;margin-top:34px;scroll-margin-top:16px;}
+h3{font-size:15.5px;color:#0f766e;margin-top:22px;scroll-margin-top:16px;}
+h4{font-size:14px;color:#0f172a;margin-top:16px;}
+p,li{font-size:13.8px;}
+code{background:#f1f5f9;color:#0f172a;padding:1px 5px;border-radius:4px;font-size:12.2px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-word;}
+pre{background:#0f172a;color:#e2e8f0;padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:12px;line-height:1.55;max-width:100%;}
+pre code{background:none;color:inherit;padding:0;}
+.callout{background:#f0fdfa;border-left:4px solid #0f766e;margin:14px 0;padding:12px 15px;border-radius:0 8px 8px 0;font-size:13.5px;}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0;}
+.kpi-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;min-width:0;}
+.kpi-num{font-size:16.5px;font-weight:700;color:#0f172a;}
+.kpi-lbl{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.45;}
+.table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:14px 0;background:#fff;border:1px solid var(--border);border-radius:10px;}
+table{width:max-content;min-width:100%;border-collapse:collapse;font-size:12.8px;}
+th,td{padding:9px 11px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;overflow-wrap:anywhere;min-width:84px;max-width:340px;}
+th{background:#f1f5f9;font-weight:700;color:#1e293b;}
+tr:nth-child(even) td{background:#fafcff;}
+.g-cat{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.4px;font-weight:600;background:#e0f2fe;color:#0369a1;white-space:nowrap;}
+#glossaryTable th:nth-child(1),#glossaryTable td:nth-child(1){min-width:96px;white-space:nowrap;}
+#glossaryTable th:nth-child(2),#glossaryTable td:nth-child(2){min-width:185px;}
+#glossaryTable th:nth-child(3),#glossaryTable td:nth-child(3){min-width:165px;}
+#glossaryTable th:nth-child(4),#glossaryTable td:nth-child(4){min-width:260px;}
+#glossaryTable th:nth-child(5),#glossaryTable td:nth-child(5){min-width:240px;}
+#opTable{min-width:1920px;}
+#opTable th,#opTable td{min-width:96px;}
+#opTable th:nth-child(1),#opTable td:nth-child(1){min-width:116px;white-space:nowrap;}
+#opTable th:nth-child(4),#opTable td:nth-child(4){min-width:92px;white-space:nowrap;}
+#opTable th:nth-child(5),#opTable td:nth-child(5){min-width:290px;}
+#opTable th:nth-child(10),#opTable td:nth-child(10){min-width:180px;}
+#tcTable{min-width:1960px;}
+#tcTable th,#tcTable td{min-width:92px;}
+#tcTable th:nth-child(1),#tcTable td:nth-child(1){min-width:110px;white-space:nowrap;}
+#tcTable th:nth-child(5),#tcTable td:nth-child(5){min-width:180px;}
+#tcTable th:nth-child(7),#tcTable td:nth-child(7){min-width:270px;}
+#tcTable th:nth-child(8),#tcTable td:nth-child(8){min-width:280px;}
+.diagram-card{margin:18px 0;background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 16px;max-width:100%;}
+.diagram-card figcaption{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.8px;font-weight:700;color:#0f766e;margin-bottom:8px;}
+.part-attr{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:12.4px;color:#334155;}
+.zoom-hint{margin-left:auto;font-size:11.5px;color:#475569;background:#e2e8f0;padding:2px 9px;border-radius:999px;font-weight:600;}
+.svg-wrap{overflow-x:auto;cursor:zoom-in;border-radius:8px;border:1px solid #e2e8f0;background:#fff;}
+.svg-wrap:focus-visible{outline:3px solid #2563eb;outline-offset:2px;}
+.svg-wrap svg{width:100%;max-width:100%;height:auto;display:block;}
+.filter-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;}
+.filter-bar input,.filter-bar select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.8px;background:#fff;max-width:100%;}
+.filter-bar input{flex:1;min-width:180px;}
+.count-pill{background:#e2e8f0;color:#1e293b;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;}
+#figZoom{position:fixed;inset:0;background:rgba(15,23,42,.88);z-index:9999;display:none;overflow:auto;padding:56px 18px 24px;}
+#figZoom.show{display:block;}
+#figZoom .zoom-inner{background:#fff;border-radius:12px;padding:16px;margin:0 auto;width:max-content;max-width:none;}
+#figZoom .zoom-inner svg{width:1160px;max-width:none;height:auto;display:block;}
+#figZoom .zoom-cap{color:#fff;font-size:14px;font-weight:700;position:fixed;top:14px;left:18px;right:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#figZoom .zoom-close{position:fixed;top:10px;right:16px;color:#fff;background:#334155;border:0;border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;font-weight:700;}
+#figZoom .zoom-close:focus-visible{outline:3px solid #93c5fd;outline-offset:2px;}
+@media(max-width:960px){.layout{flex-direction:column;}.sidebar{width:100%;height:auto;position:static;}.main{padding:16px;}.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:640px){.hero{padding:16px;}.hero h1{font-size:18.5px;}.kpi-strip{grid-template-columns:1fr;}.filter-bar input,.filter-bar select{width:100%;min-width:0;}.zoom-hint{margin-left:0;}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" aria-label="文档目录导航">
+    <div class="brand">P14-1 预算与成本细化 PRD<small>AIEV-350 / AIEV-353 · V2.7-R4<br/>三模式 + DEC-P14-04 多维定价 + 46 条术语速查 + R2 18项全闭环</small></div>
+    <input class="toc-search" id="tocSearch" type="search" placeholder="筛选目录章节..." aria-label="筛选目录章节" oninput="filterToc()"/>
+    <nav class="toc" id="tocNav">
+      <a class="l2" href="#sec-1">1. 模块定位与核心设计概览</a>
+      <a class="l3" href="#sec-1-1">1.1 本模块主要解决什么问题</a>
+      <a class="l3" href="#sec-1-2">1.2 系统位置与跨模块总图（图 1）</a>
+      <a class="l3" href="#sec-1-3">1.3 核心设计简要介绍</a>
+      <a class="l3" href="#sec-1-4">1.4 术语与代号速查表（46 条）</a>
+      <a class="l2" href="#sec-2">2. 场景与 4.30 统一角色矩阵</a>
+      <a class="l3" href="#sec-2-1">2.1 7 大端到端核心场景</a>
+      <a class="l3" href="#sec-2-2">2.2 4.30 角色权限矩阵</a>
+      <a class="l2" href="#sec-3">3. DEC-P14-04 多维定价与多泳道图</a>
+      <a class="l3" href="#sec-3-1">3.1 多维维度与分项三级兜底</a>
+      <a class="l3" href="#sec-3-2">3.2 对象模型与五泳道图（图 2–5）</a>
+      <a class="l3" href="#sec-3-3">3.3 三模式状态迁移矩阵</a>
+      <a class="l2" href="#sec-4">4. 完整预算管理与记账规则</a>
+      <a class="l3" href="#sec-4-1">4.1 可用额公式、半开周期与双户隔离</a>
+      <a class="l3" href="#sec-4-2">4.2 同事务重检、逐 run 结算与 FE08⑤</a>
+      <a class="l3" href="#sec-4-3">4.3 不可变事实、回执转换与补计快照</a>
+      <a class="l3" href="#sec-4-4">4.4 五重防重扣与 6 次退避重投</a>
+      <a class="l3" href="#sec-4-5">4.5 存量迁移与 0028 联动清单</a>
+      <a class="l2" href="#sec-5">5. 公开接口契约与基线对照</a>
+      <a class="l2" href="#sec-6">6. 高保真交互与 6 项防呆约束</a>
+      <a class="l2" href="#sec-7">7. 安全与异常错误码精确对照</a>
+      <a class="l2" href="#sec-8">8. 操作映射（20 项）与验收矩阵（28 条）</a>
+      <a class="l2" href="#sec-9">9. 范围边界、取舍台账与版本声明</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="hero">
+      <h1>P14-1 预算与成本管理｜完整记账规则、三模式与多维定价细化 PRD（V2.7-R4）</h1>
+      <p>基于 PR #34（V2.7-R3）逐条闭环 AIEV-353 R2 独立复验全部 8 P0 + 9 P1 + 1 P2：双户半开周期物理隔离、全项目在途降级硬锁、不可变原始用量事实与冻结快照补计、单侧缺价独立确认、同户多 run 实耗精确复算与按主体零泄漏鉴权。</p>
+      <div class="hero-meta">
+        <span class="hero-pill">版本：V2.7-R4（2026-12-30）</span>
+        <span class="hero-pill">承接工单：AIEV-350 / AIEV-353 / AIEV-254</span>
+        <span class="hero-pill">46 条术语速查 · 20 项操作 · 28 条独立 AC · 5 张矢量图</span>
+        <a class="glossary-jump-btn" href="#sec-1-4">查阅术语与代号速查表 ↓</a>
+        <a class="proto-link-btn" href="./index.html">打开配套高保真交互原型 →</a>
+      </div>
+    </header>
+
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-num">A = L - C - P - R</div>
+        <div class="kpi-lbl"><strong>当前可用额(A)</strong> = 核定总额(L) − 已确认(C) − 暂计(P) − 预留(R)（精确到分 · <a href="#sec-1-4">看详释</a>）</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num">双户物理隔离 · 半开周期</div>
+        <div class="kpi-lbl">正式户 <code>[cycle_start, cycle_end)</code> 与跟踪户物理隔离；降级校验全项目 <code>ΣR=0 &amp;&amp; ΣP=0</code></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num">分项 L1 → L2(*) → L3</div>
+        <div class="kpi-lbl">输入/输出独立查价与确认；补计冻结快照只追加，Token 与排行恒等不翻倍</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num">4.30 按主体鉴权 · D-02</div>
+        <div class="kpi-lbl">安全管理员与独立单价员互不兼授；同角色双人零泄漏；503 全写保守拦截</div>
+      </div>
+    </div>
+
+    <h2 id="sec-1">1. 模块定位与核心设计概览</h2>
+<h3 id="sec-1-1">1.1 本模块主要解决什么问题</h3>
+<p>在 AI 评测平台进入多项目、多模型常态化运行后，模型调用 Token 与人工评测工时会持续产生真实财务成本。随着项目级三模式管理与多模型差异化费率同时进入本期主线，本模块集中解决四类核心痛点：</p>
+<ol><li><strong>不同阶段项目缺少分级预算策略</strong>：早期探索项目、常态研发项目与正式立项项目对成本统计和预算拦截的诉求不同，必须显式提供「不管控 / 仅统计成本 / 强制预算管控」三种项目级受控模式，消除“后台隐式建户管控”黑盒。</li><li><strong>多模型、分向 Token 定价失真</strong>：不同厂商、不同模型以及输入（<code>INPUT</code>）与输出（<code>OUTPUT</code>）Token 之间单价差异可达数十倍，全平台单一费率无法准确核算真实评测成本，且缺少规范的厂商/模型元数据获取与分计费项缺价兜底闭环。</li><li><strong>财务记账链条分散、存在并发超支与重复扣费风险</strong>：项目正式开户（含半开有效周期）、预算额度、并发冻结预留、签名计量、单侧缺价分项确认、逐 run 实耗复算、取消释放回冲、不可变原始用量事实与只追加账本、冻结快照补计、耗尽停新与 6 次退避重投必须在同一套可验证的财务守恒公式下运行，杜绝负余额、双重扣费、补计 Token 翻倍、静默清数或捏造 <code>¥0</code>。</li><li><strong>权限边界与 4.30 角色体系待统一</strong>：需与全平台 4.30 精简角色体系对齐（独立只读审计员延至 V1.1），同时守住职责分离（项目降级审批与全局单价发布互不兼授）、按主体 <code>principal_id</code> 隔离（防止同角色双人越权）与三维度实时撤权底线。</li></ol>
+<h3 id="sec-1-2">1.2 在整个系统中的位置与跨模块关系（图 1）</h3>
+<p>P14-1 位于评测平台的<strong>项目级财务核算、多维定价与预算门控层</strong>，严格作用于具备明确项目归属（<code>project_id</code>）的项目级作用域（即 <code>AIEV-259</code> 定义的 ③ 已关联项目、④ 待关联独立项目、⑤ 企业评测中心选型项目，绝不改变 ① 个人探索 12 元与 ② 部门探索 38 元独立探索池）：</p>
+<ul><li><strong>上游衔接资产库（P01）与项目设置域</strong>：从 P01 已发布的模型资产只读同步规范的「厂商 + 模型标识」清单（<code>API-08b</code>），不在本模块重复建设资产维护表单；在「项目设置 → 预算与成本」与「平台管理 → 预算与用量」提供双入口同源配置，已归档项目（<code>ARCHIVED</code>）所有写入接口（含正式开户 <code>API-01a</code>、配置 <code>API-03</code>、切换 <code>API-10</code>、启动 <code>API-05</code>）统一返回 <code>409 PROJECT_ARCHIVED</code> 只读拦截。</li><li><strong>横向协同任务编排（P02 · <code>FE08⑤</code>）与受控设备资源池（P14-2 · <code>AIEV-163</code>）</strong>：任务派发前，P02 先按项目模式调用本模块预检（<code>API-04</code>）与放行/冻结预留（<code>API-05</code>），再向 P14-2 申请独占物理设备租约（如座舱台架 <code>HIL-03</code>）；两个模块后端互不直接查表，且按「12-23 方案 B」<strong>V1 阶段严守零设备计费</strong>（设备计费事件 <code>EVT-01 = 0</code>、设备账单 <code>= 0</code>、设备费用事件 <code>EV13 = 0</code>）。</li><li><strong>下游输出至评测报告（P08）与审计告警（P15-1 / P15-2）</strong>：仅在实耗确认写入只追加账本的同一个事务里，经本地发件箱（Outbox）向 P08 推送封闭四字段费用确认事件 <code>EV13</code>（<code>usage.recorded</code>）；所有配置变更与 <code>403 / 409 / 422</code> 拒绝均落只追加审计记录；Outbox 第 3 次投递失败触发 <code>delivery_alert</code>、第 6 次失败转 <code>EXHAUSTED/DEAD</code>，P15-2 保持双告警键（<code>dlq</code> 按事件与 <code>meter &gt; 5m</code> 按项目每 60 秒采样、冷却 10 分钟）相互独立；缺价滞留超 24 小时自动告警独立单价管理员。</li></ul>
+<figure class="diagram-card" id="fig-1">
+      <figcaption>图 1｜P14-1 系统位置与跨模块总装配图（V2.7-R4 · 方案 B + DEC-P14-04）<span class="zoom-hint">点击或按 Enter 放大（Esc 关闭并回焦）</span></figcaption>
+      <div class="part-attr">职责色标：蓝=P01/P02 上游资产与编排 ｜ 翠绿=P14-1 策略/多维定价/账本核心 ｜ 青绿=P14-2 受控资源（V1 零计费） ｜ 橙=计量源/P08/P15</div>
+      <div class="svg-wrap" role="button" tabindex="0" aria-label="放大查看 图 1｜P14-1 系统位置与跨模块总装配图（V2.7-R4 · 方案 B + DEC-P14-04）" data-cap="图 1｜P14-1 系统位置与跨模块总装配图（V2.7-R4 · 方案 B + DEC-P14-04）" onclick="openZoom(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openZoom(this);}">
+        <svg role="img" aria-label="图 1：P14-1 系统位置与跨模块总装配图" viewBox="0 0 1120 545" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a1" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#334155" d="M0 0L8 4L0 8Z"/></marker>
+    <marker id="a1r" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#dc2626" d="M0 0L8 4L0 8Z"/></marker>
+    <marker id="a1g" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#0f766e" d="M0 0L8 4L0 8Z"/></marker>
+  </defs>
+  <rect data-bg="1" x="0" y="0" width="1120" height="545" rx="10" fill="#f8fafc"/>
+  <!-- Legend -->
+  <rect data-bg="1" x="20" y="14" width="14" height="14" rx="3" fill="#eff6ff" stroke="#2563eb"/>
+  <text x="40" y="25" font-size="12" fill="#1e3a8a" font-weight="600">上游资产与编排（P01 / P02）</text>
+  <rect data-bg="1" x="235" y="14" width="14" height="14" rx="3" fill="#ecfdf5" stroke="#059669"/>
+  <text x="255" y="25" font-size="12" fill="#065f46" font-weight="600">P14-1 预算、多维定价与只追加账本（本模块）</text>
+  <rect data-bg="1" x="550" y="14" width="14" height="14" rx="3" fill="#f0fdfa" stroke="#0f766e"/>
+  <text x="570" y="25" font-size="12" fill="#115e59" font-weight="600">P14-2 受控资源（V1 零计费）</text>
+  <rect data-bg="1" x="785" y="14" width="14" height="14" rx="3" fill="#fff7ed" stroke="#d97706"/>
+  <text x="805" y="25" font-size="12" fill="#92400e" font-weight="600">下游报告 / 审计与告警（P08 / P15）</text>
+
+  <!-- P01 Box -->
+  <rect x="20" y="46" width="330" height="126" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="185" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">P01 资产库与项目设置域（AIEV-259 ③④⑤）</text>
+  <text x="185" y="92" text-anchor="middle" font-size="11.2" fill="#1e293b">已发布 adapter / connector / scorer 模型绑定</text>
+  <text x="185" y="111" text-anchor="middle" font-size="11.2" fill="#1e293b">提供全局规范 (provider, model_code) 目录</text>
+  <text x="185" y="130" text-anchor="middle" font-size="11.2" fill="#475569">严禁影响 ①② 探索池（12元/38元独立池）</text>
+  <text x="185" y="149" text-anchor="middle" font-size="11" fill="#1d4ed8">归档态 ARCHIVED → 全写接口 409 只读</text>
+
+  <!-- P02 Box (widened + wrapped cleanly) -->
+  <rect x="378" y="46" width="722" height="126" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="739" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">P02 任务编排与前端聚合（FE08 预检 / FE08⑤ 三步无环门控）</text>
+  <text x="739" y="91" text-anchor="middle" font-size="11.2" fill="#1e293b">步骤 1：校验权限/未取消/非503 + 按项目模式调用 API-04 预检 / API-05 放行或原子冻结</text>
+  <text x="739" y="110" text-anchor="middle" font-size="11.2" fill="#1e293b">步骤 2：调用 P14-2 申请物理单资源 HIL-03 本轮租约（0 或 1 项，跨项目显 LEASED_OTHER）</text>
+  <text x="739" y="129" text-anchor="middle" font-size="11.2" fill="#1e293b">步骤 3：最终复检后最多派发一次（0→1）；FE08⑤ 分列预算原因与设备原因</text>
+  <text x="739" y="149" text-anchor="middle" font-size="10.8" fill="#1d4ed8">4.30 统一 6 角色：EVALUATOR / PROJECT_OWNER / SECURITY_ADMIN / PRICE_APPROVER / TECHNICAL / VIEWER</text>
+
+  <!-- P14-1 Core Box -->
+  <rect data-container="1" x="20" y="218" width="698" height="168" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="369" y="242" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">P14-1 预算与成本核心服务（V2.7-R4 · 三模式 + DEC-P14-04 多维定价 + 只追加账本）</text>
+
+  <rect x="34" y="256" width="212" height="114" rx="8" fill="#ffffff" stroke="#10b981"/>
+  <text x="140" y="276" text-anchor="middle" font-size="11.8" font-weight="700" fill="#065f46">① 项目策略与模式门禁</text>
+  <text x="140" y="295" text-anchor="middle" font-size="10.8" fill="#1e293b">UNMANAGED（仅记用量）</text>
+  <text x="140" y="312" text-anchor="middle" font-size="10.8" fill="#1e293b">COST_TRACKING_ONLY（默认）</text>
+  <text x="140" y="329" text-anchor="middle" font-size="10.8" fill="#1e293b">STRICT_BUDGET_CONTROL</text>
+  <text x="140" y="346" text-anchor="middle" font-size="10.2" fill="#475569">6 边守卫 · 共享 mode_version</text>
+  <text x="140" y="361" text-anchor="middle" font-size="10.2" fill="#475569">FORMAL vs TRACKING 强隔离</text>
+
+  <rect x="260" y="256" width="222" height="114" rx="8" fill="#ffffff" stroke="#10b981"/>
+  <text x="371" y="276" text-anchor="middle" font-size="11.8" font-weight="700" fill="#065f46">② DEC-P14-04 多维单价引擎</text>
+  <text x="371" y="295" text-anchor="middle" font-size="10.8" fill="#1e293b">provider + model_code</text>
+  <text x="371" y="312" text-anchor="middle" font-size="10.8" fill="#1e293b">INPUT / OUTPUT 分向 Token</text>
+  <text x="371" y="329" text-anchor="middle" font-size="10.8" fill="#1e293b">L1 精确 → L2 厂级* → L3 待补价</text>
+  <text x="371" y="346" text-anchor="middle" font-size="10.2" fill="#475569">全局免 X-Project-Id · GiST 无重叠</text>
+  <text x="371" y="361" text-anchor="middle" font-size="10.2" fill="#475569">仅 PRICE_APPROVER 发布（D-02）</text>
+
+  <rect x="496" y="256" width="208" height="114" rx="8" fill="#ffffff" stroke="#10b981"/>
+  <text x="600" y="276" text-anchor="middle" font-size="11.8" font-weight="700" fill="#065f46">③ 完整只追加记账内核</text>
+  <text x="600" y="295" text-anchor="middle" font-size="10.8" fill="#1e293b">A = L - C - P - R（分/双舍入）</text>
+  <text x="600" y="312" text-anchor="middle" font-size="10.8" fill="#1e293b">锁序冻结 · 取消核清 700/820</text>
+  <text x="600" y="329" text-anchor="middle" font-size="10.8" fill="#1e293b">cache_hit/included 零扣费</text>
+  <text x="600" y="346" text-anchor="middle" font-size="10.2" fill="#475569">budget_confirm_once 防重扣</text>
+  <text x="600" y="361" text-anchor="middle" font-size="10.2" fill="#475569">P15-AC-PURGE-LOCK 禁删改</text>
+
+  <!-- P14-2 Resource Pool -->
+  <rect x="772" y="218" width="328" height="168" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="936" y="244" text-anchor="middle" font-size="13.2" font-weight="700" fill="#115e59">P14-2 受控设备资源池（AIEV-163）</text>
+  <text x="936" y="270" text-anchor="middle" font-size="11.2" fill="#1e293b">三态八移单资源硬互斥（HIL-03 等）</text>
+  <text x="936" y="291" text-anchor="middle" font-size="11.2" fill="#1e293b">跨项目物理隔离（他项显 LEASED_OTHER）</text>
+  <text x="936" y="312" text-anchor="middle" font-size="11.2" fill="#1e293b">仅记录本地租约占用时段（不自动追扣）</text>
+  <text x="936" y="340" text-anchor="middle" font-size="11.4" font-weight="700" fill="#991b1b">12-23 方案 B：V1 零设备计费</text>
+  <text x="936" y="362" text-anchor="middle" font-size="10.8" fill="#991b1b">设备 EVT-01 = 0 · 设备账单 = 0 · EV13 = 0</text>
+
+  <!-- Bottom Row -->
+  <rect x="20" y="434" width="336" height="92" rx="10" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+  <text x="188" y="458" text-anchor="middle" font-size="12.6" font-weight="700" fill="#92400e">非设备签名计量源（模型网关 / P07 / P12）</text>
+  <text x="188" y="479" text-anchor="middle" font-size="11" fill="#1e293b">模型网关上报 provider + model_code +</text>
+  <text x="188" y="497" text-anchor="middle" font-size="11" fill="#1e293b">input_tokens / output_tokens；P07 人工工时</text>
+  <text x="188" y="514" text-anchor="middle" font-size="10.6" fill="#64748b">P12 保留原签名身份不二次造单</text>
+
+  <rect x="382" y="434" width="336" height="92" rx="10" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+  <text x="550" y="458" text-anchor="middle" font-size="12.6" font-weight="700" fill="#92400e">P08 评测报告与统计投影</text>
+  <text x="550" y="479" text-anchor="middle" font-size="11" fill="#1e293b">消费入账后封闭四字段 UUID EV13 (usage.recorded)</text>
+  <text x="550" y="497" text-anchor="middle" font-size="11" fill="#1e293b">UNMANAGED 标「未计价」、UNPRICED 标「待补价」</text>
+  <text x="550" y="514" text-anchor="middle" font-size="10.8" font-weight="700" fill="#b45309">全站严禁渲染虚假 ¥0 · 设备 EV13 恒为 0</text>
+
+  <rect x="744" y="434" width="356" height="92" rx="10" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+  <text x="922" y="458" text-anchor="middle" font-size="12.6" font-weight="700" fill="#92400e">P15-1 审计与 P15-2 监控告警（AIEV-166/167）</text>
+  <text x="922" y="479" text-anchor="middle" font-size="11" fill="#1e293b">全部写操作与 403/409/422 拒绝写只追加 audit_event</text>
+  <text x="922" y="497" text-anchor="middle" font-size="11" fill="#1e293b">Outbox 5 级退避第 3 次失败 &amp; UNPRICED &gt; 24h 告警</text>
+  <text x="922" y="514" text-anchor="middle" font-size="10.6" fill="#64748b">SECURITY_ADMIN + BUDGET_REPLAY 授权单次重投</text>
+
+  <!-- Arrows -->
+  <path d="M185 172 V216" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#a1)"/>
+  <text x="194" y="199" font-size="10.8" fill="#1e3a8a" font-weight="600">API-08b 全局目录</text>
+
+  <path d="M475 172 V216" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#a1)"/>
+  <text x="362" y="199" font-size="10.8" fill="#1e293b" font-weight="600">API-04/05 预检冻结</text>
+
+  <path d="M605 218 V174" fill="none" stroke="#dc2626" stroke-width="1.5" marker-end="url(#a1r)"/>
+  <text x="615" y="199" font-size="10.8" fill="#991b1b" font-weight="600">仅强控 EVT-03a 停新</text>
+
+  <path d="M936 172 V216" fill="none" stroke="#0f766e" stroke-width="1.5" marker-end="url(#a1g)"/>
+  <text x="946" y="199" font-size="10.8" fill="#115e59" font-weight="600">步骤 2 单资源租约</text>
+
+  <!-- Disconnected badge between P14-1 and P14-2 -->
+  <path d="M772 302 H720" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <rect x="723" y="280" width="44" height="44" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="745" y="298" text-anchor="middle" font-size="10.2" font-weight="700" fill="#991b1b">V1</text>
+  <text x="745" y="314" text-anchor="middle" font-size="10.2" font-weight="700" fill="#991b1b">断开</text>
+
+  <!-- Bottom arrows -->
+  <path d="M188 434 V388" fill="none" stroke="#d97706" stroke-width="1.5" marker-end="url(#a1)"/>
+  <text x="198" y="415" font-size="10.8" fill="#92400e" font-weight="600">签名分向 Token / P07 工时</text>
+
+  <path d="M550 386 V432" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a1g)"/>
+  <text x="560" y="415" font-size="10.8" fill="#065f46" font-weight="600">入账后四字段 EV13</text>
+
+  <path d="M685 386 L795 432" fill="none" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a1)"/>
+  <text x="772" y="408" font-size="10.8" fill="#475569">只追加审计与告警</text>
+</svg>
+      </div>
+    </figure>
+<h3 id="sec-1-3">1.3 核心设计简要介绍</h3>
+<p>本模块围绕<strong>「三种项目级管控模式与双户隔离、一条资金守恒只追加记账闭环、一套多维分项定价与补计体系、一道按主体鉴权与故障保守底线」</strong>展开设计，既覆盖完整财务与并发边界，又避免过度建设：</p>
+<ol><li><strong>三种项目级预算管理模式与正式户/跟踪户物理隔离</strong>：平台不再用“后台有没有开户”暗中决定是否拦预算，而是让每个项目显式选择一种管理模式。<strong>不管控模式（<code>UNMANAGED</code>）</strong>面向早期探索项目，系统按每次独立运行如实记录模型和工时的原始用量，不查单价、不出账单（金额留空，绝不显示 <code>¥0.00</code>）、也不拦预算。<strong>仅统计成本模式（<code>COST_TRACKING_ONLY</code>，新建项目默认）</strong>面向常态研发迭代项目，系统按多维单价算清每一笔成本并生成正式费用流水与报告事件，但启动任务时<strong>不做资金冻结、不拦截启动、也不触发耗尽停派</strong>；未开立正式预算户时系统自动建成本跟踪账户（<code>TRACKING_ACCOUNT</code>）挂账，且即便项目同时并存正式户，只要处于仅统计模式，总览与任务预检都始终展示可选参考预算上限的 80% 橙色 / 100% 红色两级提醒。<strong>强制预算管控模式（<code>STRICT_BUDGET_CONTROL</code>）</strong>面向有严格成本红线的正式立项项目，必须绑定当前生效周期 <code>[cycle_start, cycle_end)</code> 内的正式预算账户（<code>FORMAL_BUDGET</code>，预开未来户处于待生效态不可提前花用）且可用额大于 0；脱离强控时按项目全账户汇总检查 <code>ΣR = 0 &amp;&amp; ΣP = 0</code>，预开新户绝不能绕过旧户尚未核清的在途责任。</li><li><strong>唯一可用额公式、不可变用量事实与只追加财务记账闭环</strong>：所有项目的资金账务严格遵循守恒公式——<strong>当前可用额（<code>A</code>）= 核定预算总额（<code>L</code>）− 已确认消耗（<code>C</code>）− 暂计消耗（<code>P</code>）− 冻结预留额（<code>R</code>）</strong>，全链路精确到分（逐计费项 60 位高精度计算并以银行家舍入法 <code>ROUND_HALF_EVEN</code> 舍入一次，超过 <code>10^12</code> 拒绝 <code>409 AMOUNT_RANGE</code>）。系统将<strong>不可变原始用量事实（<code>usage_fact</code>）</strong>与<strong>只追加账本分录（<code>budget_ledger</code>）</strong>彻底分离：项目 Token 总量与分模型排行按唯一 <code>usage_id</code> 聚合，缺价补计仅冻结快照并追加新 <code>CONFIRM</code> 分录而绝不回写旧行，彻底杜绝补计后 Token 翻倍或排行归零。同账户下多条并发任务严格按 <code>(project_id, account_id, run_id, reservation_id)</code> 独立结算、按实际用量×单价复算并全额冲回该 run 暂估，绝不互相串单。</li><li><strong>多维模型单价体系、分计费项独立查价与补计快照（<code>DEC-P14-04</code>）</strong>：单价表按「计费项（输入/输出 Token/人工工时）+ 厂商 + 模型标识 + 半开生效区间 <code>[valid_from, valid_until)</code>」维护，单发、模板与批量导入（支持标准 RFC-4180 CSV 引号逗号与 JSON 数组，上限 200 条）共用同一套校验——免费项仅限精确模型且必须由用户填写 <code>&gt;=2</code> 字说明（严禁自动填默认值）、通配 <code>*</code> 仅许正价兜底、库内与批内区间交叠一律原子回滚报 <code>409 PRICE_CONFLICT</code>。计价严格按输入与输出<strong>分别匹配、分别确认、分别待价</strong>：仅统计模式下若输入有价（如 <code>¥8.00</code>）、输出缺价，输入当场确认入账发 <code>EV13</code>，仅输出落 <code>UNPRICED</code> 待补价，且允许只补发缺失一侧而不与已有侧冲突。</li><li><strong>按主体鉴权、职责分离与全写入口故障保守拦截</strong>：本模块对齐 4.30 精简 6 角色体系（独立只读审计员延至 V1.1）并严格落实 <strong><code>D-02</code> 职责分离</strong>：纯安全管理员无任务启动权、无全局发价权；独立单价管理员无业务项目账单权、无降级权；全部列表、详情、回执、冲突响应与通知均按主体 <code>principal_id + 授权范围</code> 同源校验（同角色双人零泄漏，冲突 <code>409</code> 绝不回显他人作业号）。撤财务读权期间所有横幅/弹窗/<code>409</code> 拒绝消息均脱敏且保存预警绝不清空参考上限；切角色首帧清空全部隐藏视图 DOM、草稿、弹窗与 Toast；预算服务 <code>503</code> 时全写入口（含开户、配置、切换、启动、结算、单发/批量发价、补计与重投）统一故障保守拦截（fail-closed）且绝不提前宣告成功。</li></ol>
+<h3 id="sec-1-4">1.4 术语、公式代号与平台简称速查表（共 46 条）</h3>
+<div class="callout">下表覆盖本文档出现的全部公式字母、预算模式、计费状态、跨模块简称、事件编号与底层工程机制。在配套离线 HTML PRD 中支持按分类筛选与关键词秒查。</div>
+
+<div class="filter-bar">
+  <input id="glossSearch" type="search" placeholder="输入代号或关键词秒查（如 A、L、C、P、R、PENDING_EFFECTIVE、usage_fact、UNKNOWN、EV13）..." aria-label="检索术语表" oninput="filterGlossary()"/>
+  <select id="glossCat" aria-label="按术语分类筛选" onchange="filterGlossary()">
+    <option value="all">全部分类（46 条）</option>
+    <option value="定价与计量">定价与计量</option><option value="模块与事件">模块与事件</option><option value="模式与账户">模式与账户</option><option value="角色与机制">角色与机制</option><option value="财务公式">财务公式</option>
+  </select>
+  <span class="count-pill" id="glossCount">显示 46 / 46 条</span>
+</div>
+<div class="table-wrap">
+  <table id="glossaryTable">
+    <thead><tr><th>分类</th><th>术语 / 代号</th><th>中文全称</th><th>通俗解释</th><th>关键边界或示例</th></tr></thead>
+    <tbody><tr data-cat="财务公式"><td><span class="g-cat">财务公式</span></td><td><code>A (Available)</code></td><td><strong>当前可用预算额</strong></td><td>当前还能用来为新任务冻结预留或支付实际消耗的剩余预算余额。</td><td>按唯一可用额公式计算：A = L - C - P - R；仅强控模式正式账户有效。</td></tr><tr data-cat="财务公式"><td><span class="g-cat">财务公式</span></td><td><code>L (Limit / limit_amount)</code></td><td><strong>核定预算总额</strong></td><td>本项目当前预算周期内经立项批复的总预算上限（人民币，精确到分）。</td><td>正式预算账户要求 L &gt; 0；仅统计成本跟踪账户恒为 L = 0。</td></tr><tr data-cat="财务公式"><td><span class="g-cat">财务公式</span></td><td><code>C (Confirmed / settled_amount)</code></td><td><strong>已确认消耗</strong></td><td>已经完成签名计量核实、按生效单价算清金额并正式写入只追加账本的累计花费。</td><td>每笔确认对应唯一正式凭证 LED-*，落账后不可删除或修改。</td></tr><tr data-cat="财务公式"><td><span class="g-cat">财务公式</span></td><td><code>P (Provisional / provisional_amount)</code></td><td><strong>暂计消耗</strong></td><td>已收到中间计量但尚未最终核实结清的临时估算花费，用来先占住对应预算避免误判余额。</td><td>待最终确认时，系统会先全额冲回 P，再按实际金额写入已确认消耗 C。</td></tr><tr data-cat="财务公式"><td><span class="g-cat">财务公式</span></td><td><code>R (Reserved / reserved_amount)</code></td><td><strong>冻结预留额</strong></td><td>在强制预算管控模式下，任务启动前按预估花费上限预先锁定的资金，用来防止多个任务并发启动时超支。</td><td>实耗确认时优先抵扣 R；任务正常结束或取消核清后，未用完的 R 会释放回可用额 A。</td></tr><tr data-cat="财务公式"><td><span class="g-cat">财务公式</span></td><td><code>A = L - C - P - R</code></td><td><strong>唯一可用额守恒公式</strong></td><td>全模块最核心的资金守恒规则：当前可用额 = 核定总额 − 已确认消耗 − 暂计消耗 − 冻结预留额。</td><td>例：总额 L=1000、已确认 C=180、暂计 P=0、预留 R=400，则当前可用额 A = 420 元。</td></tr><tr data-cat="财务公式"><td><span class="g-cat">财务公式</span></td><td><code>ROUND_HALF_EVEN</code></td><td><strong>银行家舍入法（四舍六入五成双）</strong></td><td>财务精确到分（0.01 元）时采用的舍入规则：逢 5 看前一位，奇进偶舍。</td><td>先以 60 位高精度完成数量乘单价运算，最后统一舍入一次，减少批量计费的累计偏差。</td></tr><tr data-cat="模式与账户"><td><span class="g-cat">模式与账户</span></td><td><code>UNMANAGED</code></td><td><strong>不管控模式</strong></td><td>三种项目级预算管理模式之一：仅记录原始模型/工时用量，不查询单价、不生成财务账单、不因预算拦截任务启动。</td><td>适用于早期探索类项目；流水与报告标「不管控·未计价」，严禁显示虚假 ¥0。</td></tr><tr data-cat="模式与账户"><td><span class="g-cat">模式与账户</span></td><td><code>COST_TRACKING_ONLY</code></td><td><strong>仅统计成本模式（新建项目默认）</strong></td><td>三种项目级预算管理模式之一：按多维单价计算费用并写账本、发报告事件，但零预留、不拦截任务启动、不触发耗尽停派。</td><td>可设可选参考预算上限，达预警线橙色提醒、超 100% 红色告警但不阻断；缺单价也不阻断。</td></tr><tr data-cat="模式与账户"><td><span class="g-cat">模式与账户</span></td><td><code>STRICT_BUDGET_CONTROL</code></td><td><strong>强制预算管控模式</strong></td><td>三种项目级预算管理模式之一：要求绑定有效正式预算账户且 A &gt; 0，启动前锁序冻结预留 R，缺价或余额不足直接拦截。</td><td>真实消耗首次使可用额 A 降至 0 及以下时，单次触发停派事件暂停新任务，不中断在途任务。</td></tr><tr data-cat="模式与账户"><td><span class="g-cat">模式与账户</span></td><td><code>FORMAL_BUDGET</code></td><td><strong>正式立项预算账户</strong></td><td>具有核定预算总额（L &gt; 0）和明确起止周期的正式预算户，可支持强制预算管控与余额冻结。</td><td>在接口返回中使 has_active_account = true；是项目升级到强制预算管控的必要前提。</td></tr><tr data-cat="模式与账户"><td><span class="g-cat">模式与账户</span></td><td><code>TRACKING_ACCOUNT</code></td><td><strong>成本跟踪账户</strong></td><td>未开立正式预算户的项目切入「仅统计成本」模式时，系统自动创建的记账挂靠账户，仅用来承接费用流水。</td><td>数据库强约束 L = 0、R = 0、永不触发停派，且后续补开正式户时历史跟踪费用不冲减新正式额度。</td></tr><tr data-cat="定价与计量"><td><span class="g-cat">定价与计量</span></td><td><code>DEC-P14-04</code></td><td><strong>多维模型单价与元数据兜底决策</strong></td><td>2026-12-29 纳入本期 P14-1 的核心范围升级：将模型 Token 定价从全平台单一费率升级为按厂商、模型与输入/输出方向分别定价。</td><td>配套包含 P01 模型元数据目录发现、参考价目 JSON 预览导入与 L1/L2/L3 三级查价兜底。</td></tr><tr data-cat="定价与计量"><td><span class="g-cat">定价与计量</span></td><td><code>provider / model_code</code></td><td><strong>模型厂商 / 具体模型标识</strong></td><td>定位模型单价的两个核心维度：provider 为小写英文厂商名（如 openai、deepseek），model_code 为具体模型 ID（如 gpt-4o）。</td><td>当单价管理者显式把 model_code 配为 '*' 时，代表该厂商的 L2 通配兜底价。</td></tr><tr data-cat="定价与计量"><td><span class="g-cat">定价与计量</span></td><td><code>charge_item</code></td><td><strong>计费项</strong></td><td>区分不同费用来源的计费条目：model.tokens.input（模型输入 Token）、model.tokens.output（模型输出 Token）、p07.seconds（人工评测工时）。</td><td>输入与输出 Token 拆开维护各自生效时间轴；受控设备在 V1 零计费，不进入计费项。</td></tr><tr data-cat="定价与计量"><td><span class="g-cat">定价与计量</span></td><td><code>L1 / L2(*) / L3</code></td><td><strong>三级确定性查价链</strong></td><td>计算费用时的固定匹配顺序：先查 L1 精确模型价 → 未命中再查 L2 厂商通配 '*' 价 → 仍无有效单价则进入 L3 缺价处置。</td><td>对应命中标记 price_match_level：EXACT（L1）、PROVIDER_FALLBACK（L2）、NONE（L3）。</td></tr><tr data-cat="定价与计量"><td><span class="g-cat">定价与计量</span></td><td><code>UNMANAGED_USAGE_ONLY</code></td><td><strong>不管控原始用量态</strong></td><td>项目处于不管控模式时上报的用量记录状态：只留存用量数据，永不计价、不生成账本凭证、不发费用事件。</td><td>与 UNPRICED 严格区分，界面与评测报告中均严禁渲染为 ¥0。</td></tr><tr data-cat="定价与计量"><td><span class="g-cat">定价与计量</span></td><td><code>UNPRICED</code></td><td><strong>缺价待补价态</strong></td><td>项目需要统计成本但当时缺少对应生效单价时的流水状态：先留存用量并标「待补价」，绝不按 ¥0 结清。</td><td>滞留超过 24 小时自动告警独立单价管理员；补发单价后通过 API-11 按原发生时间一次补算入账。</td></tr><tr data-cat="定价与计量"><td><span class="g-cat">定价与计量</span></td><td><code>PENDING_AUDIT</code></td><td><strong>待核实工时态</strong></td><td>人工评测工时（P07）上报时数量为空（quantity = null）的挂起状态：不按 0 元结清、不释放预留、不发报告事件。</td><td>等待经授权的审核补证明确真实工时后，再一次性转正入账。</td></tr><tr data-cat="定价与计量"><td><span class="g-cat">定价与计量</span></td><td><code>LED-* / LEDGER_POSTED</code></td><td><strong>财务账本凭证编号 / 已入账态</strong></td><td>只追加财务账本（budget_ledger）中每笔正式确认扣费的唯一凭证号前缀（如 LED-2026-801）。</td><td>只追加不可删改，历史凭证即使在项目切换模式或修改单价后也永久保持原样。</td></tr><tr data-cat="模块与事件"><td><span class="g-cat">模块与事件</span></td><td><code>P01 / P02 / P07 / P08 / P12</code></td><td><strong>上下游协作模块编号</strong></td><td>P01=资产库与模型管理；P02=评测任务编排调度；P07=人工评测工时；P08=评测报告与统计；P12=智能助手。</td><td>P14-1 从 P01 读模型清单，与 P02 协同任务门控，接收网关/P07/P12 签名计量，向 P08 推送确认费用。</td></tr><tr data-cat="模块与事件"><td><span class="g-cat">模块与事件</span></td><td><code>P14-1 / P14-2</code></td><td><strong>预算成本模块 / 受控设备资源池模块</strong></td><td>P14-1 是本模块（预算与成本管理）；P14-2（AIEV-163）管理需独占使用的物理设备与专用环境（如座舱硬件台架）。</td><td>两模块后端零同步互查；按「12-23 方案 B」，P14-2 在 V1 阶段完全不产生设备计费。</td></tr><tr data-cat="模块与事件"><td><span class="g-cat">模块与事件</span></td><td><code>P15-1 / P15-2</code></td><td><strong>审计合规模块 / 监控告警模块</strong></td><td>P15-1（AIEV-166）承接只追加安全审计与合规留痕；P15-2（AIEV-167）承接运行监控与失败告警通知。</td><td>所有预算配置修改、越权拒绝、连续投递失败与缺价超 24 小时均对接 P15-1 / P15-2。</td></tr><tr data-cat="模块与事件"><td><span class="g-cat">模块与事件</span></td><td><code>FE08 / FE08⑤</code></td><td><strong>评测任务详情页与第 5 步派发门控</strong></td><td>FE08 为任务详情与启动页面；FE08⑤ 指任务派发前把「预算与权限原因」和「物理设备租约原因」分栏展示的三步无环门控。</td><td>避免把预算不足和设备被占用混成一句报错，确保排障清晰且最多派发一次。</td></tr><tr data-cat="模块与事件"><td><span class="g-cat">模块与事件</span></td><td><code>HIL-03 &amp; LEASED_SELF / LEASED_OTHER</code></td><td><strong>物理台架示例编号与设备租约状态</strong></td><td>HIL-03 为硬件在环座舱台架示例；LEASED_SELF 表示当前任务已拿到租约，LEASED_OTHER 表示正被其他项目占用。</td><td>跨项目查看时只显示 LEASED_OTHER 并隐藏占用方名称；另有 AVAILABLE（空闲）与 QUARANTINED（隔离）。</td></tr><tr data-cat="模块与事件"><td><span class="g-cat">模块与事件</span></td><td><code>EV13 (EVT-02: usage.recorded)</code></td><td><strong>费用入账确认事件</strong></td><td>实耗确认写入财务账本后，在同一个数据库事务里通过发件箱推送给 P08 评测报告的封闭四字段事件。</td><td>包含唯一 UUID（usage_id）、来源键、数量与单位；不管控与待补价状态均不发送。</td></tr><tr data-cat="模块与事件"><td><span class="g-cat">模块与事件</span></td><td><code>EVT-03a (budget.exhausted)</code></td><td><strong>预算耗尽暂停新派发事件</strong></td><td>仅在强制预算管控的正式账户可用额 A 首次从正数降至 0 及以下时发出一次，通知 P02 暂停派发新任务。</td><td>绝不中断已经在运行中的任务；不管控、仅统计成本模式及冻结恰满时均永不触发。</td></tr><tr data-cat="模块与事件"><td><span class="g-cat">模块与事件</span></td><td><code>EVT-01</code></td><td><strong>受控设备计费事件（V1 停用）</strong></td><td>原规划用于设备占用计费的下游事件；按「12-23 方案 B」裁决，V1 阶段彻底断开，全链路设备 EVT-01 恒为 0。</td><td>待 V2 阶段若启动设备计费（议题 D-03）时再行评估启用。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>4.30 统一 6 角色 &amp; CUT-P15-02</code></td><td><strong>全平台精简角色体系</strong></td><td>包含项目成员（EVALUATOR）、项目负责人（PROJECT_OWNER）、安全管理员（SECURITY_ADMIN）、独立单价管理员（PRICE_APPROVER）、技术运维（TECHNICAL）、只读访客（VIEWER）。</td><td>按裁决 CUT-P15-02，独立只读审计员角色延至 V1.1，4.30 通过安全管理员只读视图加数据库防删改锁保障审计。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>D-02</code></td><td><strong>降级审批与全局定价职责分离原则</strong></td><td>安全管理员（负责项目预算降级与失败重投）与独立单价管理员（负责全局模型单价发布）互不兼授。</td><td>同时独立单价管理员不具备查看业务项目财务账单的权限，全局定价接口也不依赖项目列表接口。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>AIEV-259 ③④⑤</code></td><td><strong>项目级作用域边界</strong></td><td>指具备明确项目归属（project_id）的三类项目：③ 已关联项目、④ 待关联独立项目、⑤ 企业评测中心选型项目。</td><td>本模块三模式仅覆盖 ③④⑤，绝不改变 ① 个人探索（12 元）与 ② 部门探索（38 元）独立探索池。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>DEC-P14-05 / 06 / 07</code></td><td><strong>三项前置产品规则裁决</strong></td><td>DEC-P14-05：新建项目默认「仅统计成本」；DEC-P14-06：仅统计模式下缺单价不拦启动；DEC-P14-07：放宽/降级管控仅安全管理员可执行。</td><td>均已由总产品负责人拍板定案，作为 V2.7 不可回退基线。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>12-23 方案 B</code></td><td><strong>V1 零设备计费基线方案</strong></td><td>2026-12-23 确立的架构裁决：V1 阶段仅对模型 Token 与人工评测工时计费，受控物理设备只管独占租约、不计费。</td><td>核心验证指标：设备 EVT-01 = 0、设备账单 = 0、设备 EV13 = 0。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>CAS (expected_version / mode_version)</code></td><td><strong>乐观锁并发版本校验</strong></td><td>修改配置、单价或触发重投时必须携带当前读取到的版本号；若期间已被他人改过则拒绝覆盖并返回 409。</td><td>空值、负数或非整数版本号一律返回唯一 422 错误码，防止误写或并发脏覆盖。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>Idempotency-Key</code></td><td><strong>防重提交幂等键</strong></td><td>调用方为每次写请求附带的唯一业务标识；当网络抖动重试或重复点击按钮时，服务端直接返回首次处理结果而不重复扣费或重复冻结。</td><td>所有资金与配置写入接口（POST/PATCH）均强制要求携带。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>X-Project-Id</code></td><td><strong>项目作用域请求头</strong></td><td>用于声明本次接口调用归属哪一个具体项目的 HTTP 请求头（UUID），同时驱动数据库行级安全隔离（RLS）。</td><td>项目级接口强制携带；平台全局定价接口（API-08 / API-08b）不强制携带此头。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>GiST 半开区间 [valid_from, valid_until)</code></td><td><strong>单价生效时间防重叠约束</strong></td><td>数据库利用区间排斥索引确保同一计费维度下任意两版单价的生效时段左闭右开且绝不重叠。</td><td>例如旧版 [12-01, 01-01) 与新版 [01-01, ∞) 在 1 月 1 日零点无缝衔接，保证任何时刻只命中唯一单价。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>Outbox &amp; 5 级退避 / EXHAUSTED</code></td><td><strong>本地事务发件箱与分级重试机制</strong></td><td>账本确认落库时把待发事件同事务写入本地发件箱表，后台按 5s → 30s → 120s → 600s → 1800s 依次重试投递。</td><td>首次尝试加 5 次退避（5s/30s/120s/600s/1800s），第 3 次失败写 delivery_alert 告警 P15-2，第 6 次失败转 EXHAUSTED/DEAD 队列由授权安全管理员单次人工重投。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>202 RECONCILING / REPRICING / REPLAY_QUEUED &amp; UNKNOWN</code></td><td><strong>异步作业中间态与查询失败保留态</strong></td><td>取消核清、缺价补计、人工重投受理后先返回 HTTP 202 琥珀色处理中状态并轮询结果，而不是伪装成瞬间成功。</td><td>若外部查询失败或超时则保持 UNKNOWN 态，严禁提前把预留 R 置零或把缺价记录写成 ¥0。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>fail-closed（故障保守拦截）</code></td><td><strong>503 服务异常保守策略</strong></td><td>当预算依赖服务不可用（HTTP 503）时，三种管理模式全部暂停新配置与新任务启动，并暂停后台轮询。</td><td>绝不允许静默降级为“不管控”继续产生无控模型费用；手动刷新报错且不推进上次同步时间。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>P15-AC-PURGE-LOCK</code></td><td><strong>账本与审计只追加防删改硬锁</strong></td><td>在数据库权限层直接撤销业务运行账号对历史账本表和审计表的删除（DELETE/TRUNCATE）与修改（UPDATE）权限。</td><td>确保每一笔历史费用与审计记录只追加、不可事后擦除或篡改。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>budget_confirm_once / meter_exclusion 等五重防重索引</code></td><td><strong>底层账务防重扣与零扣费保护集合</strong></td><td>一组数据库级唯一约束与记录表：budget_confirm_once 确保一笔用量全生命周期只确认一次；intent_key 防重复记账；meter_exclusion 记录命中缓存（cache_hit）或已包含项并保证零扣费；reconcile_intent 保证结束/取消只释放一次预留；finance_binding 绑定下游事件防止重复推送；crossing 确保耗尽停派只触发一次。</td><td>全部落在数据库事务与唯一索引层，即使并发或消息重放也不会产生重复扣款。</td></tr><tr data-cat="模式与账户"><td><span class="g-cat">模式与账户</span></td><td><code>PENDING_EFFECTIVE / [cycle_start, cycle_end)</code></td><td><strong>预开未生效态与半开有效周期</strong></td><td>正式预算户按左闭右开区间判断有效：到达 cycle_start 当日生效，到达 cycle_end 当日失效；提前预开的未来户处于待生效态，不可提前花用。</td><td>预开未来户不替换当前有效户，也绝不能用来绕过旧户尚未核清的在途预留 R 或暂计 P。</td></tr><tr data-cat="定价与计量"><td><span class="g-cat">定价与计量</span></td><td><code>usage_fact vs budget_ledger</code></td><td><strong>不可变原始用量事实 vs 只追加账本分录</strong></td><td>系统将“原始用量事实”与“财务计价分录”拆表保存：项目 Token 总量与分模型排行按唯一 usage_id 统计，补计仅追加新分录而绝不回写旧行。</td><td>彻底杜绝缺价补计后项目 Token 翻倍、模型排行归零或篡改旧事实行。</td></tr><tr data-cat="定价与计量"><td><span class="g-cat">定价与计量</span></td><td><code>reprice_job_snapshot</code></td><td><strong>补计作业冻结快照</strong></td><td>API-11 返 202 受理补计时当场冻结目标 usage_id、原账户 account_id、原启动模式 mode_at_start 与原发生时间 occurred_at。</td><td>受理后新增的待补价用量绝不混入本作业；原追踪户补计只落原追踪户，绝不扣减后开正式户。</td></tr><tr data-cat="角色与机制"><td><span class="g-cat">角色与机制</span></td><td><code>queryState (UNKNOWN) vs execState</code></td><td><strong>查询可见态与真实执行锁解耦</strong></td><td>外部查询超时仅把前端可见态置为 UNKNOWN，后台真实执行锁（scope_key）保持有效，防止同范围重复提交形成双在途作业。</td><td>UNKNOWN 期间同范围重提返回 409 JOB_IN_PROGRESS（无权者不回显他人作业号），仅明确 FAILED 后可重提。</td></tr></tbody>
+  </table>
+</div>
+
+<h2 id="sec-2">2. 用户场景与 4.30 统一角色权限矩阵</h2>
+<h3 id="sec-2-1">2.1 端到端核心业务场景（<code>SC-01</code>～<code>SC-07</code>）</h3>
+<p>|---|---|---|---|---|</p>
+<div class="table-wrap"><table><thead><tr><th><code>SC-01</code></th><th>项目成员在不管控（<code>UNMANAGED</code>）探索项目 <code>PRJ-EXP</code> 连续启动两次评测</th><th>预检 <code>API-04</code> → 连续零预留启动 <code>API-05</code> 生成独立 <code>run_id</code> → 上报分向 Token → 申请座舱台架 <code>HIL-03</code> 派发</th><th>预检/启动零预留且缺价不拦；总览与流水保留独立原始 Token 用量且金额留空（禁显 <code>¥0.00</code>）、零凭证、零 <code>EV13</code>；<code>HIL-03</code> 跨项目隔离正常</th><th>撤派发权/归档仍强拦 <code>403 / 409</code>；<code>503</code> 全阻断</th></tr></thead><tbody><tr><td><code>SC-03</code></td><td>项目负责人开立正式预算户（<code>API-01a</code>）并向上收紧模式（<code>PRJ-EXP</code> 切仅统计 / <code>PRJ-CAR</code> 升强控）</td><td>开立当期或预开未来 <code>2027 Q1</code> 正式户 → 填参考上限 <code>5000</code>、预警 <code>75%</code> 切换 → 测预开未来户/耗尽升强控与 CAS</td><td>未生效未来户处于 <code>PENDING_EFFECTIVE</code> 拒升强控 <code>422 BUDGET_ACCOUNT_REQUIRED</code>；有效期内且 <code>A&gt;0</code> 升强控成功；新正式户 <code>A=L</code> 不被旧跟踪户冲减</td><td>归档开户/改配置均 <code>409 PROJECT_ARCHIVED</code>；旧版本 <code>409</code>；<code>refLimit=0</code> 与非法版本 <code>422</code></td></tr><tr><td><code>SC-04</code></td><td>获本项目授权安全管理员（<code>SECURITY_ADMIN</code>，纯审批员无启动权）评估降级强控项目 <code>PRJ-ENT</code>（旧户 <code>R=600, P=200</code>）</td><td>负责人尝试降级 → 给 <code>PRJ-ENT</code> 预开 <code>2027 Q1</code> 新户后再尝试降级 → 核清全项目 <code>ΣR=0, ΣP=0</code> 后填原因 <code>&gt;=5</code> 字降级</td><td>负责人 <code>403 MODE_DOWNGRADE_FORBIDDEN</code>；预开新户绝不绕过旧户在途责任仍返 <code>409 ACTIVE_RESERVATIONS_EXIST</code>；全项目核清填因降级成功且历史凭证只读不变</td><td>原因 <code>&lt;5</code> 字 <code>422</code>；撤 <code>BUDGET_READ</code> 时 <code>409</code> 消息同样脱敏；旧 <code>UNPRICED/PENDING_AUDIT</code> 仍按原快照收口</td></tr><tr><td><code>SC-05</code></td><td>同户双在途 run 精准结算、跨模式 <code>FE08⑤</code> 隔离与三维度实时撤权</td><td><code>PRJ-ENT</code> 同户并发启第 2 条 run → 选旧 run 上报缓存并按实际用量完成 → 撤 <code>BUDGET_READ</code> 改 <code>PRJ-CAR</code> 预警 <code>80→85%</code> → 切角色核隐藏 DOM</td><td>选旧 run 上报缓存绝不自动切错目标；完成按实耗×单价精确复算并冲回该 run 暂估、未选 run 差额为 0；撤读改预警绝不读出或清空 <code>¥8,000</code> 参考上限</td><td>切角色首帧清空隐藏 DOM/草稿/弹窗/Toast；<code>503</code> 阻断结算与全写入口且不推同步时间</td></tr><tr><td><code>SC-06</code></td><td>独立单价管理员（<code>PRICE_APPROVER</code>，含双主体 A/B 隔离）在视图 4 配置多维单价、批导 CSV/JSON 并执行冻结快照补计（<code>API-11</code>）</td><td>发布斜杠模型 <code>qwen-max/trial</code>、精确免费（必填 <code>&gt;=2</code> 字说明）、批导含引号逗号 CSV 与交叉时段反例 → 受理补计后新增第 3 条 → 推进终态</td><td>批内交叠/空说明/非法日期/超 <code>10^12</code> 原子拒收；补计仅处理冻结快照 2 条且旧事实行零改写；补计后项目 Token 总数恒等、模型排行不归零</td><td><code>UNKNOWN</code> 保持原防重锁（同范围再提 <code>409 JOB_IN_PROGRESS</code> 不泄他人作业号）；双主体同角色作业严格隔离</td></tr><tr><td><code>SC-07</code></td><td>账务防重扣、暂估下修、缓存零扣费与 6 次退避失败重投闭环</td><td>暂估 <code>45.25</code> 下修实耗 <code>30.00</code> + 重放 → 送签名 <code>cache_hit</code> 报文 → 触发第 3 次告警、第 6 次转 <code>DEAD/EXHAUSTED</code> → 授权安全管理员单次重投</td><td>暂估下修后 <code>P=0</code>、仅 <code>30.00</code> 入 <code>C</code>、重放零新增；缓存写 <code>meter_exclusion</code> 零扣费且与 <code>FREE_INCLUDED</code> 分列；重投经 <code>202 REPLAY_QUEUED → DONE</code></td><td>他人查看回执返 <code>404</code> 零泄漏；终态禁重发；数据库层 <code>P15-AC-PURGE-LOCK</code> 禁 <code>DELETE/UPDATE</code></td></tr></tbody></table></div>
+<h3 id="sec-2-2">2.2 4.30 统一角色权限矩阵（按主体 <code>principal_id</code> 鉴权，坚守 D-02 职责分离）</h3>
+<div class="callout"><strong>4.30 精简角色与主体隔离硬约束</strong>：<br/>1. <strong>独立只读审计员整体延至 V1.1</strong>（对齐 <code>CUT-P15-02</code>、<code>P14-2 V2.2-slim</code>、<code>P15 V1.2-slim</code>），4.30 通过安全管理员只读审计视图 + 数据库 <code>P15-AC-PURGE-LOCK</code> 保障审计。<br/>2. <strong>严格按主体（<code>principal_id + project_scope</code>）而非仅按角色名鉴权</strong>：同为 <code>PRICE_APPROVER</code> 的两个不同操作员（主体 A / 主体 B）之间，列表、详情、回执、冲突 <code>409</code> 与通知均严格隔离，绝不泄漏他人作业号或金额；<code>SECURITY_ADMIN</code>（纯审批员）<strong>不具备固有任务启动权</strong>（若业务场景需要同时启动任务，须由 IAM 显式叠加项目启动授权并单独审计）。<br/>3. <strong>精确 403 错误码语义</strong>：非编辑角色尝试升级模式返 <code>403 PERMISSION_DENIED</code>；无降级权限角色（如 <code>PROJECT_OWNER</code>）尝试降级模式返 <code>403 MODE_DOWNGRADE_FORBIDDEN</code>。</div>
+<p>|---|---|---|---|---|---|---|---|---|</p>
+<div class="table-wrap"><table><thead><tr><th><strong>项目成员</strong>（<code>EVALUATOR</code>）</th><th>仅所属项目与本人启动的 run（FE08 零余额反推；不可见无关联模型单价）</th><th>允许（撤 <code>BUDGET_READ</code> 仍见模式名，金额全脱敏）</th><th>禁止（<code>403 PERMISSION_DENIED</code>）</th><th>禁止（<code>403 MODE_DOWNGRADE_FORBIDDEN</code>）</th><th>禁止（<code>403</code>）</th><th>禁止（<code>403</code>）</th><th><strong>允许</strong>（需未撤派发权；缺价提供真剪贴板复制清单）</th><th>禁止（<code>403</code>）</th></tr></thead><tbody><tr><td><strong>安全管理员</strong>（<code>SECURITY_ADMIN</code> · 全授权 / 局部授权）</td><td><strong>仅显式授权项目</strong>（未授权项目 <code>403/404</code> 零泄露）</td><td>允许（含单项目只追加审计历史与异常队列）</td><td>允许（授权项目）</td><td><strong>唯一允许</strong>（授权项目，去空白 <code>&gt;=5</code> 字原因且全项目 <code>ΣR=0, ΣP=0</code>）</td><td>允许（授权项目）</td><td><strong>禁止访问且发布 <code>403</code></strong>（严格 D-02 互不兼授）</td><td><strong>禁止（<code>403</code>，纯审批员无固有启动权）</strong></td><td><strong>允许</strong>（须 <code>USER</code> 身份且持 <code>BUDGET_REPLAY</code>）</td></tr><tr><td><strong>独立单价管理员</strong>（<code>PRICE_APPROVER</code> · D-02 独立岗，按主体隔离）</td><td>全局多维单价台与本人授权缺价元数据（零业务项目账单权）</td><td>仅看单价与脱敏待补价元数据</td><td>禁止（<code>403 PERMISSION_DENIED</code>）</td><td>禁止（<code>403 MODE_DOWNGRADE_FORBIDDEN</code>）</td><td>禁止（<code>403</code>）</td><td><strong>唯一允许</strong>（单发/CSV/JSON 批量/模板预览/触发 <code>API-11</code> 补计）</td><td>禁止（<code>403</code>）</td><td>禁止（<code>403</code>）</td></tr><tr><td><strong>技术运维</strong>（<code>TECHNICAL</code>）</td><td>运维与设备视图，无项目预算写权</td><td>按授权只读状态</td><td>禁止（<code>403</code>）</td><td>禁止（<code>403</code>）</td><td>禁止（<code>403</code>）</td><td>禁止（<code>403</code>）</td><td>禁止（<code>403</code>）</td><td>禁止（<code>403</code>）</td></tr><tr><td><strong>只读访客</strong>（<code>VIEWER</code>）</td><td>仅授权项目只读视图</td><td>仅只读（撤读仍见模式名，金额脱敏）</td><td>禁止（<code>403</code>）</td><td>禁止（<code>403</code>）</td><td>禁止（<code>403</code>）</td><td>禁止（<code>403</code>）</td><td>禁止（<code>403</code>）</td><td>禁止（<code>403</code>）</td></tr></tbody></table></div>
+<h2 id="sec-3">3. <code>DEC-P14-04</code> 多维定价体系、对象关系与多泳道流程</h2>
+<h3 id="sec-3-1">3.1 模型 Token 多维定价、统一校验与分计费项三级兜底（本期正式纳入）</h3>
+<h4>1. 计费维度升级与统一强校验规则（单发 / 模板 / 批量导入 100% 复用）</h4>
+<p>|---|---|---|---|---|</p>
+<div class="table-wrap"><table><thead><tr><th><strong>模型输入 Token</strong></th><th>统一 <code>model.tokens</code></th><th><code>charge_item='model.tokens.input'</code> + <code>provider</code> + <code>model_code</code> + <code>[valid_from, valid_until)</code></th><th>结构化元组键 <code>(charge_item, provider, model_code)</code> 完整支持含斜杠模型（如 <code>qwen-max/trial</code>）；<code>unit_price</code> 最多 6 位小数；<code>discount_rate</code> 须 <code>&gt;0 &amp;&amp; &lt;=2</code>；<code>FREE_INCLUDED</code> 仅限精确模型（禁 <code>*</code>）、严格 <code>=0</code> 且用户提供去空白 <code>&gt;=2</code> 字说明（<strong>严禁自动填默认值</strong>）</th><th>同维度库内与同批内半开区间 <code>[valid_from, valid_until)</code> 零重叠（允许首尾相接）；任一行非法或重叠定位行号并整批原子回滚 <code>409 PRICE_CONFLICT</code> / <code>422</code></th></tr></thead><tbody><tr><td><strong>人工评测工时（P07）</strong></td><td>统一 <code>p07.seconds</code></td><td><code>provider='platform'</code>, <code>model_code='p07-human'</code></td><td><code>per_units=3600</code> 等正整数基数；逐项 60 位高精度 <code>ROUND_HALF_EVEN</code> 到分；单笔或累计超 <code>10^12</code> 拒 <code>409 AMOUNT_RANGE</code></td><td>同维度 GiST 半开区间零重叠</td></tr><tr><td><strong>独占设备（台架/沙箱）</strong></td><td>V1 零计费（方案 B）</td><td><strong>保持 V1 零计费</strong>（留 V2 裁决 <code>D-03</code>）</td><td>提交设备计费项一律拒 <code>422 DEVICE_BILLING_DISABLED_V1</code></td><td>V1 禁止启用</td></tr></tbody></table></div>
+<h4>2. <code>provider / model_code</code> 价格元数据发现与批量/模板导入治理（<code>API-08b</code>）</h4>
+<ol><li><strong>上游权威元数据绑定（P01 → P02 → P14-1）</strong>：评测模型厂商与标识由 P01 已发布资产固化（<code>provider</code> 为小写 ASCII <code>[a-z0-9_-]{1,64}</code>；<code>model_code</code> 支持 <code>[A-Za-z0-9._:/-]{1,128}</code> 含斜杠模型），冻结入任务 <code>cost_policy</code>；模型网关按 <code>model.tokens.input</code> 与 <code>model.tokens.output</code> 独立上报签名计量。</li><li><strong>定价配置台与安全导入</strong>：支持从 P01 目录只读选择（缺失时引导跳转 P01 + 刷新），以及<strong>标准 RFC-4180 CSV（完整支持引号内嵌逗号如 <code>"合同,续订"</code> 与转义双引号）与 JSON 数组批量导入</strong>（单批上限 <code>200</code> 条，所有渲染文本执行 HTML 转义防 XSS，全部校验失败精准定位行号并整批零写入）；模板提交前清晰列出可发与已存在冲突项、保留勾选态，<strong>若可新增条数为 0 则拒绝冒充发布且版本号不变</strong>；严禁无审批外网自动爬虫改价。</li></ol>
+<h4>3. 分计费项确定性三级查价与单侧缺价独立处置（<code>L1 → L2 → L3</code>）</h4>
+<p>|---|---|---|---|</p>
+<div class="table-wrap"><table><thead><tr><th><strong>L1 精确匹配（最高优先级）</strong></th><th><code>charge_item</code> + <code>provider</code> + 精确 <code>model_code</code> 唯一命中</th><th><code>price_match_level='EXACT'</code>（若为 <code>FREE_INCLUDED</code> 则标记 <code>FREE_INCLUDED</code>，与缓存 <code>cache_hit</code> 分列）；写入不可变 <code>price_id + price_hash</code></th><th>逐项执行 60 位精度 <code>ROUND_HALF_EVEN</code> 到分（例：输入输出均 <code>¥1/1M</code> 时 <code>5,000/20,000</code> Token 分别舍入为 <code>¥0.00 + ¥0.02 = ¥0.02</code>）</th></tr></thead><tbody><tr><td><strong>L3 缺失处置（按计费项独立判断！）</strong></td><td>该计费项未命中 L1/L2 或报文缺规范元数据</td><td>① <strong>强制预算管控</strong>：预检/启动任一必需计费项缺价即硬阻断（指明缺失 <code>input</code>/<code>output</code>），返回 <code>PRICE_MISSING</code> / <code>PRICE_METADATA_MISSING</code>；② <strong>仅统计成本（<code>DEC-P14-06</code>）</strong>：<strong>输入与输出分别独立处理</strong>——例如输入有价（<code>500k × ¥16/1M = ¥8.00</code>）、输出缺价（<code>200k</code>），则<strong>输入侧立即 <code>CONFIRMED</code> 入账 <code>¥8.00</code> 写凭证发 <code>EV13</code>，仅输出侧落 <code>UNPRICED</code> 待补价</strong>（绝不整笔挂起漏记已定价的 <code>¥8.00</code>！）；双侧均缺价则分别生成两条独立 <code>UNPRICED</code> 事实；③ <strong>不管控</strong>：不查价，落 <code>UNMANAGED_USAGE_ONLY</code></td><td><strong>严禁捏造 <code>¥0</code> 结清</strong>；允许仅补发缺失一侧单价；补计后仅对原 <code>UNPRICED</code> 侧追加确认，绝不二次确认已入账侧</td></tr></tbody></table></div>
+<h3 id="sec-3-2">3.2 对象关系与全链路多泳道流程图（图 2～图 5）</h3>
+<figure class="diagram-card" id="fig-2">
+      <figcaption>图 2｜P14-1 对象关系、双账户强隔离与多维单价数据模型图<span class="zoom-hint">点击或按 Enter 放大（Esc 关闭并回焦）</span></figcaption>
+      <div class="part-attr">覆盖 project_budget_policy、global_price(多维 GiST)、budget_account(FORMAL/TRACKING)、reservation/budget_start、meter_receipt/usage_entry、只追加 budget_ledger 与 crossing/outbox/finance_binding</div>
+      <div class="svg-wrap" role="button" tabindex="0" aria-label="放大查看 图 2｜P14-1 对象关系、双账户强隔离与多维单价数据模型图" data-cap="图 2｜P14-1 对象关系、双账户强隔离与多维单价数据模型图" onclick="openZoom(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openZoom(this);}">
+        <svg role="img" aria-label="图 2：P14-1 对象关系、双账户隔离与多维单价数据模型图" viewBox="0 0 1160 540" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a2" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#334155" d="M0 0L8 4L0 8Z"/></marker>
+    <marker id="a2t" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#0f766e" d="M0 0L8 4L0 8Z"/></marker>
+  </defs>
+  <rect data-bg="1" x="0" y="0" width="1160" height="540" rx="10" fill="#f8fafc"/>
+
+  <!-- Row 1: policy.project -->
+  <rect x="20" y="20" width="260" height="132" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <rect data-hdr="1" x="20" y="20" width="260" height="28" rx="9" fill="#2563eb"/>
+  <text x="150" y="39" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">policy.project（作用域 ③④⑤）</text>
+  <text x="34" y="68" font-size="11" fill="#0f172a">PK id (uuid)</text>
+  <text x="34" y="88" font-size="11" fill="#0f172a">status: ACTIVE | ARCHIVED</text>
+  <text x="34" y="108" font-size="11" fill="#475569">归档态 → 全写接口 409 只读</text>
+  <text x="34" y="128" font-size="10.8" fill="#1d4ed8">FORCE RLS: app.project_id</text>
+
+  <!-- Row 1: project_budget_policy -->
+  <rect x="320" y="20" width="330" height="148" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  <rect data-hdr="1" x="320" y="20" width="330" height="28" rx="9" fill="#059669"/>
+  <text x="485" y="39" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">dispatch.project_budget_policy（1:1）</text>
+  <text x="334" y="66" font-size="11" fill="#0f172a">UQ project_id → policy.project(id)</text>
+  <text x="334" y="84" font-size="11" fill="#0f172a">budget_control_mode（三模式枚举）</text>
+  <text x="334" y="102" font-size="11" fill="#0f172a">reference_budget_limit（仅统计选填）</text>
+  <text x="334" y="120" font-size="11" fill="#0f172a">warning_percent (1..100) · effective_at</text>
+  <text x="334" y="138" font-size="11" font-weight="700" fill="#065f46">row_version = 共享 CAS mode_version</text>
+  <text x="334" y="155" font-size="10.5" fill="#475569">API-03 与 API-10 共用乐观锁</text>
+
+  <!-- Row 1: global_price (DEC-P14-04) -->
+  <rect x="690" y="20" width="450" height="156" rx="9" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+  <rect data-hdr="1" x="690" y="20" width="450" height="28" rx="9" fill="#d97706"/>
+  <text x="915" y="39" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">dispatch.global_price（平台全局多维单价表 · 免 X-Project-Id）</text>
+  <text x="704" y="66" font-size="10.8" fill="#0f172a">charge_item: model.tokens.input | .output | p07.seconds</text>
+  <text x="704" y="85" font-size="10.8" font-weight="700" fill="#92400e">provider (小写ASCII) + model_code (精确ID 或 '*' 兜底)</text>
+  <text x="704" y="104" font-size="10.8" fill="#0f172a">unit_price numeric(24,12) · per_units (1k / 1M / 3600)</text>
+  <text x="704" y="123" font-size="10.8" fill="#0f172a">tstzrange(valid_from, valid_until, '[)') 同维 GiST 无重叠</text>
+  <text x="704" y="142" font-size="10.8" fill="#0f172a">version_no · content_hash（不可变历史快照）</text>
+  <text x="704" y="160" font-size="10.4" fill="#92400e">仅独立 PRICE_APPROVER 发布 · 禁外网自动爬虫改价</text>
+
+  <!-- Row 2: budget_account (widened to 348px) -->
+  <rect x="20" y="210" width="348" height="162" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  <rect data-hdr="1" x="20" y="210" width="348" height="28" rx="9" fill="#047857"/>
+  <text x="194" y="229" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">dispatch.budget_account（双账户强隔离）</text>
+  <text x="34" y="256" font-size="10.8" font-weight="700" fill="#065f46">account_kind: FORMAL_BUDGET |</text>
+  <text x="34" y="272" font-size="10.8" font-weight="700" fill="#065f46">  TRACKING_ACCOUNT</text>
+  <text x="34" y="292" font-size="10.8" fill="#0f172a">limit_amount (L) · settled_amount (C)</text>
+  <text x="34" y="310" font-size="10.8" fill="#0f172a">provisional_amount (P) · reserved_amount (R)</text>
+  <text x="34" y="328" font-size="10.8" fill="#0f172a">stopped (bool) · cycle_start &lt; cycle_end · CNY</text>
+  <text x="34" y="346" font-size="10.4" fill="#991b1b">CHECK: TRACKING 恒 L=0, R=0, stopped=false</text>
+  <text x="34" y="362" font-size="10.2" fill="#475569">UQ(project_id, account_key, cycle_start)</text>
+
+  <!-- Row 2: reservation + budget_start -->
+  <rect x="404" y="210" width="332" height="162" rx="9" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+  <rect data-hdr="1" x="404" y="210" width="332" height="28" rx="9" fill="#0f766e"/>
+  <text x="570" y="229" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">reservation &amp; budget_start（运行快照）</text>
+  <text x="418" y="256" font-size="10.8" fill="#0f172a">budget_start: mode + account_id +</text>
+  <text x="418" y="272" font-size="10.8" fill="#0f172a">  reservation_id (非强控可空)</text>
+  <text x="418" y="292" font-size="10.6" fill="#0f172a">UQ(project, principal, task, client_req_id)</text>
+  <text x="418" y="310" font-size="10.8" fill="#0f172a">reservation: 仅 FORMAL + STRICT 可建</text>
+  <text x="418" y="328" font-size="10.8" fill="#0f172a">amount · remaining ∈ [0, amount] · run_id</text>
+  <text x="418" y="346" font-size="10.4" fill="#0f766e">reconcile_intent: 取消/正常核清幂等</text>
+  <text x="418" y="362" font-size="10.2" fill="#475569">price_refs jsonb 固化预检引用快照</text>
+
+  <!-- Row 2: meter_receipt + usage_entry (widened to 368px + wrapped!) -->
+  <rect x="772" y="210" width="368" height="162" rx="9" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+  <rect data-hdr="1" x="772" y="210" width="368" height="28" rx="9" fill="#b45309"/>
+  <text x="956" y="229" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">meter_receipt &amp; usage_entry（多维计量）</text>
+  <text x="786" y="256" font-size="10.5" fill="#0f172a">UQ(project, source_system, source_event_id,</text>
+  <text x="786" y="271" font-size="10.5" fill="#0f172a">  charge_item, provider, model_code)</text>
+  <text x="786" y="290" font-size="10.5" fill="#0f172a">state: PENDING_AUDIT | UNPRICED |</text>
+  <text x="786" y="305" font-size="10.5" fill="#0f172a">  PROVISIONAL | CONFIRMED | UNMANAGED_ONLY</text>
+  <text x="786" y="324" font-size="10.5" fill="#0f172a">provider · model_code · quantity · unit</text>
+  <text x="786" y="343" font-size="10.4" fill="#92400e">price_match_level: EXACT | PROVIDER_FALLBACK</text>
+  <text x="786" y="361" font-size="10.2" fill="#475569">cache_hit / included → meter_exclusion 零扣费</text>
+
+  <!-- Row 3: budget_ledger (widened to 550px + wrapped!) -->
+  <rect x="20" y="408" width="550" height="114" rx="9" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <rect data-hdr="1" x="20" y="408" width="550" height="26" rx="9" fill="#991b1b"/>
+  <text x="295" y="426" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">dispatch.budget_ledger（只追加账本 · P15-AC-PURGE-LOCK 禁删改）</text>
+  <text x="34" y="451" font-size="10.8" fill="#0f172a">kind: RESERVE | PROVISION | CONFIRM | RELEASE | ADJUST_LIMIT(V1禁用)</text>
+  <text x="34" y="470" font-size="10.8" font-weight="700" fill="#991b1b">防重双唯一键：budget_confirm_once(project_id, usage_id)</text>
+  <text x="34" y="486" font-size="10.8" font-weight="700" fill="#991b1b">  + UQ(project_id, account_id, intent_key)</text>
+  <text x="34" y="505" font-size="10.4" fill="#475569">delta_reserved/provisional/confirmed · price_id+hash · reserve_only RLS</text>
+
+  <!-- Row 3: crossing + outbox -->
+  <rect x="606" y="408" width="534" height="114" rx="9" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+  <rect data-hdr="1" x="606" y="408" width="534" height="26" rx="9" fill="#334155"/>
+  <text x="873" y="426" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">crossing · integration.outbox · finance_binding · delivery_checkpoint</text>
+  <text x="620" y="451" font-size="10.8" fill="#0f172a">crossing: 仅 STRICT+FORMAL 首次 A_before&gt;0→A_after≤0 写 1 行 → EVT-03a</text>
+  <text x="620" y="470" font-size="10.8" fill="#0f172a">outbox + finance_binding: CONFIRM 同事务发四字段 UUID EV13</text>
+  <text x="620" y="489" font-size="10.8" fill="#0f172a">delivery_checkpoint: 5 级退避(5/30/120/600/1800s)，第 3 次写告警</text>
+  <text x="620" y="508" font-size="10.4" fill="#475569">人工重投 MANUAL 仅 SECURITY_ADMIN+BUDGET_REPLAY 单次绑定</text>
+
+  <!-- Connectors -->
+  <path d="M280 86 H318" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#a2)"/>
+  <text x="299" y="78" text-anchor="middle" font-size="10" fill="#334155">1:1</text>
+  <path d="M150 152 V208" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#a2)"/>
+  <text x="160" y="185" font-size="10" fill="#334155">1:N</text>
+  <path d="M368 290 H402" fill="none" stroke="#0f766e" stroke-width="1.5" marker-end="url(#a2t)"/>
+  <path d="M736 290 H770" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#a2)"/>
+  <path d="M915 176 V208" fill="none" stroke="#d97706" stroke-width="1.5" marker-end="url(#a2)"/>
+  <text x="925" y="197" font-size="10" fill="#92400e">price_id + hash</text>
+  <path d="M194 372 V406" fill="none" stroke="#dc2626" stroke-width="1.5" marker-end="url(#a2)"/>
+  <path d="M510 372 L430 406" fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#a2)"/>
+  <path d="M840 372 L530 406" fill="none" stroke="#d97706" stroke-width="1.4" marker-end="url(#a2)"/>
+  <path d="M570 465 H604" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#a2)"/>
+</svg>
+      </div>
+    </figure>
+<figure class="diagram-card" id="fig-3">
+      <figcaption>图 3｜项目级三模式 6 条有向边状态迁移图（E1～E6 · 当期有效户与全项目 ΣR=0,ΣP=0 硬锁）<span class="zoom-hint">点击或按 Enter 放大（Esc 关闭并回焦）</span></figcaption>
+      <div class="part-attr">全部 6 边均受归档 409、共享 CAS 409、非法版本 422、503 全阻断与只追加审计守护</div>
+      <div class="svg-wrap" role="button" tabindex="0" aria-label="放大查看 图 3｜项目级三模式 6 条有向边状态迁移图（E1～E6 · 当期有效户与全项目 ΣR=0,ΣP=0 硬锁）" data-cap="图 3｜项目级三模式 6 条有向边状态迁移图（E1～E6 · 当期有效户与全项目 ΣR=0,ΣP=0 硬锁）" onclick="openZoom(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openZoom(this);}">
+        <svg role="img" aria-label="图 3：项目级三模式 6 条有向边状态迁移图" viewBox="0 0 1120 440" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a3u" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#059669" d="M0 0L8 4L0 8Z"/></marker>
+    <marker id="a3d" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#dc2626" d="M0 0L8 4L0 8Z"/></marker>
+  </defs>
+  <rect data-bg="1" x="0" y="0" width="1120" height="440" rx="10" fill="#f8fafc"/>
+  <rect x="20" y="14" width="1080" height="38" rx="8" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="560" y="38" text-anchor="middle" font-size="11.8" font-weight="700" fill="#991b1b">全局前置守卫（全部 6 边）：归档 409 PROJECT_ARCHIVED ｜ 并发旧版本 409 VERSION_CONFLICT ｜ 非法版本 422 ｜ 503 全阻断 ｜ 全写只追加审计</text>
+
+  <rect x="24" y="170" width="286" height="128" rx="12" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
+  <text x="167" y="198" text-anchor="middle" font-size="13.8" font-weight="700" fill="#0f172a">UNMANAGED（不管控）</text>
+  <text x="167" y="220" text-anchor="middle" font-size="11.2" fill="#334155">• 仅记原始用量（含 provider/model）</text>
+  <text x="167" y="239" text-anchor="middle" font-size="11.2" fill="#334155">• 不查价 · 零凭证 · 零 EV13 · 禁显 ¥0</text>
+  <text x="167" y="258" text-anchor="middle" font-size="11.2" fill="#334155">• 零预留 · 不拦预算（仍查权限与台架）</text>
+  <text x="167" y="279" text-anchor="middle" font-size="10.5" fill="#64748b">迁移 M2：仅从未开户旧项目回填</text>
+
+  <rect x="417" y="170" width="286" height="128" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="560" y="198" text-anchor="middle" font-size="13.8" font-weight="700" fill="#1e3a8a">COST_TRACKING_ONLY（默认）</text>
+  <text x="560" y="220" text-anchor="middle" font-size="11.2" fill="#1e293b">• 按多维单价计价入账写 LED-* 发 EV13</text>
+  <text x="560" y="239" text-anchor="middle" font-size="11.2" fill="#1e293b">• 无正式户自动建 TRACKING_ACCOUNT</text>
+  <text x="560" y="258" text-anchor="middle" font-size="11.2" fill="#1e293b">• 两级参考预警(80%/100%)不拦 · 零 EVT-03a</text>
+  <text x="560" y="279" text-anchor="middle" font-size="10.5" fill="#1d4ed8">DEC-P14-05 新建默认 · DEC-P14-06 缺价不拦</text>
+
+  <rect x="810" y="170" width="286" height="128" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="953" y="198" text-anchor="middle" font-size="13.8" font-weight="700" fill="#065f46">STRICT_BUDGET_CONTROL</text>
+  <text x="953" y="220" text-anchor="middle" font-size="11.2" fill="#1e293b">• 必绑有效 FORMAL_BUDGET 且 A &gt; 0</text>
+  <text x="953" y="239" text-anchor="middle" font-size="11.2" fill="#1e293b">• 锁序冻结 R · 缺价/超额硬拦截</text>
+  <text x="953" y="258" text-anchor="middle" font-size="11.2" fill="#1e293b">• 实耗首跨 A≤0 单次 EVT-03a 停新</text>
+  <text x="953" y="279" text-anchor="middle" font-size="10.5" fill="#047857">迁移 M1：全量已开户（含耗尽/到期）回填</text>
+
+  <path d="M310 212 H415" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#a3u)"/>
+  <text x="363" y="194" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">E1 升级</text>
+  <text x="363" y="207" text-anchor="middle" font-size="10" fill="#065f46">负责人/管理员</text>
+
+  <path d="M417 256 H312" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#a3d)"/>
+  <text x="363" y="274" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">E6 降级</text>
+  <text x="363" y="287" text-anchor="middle" font-size="10" fill="#991b1b">仅管理员+≥5字因</text>
+
+  <path d="M703 212 H808" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#a3u)"/>
+  <text x="756" y="194" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">E3 升级</text>
+  <text x="756" y="207" text-anchor="middle" font-size="10" fill="#065f46">正式户+A&gt;0(422)</text>
+
+  <path d="M810 256 H705" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#a3d)"/>
+  <text x="756" y="274" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">E4 降级</text>
+  <text x="756" y="287" text-anchor="middle" font-size="10" fill="#991b1b">仅管理员+R=0,P=0</text>
+
+  <path d="M167 170 C167 84, 953 84, 953 168" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#a3u)"/>
+  <rect x="360" y="72" width="400" height="44" rx="6" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="560" y="90" text-anchor="middle" font-size="11.4" font-weight="700" fill="#065f46">E2 直升强控（PROJECT_OWNER / SECURITY_ADMIN）</text>
+  <text x="560" y="106" text-anchor="middle" font-size="10.4" fill="#047857">验 FORMAL_BUDGET (422) + A&gt;0 未停派 (422) · 不追溯历史</text>
+
+  <path d="M953 298 C953 388, 167 388, 167 300" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#a3d)"/>
+  <rect x="310" y="362" width="500" height="48" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="560" y="381" text-anchor="middle" font-size="11.4" font-weight="700" fill="#991b1b">E5 直降不管控（仅获本项目授权 SECURITY_ADMIN · DEC-P14-07）</text>
+  <text x="560" y="399" text-anchor="middle" font-size="10.4" fill="#991b1b">强制 R=0 &amp; P=0 (409) + 原因 ≥5 字 (422) · 历史 LED-* 只读 · 旧 UNPRICED 仍收口</text>
+</svg>
+      </div>
+    </figure>
+<figure class="diagram-card" id="fig-4">
+      <figcaption>图 4｜五泳道细粒度全生命周期流程图（上篇：启动多维预检、锁序冻结与 FE08⑤ 三步门控）<span class="zoom-hint">点击或按 Enter 放大（Esc 关闭并回焦）</span></figcaption>
+      <div class="part-attr">泳道：用户与前端 → Access API → P14 策略与多维定价 → P02 编排与 P14-2 → PostgreSQL 与只追加审计</div>
+      <div class="svg-wrap" role="button" tabindex="0" aria-label="放大查看 图 4｜五泳道细粒度全生命周期流程图（上篇：启动多维预检、锁序冻结与 FE08⑤ 三步门控）" data-cap="图 4｜五泳道细粒度全生命周期流程图（上篇：启动多维预检、锁序冻结与 FE08⑤ 三步门控）" onclick="openZoom(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openZoom(this);}">
+        <svg role="img" aria-label="图 4：五泳道细粒度全生命周期流程图（上篇：启动多维预检、锁序冻结与 FE08⑤ 门控）" viewBox="0 0 1140 560" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a4" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#1e293b" d="M0 0L8 4L0 8Z"/></marker>
+    <marker id="a4r" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#dc2626" d="M0 0L8 4L0 8Z"/></marker>
+  </defs>
+  <rect data-bg="1" x="0" y="0" width="1140" height="560" rx="10" fill="#ffffff"/>
+  <rect data-hdr="1" x="12" y="10" width="214" height="34" rx="6" fill="#1e3a8a"/><text x="119" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">泳道 1：用户与前端 (FE08)</text>
+  <rect data-hdr="1" x="238" y="10" width="214" height="34" rx="6" fill="#0f766e"/><text x="345" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">泳道 2：Access API (鉴权)</text>
+  <rect data-hdr="1" x="464" y="10" width="218" height="34" rx="6" fill="#047857"/><text x="573" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">泳道 3：P14 策略与多维定价</text>
+  <rect data-hdr="1" x="694" y="10" width="214" height="34" rx="6" fill="#b45309"/><text x="801" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">泳道 4：P02 编排与 P14-2</text>
+  <rect data-hdr="1" x="920" y="10" width="208" height="34" rx="6" fill="#334155"/><text x="1024" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">泳道 5：PostgreSQL + 审计</text>
+
+  <rect data-bg="1" x="12" y="48" width="214" height="500" fill="#f8fafc" stroke="#e2e8f0"/>
+  <rect data-bg="1" x="238" y="48" width="214" height="500" fill="#f0fdfa" stroke="#e2e8f0"/>
+  <rect data-bg="1" x="464" y="48" width="218" height="500" fill="#ecfdf5" stroke="#e2e8f0"/>
+  <rect data-bg="1" x="694" y="48" width="214" height="500" fill="#fffbeb" stroke="#e2e8f0"/>
+  <rect data-bg="1" x="920" y="48" width="208" height="500" fill="#f1f5f9" stroke="#e2e8f0"/>
+
+  <!-- Step 1 -->
+  <rect x="22" y="64" width="194" height="62" rx="7" fill="#fff" stroke="#2563eb"/>
+  <text x="119" y="84" text-anchor="middle" font-size="11.4" font-weight="700" fill="#1e3a8a">1. 发起只读预检</text>
+  <text x="119" y="101" text-anchor="middle" font-size="10.4" fill="#334155">携 X-Project-Id +</text>
+  <text x="119" y="116" text-anchor="middle" font-size="10.4" fill="#334155">冻结 manifest / cost_policy</text>
+
+  <rect x="248" y="64" width="194" height="62" rx="7" fill="#fff" stroke="#0f766e"/>
+  <text x="345" y="84" text-anchor="middle" font-size="11.4" font-weight="700" fill="#115e59">2. 实时鉴权与 503 检查</text>
+  <text x="345" y="101" text-anchor="middle" font-size="10.4" fill="#334155">查 BUDGET_START + 未归档</text>
+  <text x="345" y="116" text-anchor="middle" font-size="10.4" fill="#991b1b">无 BUDGET_READ 遮蔽金额</text>
+
+  <rect x="474" y="64" width="198" height="80" rx="7" fill="#fff" stroke="#059669"/>
+  <text x="573" y="83" text-anchor="middle" font-size="11.4" font-weight="700" fill="#065f46">3. 按模式 + 多维单价估算</text>
+  <text x="573" y="100" text-anchor="middle" font-size="10.4" fill="#334155">读 provider + model_code</text>
+  <text x="573" y="116" text-anchor="middle" font-size="10.4" fill="#334155">分查 INPUT / OUTPUT + P07</text>
+  <text x="573" y="133" text-anchor="middle" font-size="10.4" fill="#047857">L1精确 → L2厂级* → L3缺价</text>
+
+  <rect x="930" y="64" width="188" height="66" rx="7" fill="#fff" stroke="#475569"/>
+  <text x="1024" y="84" text-anchor="middle" font-size="11.4" font-weight="700" fill="#0f172a">4. 只读查策略与单价表</text>
+  <text x="1024" y="101" text-anchor="middle" font-size="10.4" fill="#334155">project_budget_policy +</text>
+  <text x="1024" y="117" text-anchor="middle" font-size="10.4" fill="#334155">global_price（零写入）</text>
+
+  <!-- Step 2 -->
+  <rect x="22" y="174" width="194" height="72" rx="7" fill="#fff" stroke="#2563eb"/>
+  <text x="119" y="194" text-anchor="middle" font-size="11.4" font-weight="700" fill="#1e3a8a">5. 差异化 CTA 点击启动</text>
+  <text x="119" y="211" text-anchor="middle" font-size="10.4" fill="#334155">非强控：确认启动(零预留)</text>
+  <text x="119" y="227" text-anchor="middle" font-size="10.4" fill="#334155">强控：冻结预留并启动</text>
+  <text x="119" y="241" text-anchor="middle" font-size="10" fill="#1d4ed8">携 Idempotency-Key</text>
+
+  <rect x="248" y="174" width="194" height="72" rx="7" fill="#fff" stroke="#0f766e"/>
+  <text x="345" y="194" text-anchor="middle" font-size="11.4" font-weight="700" fill="#115e59">6. API-05 幂等与守卫</text>
+  <text x="345" y="211" text-anchor="middle" font-size="10.4" fill="#334155">校验未撤派发权/未取消</text>
+  <text x="345" y="227" text-anchor="middle" font-size="10.4" fill="#334155">归档返 409 · 503 全阻断</text>
+  <text x="345" y="241" text-anchor="middle" font-size="10" fill="#0f766e">同键重放直返首次回执</text>
+
+  <rect x="474" y="174" width="198" height="90" rx="7" fill="#fff" stroke="#059669"/>
+  <text x="573" y="193" text-anchor="middle" font-size="11.4" font-weight="700" fill="#065f46">7. 模式分流（核心分支）</text>
+  <text x="573" y="210" text-anchor="middle" font-size="10.4" fill="#475569">UNMANAGED：R=0 放行</text>
+  <text x="573" y="226" text-anchor="middle" font-size="10.4" fill="#1d4ed8">TRACKING：R=0 绑账户放行</text>
+  <text x="573" y="242" text-anchor="middle" font-size="10.4" font-weight="700" fill="#065f46">STRICT：固定锁序冻结 R</text>
+  <text x="573" y="257" text-anchor="middle" font-size="10" fill="#991b1b">A&lt;max → 409 保草稿</text>
+
+  <rect x="930" y="174" width="188" height="90" rx="7" fill="#fff" stroke="#475569"/>
+  <text x="1024" y="193" text-anchor="middle" font-size="11.4" font-weight="700" fill="#0f172a">8. 事务锁序与持久化</text>
+  <text x="1024" y="210" text-anchor="middle" font-size="10.4" fill="#334155">锁序：key→account→flow</text>
+  <text x="1024" y="226" text-anchor="middle" font-size="10.4" fill="#334155">写 budget_start +</text>
+  <text x="1024" y="242" text-anchor="middle" font-size="10.4" fill="#334155">reservation + ledger(RESERVE)</text>
+  <text x="1024" y="257" text-anchor="middle" font-size="10" fill="#991b1b">eval_api 受 reserve_only 保护</text>
+
+  <!-- Step 3 -->
+  <rect x="704" y="294" width="194" height="90" rx="7" fill="#fff" stroke="#d97706"/>
+  <text x="801" y="314" text-anchor="middle" font-size="11.4" font-weight="700" fill="#92400e">9. P02 三步无环门控</text>
+  <text x="801" y="331" text-anchor="middle" font-size="10.4" fill="#334155">① 核权限/未取消/强控预算</text>
+  <text x="801" y="347" text-anchor="middle" font-size="10.4" fill="#334155">② 调 P14-2 申请 HIL-03 租约</text>
+  <text x="801" y="363" text-anchor="middle" font-size="10.4" fill="#334155">③ 终检后最多派一次(0→1)</text>
+  <text x="801" y="378" text-anchor="middle" font-size="10" fill="#92400e">清理失败隔离·回池只重检</text>
+
+  <rect x="930" y="302" width="188" height="74" rx="7" fill="#fff" stroke="#475569"/>
+  <text x="1024" y="322" text-anchor="middle" font-size="11.4" font-weight="700" fill="#0f172a">10. 写运行与审计记录</text>
+  <text x="1024" y="339" text-anchor="middle" font-size="10.4" fill="#334155">workflow.run + spend_claim</text>
+  <text x="1024" y="355" text-anchor="middle" font-size="10.4" fill="#334155">ops.audit_event（只追加）</text>
+  <text x="1024" y="370" text-anchor="middle" font-size="10" fill="#0f766e">V1 设备 EVT-01 = 0</text>
+
+  <rect x="22" y="408" width="656" height="122" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="350" y="430" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">11. FE08⑤ 前端分栏回执与异常兜底（强守卫）</text>
+  <text x="36" y="452" font-size="10.8" fill="#1e293b">• ① 预算与权限栏（P14-1）：撤派发权/取消即时、重试与刷新均显真实阻断原因，严禁出现“允许进入步骤 2”</text>
+  <text x="36" y="472" font-size="10.8" fill="#1e293b">• ② 单资源设备栏（P14-2）：跨项目占用显 LEASED_OTHER（隐占用方），清理失败隔离新派发 = 0，回池只重检</text>
+  <text x="36" y="492" font-size="10.8" fill="#1e293b">• ③ 非强控防混淆：COST_TRACKING_ONLY 缺价显「缺少有效单价（不阻断，落 UNPRICED）」，绝不误显「金额已隐藏」</text>
+  <text x="36" y="512" font-size="10.8" fill="#991b1b">• ④ 503 依赖异常：全三模式统一 fail-closed 拦截启动与确认派发，严禁静默降级为不管控继续付费</text>
+
+  <!-- Arrows -->
+  <path d="M216 95 H246" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#a4)"/>
+  <path d="M442 95 H472" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#a4)"/>
+  <path d="M672 95 H928" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#a4)"/>
+  <path d="M573 144 V158 H119 V172" fill="none" stroke="#1e293b" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#a4)"/>
+  <path d="M216 210 H246" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#a4)"/>
+  <path d="M442 210 H472" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#a4)"/>
+  <path d="M672 218 H928" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#a4)"/>
+  <path d="M573 264 V280 H801 V292" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#a4)"/>
+  <path d="M898 339 H928" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#a4)"/>
+  <path d="M801 384 V468 H680" fill="none" stroke="#dc2626" stroke-width="1.5" marker-end="url(#a4r)"/>
+</svg>
+      </div>
+    </figure>
+<figure class="diagram-card" id="fig-5">
+      <figcaption>图 5｜五泳道细粒度全生命周期流程图（下篇：签名计量、三级查价、实耗确认、取消核清 700/820 与 6 次退避重投与回执转换）<span class="zoom-hint">点击或按 Enter 放大（Esc 关闭并回焦）</span></figcaption>
+      <div class="part-attr">泳道：模型网关/P07 → P14 计量与多维定价 → 只追加账本与核清 → Outbox 与 5 级退避 → P08/P02/管理员</div>
+      <div class="svg-wrap" role="button" tabindex="0" aria-label="放大查看 图 5｜五泳道细粒度全生命周期流程图（下篇：签名计量、三级查价、实耗确认、取消核清 700/820 与 6 次退避重投与回执转换）" data-cap="图 5｜五泳道细粒度全生命周期流程图（下篇：签名计量、三级查价、实耗确认、取消核清 700/820 与 6 次退避重投与回执转换）" onclick="openZoom(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openZoom(this);}">
+        <svg role="img" aria-label="图 5：五泳道细粒度计量、三级查价、实耗确认、取消核清与 6 次退避重投与回执转换闭环流程图" viewBox="0 0 1160 630" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a5" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#1e293b" d="M0 0L8 4L0 8Z"/></marker>
+    <marker id="a5r" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#dc2626" d="M0 0L8 4L0 8Z"/></marker>
+    <marker id="a5g" orient="auto" refX="7" refY="4" markerWidth="8" markerHeight="8"><path fill="#059669" d="M0 0L8 4L0 8Z"/></marker>
+  </defs>
+  <rect data-bg="1" x="0" y="0" width="1160" height="630" rx="10" fill="#ffffff"/>
+  <rect data-hdr="1" x="12" y="10" width="214" height="34" rx="6" fill="#b45309"/><text x="119" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">泳道 1：模型网关 / P07 源</text>
+  <rect data-hdr="1" x="238" y="10" width="220" height="34" rx="6" fill="#047857"/><text x="348" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">泳道 2：P14 计量与多维定价</text>
+  <rect data-hdr="1" x="470" y="10" width="224" height="34" rx="6" fill="#991b1b"/><text x="582" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">泳道 3：只追加账本与核清</text>
+  <rect data-hdr="1" x="706" y="10" width="218" height="34" rx="6" fill="#0f766e"/><text x="815" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">泳道 4：Outbox 与 5 级退避</text>
+  <rect data-hdr="1" x="936" y="10" width="212" height="34" rx="6" fill="#1e3a8a"/><text x="1042" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">泳道 5：P08 / P02 / 管理员</text>
+
+  <rect data-bg="1" x="12" y="48" width="214" height="570" fill="#fffbeb" stroke="#e2e8f0"/>
+  <rect data-bg="1" x="238" y="48" width="220" height="570" fill="#ecfdf5" stroke="#e2e8f0"/>
+  <rect data-bg="1" x="470" y="48" width="224" height="570" fill="#fef2f2" stroke="#e2e8f0"/>
+  <rect data-bg="1" x="706" y="48" width="218" height="570" fill="#f0fdfa" stroke="#e2e8f0"/>
+  <rect data-bg="1" x="936" y="48" width="212" height="570" fill="#eff6ff" stroke="#e2e8f0"/>
+
+  <!-- Box 1 -->
+  <rect x="22" y="64" width="194" height="90" rx="7" fill="#fff" stroke="#d97706"/>
+  <text x="119" y="84" text-anchor="middle" font-size="11.4" font-weight="700" fill="#92400e">1. 上报签名原始计量</text>
+  <text x="119" y="101" text-anchor="middle" font-size="10.4" fill="#334155">provider + model_code</text>
+  <text x="119" y="117" text-anchor="middle" font-size="10.4" fill="#334155">拆分 input / output 数量</text>
+  <text x="119" y="133" text-anchor="middle" font-size="10.4" fill="#334155">occurred_at · cache_hit</text>
+  <text x="119" y="148" text-anchor="middle" font-size="10" fill="#92400e">P12 保原签名身份</text>
+
+  <!-- Box 2 -->
+  <rect x="248" y="64" width="200" height="108" rx="7" fill="#fff" stroke="#059669"/>
+  <text x="348" y="83" text-anchor="middle" font-size="11.4" font-weight="700" fill="#065f46">2. 验签、去重与模式分流</text>
+  <text x="348" y="100" text-anchor="middle" font-size="10.3" fill="#334155">① cache_hit/included →</text>
+  <text x="348" y="115" text-anchor="middle" font-size="10.3" fill="#047857">   meter_exclusion 零扣费</text>
+  <text x="348" y="131" text-anchor="middle" font-size="10.3" fill="#334155">② UNMANAGED →</text>
+  <text x="348" y="146" text-anchor="middle" font-size="10.3" fill="#475569">   UNMANAGED_USAGE_ONLY</text>
+  <text x="348" y="163" text-anchor="middle" font-size="10.3" fill="#991b1b">③ 确认后异值 → 409 拒覆写</text>
+
+  <!-- Box 3 -->
+  <rect x="248" y="192" width="200" height="114" rx="7" fill="#fff" stroke="#d97706"/>
+  <text x="348" y="211" text-anchor="middle" font-size="11.4" font-weight="700" fill="#92400e">3. 三级查价 (occurred_at)</text>
+  <text x="348" y="229" text-anchor="middle" font-size="10.3" fill="#065f46">L1: (item, provider, model)</text>
+  <text x="348" y="246" text-anchor="middle" font-size="10.3" fill="#1d4ed8">L2: (item, provider, '*') 显式标</text>
+  <text x="348" y="263" text-anchor="middle" font-size="10.3" fill="#991b1b">L3: 无匹配/缺元数据 → UNPRICED</text>
+  <text x="348" y="280" text-anchor="middle" font-size="10" fill="#991b1b">禁显 ¥0 · &gt;24h 告警定价员</text>
+  <text x="348" y="296" text-anchor="middle" font-size="10" fill="#334155">60 位精度 ROUND_HALF_EVEN</text>
+
+  <!-- Box 4 -->
+  <rect x="480" y="186" width="204" height="122" rx="7" fill="#fff" stroke="#dc2626"/>
+  <text x="582" y="205" text-anchor="middle" font-size="11.4" font-weight="700" fill="#991b1b">4. 原子实耗确认与防重扣</text>
+  <text x="582" y="223" text-anchor="middle" font-size="10.3" fill="#334155">先核销 reservation.remaining</text>
+  <text x="582" y="239" text-anchor="middle" font-size="10.3" fill="#334155">溢出直接扣减可用额 A</text>
+  <text x="582" y="256" text-anchor="middle" font-size="10.4" font-weight="700" fill="#991b1b">写 budget_ledger(CONFIRM)</text>
+  <text x="582" y="272" text-anchor="middle" font-size="10" fill="#334155">budget_confirm_once + intent_key</text>
+  <text x="582" y="288" text-anchor="middle" font-size="10" fill="#065f46">同事务写 crossing(强控首跨≤0)</text>
+  <text x="582" y="302" text-anchor="middle" font-size="9.8" fill="#475569">P15-AC-PURGE-LOCK 禁删改</text>
+
+  <!-- Box 5 (completely clear of Box 9!) -->
+  <rect x="480" y="340" width="204" height="128" rx="7" fill="#fff" stroke="#dc2626"/>
+  <text x="582" y="360" text-anchor="middle" font-size="11.4" font-weight="700" fill="#991b1b">5. 取消/结束精确核清</text>
+  <text x="582" y="379" text-anchor="middle" font-size="10.3" fill="#334155">202 RECONCILING 中间态</text>
+  <text x="582" y="397" text-anchor="middle" font-size="10.3" fill="#334155">取消：留 100 释 300→晚到 120</text>
+  <text x="582" y="415" text-anchor="middle" font-size="10.4" font-weight="700" fill="#065f46">终态：确 300 / 预 0 / 可 700</text>
+  <text x="582" y="433" text-anchor="middle" font-size="10.3" fill="#334155">正常：确 180 释 420 → 可 820</text>
+  <text x="582" y="452" text-anchor="middle" font-size="10" fill="#991b1b">UNKNOWN 态严禁误释预留</text>
+
+  <!-- Box 6 -->
+  <rect x="716" y="186" width="198" height="122" rx="7" fill="#fff" stroke="#0f766e"/>
+  <text x="815" y="205" text-anchor="middle" font-size="11.4" font-weight="700" fill="#115e59">6. Outbox 投递与退避</text>
+  <text x="815" y="223" text-anchor="middle" font-size="10.3" fill="#334155">同事务写 finance_binding</text>
+  <text x="815" y="239" text-anchor="middle" font-size="10.3" fill="#334155">投递四字段 UUID EV13</text>
+  <text x="815" y="256" text-anchor="middle" font-size="10.3" fill="#334155">5 级退避: 5/30/120/600/1800s</text>
+  <text x="815" y="273" text-anchor="middle" font-size="10.3" fill="#991b1b">第 3 次失败写 delivery_alert</text>
+  <text x="815" y="290" text-anchor="middle" font-size="10" fill="#0f766e">耗尽进入 EXHAUSTED 队列</text>
+
+  <!-- Box 7 -->
+  <rect x="716" y="340" width="198" height="128" rx="7" fill="#fff" stroke="#0f766e"/>
+  <text x="815" y="360" text-anchor="middle" font-size="11.4" font-weight="700" fill="#115e59">7. 授权单次人工重投</text>
+  <text x="815" y="379" text-anchor="middle" font-size="10.3" fill="#334155">verify_finance() 强验权限：</text>
+  <text x="815" y="397" text-anchor="middle" font-size="10.3" fill="#334155">USER + SECURITY_ADMIN</text>
+  <text x="815" y="415" text-anchor="middle" font-size="10.3" fill="#334155">+ BUDGET_REPLAY</text>
+  <text x="815" y="433" text-anchor="middle" font-size="10.1" fill="#065f46">202 REPLAY_QUEUED → DONE</text>
+  <text x="815" y="452" text-anchor="middle" font-size="10" fill="#991b1b">无权隐藏列表且直查 404</text>
+
+  <!-- Box 8 -->
+  <rect x="946" y="186" width="192" height="114" rx="7" fill="#fff" stroke="#2563eb"/>
+  <text x="1042" y="206" text-anchor="middle" font-size="11.4" font-weight="700" fill="#1e3a8a">8. P08 / P02 下游消费</text>
+  <text x="1042" y="225" text-anchor="middle" font-size="10.3" fill="#334155">P08 按 usage_id 幂等更新</text>
+  <text x="1042" y="243" text-anchor="middle" font-size="10.3" fill="#334155">未计价/待补价严禁显 ¥0</text>
+  <text x="1042" y="261" text-anchor="middle" font-size="10.3" fill="#991b1b">P02 消费 EVT-03a 停新派发</text>
+  <text x="1042" y="280" text-anchor="middle" font-size="10.1" fill="#1e3a8a">在途运行绝不中断</text>
+
+  <!-- Box 9 (P1-1 FIX: cleanly contained in x=22..448, wrapped tightly, 32px gap to Box 5!) -->
+  <rect x="22" y="340" width="426" height="148" rx="7" fill="#fff" stroke="#d97706"/>
+  <text x="235" y="360" text-anchor="middle" font-size="11.2" font-weight="700" fill="#92400e">9. L3 缺价异步补计 (API-11) 与 PENDING_AUDIT 补证闭环</text>
+  <text x="34" y="380" font-size="10.2" fill="#334155">• UNPRICED 滞留 &gt;24h 告警 PRICE_APPROVER → 经 API-08 补发多维单价</text>
+  <text x="34" y="398" font-size="10.2" fill="#334155">• 经 API-11 校验版本返 202 REPRICING → 按原 occurred_at 一次补计</text>
+  <text x="34" y="416" font-size="10.2" fill="#334155">• 即使项目已降级不管控，历史 UNPRICED 仍按原模式收口写 LED-* 发 EV13</text>
+  <text x="34" y="434" font-size="10.2" fill="#334155">• PENDING_AUDIT (quantity=null) 禁按 0 结清，授权补证后一次转正</text>
+  <text x="34" y="452" font-size="10.2" fill="#991b1b">• 补计查询失败保留 UNKNOWN 不改原状；新单价绝不追溯历史已确认账本</text>
+  <text x="34" y="470" font-size="10.2" fill="#0f766e">• 全链路遵循只追加防篡改，1 笔合法计量恒对应唯一确认凭证</text>
+
+  <!-- Bottom summary bar -->
+  <rect x="22" y="514" width="1116" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="580" y="538" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">记账守恒与防重扣五大铁律（全生命周期不可突破）</text>
+  <text x="42" y="562" font-size="10.8" fill="#334155">① 恒等式：A = L - C - P - R（分）　② 单笔唯一确认：budget_confirm_once(project_id, usage_id)　③ 账本只追加：REVOKE DELETE/UPDATE</text>
+  <text x="42" y="584" font-size="10.8" fill="#334155">④ 先核销预留后扣可用额，仅强控 FORMAL_BUDGET 首次跨零发 EVT-03a　⑤ 未知/缺价/不管控永不捏造 ¥0，V1 设备计费恒为 0</text>
+
+  <!-- Arrows -->
+  <path d="M216 108 H246" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#a5)"/>
+  <path d="M348 172 V190" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#a5)"/>
+  <path d="M448 248 H478" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a5g)"/>
+  <path d="M684 248 H714" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#a5)"/>
+  <path d="M914 244 H944" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a5g)"/>
+  <path d="M582 308 V338" fill="none" stroke="#dc2626" stroke-width="1.5" marker-end="url(#a5r)"/>
+  <path d="M815 308 V338" fill="none" stroke="#0f766e" stroke-width="1.5" marker-end="url(#a5)"/>
+  <path d="M348 306 V338" fill="none" stroke="#d97706" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a5)"/>
+  <path d="M448 404 H478" fill="none" stroke="#059669" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a5g)"/>
+</svg>
+      </div>
+    </figure>
+<ul><li><strong>图 2｜对象关系、双账户强隔离、不可变事实表与补计快照数据模型图</strong>：展示 <code>dispatch.project_budget_policy</code>、<code>dispatch.budget_account</code>（<code>FORMAL_BUDGET</code> 半开有效周期 vs <code>TRACKING_ACCOUNT</code>）、<code>dispatch.usage_fact</code>（不可变原始用量事实，Token 总量与排行唯一真源）、<code>dispatch.reprice_job_snapshot</code>（冻结原户/原模式/原时间）、<code>dispatch.budget_ledger</code>（只追加分录）、<code>dispatch.global_price</code>（多维半开排斥）、<code>dispatch.meter_exclusion</code> 与 Outbox 关系（详见 HTML PRD <code>#fig-2</code>）。</li><li><strong>图 3｜项目级三模式 6 条有向边状态迁移图</strong>：明确 <code>E2/E3</code> 须校验 <code>[cycle_start, cycle_end)</code> 当期有效正式户且 <code>A&gt;0</code>、<code>E4/E5</code> 须校验全项目 <code>ΣR=0 &amp;&amp; ΣP=0</code>（预开新户不可绕过）（详见 HTML PRD <code>#fig-3</code>）。</li><li><strong>图 4｜五泳道细粒度流程图（上篇：启动多维预检、同事务重检锁序冻结与 <code>FE08⑤</code> 门控）</strong>：明确参数变更失效旧报价、同事务重检 <code>503</code>/归档/正整数数量/周期/单价/可用额与 <code>FE08⑤</code> 隔离（详见 HTML PRD <code>#fig-4</code>）。</li><li><strong>图 5｜五泳道细粒度流程图（下篇：分项计量、待核/暂估下修/豁免转换、逐 run 结算与 6 次退避重投）</strong>：明确 <code>PENDING_AUDIT → PROVISIONAL/CONFIRMED/UNPRICED/EXCLUDED</code>、<code>PROVISIONAL 45.25 → CONFIRMED 30.00</code> 下修、<code>cache_hit → meter_exclusion</code>、<code>UNPRICED → 202 冻结快照 → CONFIRMED</code> 与第 3 次告警 / 第 6 次 <code>EXHAUSTED/DEAD</code>（详见 HTML PRD <code>#fig-5</code>）。</li></ul>
+<h3 id="sec-3-3">3.3 项目级模式状态迁移矩阵（6 条有向边）</h3>
+<div class="callout"><strong>全局守卫</strong>：归档项目一律 <code>409 PROJECT_ARCHIVED</code>；非法 <code>expected_version</code>（空/负/非整数）返 <code>422 INVALID_EXPECTED_VERSION</code>；过期返 <code>409 VERSION_CONFLICT</code>；<code>503</code> 全阻断；全部成功与拒绝均写只追加审计。</div>
+<p>|---|---|---|---|---|---|</p>
+<div class="table-wrap"><table><thead><tr><th><code>E1</code> 不管控</th><th>升级 → 仅统计成本</th><th>项目负责人 / 授权安全管理员</th><th>未归档；CAS 匹配；<code>refLimit</code>（若传）须 <code>&gt;0</code>（传 <code>0</code> 拒 <code>422</code>）</th><th><code>mode_version+1</code>；无正式户则幂等建 <code>TRACKING_ACCOUNT</code>；不追溯历史</th><th>非编辑 <code>403 PERMISSION_DENIED</code>；冲突 <code>409</code></th></tr></thead><tbody><tr><td><code>E3</code> 仅统计成本</td><td>升级 → 强制预算管控</td><td>同上</td><td>同 <code>E2</code></td><td><code>mode_version+1</code>；保留历史凭证与跟踪户只读；不冲减正式户</td><td>同 <code>E2</code>；绝不误发增量 <code>EVT-03a</code></td></tr><tr><td><code>E4</code> 强制预算管控</td><td>降级 → 仅统计成本</td><td><strong>仅获本项目授权安全管理员</strong>（<code>DEC-P14-07</code>）</td><td>必填原因（去空白 <code>&gt;=5</code> 字）；<strong>按项目全部账户汇总检查 <code>ΣR == 0</code> 且 <code>ΣP == 0</code></strong>（预开新户绝不绕过旧户在途责任）</td><td><code>mode_version+1</code>；保留正式户与历史凭证永久只读；透传参考上限/预警线；高风险审计</td><td>负责人等 <code>403 MODE_DOWNGRADE_FORBIDDEN</code>；任一户 <code>R&gt;0/P&gt;0</code> 返 <code>409 ACTIVE_RESERVATIONS_EXIST</code>（无读权隐金额）；短因 <code>422</code></td></tr><tr><td><code>E5</code> 强制预算管控</td><td>直降 → 不管控</td><td>同 <code>E4</code></td><td>同 <code>E4</code>；禁传非空参考上限（<code>422</code>）</td><td><code>mode_version+1</code>；历史凭证永久只读；旧 <code>UNPRICED/PENDING_AUDIT</code> 仍按原快照收口；新用量不计价</td><td>同 <code>E4</code></td></tr><tr><td><code>E6</code> 仅统计成本</td><td>降级 → 不管控</td><td>同 <code>E4</code></td><td>必填原因 <code>&gt;=5</code> 字；禁传非空参考上限（<code>422</code>）</td><td>同 <code>E5</code>（旧 <code>UNPRICED/PENDING_AUDIT</code> 仍收口）</td><td>同 <code>E4</code></td></tr></tbody></table></div>
+<h2 id="sec-4">4. 完整预算管理与财务记账规则（核心规格）</h2>
+<h3 id="sec-4-1">4.1 预算账户、半开有效周期与双户物理隔离规则（<code>F109-V27-01</code>）</h3>
+<ol><li><strong>预算核心恒等式（全生命周期不可突破）</strong>：</li></ol>
+<p>   - <strong>当前可用预算额（<code>A</code>）= 核定预算总额（<code>L</code>）− 已确认消耗（<code>C</code>）− 暂计消耗（<code>P</code>）− 冻结预留额（<code>R</code>）</strong>（<code>A = L - C - P - R</code>）。</p>
+<p>   - 币种统一为 <code>CNY</code>，库表存储 <code>DECIMAL(14,2)</code>；逐计费项 60 位高精度计算并以银行家舍入法 <code>ROUND_HALF_EVEN</code> 舍入一次；单笔或累计结果超 <code>10^12</code> 在<strong>所有模式（含仅统计成本）</strong>写入前统一拦截返 <code>409 AMOUNT_RANGE</code>。</p>
+<ol><li><strong>开户（<code>API-01a</code>）与生效周期（<code>[cycle_start, cycle_end)</code>）严格区分</strong>：</li></ol>
+<p>   - <strong>三状态与三边界规则</strong>：</p>
+<p>     - <strong><code>PENDING_EFFECTIVE</code>（未生效预开户，<code>today &lt; cycle_start</code>）</strong>：仅登记下一周期额度，<strong>绝不替换当前有效户</strong>，<code>has_active_account = false</code>，不可升强控（<code>422 BUDGET_ACCOUNT_REQUIRED</code>），不可启动预占（<code>422 BUDGET_PERIOD</code>）；</p>
+<p>     - <strong><code>ACTIVE</code>（当期有效正式户，<code>cycle_start &lt;= today &lt; cycle_end</code>）</strong>：到达 <code>cycle_start</code> 当日起即刻生效，<code>has_active_account = true</code>，允许升强控与预占（需 <code>A &gt; 0</code> 且 <code>!stopped</code>）；</p>
+<p>     - <strong><code>EXPIRED</code>（已到期户，<code>today &gt;= cycle_end</code>）</strong>：到达 <code>cycle_end</code> 当日立即失效，<code>has_active_account = false</code>，禁止新预占（<code>422 BUDGET_PERIOD</code>），但既有在途运行与历史待补价仍按原绑定 <code>account_id</code> 完成核清。</p>
+<p>   - <strong>多户并存选户与余额汇总规则</strong>：同一项目可并存 1 个 <code>TRACKING_ACCOUNT</code> 与多个不相交周期的 <code>FORMAL_BUDGET</code>（同项目正式户周期 <code>[cycle_start, cycle_end)</code> 严禁交叠，否则返 <code>409 OPENING_CONFLICT</code>）；强控模式可用额 <code>A</code> 仅取<strong>唯一当期 <code>ACTIVE</code> 正式户</strong>，绝不把跟踪户或未来/过期户混入当前可用额；<strong>脱离强控时按项目全账户汇总检查 <code>ΣR = 0 &amp;&amp; ΣP = 0</code></strong>，任何旧户未核清均阻断降级。</p>
+<p>   - <strong>幂等与防清停派</strong>：同 <code>(project_id, account_key, cycle_start)</code> 同额度/同周期/同来源重开幂等返回原户且<strong>绝不解除 <code>stopped = true</code></strong>；同键异基或周期交叠返 <code>409 OPENING_CONFLICT</code>；额度空或 <code>&lt;= 0</code> 返 <code>422 INVALID_LIMIT</code>；已归档项目开户返 <code>409 PROJECT_ARCHIVED</code>；<code>503</code> 下阻断开户。</p>
+<p>   - <strong>双户物理隔离</strong>：项目先挂 <code>TRACKING_ACCOUNT</code> 产生历史确认消耗（如 <code>¥86.40</code>），后续新开 <code>¥1,000</code> 正式户时，新正式户独立初始化 <code>C=0, P=0, R=0, A=1,000.00</code>，<strong>旧追踪户消耗绝不冲减新正式户可用额</strong>；双户并存且项目仍处于 <code>COST_TRACKING_ONLY</code> 模式时，总览与 <code>FE08</code> 始终持续显示参考上限进度与 80%/100% 两级提醒。</p>
+<ol><li><strong>项目设置页配置守卫（<code>API-03</code>）</strong>：</li></ol>
+<p>   - <code>reference_budget_limit</code> 仅允许在 <code>COST_TRACKING_ONLY</code> 设置且须严格 <code>&gt; 0</code>（传 <code>0</code> 或负数一律拒 <code>422 INVALID_REFERENCE_LIMIT</code>，严禁静默转为未设）；<code>STRICT</code> / <code>UNMANAGED</code> 传非空参考上限拒 <code>422</code>；<code>UNMANAGED</code> 修改预警线拒 <code>422 WARNING_NOT_APPLICABLE_IN_UNMANAGED</code>；</p>
+<p>   - 无 <code>BUDGET_READ</code> 权限时，界面不回显参考上限原值、提交载荷不携带该字段、服务端按未传 100% 保留库中原值，且拒绝消息同样脱敏。</p>
+<h3 id="sec-4-2">4.2 启动前预检、同事务重检冻结、逐 run 结算与 <code>FE08⑤</code> 门控（<code>F109-V27-02</code>）</h3>
+<p>|---|---|---|---|</p>
+<div class="table-wrap"><table><thead><tr><th><strong><code>API-04</code> 只读预检</strong></th><th>校验正整数 Token 数量（<code>&lt;=0</code>/空/小数拒 <code>422</code>）、权限与非 <code>503</code>；不查单价，<code>allowed=true, reservation_required=false</code></th><th>校验正整数数量；按 P01 绑定模型分项估价；单/双侧缺价返 <code>PRICE_MISSING_NON_BLOCKING</code>（不阻断）；达 80% 橙 / 超 100% 红两级提醒不阻断</th><th>校验正整数数量、当期有效正式户 <code>[cycle_start, cycle_end)</code>、单/双侧单价、未停派与可用额；任一不满足硬阻断并禁用启动；<strong><code>EVALUATOR</code> 零余额反推（不返回项目 <code>A</code> 或扣后余额）</strong></th></tr></thead><tbody><tr><td><strong>同户多 run 精准结算与完成/取消</strong></td><td>仅记独立原始用量，金额留空</td><td>按所选 <code>run_id</code> 分计费项精确算费落账，零预留操作</td><td><strong>严格按所选 <code>(project_id, account_id, run_id, reservation_id, attempt_seq)</code> 独立结算</strong>：按实耗 Token × 生效单价精确复算（绝不用固定比例估算），先全额冲回该 run 暂估 <code>P</code>，再核销该 run 预留并释放余额，<strong>同户其他未选 run 差额恒为 <code>0.00</code></strong>；前端重绘绝不自动切换所选 run；<code>503</code> 下客户端阻断结算且绝不宣告写成功</td></tr><tr><td><strong><code>FE08⑤</code> 三步门控</strong></td><td>① 权限/未取消/非 <code>503</code> → ② 物理 <code>HIL-03</code> 单资源租约（跨项目 <code>LEASED_OTHER</code>）→ ③ 终检最多派一次</td><td>同左 + 两级参考预警提示</td><td>① 强控预算（含 <code>PAUSED_BUDGET</code>）+ 权限/未取消/非 <code>503</code> → ② <code>HIL-03</code> 租约 → ③ 终检最多派一次</td></tr></tbody></table></div>
+<h3 id="sec-4-3">4.3 计量回执状态转换、实耗确认、不可变事实与补计快照规则（<code>F109-V27-03</code>）</h3>
+<h4>1. 不可变原始用量事实（<code>usage_fact</code>）与只追加账本（<code>budget_ledger</code>）分离</h4>
+<ul><li><strong>Token 总量与分模型排行守恒</strong>：所有用量统计、项目总输入/输出 Token 与分模型用量排行均严格基于 <strong><code>usage_fact</code> 按唯一 <code>usage_id</code> 去重汇总</strong>；账本表仅记录追加财务分录（<code>RESERVE / PROVISION / CONFIRM / RELEASE</code>）。缺价补计（<code>API-11</code>）仅向 <code>budget_ledger</code> 追加一条新 <code>CONFIRM</code> 分录及独立投影记录，<strong>绝不修改或回写 <code>usage_fact</code> 旧行的任何字段</strong>（无旧行 <code>repriced_by</code> 原地覆写！），从而保证补计前后项目 Token 总数恒等、模型排行不归零、不发生重复扣款。</li><li><strong>冻结快照补计（<code>reprice_job_snapshot</code>）</strong>：<code>API-11</code> 返 <code>202 REPRICING</code> 受理时，即刻将目标 <code>usage_id</code> 列表及其原 <code>account_id</code>、原 <code>mode_at_start</code>、原 <code>occurred_at</code> 冻结写入快照表。受理后新增的 <code>UNPRICED</code> 事实绝不混入本作业；推进终态时仅按冻结快照落原账户（原追踪户补计只落原追踪户、绝不扣减新开正式户），项目降级不管控后历史待补价仍按原 <code>mode_at_start</code> 与原 <code>occurred_at</code> 收口；仅计量自持 <code>meter_owns_unknown</code> 锁在最后一条清零时解锁，非自持锁保持不变。</li></ul>
+<h4>2. 计量回执状态转换与业务唯一键守卫表（闭环 <code>P1-03</code>）</h4>
+<div class="callout"><strong>传输幂等 vs 业务自然唯一键</strong>：HTTP/MQ 传输重试由 <code>Idempotency-Key</code> / Outbox <code>message_id</code> 兜底；业务事实唯一性由 <strong><code>(project_id, source_system, source_event_id, charge_item, provider, model_code)</code></strong> 强约束（同一自然键跨尝试重复投递恒幂等去重，绝不双计；已确认记录收到异值返 <code>409 USAGE_CONFLICT</code>）。</div>
+<p>|---|---|---|---|---|</p>
+<div class="table-wrap"><table><thead><tr><th>初始计量</th><th><code>mode == UNMANAGED</code></th><th><code>UNMANAGED_USAGE_ONLY</code></th><th>仅写 <code>usage_fact</code> 原始用量，<code>C/P/R</code> 不变，不查价、零凭证、零 <code>EV13</code></th><th>禁显 <code>¥0</code>；同自然键幂等</th></tr></thead><tbody><tr><td>初始计量</td><td><code>p07.seconds</code> 且 <code>quantity == null</code></td><td><code>PENDING_AUDIT</code></td><td>挂起等待审核补证，不按 <code>¥0</code> 结清、不释放预留、不发 <code>EV13</code></td><td>禁提前释放预留或写 <code>¥0</code></td></tr><tr><td><code>PENDING_AUDIT</code></td><td>审核补证提交有效数量（暂估或实耗）或标豁免</td><td><code>PROVISIONAL</code> / <code>CONFIRMED</code> / <code>UNPRICED</code> / <code>EXCLUDED</code></td><td>若豁免转 <code>EXCLUDED</code> 零扣费；若缺价转 <code>UNPRICED</code>；若暂估入 <code>P</code>；若确认查价校验 <code>&lt;=10^12</code> 入 <code>C</code> 发 <code>EV13</code></td><td>已转正后重投同值幂等、异值 <code>409 USAGE_CONFLICT</code></td></tr><tr><td>初始计量 / <code>PENDING_AUDIT</code></td><td>某计费项无 L1/L2 单价（<code>COST_TRACKING_ONLY</code> 或在途晚到）</td><td><code>UNPRICED</code></td><td><strong>按计费项独立处理</strong>：有价侧当场 <code>CONFIRMED</code>，仅缺价侧落 <code>UNPRICED</code>（禁显 <code>¥0</code>、&gt;24h 告警）</td><td>严禁整笔挂起漏记已定价侧</td></tr><tr><td><code>PROVISIONAL</code></td><td>收到最终实耗（含<strong>暂估下修</strong>：如暂估 <code>45.25</code> 转实耗 <code>30.00</code>）</td><td><code>CONFIRMED</code></td><td><strong>先全额冲回 <code>P -= 45.25</code>（<code>P</code> 归 0）</strong>，再按实耗 <code>30.00</code> 先核销 <code>reservation.remaining</code> 溢出扣 <code>A</code> 记 <code>C += 30.00</code>，剩余预留于核清时释放，同事务发唯一 <code>EV13</code></td><td>仅 <code>30.00</code> 进入 <code>C</code>；重复投递幂等零新增；异值 <code>409</code></td></tr><tr><td><code>PROVISIONAL</code></td><td>审核确认属缓存/已包含豁免</td><td><code>EXCLUDED</code></td><td><strong>全额冲回 <code>P -= p_prev</code></strong>，写 <code>meter_exclusion</code> 零扣费，<code>C</code> 不变，恢复对应预留额度待核清释放</td><td>零凭证、零 <code>EV13</code></td></tr><tr><td>取消核清 / 正常结束</td><td>取消（<code>L=1000, R=600</code>）或正常结束</td><td><code>202 RECONCILING</code> → <code>SETTLED</code>（<code>700</code> / <code>820</code>）</td><td>取消留 <code>100</code> 释 <code>300</code> 晚到 <code>120</code> → 确 <code>300</code>/预 <code>0</code>/可 <code>700</code>；正常确 <code>180</code> 释 <code>420</code> → 确 <code>180</code>/预 <code>0</code>/可 <code>820</code>；<code>UNKNOWN</code> 严禁清零 <code>R</code></td><td><code>503</code> 时客户端禁宣告成功；后台恢复后按原意图单次核清</td></tr></tbody></table></div>
+<h4>3. 耗尽单次停新（<code>dispatch.crossing</code> → <code>EVT-03a</code>）</h4>
+<ul><li>仅 <code>STRICT_BUDGET_CONTROL</code> 下当期有效 <code>FORMAL_BUDGET</code> 的真实消耗首次使可用额 <code>A</code> 由 <code>&gt; 0</code> 跨至 <code>&lt;= 0</code> 时，同事务写入 <code>dispatch.crossing</code>（<code>UNIQUE(project_id, account_id, account_version)</code> + <code>UNIQUE(project_id, usage_id)</code>）置 <code>stopped=true</code> 并单次发出 <code>EVT-03a: budget.exhausted</code>；冻结恰满、超预留但 <code>A&gt;0</code>、非强控与跟踪户永不触发，在途运行绝不中断。</li></ul>
+<h3 id="sec-4-4">4.4 五重防重扣、只追加不可变账本与 6 次失败转 DEAD 重投规则（<code>F109-V27-03</code>）</h3>
+<ol><li><strong>五重防重扣唯一索引（数据库层硬底线）</strong>：</li></ol>
+<p>   - 确认防重：<code>budget_confirm_once(project_id, usage_id) WHERE kind='CONFIRM'</code> + <code>UNIQUE(project_id, account_id, intent_key)</code>；</p>
+<p>   - 计量业务防重：<code>UNIQUE(project_id, source_system, source_event_id, charge_item, provider, model_code)</code>；</p>
+<p>   - 启动冻结防重：<code>UNIQUE(project_id, principal, task_id, client_request_id)</code> + <code>UNIQUE(project_id, run_id)</code>；</p>
+<p>   - 事件绑定防重：<code>finance_first_intent(project_id, event_type, aggregate_type, aggregate_id, aggregate_version) WHERE intent_id=event_id</code>；</p>
+<p>   - 释放防重：<code>UNIQUE(project_id, run_id, reservation_id)</code>。</p>
+<ol><li><strong>只追加防删改（<code>P15-AC-PURGE-LOCK</code>）</strong>：撤销全部运行时账号对历史账本表、原始用量事实表与审计表的 <code>DELETE / TRUNCATE / UPDATE</code> 权限；补计与后续冲正一律只追加。</li><li><strong>Outbox 首次 + 5 级退避（第 6 次转 DEAD/EXHAUSTED）与 P15-2 双键独立（对齐 <code>P1-01</code>）</strong>：</li></ol>
+<p>   - 首次投递失败后按 <code>5s → 30s → 120s → 600s → 1800s</code> 自动重试 5 次；<strong>第 3 次失败</strong>按 <code>(project_id, intent_id, delivery_segment)</code> 写 <code>delivery_alert</code> 告警；<strong>第 6 次失败</strong>耗尽转 <code>EXHAUSTED/DEAD</code>；</p>
+<p>   - P15-2 双告警键严格独立：<strong>死信告警（<code>dlq</code>）按事件维度触发</strong>，<strong>计量积压告警（<code>meter &gt; 5m</code>）按项目每 60 秒采样、严格大于 5 分钟触发、冷却 10 分钟</strong>；</p>
+<p>   - 人工补发（<code>API-12</code>）与自动重试互斥，仅获本项目授权 <code>USER</code> 身份 <code>SECURITY_ADMIN + BUDGET_REPLAY</code> 经 <code>verify_finance()</code> 单次授权，<strong>严禁 <code>op044</code> 重放财务计量</strong>；无权者直查回执返 <code>404</code> 零泄漏。</p>
+<h3 id="sec-4-5">4.5 存量无损迁移与 <code>0028</code> 迁移联动清单（闭环 <code>P1-02</code>）</h3>
+<ul><li><strong>M1（全量历史已开户 → 强控）</strong>：既有 <code>dispatch.budget_account</code> 任意历史记录（含正常/停派/到期）标为 <code>FORMAL_BUDGET</code>，回填 <code>STRICT_BUDGET_CONTROL</code>，保持原 <code>stopped</code> 态且不补发 <code>EVT-03a</code>。</li><li><strong>M2（从未开户存量项目 → 不管控）</strong>：从未建户存量项目回填 <code>UNMANAGED</code>。</li><li><strong>M3（新建项目默认 → 仅统计成本）</strong>：新建项目默认 <code>COST_TRACKING_ONLY</code> 并幂等建 <code>TRACKING_ACCOUNT</code>。</li><li><strong><code>0028</code> 迁移边界（保留已发布 <code>0022_p14_finance.sql</code> 零改动）</strong>：联动覆盖 <code>project_budget_policy</code>、<code>budget_account</code>（<code>account_kind</code> + 同项目正式户周期排斥索引）、<code>budget_start</code>（兼容 <code>NULL reservation</code> + 固化 <code>mode_at_start</code>）、<code>usage_fact</code>（分计费项自然唯一键）、<code>reprice_job_snapshot</code>（冻结快照表）、<code>global_price</code>（多维半开排斥索引 + <code>pricing_type</code>/<code>free_reason</code>/<code>discount_rate</code>）、旧签名兼容、列级权限、<code>RLS</code> 正反双路径、受限 <code>eval_api</code> <code>op022</code> <code>governed(ctx)</code> 兼容，以及条件安全的 <code>downgrade()</code> 升级回退。</li></ul>
+<h2 id="sec-5">5. 公开接口契约增量、纯 JSON 样例与基线变化对照</h2>
+<p>所有接口属公开业务接口（<code>PUBLIC_HTTP</code>），Pydantic 2 封闭模型均设为 <code>extra="forbid"</code>：</p>
+<ul><li><strong>项目级接口</strong>（<code>API-01/01a/01b/02/03/04/05/10/11/12</code>）：强带 <code>X-Project-Id</code>（UUID），写接口强带 <code>Idempotency-Key</code>。</li><li><strong>平台全局定价接口</strong>（<code>API-08</code>、<code>API-08b</code>）：属平台全局作用域，<strong>不强制 <code>X-Project-Id</code></strong>（写接口保留 <code>Idempotency-Key</code>），视图 4 单价台不依赖 <code>/budgets/projects</code> 返回 <code>200</code>。</li></ul>
+<h3 id="sec-5-1">5.1 核心接口增量一览</h3>
+<p>|---|---|---|---|</p>
+<div class="table-wrap"><table><thead><tr><th><code>API-01</code> / <code>API-01b</code></th><th><code>GET /api/v2/budgets/projects</code> &amp; <code>.../projects/{id}/policy</code></th><th>项目级（强带 <code>X-Project-Id</code>）</th><th>返回三模式、<code>mode_version</code>、<code>project_status</code>、<code>has_active_account</code>（仅当期有效正式户）、<code>accounts[]</code>（含 <code>PENDING_EFFECTIVE/ACTIVE/EXPIRED/TRACKING</code>）、项目汇总 <code>project_active_R/P</code>、按唯一 <code>usage_id</code> 汇总的 Token 总量与模型排行，以及<strong>仅当前项目只追加审计历史（观察点）</strong>；撤读仍返模式名、金额全 <code>null</code></th></tr></thead><tbody><tr><td><code>API-03</code></td><td><code>PATCH /api/v2/budgets/projects/{id}/settings</code></td><td>项目级（<code>X-Project-Id</code> + <code>Idempotency-Key</code>）</td><td>同模式保存预警线与参考上限（仅 <code>COST_TRACKING_ONLY</code> 可选且严格 <code>&gt;0</code>，传 <code>0</code> 拒 <code>422</code>；<code>STRICT/UNMANAGED</code> 传非空拒 <code>422</code>；<code>UNMANAGED</code> 改预警拒 <code>422</code>；无 <code>BUDGET_READ</code> 禁传并保留原值）；共享 <code>expected_version</code> CAS</td></tr><tr><td><code>API-10</code></td><td><code>PATCH /api/v2/budgets/projects/{id}/mode</code></td><td>项目级（<code>X-Project-Id</code> + <code>Idempotency-Key</code>）</td><td>跨模式切换；非编辑升模式 <code>403 PERMISSION_DENIED</code>；无降级权 <code>403 MODE_DOWNGRADE_FORBIDDEN</code>；无有效当期正式户 <code>422 BUDGET_ACCOUNT_REQUIRED</code>；周期外 <code>422 BUDGET_PERIOD</code>；耗尽 <code>422 BUDGET_BALANCE_EXHAUSTED</code>；全项目任一户 <code>R&gt;0/P&gt;0</code> 返 <code>409 ACTIVE_RESERVATIONS_EXIST</code>（无读权隐金额）；归档 <code>409 PROJECT_ARCHIVED</code></td></tr><tr><td><code>API-04</code> / <code>API-05</code></td><td><code>POST /api/v2/budgets/preflight</code> &amp; <code>.../reservations</code></td><td>项目级（强带 <code>X-Project-Id</code>；写带 <code>Idempotency-Key</code>）</td><td>分项估价与同事务重检（<code>503</code>/归档/正整数数量/单价/周期/可用额）；<code>EVALUATOR</code> 零余额反推；非强控 <code>reservation_id=null, R=0</code>；强控锁序冻结并逐 run 精确结算</td></tr><tr><td><code>API-08</code> / <code>API-08b</code></td><td><code>GET/POST /api/v2/budgets/prices</code> &amp; <code>GET .../price-models</code></td><td><strong>平台全局（不强制 <code>X-Project-Id</code>；写带 <code>Idempotency-Key</code>）</strong></td><td>仅独立 <code>PRICE_APPROVER</code> 可写；单发/CSV/JSON 批量（<code>&lt;=200</code> 条）/模板共用统一校验（免费说明 <code>&gt;=2</code> 字禁自动填、库内与批内半开交叠 <code>409 PRICE_CONFLICT</code>、零新增不推版本、单侧补价不与异向冲突）</td></tr><tr><td><code>API-11</code> / <code>API-12</code></td><td><code>POST .../usage/{usage_id}/reprice</code> &amp; <code>POST/GET .../deliveries/{id}/replay</code></td><td>项目级（<code>X-Project-Id</code> + <code>Idempotency-Key</code>）</td><td><code>API-11</code> 返 <code>202 REPRICING</code> 冻结快照并只追加投影（绝不回写旧行）；<code>UNKNOWN</code> 保留防重锁，同范围再提 <code>409 JOB_IN_PROGRESS</code>（无权者不泄他人作业号）；<code>API-12</code> 授权单次重投 <code>202 REPLAY_QUEUED</code>，无权列表隐藏且直查 <code>404</code></td></tr></tbody></table></div>
+<h3 id="sec-5-2">5.2 纯 JSON 样例（含精确 <code>403</code> vs <code>409</code> 错误分离）</h3>
+<p><strong>样例 1｜<code>API-08</code> 批量/单发斜杠模型多维输出单价</strong></p>
+<pre><code class="lang-json">{
+  &quot;charge_item&quot;: &quot;model.tokens.output&quot;,
+  &quot;provider&quot;: &quot;self-hosted-vllm&quot;,
+  &quot;model_code&quot;: &quot;qwen-max/trial&quot;,
+  &quot;pricing_type&quot;: &quot;PAID&quot;,
+  &quot;unit_price&quot;: &quot;20.000000&quot;,
+  &quot;per_units&quot;: 1000000,
+  &quot;discount_rate&quot;: &quot;0.85&quot;,
+  &quot;valid_from&quot;: &quot;2027-01-01T00:00:00Z&quot;,
+  &quot;valid_until&quot;: &quot;2027-04-01T00:00:00Z&quot;,
+  &quot;expected_version&quot;: 1
+}</code></pre>
+<p><strong>样例 2A｜项目负责人越权降级拒绝（<code>403 MODE_DOWNGRADE_FORBIDDEN</code>，零金额回显）</strong></p>
+<pre><code class="lang-json">{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;MODE_DOWNGRADE_FORBIDDEN&quot;,
+    &quot;message&quot;: &quot;仅获本项目授权的安全管理员可执行管控级别降级&quot;,
+    &quot;project_id&quot;: &quot;0194b8c0-0000-7000-8000-000000000003&quot;
+  }
+}</code></pre>
+<p><strong>样例 2B｜安全管理员带在途责任降级拒绝（<code>409 ACTIVE_RESERVATIONS_EXIST</code>，无 <code>BUDGET_READ</code> 时金额字段置 <code>null</code>）</strong></p>
+<pre><code class="lang-json">{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;ACTIVE_RESERVATIONS_EXIST&quot;,
+    &quot;message&quot;: &quot;该项目存在尚未核清的在途预留或暂计（含历史账户），请核清后再降级&quot;,
+    &quot;project_id&quot;: &quot;0194b8c0-0000-7000-8000-000000000003&quot;,
+    &quot;active_reserved_amount&quot;: null,
+    &quot;active_provisional_amount&quot;: null,
+    &quot;amounts_redacted&quot;: true
+  }
+}</code></pre>
+<p><strong>样例 3｜<code>EVT-02: usage.recorded</code>（现行四字段封闭 UUID <code>EV13</code>，<code>additionalProperties: false</code>）</strong></p>
+<pre><code class="lang-json">{
+  &quot;usage_id&quot;: &quot;0194b8c0-7a10-7000-8000-000000000042&quot;,
+  &quot;source_event_key&quot;: &quot;LLM-GW:RUN-109-01:ATT-1:CALL-42:input&quot;,
+  &quot;quantity&quot;: &quot;500000&quot;,
+  &quot;unit&quot;: &quot;token&quot;
+}</code></pre>
+<h3 id="sec-5-3">5.3 相对 <code>V2.6-R2</code> 与暂停中 <code>AIEV-350 TD-V1.0</code> 的保留项与变更项明细（闭环 <code>P1-02</code>）</h3>
+<p>|---|---|---|---|</p>
+<div class="table-wrap"><table><thead><tr><th><strong>参考预算上限字段</strong></th><th><code>reference_budget_limit</code>（正数，<code>null</code> 表清空，未传保原值）</th><th><strong>完整保留</strong> <code>reference_budget_limit</code>（严格 <code>&gt;0</code>，传 <code>0</code> 一律拒 <code>422 INVALID_REFERENCE_LIMIT</code>，严禁静默转为未设）</th><th>兼容既有契约；旧调用未传时保原值</th></tr></thead><tbody><tr><td><strong>耗尽升强控错误码</strong></td><td><code>422 BUDGET_BALANCE_EXHAUSTED</code></td><td><strong>保留</strong> <code>422 BUDGET_BALANCE_EXHAUSTED</code>（区分启动期 <code>409/422 BUDGET_BLOCKED</code> 与无当期有效正式户 <code>422 BUDGET_ACCOUNT_REQUIRED</code>）</td><td>单行精确定义，杜绝混码</td></tr><tr><td><strong>退强控在途冲突码</strong></td><td><code>409 ACTIVE_RESERVATIONS_EXIST</code></td><td><strong>保留</strong> <code>409 ACTIVE_RESERVATIONS_EXIST</code>，明确校验范围扩大至<strong>项目全部账户 <code>ΣR=0 &amp;&amp; ΣP=0</code></strong></td><td>封堵预开新户绕过旧户在途漏洞</td></tr><tr><td><strong>单价表与查价维度</strong></td><td>单一 <code>model.tokens</code></td><td>升级为 <code>model.tokens.input</code> / <code>model.tokens.output</code> + <code>provider</code> + <code>model_code</code> + 分项独立查价与补计</td><td>历史 <code>model.tokens</code> 保留只读供旧账本回查</td></tr><tr><td><strong>项目级审计观察点</strong></td><td><code>API-01b</code> 返回单项目审计历史</td><td><strong>保留并强化</strong>：视图 2 展示单项目全部配置、开户与 <code>403/409/422</code> 拒绝审计，按 <code>project_id</code> 强过滤</td><td>对齐 P15-1 <code>P15-AC-PURGE-LOCK</code></td></tr></tbody></table></div>
+<h2 id="sec-6">6. 高保真交互设计、无障碍与 6 项前端防呆约束</h2>
+<p>配套高保真可交互原型 <code>dist/p14-v2.7/index.html</code> 覆盖四业务主视图与真实多账户/多 run/分项定价引擎，全部演练与时间/故障注入控件收入底部折叠 <code>&lt;details&gt;</code> 演练台，并强制落实以下约束：</p>
+<ol><li><strong>异步中间态与 <code>UNKNOWN</code> 防重锁解耦</strong>：取消核清（<code>202 RECONCILING</code>）、缺价补计（<code>202 REPRICING</code> 冻结快照）与失败重投（<code>202 REPLAY_QUEUED</code>）先显琥珀中间态；查询失败置 <code>queryState=UNKNOWN</code> 但保留后台 <code>execState</code> 防重锁（同范围再提拒 <code>409 JOB_IN_PROGRESS</code>、绝不建第二在途单），<code>UNKNOWN</code> 严禁清零 <code>R</code> 或写 <code>¥0</code>；支持多作业并发轮询至最后一个授权作业到达终态。</li><li><strong>角色切换首帧彻底清零（<code>clearTransientUi()</code>）</strong>：切角色 0ms 清空全部 Toast、关闭并清空全部弹窗 DOM、<strong>清空全部隐藏视图 DOM</strong>、清空跨角色草稿与设置变更原因、按主体裁剪导航与可见项目；无权深链 <code>#pricing</code>/<code>#v4</code> 自动收口回 <code>#v1</code> 弹 <code>403</code>。</li><li><strong>跨任务、跨 run 与按主体强绑定</strong>：同户多 run 严格保留当前所选 <code>run_id</code>（重绘绝不自动切换目标）；草稿按 <code>(principal_id, project_id)</code> 隔离；缺价时无定价权发起人通过真实剪贴板 API 复制缺价清单（仅在真实成功时报已复制，失败提供可手选只读框禁假成功）。</li><li><strong>同源按主体鉴权（零泄漏）</strong>：列表、详情、回执、冲突 <code>409</code> 与通知均按 <code>principal_id + project_scope</code> 同源鉴权（双主体 <code>PRICE_APPROVER</code> A/B 互不可见他人作业），无权隐藏列表项且直查返 <code>404</code> 零泄漏。</li><li><strong>全 7 个写入口共用严格版本与输入校验</strong>：开户（<code>API-01a</code>）、设置（<code>API-03</code>）、模式切换（<code>API-10</code>）、单价单发（<code>API-08</code>）、批量/模板导入（<code>API-08</code>）、补计（<code>API-11</code>）、重投（<code>API-12</code>）全部共用 <code>guardWriteAction</code>（<code>503</code> + 归档）与 <code>validateExpectedVersion</code>（空/<code>-99</code>/非整数 <code>422</code>、过期 <code>409</code>）。</li><li><strong>无障碍焦点陷阱、对比度与 6 视口零裁切</strong>：全部 6 类弹窗实现双向 <code>Tab</code> / <code>Shift+Tab</code> 焦点循环（逆向 Tab 绝不逃逸至背景按钮）与 <code>Esc</code> 精确回焦原触发钮；主要绿色/品牌按钮对比度 <code>&gt;= 5.4:1</code>（<code>#047857</code> / <code>#0f766e</code> 配白字）；提示条位于常规流顶部绝不遮挡流水行；<code>320/375/768/1024/1280/1440px</code> 全部视口主区与真实控件右缘严格 <code>&lt;= 视口宽</code>。</li></ol>
+<h2 id="sec-7">7. 安全与异常错误码精确对照表（逐码单行，绝不混写）</h2>
+<p>|---|---|---|---|</p>
+<div class="table-wrap"><table><thead><tr><th><code>403</code></th><th><code>PERMISSION_DENIED</code></th><th>非编辑角色升级模式、纯审批员尝试启动任务、无单价权调用 <code>API-08</code>、无重投权调用 <code>API-12</code></th><th>零写入，写只追加拒绝审计</th></tr></thead><tbody><tr><td><code>404</code></td><td><code>NOT_FOUND</code></td><td>跨项目越权查询、他人查询补计/重投回执或不存在对象</td><td>隐藏对象存在性，零泄漏作业号/金额/凭证</td></tr><tr><td><code>409</code></td><td><code>PROJECT_ARCHIVED</code></td><td>对已归档项目调用开户（<code>API-01a</code>）、改预警（<code>API-03</code>）、切模式（<code>API-10</code>）或启动（<code>API-05</code>）</td><td>零写入，写拒绝审计</td></tr><tr><td><code>409</code></td><td><code>VERSION_CONFLICT</code></td><td>写请求 <code>expected_version</code> 与服务端现行版本不一致</td><td>零覆写，保留草稿，提示刷新最新配置</td></tr><tr><td><code>409</code></td><td><code>ACTIVE_RESERVATIONS_EXIST</code></td><td>脱离 <code>STRICT</code> 时项目全部账户汇总存在 <code>ΣR &gt; 0</code> 或 <code>ΣP &gt; 0</code>（含旧户未核清）</td><td>拒绝降级；无 <code>BUDGET_READ</code> 时金额脱敏为 <code>null</code></td></tr><tr><td><code>409</code></td><td><code>OPENING_CONFLICT</code></td><td>正式开户同键异额度/异周期/异来源，或与同项目已有正式户周期 <code>[cycle_start, cycle_end)</code> 交叠</td><td>拒绝建户，原账户不受影响</td></tr><tr><td><code>409</code></td><td><code>PRICE_CONFLICT</code></td><td>单发或批量导入与库内或同批内同 <code>(charge_item, provider, model_code)</code> 区间 <code>[valid_from, valid_until)</code> 重叠</td><td>定位行号，整批原子回滚零新增</td></tr><tr><td><code>409</code></td><td><code>USAGE_CONFLICT</code></td><td>对已确认计量收到同自然键异值报文</td><td>拒覆写原凭证与 P08，转异常核查队列</td></tr><tr><td><code>409</code></td><td><code>JOB_IN_PROGRESS</code></td><td>对同一 <code>scope_key</code> 在已有在途或 <code>UNKNOWN</code> 作业期间重复提交补计/重投</td><td>拒建第二在途单；<strong>无权者不回显他人作业号</strong></td></tr><tr><td><code>409</code></td><td><code>AMOUNT_RANGE</code></td><td>任一模式（含仅统计成本）计价金额超过 <code>10^12</code> 上限</td><td>写入前硬拦，零账本写入</td></tr><tr><td><code>422</code></td><td><code>INVALID_EXPECTED_VERSION</code></td><td><code>expected_version</code> 为空、负数（如 <code>-99</code>）或非正整数</td><td>零建作业或回执，聚焦修正</td></tr><tr><td><code>422</code></td><td><code>INVALID_LIMIT</code> / <code>INVALID_CYCLE</code></td><td>正式开户额度为空/<code>&lt;=0</code>，或 <code>cycle_start &gt;= cycle_end</code>/非法日期</td><td>零建户</td></tr><tr><td><code>422</code></td><td><code>INVALID_REFERENCE_LIMIT</code></td><td>参考上限 <code>&lt;= 0</code>（含 <code>0</code>），或在 <code>STRICT</code>/<code>UNMANAGED</code> 传入非空参考上限</td><td>零写入，严禁将 <code>0</code> 静默置空</td></tr><tr><td><code>422</code></td><td><code>WARNING_NOT_APPLICABLE_IN_UNMANAGED</code></td><td>对 <code>UNMANAGED</code> 项目修改预警阈值</td><td>零写入</td></tr><tr><td><code>422</code></td><td><code>BUDGET_ACCOUNT_REQUIRED</code></td><td>升强控时无当期有效 <code>FORMAL_BUDGET</code>（含未开户、仅跟踪户、仅预开未来户 <code>PENDING_EFFECTIVE</code>）</td><td>拒升强控</td></tr><tr><td><code>422</code></td><td><code>BUDGET_PERIOD</code></td><td>当前日期早于 <code>cycle_start</code> 或晚于等于 <code>cycle_end</code> 时尝试启动预占或升强控</td><td>拒启/拒升，账户与 run 不变</td></tr><tr><td><code>422</code></td><td><code>BUDGET_BALANCE_EXHAUSTED</code></td><td>正式预算户可用额 <code>A &lt;= 0</code> 或已停派时尝试升强控</td><td>拒升强控</td></tr><tr><td><code>422</code></td><td><code>BUDGET_BLOCKED</code> / <code>BUDGET_INSUFFICIENT</code></td><td>强控启动时已停派或可用额不足本次预估上限</td><td>拒启并保留草稿，零写账</td></tr><tr><td><code>422</code></td><td><code>CHANGE_REASON_REQUIRED</code></td><td>降级原因去空白后少于 5 个字符</td><td>拒降级</td></tr><tr><td><code>422</code></td><td><code>INVALID_TOKEN_QUANTITY</code></td><td>FE08 预检/启动 Token 数量为空、0、负数或小数</td><td>拒预检/拒启</td></tr><tr><td><code>422</code></td><td><code>PRICE_MISSING</code> / <code>PRICE_METADATA_MISSING</code></td><td>强控缺单侧/双侧有效单价，或计量缺规范厂商/模型元数据</td><td>强控硬拦并指明缺失侧；仅统计落 <code>UNPRICED</code></td></tr><tr><td><code>422</code></td><td><code>INVALID_PRICE_ROW</code> / <code>DEVICE_BILLING_DISABLED_V1</code></td><td>空免费说明、通配 <code>*</code> 设免费、折扣越界 <code>(0,2]</code>、超 6 位小数、超 200 条、非法日期或提交设备计费项</td><td>定位行号，整批原子零新增</td></tr><tr><td><code>503</code></td><td><code>BUDGET_SERVICE_UNAVAILABLE</code></td><td>预算依赖不可用</td><td>全三模式全部写入口（含开户/结算/批导/补计/重投）fail-closed 拦截，暂停轮询且手动刷新不推进同步时间</td></tr></tbody></table></div>
+<h2 id="sec-8">8. 验收标准与全量追溯（20 项操作 ↔ 28 条验收，93 对 100% 对称）</h2>
+
+<h3 id="sec-8-1">8.1 操作映射表（20 项 · 唯一真源 `P14-1_V2.7-R4_operations.csv`）</h3>
+<div class="filter-bar">
+  <input id="opSearch" type="search" placeholder="筛选动作 ID、接口路径、错误码或守卫条件..." aria-label="筛选操作映射表" oninput="filterTable('opTable','opSearch','opCount')"/>
+  <span class="count-pill" id="opCount">显示 20 / 20 项</span>
+</div>
+<div class="table-wrap"><table id="opTable"><thead><tr><th>动作ID</th><th>页面或后台入口</th><th>操作ID或事件</th><th>HTTP方法</th><th>路径或契约来源</th><th>生效批次</th><th>调用身份与守卫</th><th>输入输出与版本</th><th>错误与恢复</th><th>验收ID</th></tr></thead><tbody><tr><td>P14-ACT-01</td><td>视图1 /budgets</td><td>API-01 (budgetProjects)</td><td>GET</td><td>/api/v2/budgets/projects (项目级 · 强制头 X-Project-Id)</td><td>B2/V2.7-R4</td><td>当前登录主体+项目成员；SECURITY_ADMIN 仅读显式授权项目；独立 PRICE_APPROVER 按 D-02 返 403；撤 BUDGET_READ 仍返模式名但金额返 null；先按主体与范围裁剪再聚合</td><td>出: budget_control_mode, mode_version, project_status, has_active_account(仅周期内有效 FORMAL_BUDGET), active_account_id, accounts[], project_active_R/P, reference_budget_limit, warning_percent, amounts_redacted, L/C/P/R/A, unique_token_totals, model_ranking</td><td>撤成员即时清缓存返回空态；503 阻断；撤读零金额泄漏</td><td>AC-V2-01;AC-V2-10;AC-V2-16;AC-V2-21;AC-V2-26;AC-V2-28</td></tr><tr><td>P14-ACT-02</td><td>视图1 费用流水</td><td>API-02 (budgetLedger)</td><td>GET</td><td>/api/v2/budgets/projects/{id}/ledger (项目级 · 强制头 X-Project-Id)</td><td>B1/B2/V2.7-R4</td><td>项目成员/负责人/获本项目授权 SECURITY_ADMIN/VIEWER（独立 PRICE_APPROVER 无业务账单权返 403；撤 BUDGET_READ 遮蔽金额；按主体+项目裁剪）</td><td>出: 非设备用量事实与关联凭证+account_id+run_id+mode+state(UNMANAGED_USAGE_ONLY/UNPRICED/PENDING_AUDIT/PROVISIONAL/CONFIRMED/EXCLUDED)+provider+model_code+charge_item+price_match_level+ledger_entry_id+UUID usage_id</td><td>无权返回 403/404 隐藏存在性；503 阻断</td><td>AC-V2-04;AC-V2-10;AC-V2-17;AC-V2-23;AC-V2-27;AC-V2-28</td></tr><tr><td>P14-ACT-03</td><td>视图2 项目设置预警/参考线</td><td>API-03 (budgetSettings)</td><td>PATCH</td><td>/api/v2/budgets/projects/{id}/settings (项目级 · 强制头 X-Project-Id + Idempotency-Key)</td><td>B2/V2.7-R4</td><td>本项目 PROJECT_OWNER 或获本项目授权 SECURITY_ADMIN（禁 EVALUATOR/PRICE_APPROVER/TECHNICAL/VIEWER）；归档 409；503 阻断；UNMANAGED 禁改预警线 422</td><td>入: expected_version(共享 mode_version), warning_percent(1..100), reference_budget_limit(仅 COST_TRACKING_ONLY 可选且严格 &gt;0；传 0 拒 422；无 BUDGET_READ 严禁回传)</td><td>缺/负/非整数版本 422；版本冲突 409；参考上限 &lt;=0 拒 422；UNMANAGED 改预警拒 422；归档 409；无权 403（全写拒绝审计）</td><td>AC-V2-11;AC-V2-15;AC-V2-18;AC-V2-19;AC-V2-21;AC-V2-26</td></tr><tr><td>P14-ACT-04</td><td>视图3 任务预检 FE08</td><td>API-04 (budgetEstimate)</td><td>POST</td><td>/api/v2/budgets/preflight (项目级 · 强制头 X-Project-Id)</td><td>B2/V2.7-R4</td><td>项目启动权主体（EVALUATOR/PROJECT_OWNER；纯 SECURITY_ADMIN/TECHNICAL/VIEWER/PRICE_APPROVER 不可启动）；校验正整数 Token 数量（&lt;=0/空/小数拒 422）；503 全阻断</td><td>入: 冻结 cost_policy(P01 绑定 provider+model_code+正整数估算 input/output tokens 与 p07 工时)；出: quote_id, allowed, budget_control_mode, reservation_required, [min,max], missing_items[], price_match_level, warning_code（EVALUATOR 零余额反推）</td><td>STRICT 单/双侧缺价 PRICE_MISSING、缺元数据 PRICE_METADATA_MISSING、周期外 BUDGET_PERIOD、耗尽 BUDGET_BLOCKED；503 fail-closed</td><td>AC-V2-02;AC-V2-17;AC-V2-18;AC-V2-23;AC-V2-24;AC-V2-27</td></tr><tr><td>P14-ACT-05</td><td>视图3 启动冻结/放行与逐 run 核清</td><td>API-05 (budgetStart / settle)</td><td>POST</td><td>/api/v2/budgets/reservations (项目级 · 强制头 X-Project-Id + Idempotency-Key)</td><td>B2/V2.7-R4</td><td>项目启动权+未撤派发权+未取消+未归档+非 503（三模式同事务重检，含正整数数量/单价/周期 [cycle_start,cycle_end)/可用额/待核；拒绝时零写账）</td><td>入: client_request_id, task_id, manifest_id, quote_id；出: run_id, budget_control_mode, account_id(当前有效 FORMAL 或 TRACKING), reservation_id(非强控 null), frozen_amount(非强控 null), price_refs</td><td>余额不足 BUDGET_INSUFFICIENT 保草稿；周期外 BUDGET_PERIOD；非法数量 422；归档 409；503 阻断禁静默降级</td><td>AC-V2-02;AC-V2-03;AC-V2-13;AC-V2-17;AC-V2-18;AC-V2-25;AC-V2-27</td></tr><tr><td>P14-ACT-06</td><td>视图4 多维单价版本配置台</td><td>API-08 (budgetPrices / budgetPublish)</td><td>GET/POST</td><td>/api/v2/budgets/prices (平台全局作用域 · 不强制 X-Project-Id；写强制 Idempotency-Key)</td><td>B1/V2.7-R4</td><td>仅独立全局 PRICE_APPROVER（遵 D-02 与 SECURITY_ADMIN 互不兼授，无需业务项目权限，不依赖 /budgets/projects 200）；503 禁单发与批量导入</td><td>入: charge_item(model.tokens.input/output/p07.seconds), provider(小写ASCII), model_code(支持斜杠精确ID或*正价兜底), pricing_type(PAID/FREE_INCLUDED), unit_price(&lt;=6位小数), discount_rate((0,2]), free_reason(FREE_INCLUDED必填&gt;=2非空字，严禁自动填默认值), [valid_from,valid_until)合法ISO日期, expected_version；支持 RFC-4180 CSV 与 JSON 数组批量导入(&lt;=200条)</td><td>无权 403；空说明/通配免费/非法日期/非法折扣/7位小数/&gt;200条/非法版本 422；版本过期或库内/批内交叠 409 PRICE_CONFLICT；超金额上限 409 AMOUNT_RANGE；503 阻断</td><td>AC-V2-05;AC-V2-06;AC-V2-10;AC-V2-23;AC-V2-24;AC-V2-26;AC-V2-27;AC-V2-28</td></tr><tr><td>P14-ACT-07</td><td>后台计量消费(非设备分项多维入账)</td><td>model/p07.usage.reported</td><td>EVENT</td><td>签名计量 Outbox → P14 Settlement Inbox</td><td>B1/B2/V2.7-R4</td><td>受控内部源+验签（V1 严禁消费设备 EVT-01；P12 保留原签名身份不二次造单）；分计费项（input/output/p07）独立匹配、确认、待价与去重</td><td>入: usage_id(UUID), source_system, source_event_id, charge_item(input/output/p07), provider, model_code, quantity, unit, occurred_at, state, cache_hit, included</td><td>L1→L2→L3 分项查价无匹配落 UNPRICED 禁显 ¥0 且超 24h 告警 PRICE_APPROVER；已确认异值 409 USAGE_CONFLICT；超上限 409 AMOUNT_RANGE</td><td>AC-V2-04;AC-V2-05;AC-V2-14;AC-V2-17;AC-V2-18;AC-V2-23;AC-V2-24;AC-V2-25;AC-V2-27</td></tr><tr><td>P14-ACT-08</td><td>后台出站 P08(非设备 EV13)</td><td>EVT-02 usage.recorded (EV13)</td><td>EVENT</td><td>events.schema.json:1491-1575 (封闭四字段 UUID)</td><td>B1/B2/V2.7-R4</td><td>仅 COST_TRACKING_ONLY(TRACKING/FORMAL) 与 STRICT_BUDGET_CONTROL 确认写 budget_ledger(CONFIRM) 后同事务写 Outbox + finance_binding</td><td>四字段封闭载荷: usage_id(UUID), source_event_key, quantity(str), unit（凭证/单价/provider 经 usage_id 投影回查）</td><td>第 3 次失败按项目+意图+投递段写 delivery_alert 告警 P15-2；P15-2 双告警键（dlq 与 meter &gt; 5m）独立</td><td>AC-V2-04;AC-V2-15;AC-V2-17;AC-V2-18;AC-V2-25;AC-V2-27</td></tr><tr><td>P14-ACT-09</td><td>后台耗尽停新</td><td>EVT-03a budget.exhausted</td><td>EVENT</td><td>events.schema.json:1591 (现行复用)</td><td>B2/V2.7-R4</td><td>仅 STRICT_BUDGET_CONTROL 下当前有效 FORMAL_BUDGET 真实消耗使 A 由 &gt;0 首次跨至 &lt;=0 时单次写入 dispatch.crossing 并触发</td><td>必填: usage_id, account_id, work_id(可空)；经 dispatch.checked_stop() 校验</td><td>存量耗尽迁移与同口径重开均保持原 stopped 不清零且不补发增量 EVT-03a</td><td>AC-V2-07;AC-V2-18;AC-V2-19;AC-V2-25</td></tr><tr><td>P14-ACT-10</td><td>FE08⑤ 联合派发门控</td><td>P02 三步门控聚合</td><td>INTERNAL</td><td>P02(AIEV-5) 调用 P14-1 + P14-2(AIEV-163)</td><td>B2/V2.7-R4</td><td>步骤1 查权限/未取消/非503(三模式必查)+强控预算→步骤2 取物理台架 HIL-03 单资源租约(三模式必查)→步骤3 终检最多派一次</td><td>按 (project_id,run_id,attempt_id,pause_version) 幂等；各项目计数独立；他项占机显 LEASED_OTHER 隐占用方</td><td>503 阻断确认；无权/归档 403/409</td><td>AC-V2-09;AC-V2-17;AC-V2-18;AC-V2-22</td></tr><tr><td>P14-ACT-11</td><td>V1 留空(增额审批)</td><td>API-06/07/09 &amp; EVT-03b</td><td>N/A</td><td>V1 留空至后续版本（DB 保留 ADJUST_LIMIT 审批人≠申请人防自批 CHECK）</td><td>V2/后续</td><td>V1 不开放任何预算增额、直接调额或 OA/飞书审批入口</td><td>留空占位</td><td>V1 无入口不触发</td><td>AC-V2-08</td></tr><tr><td>P14-ACT-12</td><td>V2 预留(设备计费)</td><td>EVT-01 resource.usage.reported</td><td>EVENT</td><td>方案 B 转 V2（V1 禁用）</td><td>V2</td><td>V1 禁用：资源池不投递、P14-1 不消费，设备 EVT-01/账单/EV13 恒为 0</td><td>留待 V2 裁决 D-03</td><td>V1 不触发</td><td>AC-V2-12</td></tr><tr><td>P14-ACT-13</td><td>视图2 项目设置→预算与成本(查询)</td><td>API-01b (budgetPolicy)</td><td>GET</td><td>/api/v2/budgets/projects/{id}/policy (项目级 · 强制头 X-Project-Id)</td><td>V2.7-R4</td><td>项目成员/负责人/获本项目授权 SECURITY_ADMIN/VIEWER（仅 AIEV-259 ③④⑤ 项目级；独立 PRICE_APPROVER 返 403）</td><td>出: budget_control_mode, mode_version, project_status, has_active_account(仅周期内有效 FORMAL), accounts[](含 PENDING_EFFECTIVE/ACTIVE/EXPIRED/TRACKING), project_active_R/P, reference_budget_limit, warning_percent + 仅当前项目审计历史</td><td>未授权项目 403/404 隐藏存在性；503 阻断</td><td>AC-V2-16;AC-V2-21;AC-V2-26</td></tr><tr><td>P14-ACT-14</td><td>视图2 项目设置→预算与成本(向上收紧)</td><td>API-10 (budgetMode · 升级)</td><td>PATCH</td><td>/api/v2/budgets/projects/{id}/mode (项目级 · 强制头 X-Project-Id + Idempotency-Key)</td><td>V2.7-R4</td><td>本项目 PROJECT_OWNER 或获本项目授权 SECURITY_ADMIN（非编辑角色返 403 PERMISSION_DENIED）；归档 409；503 阻断</td><td>入: budget_control_mode, expected_version(共享 CAS), change_reason(选填), 透传 reference_budget_limit(仅 COST_TRACKING_ONLY 且有 BUDGET_READ 且 &gt;0) &amp; warning_percent</td><td>无有效当前正式户 422 BUDGET_ACCOUNT_REQUIRED；周期外 422 BUDGET_PERIOD；A&lt;=0 或已停派 422 BUDGET_BALANCE_EXHAUSTED；归档/版本冲突 409；非法版本 422</td><td>AC-V2-19;AC-V2-21;AC-V2-26</td></tr><tr><td>P14-ACT-15</td><td>视图2 项目设置→预算与成本(向下放宽/降级)</td><td>API-10 (budgetMode · 降级)</td><td>PATCH</td><td>/api/v2/budgets/projects/{id}/mode (项目级 · 强制头 X-Project-Id + Idempotency-Key)</td><td>V2.7-R4</td><td>仅获本项目授权 SECURITY_ADMIN（遵 D-02 与 PRICE_APPROVER 互不兼授；PROJECT_OWNER 返 403 MODE_DOWNGRADE_FORBIDDEN）；归档 409；503 阻断</td><td>入: budget_control_mode, expected_version(共享 CAS), change_reason(去空白&gt;=5字必填), 透传参考线/预警线；按项目全账户强校验 ΣR=0 且 ΣP=0（预开新户绝不绕过旧户在途责任）</td><td>全项目任一账户在途 R&gt;0 或 P&gt;0 返 409 ACTIVE_RESERVATIONS_EXIST(无 BUDGET_READ 严禁回显金额)；缺因 422；越权 403；归档/并发 409</td><td>AC-V2-20;AC-V2-21;AC-V2-26</td></tr><tr><td>P14-ACT-16</td><td>后台初始化迁移(三模式+多维单价+双账户+补计快照)</td><td>MIGRATION-V27 (0028)</td><td>SQL</td><td>应用仓 Alembic 0028 + 部署仓 grants/check/verify/assembly (INIT-01~08)</td><td>V2.7-R4</td><td>严格遵循 INIT-01~08 空库首装+幂等重跑+上版升级+RLS 正反双路径；严禁修改已发 0022_p14_finance.sql</td><td>新建 project_budget_policy、reprice_job_snapshot；扩 budget_account.account_kind 与区间排斥约束；扩 budget_start(NULL reservation + mode_at_start)；扩 usage_fact 分项唯一键与 global_price 多维半开排斥索引；全量已开户回填 STRICT</td><td>升级失败可安全回滚不破坏既有 0022 账本、旧签名与停派状态</td><td>AC-V2-22;AC-V2-23;AC-V2-25</td></tr><tr><td>P14-ACT-17</td><td>视图4 模型价格元数据目录与缺价待补清单</td><td>API-08b (budgetPriceModels)</td><td>GET</td><td>/api/v2/budgets/price-models (平台全局作用域 · 不强制 X-Project-Id；只读目录)</td><td>V2.7-R4</td><td>独立全局 PRICE_APPROVER（不依赖业务项目权限与 /budgets/projects 200）及受控内部预检/计量查询；不开放外网直连爬虫</td><td>出: 已登记 P01 adapter/connector/scorer 绑定的规范 (provider, model_code) 列表 + 分项(input/output) L1/L2 覆盖状态 + 脱敏 UNPRICED 元数据清单；支持 RFC-4180 CSV 与 JSON 预览导入</td><td>503 阻断刷新且不推进同步时间</td><td>AC-V2-23;AC-V2-24;AC-V2-26</td></tr><tr><td>P14-ACT-18</td><td>视图4 缺价补计与待核转正(冻结快照)</td><td>API-11 (budgetReprice / Backfill)</td><td>POST</td><td>/api/v2/budgets/usage/{usage_id}/reprice (项目级 · 强制头 X-Project-Id + Idempotency-Key；全局 UNPRICED 补计按主体授权脱敏触发)</td><td>V2.7-R4</td><td>UNPRICED 补计可由授权 PRICE_APPROVER 或获项目授权 SECURITY_ADMIN 经确认弹窗触发；作业列表/详情/冲突/通知按主体 principal_id + 授权范围同源鉴权（同角色双人零泄漏）</td><td>入: usage_id(UUID) 或 scope_key, expected_version；出: 202 ACK(REPRICING 琥珀中间态，受理即冻结 snapshot_items[usage_id,account_id,mode_at_start,occurred_at])→轮询终态(只追加新 CONFIRM 投影 + LED-* + EV13，绝不改旧事实行，绝不混入受理后新增行)</td><td>非法版本 422；过期版本 409；在途/UNKNOWN 同范围重提 409 JOB_IN_PROGRESS；仍缺单价 422 PRICE_MISSING；异值冲突 409 USAGE_CONFLICT；503 阻断；无权 404/403</td><td>AC-V2-05;AC-V2-14;AC-V2-24;AC-V2-25;AC-V2-26;AC-V2-28</td></tr><tr><td>P14-ACT-19</td><td>视图4 失败投递人工重投与回执查询</td><td>API-12 (budgetReplay &amp; Receipt)</td><td>POST/GET</td><td>/api/v2/budgets/deliveries/{checkpoint_id}/replay &amp; /receipt (项目级 · 强制头 X-Project-Id + Idempotency-Key)</td><td>B2/V2.7-R4</td><td>仅获本项目授权 USER 身份 SECURITY_ADMIN 且持 BUDGET_REPLAY（经 verify_finance() 核验）；列表、详情、冲突与回执同源按 principal_id + 项目范围鉴权，无权者隐藏且直查 404</td><td>入: expected_version, replay_reason；出: 202 ACK(REPLAY_QUEUED) + 新绑定 event_id(intent_id 指向首笔)；终态 DONE 后禁重发</td><td>非法版本 422；过期版本 409；无权列表隐藏且直查回执 404 零泄漏；503 暂停轮询不推进同步时间</td><td>AC-V2-14;AC-V2-15;AC-V2-25;AC-V2-26</td></tr><tr><td>P14-ACT-20</td><td>视图2 正式预算户开立与预开周期管理</td><td>API-01a (budgetAccountOpen)</td><td>POST</td><td>/api/v2/budgets/projects/{id}/accounts (项目级 · 强制头 X-Project-Id + Idempotency-Key)</td><td>B2/V2.7-R4新增</td><td>本项目 PROJECT_OWNER 或获本项目授权 SECURITY_ADMIN（禁 EVALUATOR/PRICE_APPROVER/TECHNICAL/VIEWER）；归档项目一律 409 PROJECT_ARCHIVED；503 阻断</td><td>入: account_key, source, limit_amount(&gt;0必填，空/&lt;=0拒422), cycle_start, cycle_end(合法日期且 cycle_start &lt; cycle_end), warning_percent, expected_version；出: account_id, account_kind=FORMAL_BUDGET, effective_status(PENDING_EFFECTIVE/ACTIVE/EXPIRED), L/C/P/R/A</td><td>空额/非正额/非法周期 422；异基或周期重叠 409 OPENING_CONFLICT；归档 409 PROJECT_ARCHIVED；非法版本 422；过期版本 409；503 阻断</td><td>AC-V2-01;AC-V2-19;AC-V2-20;AC-V2-26</td></tr></tbody></table></div>
+
+<h3 id="sec-8-2">8.2 验收追溯矩阵（28 条 · 唯一真源 `P14-1_V2.7-R4_acceptance.csv`）</h3>
+<div class="filter-bar">
+  <input id="tcSearch" type="search" placeholder="筛选验收 ID（如 AC-V2-01..28）、场景、反例或状态..." aria-label="筛选验收追溯矩阵" oninput="filterTable('tcTable','tcSearch','tcCount')"/>
+  <span class="count-pill" id="tcCount">显示 28 / 28 条</span>
+</div>
+<div class="table-wrap"><table id="tcTable"><thead><tr><th>验收ID</th><th>来源版本与条款</th><th>场景ID</th><th>页面ID或后台观察点</th><th>动作ID</th><th>接口或事件</th><th>操作步骤</th><th>预期界面与状态</th><th>写入与禁止副作用</th><th>优先级</th><th>执行状态</th></tr></thead><tbody><tr data-prio="P0"><td>AC-V2-01</td><td>V2.5-R4 AC-V2-01 + R2 P0-03</td><td>SC-04</td><td>视图1 /budgets &amp; 视图2 开户弹窗</td><td>P14-ACT-01;P14-ACT-20</td><td>API-01 / API-01a</td><td>①空额开户；②同口径幂等重开(含已停派户)；③异额/交叠区间开户；④预开 2027 Q1 未来户并验边界日(2026-12-31/2027-01-01/2027-04-01)；⑤核验 A=L-C-P-R</td><td>①空额 422；②同口径幂等不解 stopped；③异基/交叠 409 OPENING_CONFLICT；④未来户仅在 [cycle_start,cycle_end) 内有效，开始前/到期日均不可花用；⑤正式户 A=L 不被旧追踪户冲减</td><td>重复开户不建第二户；预开户绝不替换当前有效户；归档项目开户拒 409</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-02</td><td>V2.5-R4 AC-V2-02 + R2 P0-04</td><td>SC-04</td><td>视图3 FE08 预检与启动</td><td>P14-ACT-04;P14-ACT-05</td><td>API-04/05</td><td>①改任一 FE08 参数核旧报价失效；②测非法数量 422；③测缺价/周期外/超额/503 硬阻断；④测同键连点及缩减范围旧键重放</td><td>非法数量 422、缺价/周期外/耗尽/503 禁用或同事务拒绝启动；同键恒回首次冻结回执</td><td>拒绝时零写账零改 R；设备未定价不阻断；禁覆写旧回执；多运行隔离</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-03</td><td>V2.5-R4 AC-V2-03</td><td>SC-04</td><td>后台 reservations</td><td>P14-ACT-05</td><td>API-05</td><td>并发发起两笔冻结请求</td><td>固定锁序仅 1 笔成功，另一笔 BUDGET_INSUFFICIENT 保留草稿</td><td>A 绝不为负，草稿不丢失</td><td>P0</td><td>未验证(待后端实机)</td></tr><tr data-prio="P0"><td>AC-V2-04</td><td>V2.5-R4 AC-V2-04(方案B)</td><td>SC-02</td><td>视图1流水+P08</td><td>P14-ACT-02;P14-ACT-07;P14-ACT-08</td><td>非设备多维计量→EVT-02 EV13</td><td>分向入账→重投幂等→查四字段 UUID EV13→查设备计数</td><td>1 计量=1 凭证=1 次 P08 更新；设备 EVT-01/账单/EV13=0</td><td>严禁发设备 EV13；EV13 严守四字段封闭载荷</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-05</td><td>V2.5-R4 AC-V2-05 + R2 P0-07</td><td>SC-02</td><td>视图4异常队列+单价台</td><td>P14-ACT-06;P14-ACT-07;P14-ACT-18</td><td>API-08/11</td><td>入账缺价→受理 API-11 冻结快照(202)→受理后新增第 3 条→补发单价并推进终态</td><td>仅补冻结的原 2 条、第 3 条保留 UNPRICED；原追踪户补计只落原户绝不扣新正式户；旧事实行逐字段零改写</td><td>不重定价历史已入账记录；绝不回写旧事实字段；非法版本 422 零建作业</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-06</td><td>V2.5-R4 AC-V2-06 + D-02 + R2 P0-06</td><td>SC-05</td><td>视图4单价配置台</td><td>P14-ACT-06</td><td>API-08(全局免项目头)</td><td>①免 X-Project-Id 单发与批量导入；②测通配免费/空说明/非法日期/折扣越界/7位小数/超 10^12 拒收；③测批内交叉时段整批 409 回滚；④测首尾相接允许；⑤测 5000/20000 半偶舍入得 ¥0.02</td><td>单发/模板/批量统一校验零绕过；斜杠模型准确识别；半偶舍入得 ¥0.02；混合批任一行非法定位行号全批零新增</td><td>严禁自动填入免费说明默认值；不追溯历史账本；单价台不依赖 /budgets/projects 200</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-07</td><td>V2.5-R4 AC-V2-07</td><td>SC-04</td><td>后台 crossing + EVT-03a</td><td>P14-ACT-09</td><td>EVT-03a budget.exhausted</td><td>依次验冻结恰满/超预留 A&gt;0/真实消耗首次跨 A&lt;=0</td><td>仅强控当前有效 FORMAL_BUDGET 真实消耗首次跨 &lt;=0 单次写 crossing 发 EVT-03a；在途不中断</td><td>非强控与 TRACKING_ACCOUNT 永不发 EVT-03a</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="留空"><td>AC-V2-08</td><td>V2.5-R4 AC-V2-08(V1留空)</td><td>N/A</td><td>全站无入口</td><td>P14-ACT-11</td><td>V1 留空</td><td>核查全站无预算增额/直接调额/OA 审批流按钮</td><td>全站无增额或直接调额入口；DB 保留 ADJUST_LIMIT 防自批约束</td><td>零增额副作用</td><td>留空</td><td>已核对 V1 留空</td></tr><tr data-prio="P0"><td>AC-V2-09</td><td>V2.5-R4 AC-V2-09(方案B单资源)</td><td>SC-05</td><td>视图3 FE08⑤</td><td>P14-ACT-10</td><td>三步门控+物理 HIL-03 租约</td><td>PRJ-EXP 获租派发后切 PRJ-ENT 核隔离；测撤派发权/取消后步骤 1 阻断提示</td><td>撤派发权/取消即时及重试/刷新均显真实阻断原因(无允许进入步骤2)；跨项目显 LEASED_OTHER 计数 0</td><td>回池不自动派发；跨项目零串状态；P14 与 P14-2 零互查</td><td>P0</td><td>原型已验(合成数据)/联调未验证</td></tr><tr data-prio="P0"><td>AC-V2-10</td><td>V2.5-R4 AC-V2-10 + D-02 + R2 P0-02</td><td>SC-05</td><td>全部4视图+隐藏DOM+弹窗+日志</td><td>P14-ACT-01;P14-ACT-02;P14-ACT-06</td><td>全接口鉴权</td><td>①切角色首帧检全部隐藏视图 DOM、草稿、弹窗、Toast、设置原因清空；②验 EVALUATOR FE08 零余额反推；③验定价员发无关联 vendor/outside 价格不向成员暴露；④验双主体 PRICE_APPROVER 作业隔离与 409 不泄他人作业号；⑤验深链 #v4/#pricing 与前进后退收口</td><td>所有视图、隐藏 DOM、草稿、通知、冲突消息均按 principal_id 与授权范围严隔离，零跨角色/跨主体数据残留</td><td>切身份首帧清空隐藏 DOM 与全部草稿；零跨项目、零同角色他人作业泄露</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P1"><td>AC-V2-11</td><td>V2.5-R4 AC-V2-11 + R2 P1-02</td><td>SC-02</td><td>视图2项目设置预警线</td><td>P14-ACT-03</td><td>API-03(共享CAS)</td><td>①合法修改强控/仅统计预警线与参考上限(&gt;0)；②传 refLimit=0；③对 UNMANAGED 改预警线；④强控传非空参考上限；⑤空/-99/过期版本</td><td>①合法保存版本+1；②refLimit=0 拒 422(不静默置空)；③UNMANAGED 改预警拒 422；④强控传参考上限拒 422；⑤空/-99 返 422、过期返 409</td><td>改预警线不改 L 不解停派；无财务读权不读不清空参考上限</td><td>P1</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="V2留存"><td>AC-V2-12</td><td>V2.5-R4 AC-V2-12(方案B转V2)</td><td>SC-05</td><td>零设备计费核验条</td><td>P14-ACT-12</td><td>EVT-01(V2)</td><td>核验三种模式下设备计费计数</td><td>设备 EVT-01/账单/EV13 恒为 0</td><td>严禁 V1 自动追扣历史本地时段</td><td>V2留存</td><td>V1 零副作用已验/V2 留存</td></tr><tr data-prio="P0"><td>AC-V2-13</td><td>V2.5-R4 AC-V2-13 + R2 P0-04</td><td>SC-05</td><td>视图3取消核清夹具</td><td>P14-ACT-05</td><td>API-05 + reconcile_intent</td><td>①走取消路径(202 RECONCILING→UNKNOWN 保 R=400→终态确 300/预 0/可 700)；②走正常结束(确 180/预 0/可 820)；③注入 503 点击结算/核清</td><td>取消终态 700、正常终态 820；UNKNOWN 绝不误释预留；503 下客户端阻断且绝不宣告结算成功或改账</td><td>重复结束不二次释放；202 必先琥珀中间态；503 零写入</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-14</td><td>V2.5-R4 AC-V2-14 + R2 P1-06</td><td>SC-02</td><td>视图4异常队列</td><td>P14-ACT-07;P14-ACT-18;P14-ACT-19</td><td>非设备 Outbox + API-11/12</td><td>①同源异值 409；②6 次失败转 DEAD/EXHAUSTED 授权单次重投；③作业置 UNKNOWN 后同范围再提(验 409 不建第二单)→恢复重查→终态；④不同范围双作业轮询至最后终态；⑤无权者列表隐藏且直查 404</td><td>UNKNOWN 与真实执行解耦保持防重锁(不建双在途)；多作业轮询至最后一个授权终态；无权列表隐藏且直查 404 零泄漏</td><td>终态禁重发；503 禁改成功投影；同范围绝不出现双在途</td><td>P0</td><td>原型已验(合成数据)/联调未验证</td></tr><tr data-prio="P1"><td>AC-V2-15</td><td>V2.5-R4 AC-V2-15 + R2 P1-08/P2-02</td><td>SC-05</td><td>PRD HTML + 原型全部视图与六弹窗</td><td>P14-ACT-03;P14-ACT-08;P14-ACT-19</td><td>审计+EV13+无障碍</td><td>①核 PRD 全部表列宽 &gt;=76px、5 张 SVG getBBox 零越界零重叠、放大点击/键盘与 Esc 回焦；②核原型 6 视口全部主区与控件右缘 &lt;= 视口宽；③核六弹窗初始焦点、双向 Tab/Shift+Tab 焦点陷阱与 Esc 回焦；④核绿钮对比度 &gt;=4.5:1 且 Toast 不遮流水</td><td>PRD 与原型 6 视口主区与控件零裁切；5 张 SVG BBox 全过；六弹窗 Shift+Tab 不逃逸至背景；全写与拒绝均写审计</td><td>禁静默写入无审计；P15-AC-PURGE-LOCK 禁删改</td><td>P1</td><td>Chrome 已验(UI)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-16</td><td>V2.6-R2 AC-V2-16</td><td>SC-01~05</td><td>视图1 /budgets &amp; 视图2 项目设置</td><td>P14-ACT-01;P14-ACT-13</td><td>API-01/API-01b</td><td>双入口查看并互跳；核验局部安全管理员隔离、PRICE_APPROVER 业务隔离与视图 2 单项目审计历史过滤</td><td>双入口模式与版本一致；局部安全管理员仅见 PRJ-CAR；PRICE_APPROVER 视图 1/2/3 无业务数据；视图 2 审计历史仅显当前项目</td><td>零跨项目泄露；不覆盖 AIEV-259 ①② 探索池</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-17</td><td>V2.6-R2 AC-V2-17 + R2 P1-04</td><td>SC-01</td><td>视图1/2/3 PRJ-EXP TASK-301</td><td>P14-ACT-02;P14-ACT-04;P14-ACT-05;P14-ACT-07;P14-ACT-08;P14-ACT-10</td><td>API-04/05+计量上报</td><td>预检→连续启动两次产生独立 run_id→上报分向 Token 用量→查视图 1 总览与流水→占 HIL-03 切 PRJ-ENT</td><td>两次启动生成独立 run_id；总览与流水保留独立原始 Token 用量且金额留空(禁显 ¥0.00/¥0.00)；零凭证、零 EV13；PRJ-ENT 显 LEASED_OTHER</td><td>零计费凭证、零 EV13、零 EVT-03a、跨项目零串状态</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-18</td><td>V2.6-R2 AC-V2-18 + R2 P1-04</td><td>SC-02</td><td>视图1/2/3 PRJ-CAR TASK-109</td><td>P14-ACT-03;P14-ACT-04;P14-ACT-05;P14-ACT-07;P14-ACT-08;P14-ACT-09;P14-ACT-10</td><td>API-04/05+Outbox+EV13</td><td>①给仅统计项目同时开正式户仍保持仅统计；②分向入账达 80.6% 与超 100%；③核总览与 FE08 两级提醒均存在；④测缺价落 UNPRICED</td><td>双户并存且处于仅统计时，总览与 FE08 均持续显示参考进度与 80% 橙 / 100% 红两级提醒不拦截；缺价落 UNPRICED 禁显 ¥0 超 24h 告警</td><td>R 恒 0；非强控 EVT-03a 恒 0；设备费恒 0</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-19</td><td>V2.6-R2 AC-V2-19 + R2 P0-03</td><td>SC-03</td><td>视图2 项目设置模式弹窗与开户弹窗</td><td>P14-ACT-03;P14-ACT-09;P14-ACT-14;P14-ACT-20</td><td>API-01a/03/10</td><td>①PRJ-EXP 填 5000/75% 切仅统计；②未开户或仅预开 2027 Q1 未来户升强控；③A&lt;=0 升强控；④归档改配置/开户；⑤CAS 过期版本</td><td>①落盘 5000/75%；②未开户/未来未生效户拒 422 BUDGET_ACCOUNT_REQUIRED；③A&lt;=0 返 422 BUDGET_BALANCE_EXHAUSTED；④归档拒 409 PROJECT_ARCHIVED；⑤旧版返 409 VERSION_CONFLICT</td><td>新正式户不被历史 TRACKING 冲减；全写与拒绝均写审计</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-20</td><td>V2.6-R2 AC-V2-20 + R2 P0-01</td><td>SC-04</td><td>视图2 项目设置模式弹窗与历史表</td><td>P14-ACT-15;P14-ACT-20</td><td>API-01a/10</td><td>①负责人降级；②给 PRJ-ENT 预开 2027 Q1 新正式户后安全管理员填 &gt;=5 字尝试降级；③单独 R&gt;0 或单独 P&gt;0 尝试降级；④核清全项目 ΣR=0,ΣP=0 填 4 字与 &gt;=5 字降级</td><td>①403 MODE_DOWNGRADE_FORBIDDEN；②换户/预开户绝不绕过旧户在途责任，仍返 409 ACTIVE_RESERVATIONS_EXIST；③单独 R&gt;0 或 P&gt;0 均拒 409；④4 字拒 422，&gt;=5 字降级成功且历史凭证不变</td><td>按项目全账户汇总检查 ΣR=0 &amp;&amp; ΣP=0；绝不清零活跃预留；历史凭证零改动</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-21</td><td>V2.6-R2 AC-V2-21 + R2 P0-02</td><td>SC-05</td><td>全部4视图+弹窗+日志</td><td>P14-ACT-01;P14-ACT-03;P14-ACT-13;P14-ACT-14;P14-ACT-15</td><td>全接口鉴权</td><td>①撤负责人 BUDGET_READ 后查看 B 横幅/弹窗并将预警从 80 改 85 再恢复读权；②撤安全管理员 BUDGET_READ 后对 A 试降级核 409 文案；③测非配置成员撤读仍见模式名</td><td>①撤读期间全部横幅/弹窗/输入框零暴露 ¥8000，保存预警后恢复读权原 8000 完整保留；②409 拒绝消息同样脱敏零回显 600/200；③撤读仍见模式名</td><td>无金额泄露、无静默清数、无越权写入</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P1"><td>AC-V2-22</td><td>V2.6-R2 AC-V2-22 + R2 P1-08</td><td>SC-05</td><td>PRD HTML+原型4视图+迁移脚本</td><td>P14-ACT-10;P14-ACT-16</td><td>MIGRATION-V27 + UI 六态</td><td>核 6 视口 PRD 与原型主区/控件 0px 溢出、5 张 SVG BBox 零越界、28 条 AC 逐条可搜、503 全写阻断(含开户/结算/导入/补计)且手动刷新不推同步时间、0028 迁移与 op022 兼容</td><td>全视口零裁切；5 张 SVG BBox 全部通过；28 条 AC 零漏命中；503 禁全写入口且不推同步时间；0028 迁移保留 0022 兼容</td><td>严禁 503 静默降级或绕过导入；迁移须过 INIT-01~08 双路径与 op022 实测</td><td>P1</td><td>Chrome 已验(UI)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-23</td><td>V2.7 新增 · DEC-P14-04 多维分价与元数据发现</td><td>SC-06</td><td>视图4 多维单价台 + API-08/08b</td><td>P14-ACT-02;P14-ACT-04;P14-ACT-06;P14-ACT-07;P14-ACT-16;P14-ACT-17</td><td>API-08 / API-08b(全局免项目头)</td><td>①免 X-Project-Id 从 P01 目录/CSV/JSON 导入发布 INPUT 与 OUTPUT 独立单价；②同维度区间重叠 409；③单侧已有 INPUT 时仅补发 OUTPUT；④验 60 位精度 ROUND_HALF_EVEN 精确入账</td><td>①发布与导入成功且动态区分当前/待生效；②同维度库内/批内重叠 409；③单侧补发不冲突；④分向精确入账且超 10^12 拒 409 AMOUNT_RANGE</td><td>禁未审批外网自动改价；不强带 X-Project-Id；p07.seconds 保持统一费率；设备 V1 零计费</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-24</td><td>V2.7 新增 · 三级查价、角色缺价出口与异步补价</td><td>SC-06</td><td>视图3 FE08 缺价出口 + 视图4 查价与异常队列</td><td>P14-ACT-04;P14-ACT-06;P14-ACT-07;P14-ACT-17;P14-ACT-18</td><td>API-04 / Settlement / API-11</td><td>①测 L1/L2(PROVIDER_FALLBACK)/L3 缺价与缺元数据；②无定价权发起人点复制缺价清单核真实剪贴板调用(失败可手选禁假成功)；③授权配价后原发起人返回保留草稿并自动重检；④API-11 202→UNKNOWN→CONFIRMED</td><td>L1&gt;L2&gt;L3 严格确定性匹配；复制仅在剪贴板真实成功时报已复制；草稿按主体隔离不串单；API-11 冻结快照一次入账</td><td>严禁缺价记 ¥0 或复制假成功；严禁回溯改价既有已确认账本</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-25</td><td>V2.7 新增 · 完整只追加账本、防重扣与 6 次退避重投</td><td>SC-07</td><td>后台 budget_ledger + Outbox + 视图4 重投</td><td>P14-ACT-05;P14-ACT-07;P14-ACT-08;P14-ACT-09;P14-ACT-16;P14-ACT-18;P14-ACT-19</td><td>Settlement / Outbox / API-12</td><td>①验 signed cache_hit 写 meter_exclusion 零扣费且按天然键去重；②验同自然键重放零重复扣款；③验确认消耗先扣 reservation.remaining 溢出扣 A；④验首次+5 级退避第 3 次告警、第 6 次转 DEAD/EXHAUSTED 与授权单次重投；⑤核 DB 层 P15-AC-PURGE-LOCK</td><td>每笔合法计量恒对应唯一 CONFIRM 凭证与唯一 EV13；缓存排除与免费单价分列；重投经 202→DONE 且单次绑定；账本/审计只追加</td><td>严禁 DELETE/TRUNCATE/UPDATE 已入账凭证；禁 op044 重放财务计量</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-26</td><td>V2.7 新增 · 4.30 统一角色与全写入口 6 项防呆</td><td>SC-05~07</td><td>全站4视图+全部写弹窗</td><td>P14-ACT-01;P14-ACT-03;P14-ACT-06;P14-ACT-13;P14-ACT-14;P14-ACT-15;P14-ACT-17;P14-ACT-18;P14-ACT-19;P14-ACT-20</td><td>全接口鉴权 + 前端状态机</td><td>①核零独立审计员、零人名/机构名、零字面双星号；②测纯 SECURITY_ADMIN 无启动权；③测 403 精确拆分与无权深链收口；④全 7 个写入口(开户/设置/模式/单价/导入/补计/重投)测空/-99→422、过期→409、503 阻断；⑤实测 6 项防呆</td><td>零独立审计员、零人名、零转义污染；纯审批员无启动权；全 7 写入口护栏与 6 项防呆 100% 通过</td><td>严禁不合法版本入库或生成回执；严禁角色切换残留旧弹窗/Toast/筛选/隐藏 DOM</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-27</td><td>V2.7-R4 新增 · 逐 run 精确复算、暂估下修与单侧缺价独立确认</td><td>SC-02;SC-04;SC-06</td><td>视图1/3/4 实耗结算与单侧缺价演练</td><td>P14-ACT-02;P14-ACT-04;P14-ACT-05;P14-ACT-06;P14-ACT-07;P14-ACT-08</td><td>API-04/05/08 + Settlement</td><td>①在同户双 run 选旧 run-1 上报缓存再点完成(300k 入/120k 出)；②测单侧缺价入账及单独补发输出价；③测暂估 45.25 下修确认 30.00 及重放</td><td>①上报缓存不切错选中 run，完成严格按实耗单价算清金额(如 10.56)并冲回该 run 暂估，未选 run 差额恒 0；②单侧输入即刻确认 ¥8.00 写凭证发 EV13、仅输出落 UNPRICED 且单独补输出价不冲突；③暂估下修后 P 归零、仅 30.00 入 C、重放零新增</td><td>绝不按固定比例估算替代实耗复算；绝不因单侧缺价漏记或二次确认已定价侧</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr><tr data-prio="P0"><td>AC-V2-28</td><td>V2.7-R4 新增 · 补计 Token/排行守恒、RFC-4180 CSV 与模板零变更防呆</td><td>SC-06</td><td>视图1 统计与分模型排行 + 视图4 批量/模板导入</td><td>P14-ACT-01;P14-ACT-02;P14-ACT-06;P14-ACT-18</td><td>API-01/02/08/11</td><td>①记录补计前项目 Token 总数与各模型排行→执行补计至 CONFIRMED→核对补计后 Token 与排行；②导入含引号逗号的 CSV；③对已存在模板重复点发布</td><td>①补计后项目 Token 总数恒等不翻倍、各模型排行不归零、仅新增精确确认金额；②引号内逗号完整保留为「合同,续订」；③模板零新增时拒绝冒充发布且版本号不变</td><td>原用量事实表按唯一 usage_id 计数且永不回写旧行；零变更绝不推进版本号</td><td>P0</td><td>原型已验(合成数据)/后端未验证</td></tr></tbody></table></div>
+
+<h2 id="sec-9">9. 范围边界、取舍台账、验证边界与版本声明</h2>
+<h3 id="sec-9-1">9.1 《取舍与分期台账》（「考虑周全且不过度设计」必要性校验）</h3>
+<p>|---|---|---|---|</p>
+<div class="table-wrap"><table><thead><tr><th><strong>分计费项（input/output）独立查价与单侧确认</strong></th><th>单侧缺价时整笔挂起会漏记已定价的真实成本，且无法只补缺失一侧</th><th><strong>本期坚定保留</strong></th><th>防止账务漏记与单侧配价死锁</th></tr></thead><tbody><tr><td><strong>外网实时价格自动爬虫同步器</strong></td><td>破坏内网隔离、引入无审批漂移</td><td><strong>明确不做（以 P01 目录 + RFC-4180 CSV/JSON 预览导入替代）</strong></td><td>满足金融级变更可审计底线</td></tr><tr><td><strong>独立只读审计员角色</strong></td><td>4.30 已有安全管理员只读审计 + 数据库防删改硬锁</td><td><strong>延至 V1.1（<code>CUT-P15-02</code>）</strong></td><td>对齐全平台 4.30 精简角色</td></tr><tr><td><strong>预算增额/直接调额与 OA 审批流（<code>API-06/07/09</code>）</strong></td><td>初期可通过线下立项批复 + 新周期开户替代</td><td><strong>V1 留空，延至后续版本</strong></td><td>避免引入外部审批回调复杂度</td></tr><tr><td><strong>受控设备计费与 <code>EVT-01</code>（<code>D-03</code>）</strong></td><td>12-23 方案 B 已明确 V1 零设备计费</td><td><strong>保持转 V2</strong></td><td>保证 P14-1 与 P14-2 后端零同步互查</td></tr></tbody></table></div>
+<h3 id="sec-9-2">9.2 范围边界与验证诚实声明</h3>
+<ul><li><strong>严格作用域边界</strong>：本项目级三模式仅适用于 <code>AIEV-259</code> ③④⑤ 项目级作用域，<strong>绝不改变</strong> ① 个人探索（12 元）与 ② 部门探索（38 元）独立探索池。</li><li><strong>验证状态诚实区分（闭环 <code>P1-09</code>）</strong>：</li><li><strong>已实测（离线合成原型 + Headless Chrome）</strong>：UI 布局、6 视口主区与控件边界、5 张 SVG <code>getBBox()</code>、六弹窗双向焦点陷阱、全 7 写入口护栏、全部 <code>8 P0 + 9 P1 + 1 P2</code> 复现反例的前端合成状态机与 CSV/HTML 一致性；</li><li><strong>已静态核对</strong>：文档规则、接口契约、错误码、术语表、零人名/机构名/转义残留、20↔28 双向对称追溯；</li><li><strong>未验证（留待 <code>TD-V2.0</code> 开发与独立 QA 实测）</strong>：真实 PostgreSQL 并发锁序、CAS 竞态、数据库触发器与 <code>P15-AC-PURGE-LOCK</code> 权限撤销、真实签名验证、Outbox 跨服务 6 次退避投递、P02/P08/P14-2/P15 联调、<code>0028</code> <code>INIT-01~08</code> 迁移与 <code>op022</code> 受限探针、浏览器刷新持久化。</li></ul>
+<h3 id="sec-9-3">9.3 版本声明与同版交付物清单</h3>
+<ul><li><strong>版本</strong>：<code>V2.7-R4</code>（2026-12-30，基于 PR #34 <code>V2.7-R3</code> 逐条闭环 <code>AIEV-353</code> R2 全部 <code>8 P0 + 9 P1 + 1 P2</code>，完整保留 <code>V2.7-R2</code> 与 <code>V2.7-R3</code> 历史原件不覆盖）。</li><li><strong>同版交付物</strong>：</li></ul>
+<p>  1. <code>dist/p14-v2.7/prd-v2.7-r4.html</code>（离线图文可检索全量 PRD，含 46 条可筛选术语表、5 张零越界可放大矢量 SVG、全部表格列宽 <code>&gt;=76px</code> 与 CSV 同步交互表）</p>
+<p>  2. <code>dist/p14-v2.7/index.html</code>（高保真可交互产品原型 <code>V2.7-R4</code>，逐反例闭环全部 18 项 R2 缺陷）</p>
+<p>  3. <code>docs/p14-v2.7/P14-1-预算与成本管理-细化PRD-V2.7-R4.md</code>（本可编辑 Markdown 真源稿）</p>
+<p>  4. <code>docs/p14-v2.7/P14-1-高保真UIUX规格与走查记录-V2.7-R4.md</code>（配套交互规格与真实 Chrome 走查记录）</p>
+<p>  5. <code>docs/p14-v2.7/P14-1_V2.7-R4_operations.csv</code>（20 项操作映射唯一真源）</p>
+<p>  6. <code>docs/p14-v2.7/P14-1_V2.7-R4_acceptance.csv</code>（28 条验收追溯唯一真源）</p>
+  </main>
+</div>
+
+<div id="figZoom" role="dialog" aria-modal="true" aria-label="矢量图放大预览">
+  <div class="zoom-cap" id="zoomCap"></div>
+  <button class="zoom-close" id="zoomCloseBtn" type="button" onclick="closeFigZoom()">关闭 (Esc)</button>
+  <div class="zoom-inner" id="zoomInner"></div>
+</div>
+
+<script>
+let zoomTriggerEl = null;
+function openFigZoom(wrapEl, title){
+  zoomTriggerEl = wrapEl;
+  const svg = wrapEl.querySelector('svg');
+  if(!svg) return;
+  document.getElementById('zoomCap').textContent = title || '矢量图放大预览';
+  document.getElementById('zoomInner').innerHTML = svg.outerHTML;
+  document.getElementById('figZoom').classList.add('show');
+  document.getElementById('zoomCloseBtn').focus();
+}
+function closeFigZoom(){
+  const z = document.getElementById('figZoom');
+  if(!z.classList.contains('show')) return;
+  z.classList.remove('show');
+  document.getElementById('zoomInner').innerHTML = '';
+  if(zoomTriggerEl && typeof zoomTriggerEl.focus === 'function') zoomTriggerEl.focus();
+}
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape') closeFigZoom();
+});
+document.querySelectorAll('.svg-wrap').forEach(w => {
+  w.setAttribute('tabindex', '0');
+  w.setAttribute('role', 'button');
+  const capEl = w.closest('figure') ? w.closest('figure').querySelector('figcaption') : null;
+  const title = capEl ? capEl.textContent.replace(/点击或按.*$/, '').trim() : '矢量图';
+  w.onclick = () => openFigZoom(w, title);
+  w.onkeydown = (e) => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openFigZoom(w, title); } };
+});
+function filterToc(){
+  const q = (document.getElementById('tocSearch').value || '').trim().toLowerCase();
+  document.querySelectorAll('#tocNav a').forEach(a => {
+    a.style.display = (!q || a.textContent.toLowerCase().includes(q)) ? '' : 'none';
+  });
+}
+function filterGlossary(){
+  const q = (document.getElementById('glossSearch').value || '').trim().toLowerCase();
+  const cat = document.getElementById('glossCat').value;
+  const rows = document.querySelectorAll('#glossaryTable tbody tr');
+  let vis = 0;
+  rows.forEach(tr => {
+    const ok = (cat === 'all' || tr.dataset.cat === cat) && (!q || tr.textContent.toLowerCase().includes(q));
+    tr.style.display = ok ? '' : 'none';
+    if(ok) vis++;
+  });
+  document.getElementById('glossCount').textContent = '显示 ' + vis + ' / ' + rows.length + ' 条';
+}
+function filterTable(tblId, inpId, cntId){
+  const q = (document.getElementById(inpId).value || '').trim().toLowerCase();
+  const rows = document.querySelectorAll('#' + tblId + ' tbody tr');
+  let vis = 0;
+  rows.forEach(tr => {
+    const ok = !q || tr.textContent.toLowerCase().includes(q);
+    tr.style.display = ok ? '' : 'none';
+    if(ok) vis++;
+  });
+  document.getElementById(cntId).textContent = '显示 ' + vis + ' / ' + rows.length + (tblId==='opTable'?' 项':' 条');
+}
+</script>
+</body>
+</html>

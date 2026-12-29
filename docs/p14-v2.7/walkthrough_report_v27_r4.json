@@ -1,0 +1,109 @@
+{
+  "prd": {
+    "viewports": {
+      "320x640": {
+        "rootOv": 0,
+        "bodyOv": 0,
+        "mainOv": 0,
+        "minCol": 84
+      },
+      "375x812": {
+        "rootOv": 0,
+        "bodyOv": 0,
+        "mainOv": 0,
+        "minCol": 84
+      },
+      "768x1024": {
+        "rootOv": 0,
+        "bodyOv": 0,
+        "mainOv": 0,
+        "minCol": 84
+      },
+      "1024x768": {
+        "rootOv": 0,
+        "bodyOv": 0,
+        "mainOv": 0,
+        "minCol": 84
+      },
+      "1280x800": {
+        "rootOv": 0,
+        "bodyOv": 0,
+        "mainOv": 0,
+        "minCol": 84
+      },
+      "1440x900": {
+        "rootOv": 0,
+        "bodyOv": 0,
+        "mainOv": 0,
+        "minCol": 84
+      }
+    },
+    "svgs": [
+      {
+        "idx": 1,
+        "vb": [
+          1120,
+          545
+        ],
+        "oob": 0
+      },
+      {
+        "idx": 2,
+        "vb": [
+          1160,
+          540
+        ],
+        "oob": 0
+      },
+      {
+        "idx": 3,
+        "vb": [
+          1120,
+          440
+        ],
+        "oob": 0
+      },
+      {
+        "idx": 4,
+        "vb": [
+          1140,
+          560
+        ],
+        "oob": 0
+      },
+      {
+        "idx": 5,
+        "vb": [
+          1160,
+          630
+        ],
+        "oob": 0
+      }
+    ],
+    "glossary_count": 46,
+    "ops_count": 20,
+    "ac_count": 28
+  },
+  "prototype": {
+    "viewports_checked": 30,
+    "console_errors": 0,
+    "page_errors": 0
+  },
+  "closures": {
+    "P1-08": "PASS (all 6 viewports, mainOv=0, 0 clipped controls)",
+    "P0-01": "PASS (pre-open new account still 409 blocked by old R/P; pure SECURITY_ADMIN canLaunch=false)",
+    "P0-02": "PASS (revoked read keeps 8000 & masks 409; hidden DOMs=0; same-role B isolated & 409 zero-leak)",
+    "P0-03": "PASS (half-open [start,end) enforced on Dec31/Jan01/Apr01; formal A=1000.00 isolated from tracking C)",
+    "P0-04": "PASS (503 blocks settlement zero mutation; archived blocks API-01a 409)",
+    "P0-05": "PASS (selection stayed RUN-201-01 after cache hit; exact 10.56 confirmed; P->0; other run untouched at 64.00)",
+    "P0-06_P1-05": "PASS (batch overlap 409, empty free 422, bad date 422, RFC-4180 CSV '合同,续订', RHE=0.02, AMOUNT_RANGE 409, 0-change template no version bump)",
+    "P0-07_P0-08": "PASS (old fact byte-identical; formal A=1000 untouched; only frozen 2 repriced; tokens invariant; model ranking exact 150k/50k ¥6.60)",
+    "P0-09": "PASS (input immediately confirmed +¥8.00; only output UNPRICED; publishing output alone succeeded)",
+    "P1-03": "PASS (provisional 45.25 -> confirmed 30.00, ΔP=0, replay idempotent)",
+    "P1-04": "PASS (dual-account tracking keeps 80%/100% alerts; unmanaged 2 distinct run_ids & raw tokens)",
+    "P1-06": "PASS (UNKNOWN keeps scope lock -> 409 blocks duplicate job; Resume restores OK)",
+    "P1-07": "PASS (actionable readonly copy box + real clipboard API)",
+    "P2-02": "PASS (Shift+Tab twice stayed inside modal; Esc returned focus to #btnOpenAccount)"
+  },
+  "errors": []
+}
