@@ -1,17 +1,55 @@
 {
   "prd": {
-    "overflow": {
-      "320x640": 0,
-      "375x812": 0,
-      "768x1024": 0,
-      "1024x768": 0,
-      "1280x800": 0,
-      "1440x900": 0
+    "viewports": {
+      "320x640": {
+        "rootOv": 0,
+        "bodyOv": 0,
+        "mainW": 320,
+        "winW": 320
+      },
+      "375x812": {
+        "rootOv": 0,
+        "bodyOv": 0,
+        "mainW": 375,
+        "winW": 375
+      },
+      "768x1024": {
+        "rootOv": 0,
+        "bodyOv": 0,
+        "mainW": 768,
+        "winW": 768
+      },
+      "1024x768": {
+        "rootOv": 0,
+        "bodyOv": 0,
+        "mainW": 754,
+        "winW": 1024
+      },
+      "1280x800": {
+        "rootOv": 0,
+        "bodyOv": 0,
+        "mainW": 1010,
+        "winW": 1280
+      },
+      "1440x900": {
+        "rootOv": 0,
+        "bodyOv": 0,
+        "mainW": 1170,
+        "winW": 1440
+      }
     },
-    "ops": 22,
-    "acs": 28,
-    "contract_col_px": 290,
-    "svg_zoom_esc": "5/5 PASS",
+    "op_col_widths": [
+      108,
+      127,
+      100,
+      170,
+      290,
+      86,
+      90,
+      342,
+      140,
+      150
+    ],
     "errors": 0
   },
   "proto": {
@@ -19,16 +57,18 @@
     "all_zero_overflow": true,
     "errors": 0
   },
-  "guardrails": {
-    "G5_shared_strict_validator": "PASS",
-    "G1_202_unknown_reprice": "PASS",
-    "G6_503_honest_sync": "PASS",
-    "G2_role_switch_clear_ui": "PASS",
-    "G4_same_source_404_zero_leak": "PASS",
-    "G3_explicit_run_binding": "PASS"
-  },
-  "business_flows": {
-    "unpriced_tracking_vs_strict": "PASS"
+  "r1_closure": {
+    "P1-08_narrow_clip_and_zoom": "PASS",
+    "P2-01_no_literal_stars": "PASS",
+    "P0-01_split_perms_and_relax_guards": "PASS",
+    "P0-02_zero_balance_inference_and_clear_dom": "PASS",
+    "P0-03_independent_formal_account": "PASS",
+    "P0-04_atomic_recheck_neg_503": "PASS",
+    "P0-05_per_run_settlement_isolation": "PASS",
+    "P0-06_price_validation_slash_rounding": "PASS",
+    "P0-07_frozen_snapshot_original_account": "PASS",
+    "P1-05_json_batch_import": "PASS",
+    "P2-02_focus_503_probe": "PASS"
   },
   "hygiene": {
     "prd-v3.0.html": "PASS",

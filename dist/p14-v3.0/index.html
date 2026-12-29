@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>AI 评测平台｜P14-1 预算与成本管理（V3.0 高保真原型）</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' fill='white'%3E¥%3C/text%3E%3C/svg%3E"/>
+<title>AI 评测平台｜P14-1 预算与成本管理（V3.0-R2 高保真原型）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' fill='white'%3E¥%3C/text%3E%3C/svg%3E"/>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.55;overflow-x:clip;}
 button,input,select,textarea{font:inherit;}
-.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh;}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh;max-width:100%;}
+.app > *{min-width:0;max-width:100%;}
 .nav{background:#0f172a;color:#e2e8f0;padding:18px 14px;display:flex;flex-direction:column;gap:6px;}
 .nav-logo{font-size:15px;font-weight:800;color:#fff;padding:4px 8px;}
 .nav-sub{font-size:11.5px;color:#94a3b8;padding:0 8px 12px;border-bottom:1px solid #1e293b;margin-bottom:8px;}
 .nav-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:8px;border:none;background:transparent;color:#cbd5e1;font-size:13px;font-weight:600;cursor:pointer;text-align:left;}
 .nav-btn:hover{background:#1e293b;color:#fff;}
-.nav-btn.active{background:#2563eb;color:#fff;}
+.nav-btn.active{background:#1d4ed8;color:#fff;}
 .nav-badge{padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#f59e0b;color:#0f172a;}
 .nav-foot{margin-top:auto;padding-top:12px;border-top:1px solid #1e293b;display:flex;flex-direction:column;gap:8px;}
 .prd-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;border-radius:8px;background:#0f766e;color:#fff;text-decoration:none;font-size:12px;font-weight:700;}
@@ -24,13 +25,13 @@ button,input,select,textarea{font:inherit;}
 .topbar{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
 .top-title{font-size:16px;font-weight:800;color:#0f172a;}
 .top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-.role-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:12px;font-weight:700;}
-.sync-meta{font-size:11.5px;color:#64748b;}
-.main{padding:20px 22px 48px;max-width:100%;overflow-x:clip;}
-.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px;}
+.role-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:12px;font-weight:700;}
+.sync-meta{font-size:11.5px;color:#475569;}
+.main{padding:20px 22px 56px;min-width:0;max-width:100%;overflow-x:clip;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px;}
 .kpi{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;}
-.kpi-lbl{font-size:12px;color:#64748b;margin-bottom:4px;}
-.kpi-val{font-size:20px;font-weight:800;color:#0f172a;}
+.kpi-lbl{font-size:12px;color:#475569;margin-bottom:4px;}
+.kpi-val{font-size:19px;font-weight:800;color:#0f172a;}
 .kpi-sub{font-size:11.5px;color:#475569;margin-top:4px;}
 .card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px;margin-bottom:16px;}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
@@ -38,12 +39,12 @@ button,input,select,textarea{font:inherit;}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;}
 .btn:hover{background:#f8fafc;}
 .btn:disabled{opacity:.48;cursor:not-allowed;}
-.btn-primary{background:#2563eb;border-color:#2563eb;color:#fff;}
-.btn-primary:hover{background:#1d4ed8;}
-.btn-emerald{background:#059669;border-color:#059669;color:#fff;}
-.btn-emerald:hover{background:#047857;}
-.btn-amber{background:#d97706;border-color:#d97706;color:#fff;}
-.btn-danger{background:#dc2626;border-color:#dc2626;color:#fff;}
+.btn-primary{background:#1d4ed8;border-color:#1d4ed8;color:#fff;}
+.btn-primary:hover{background:#1e40af;}
+.btn-emerald{background:#047857;border-color:#047857;color:#fff;}
+.btn-emerald:hover{background:#065f46;}
+.btn-amber{background:#b45309;border-color:#b45309;color:#fff;}
+.btn-danger{background:#b91c1c;border-color:#b91c1c;color:#fff;}
 .btn-sm{padding:4px 9px;font-size:11.8px;}
 .banner{padding:11px 14px;border-radius:10px;font-size:12.8px;margin-bottom:14px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;}
 .banner-amber{background:#fffbeb;border:1px solid #fcd34d;color:#92400e;}
@@ -53,39 +54,40 @@ button,input,select,textarea{font:inherit;}
 .tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;}
 .tag-strict{background:#dcfce7;color:#166534;}
 .tag-track{background:#dbeafe;color:#1e40af;}
-.tag-unm{background:#f1f5f9;color:#475569;}
+.tag-unm{background:#f1f5f9;color:#334155;}
 .tag-warn{background:#fef3c7;color:#92400e;}
 .tag-err{background:#fee2e2;color:#991b1b;}
 .tag-free{background:#ccfbf1;color:#0f766e;}
 .tag-fb{background:#ffedd5;color:#9a3412;}
 .table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:10px;}
-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:680px;}
-th,td{padding:9px 11px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:middle;}
+table{width:100%;border-collapse:collapse;font-size:12.4px;min-width:760px;}
+th,td{padding:9px 11px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:middle;min-width:76px;}
 th{background:#f8fafc;font-weight:700;color:#334155;white-space:nowrap;}
 tr:last-child td{border-bottom:none;}
 .bar-wrap{height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden;display:flex;margin:6px 0;}
-.bar-set{background:#2563eb;}
-.bar-pro{background:#f59e0b;}
-.bar-res{background:#8b5cf6;}
+.bar-set{background:#1d4ed8;}
+.bar-pro{background:#d97706;}
+.bar-res{background:#7c3aed;}
 .mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0;}
-.mode-card{border:2px solid #e2e8f0;border-radius:12px;padding:14px;cursor:pointer;background:#fff;transition:border-color .15s;}
-.mode-card.selected{border-color:#2563eb;background:#eff6ff;}
+.mode-card{border:2px solid #e2e8f0;border-radius:12px;padding:14px;cursor:pointer;background:#fff;}
+.mode-card.selected{border-color:#1d4ed8;background:#eff6ff;}
 .mode-card h4{margin:0 0 6px;font-size:14px;color:#0f172a;}
 .mode-card p{margin:0;font-size:12px;color:#475569;}
 .filter-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;}
-.input,.select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;background:#fff;color:#0f172a;}
+.input,.select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;background:#fff;color:#0f172a;max-width:100%;}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
 .field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;}
 .field label{font-size:12px;font-weight:700;color:#334155;}
-.field-err{font-size:11.8px;color:#dc2626;font-weight:600;min-height:16px;}
-.toast-stack{position:fixed;right:18px;top:18px;z-index:9000;display:flex;flex-direction:column;gap:8px;max-width:360px;}
-.toast{padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:600;box-shadow:0 6px 18px rgba(15,23,42,.16);background:#0f172a;color:#fff;}
+.field-err{font-size:11.8px;color:#b91c1c;font-weight:600;min-height:16px;}
+/* Toast placed bottom-left so it never covers top-right controls or mode cards */
+.toast-stack{position:fixed;left:18px;bottom:18px;z-index:9000;display:flex;flex-direction:column;gap:8px;max-width:380px;pointer-events:none;}
+.toast{padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:600;box-shadow:0 6px 18px rgba(15,23,42,.2);background:#0f172a;color:#fff;pointer-events:auto;}
 .toast.ok{background:#065f46;}
 .toast.warn{background:#92400e;}
 .toast.err{background:#991b1b;}
 .modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:9500;padding:14px;}
 .modal-mask.open{display:flex;}
-.modal-box{background:#fff;border-radius:14px;width:min(96vw,680px);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(15,23,42,.25);}
+.modal-box{background:#fff;border-radius:14px;width:min(96vw,700px);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(15,23,42,.25);}
 .modal-head{padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .modal-title{font-size:15px;font-weight:800;color:#0f172a;}
 .modal-body{padding:16px 18px;overflow-y:auto;}
@@ -99,11 +101,11 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
   .mode-grid{grid-template-columns:1fr;}
 }
 @media (max-width:820px){
-  .app{grid-template-columns:1fr;}
+  .app{grid-template-columns:minmax(0,1fr);}
   .nav{flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;}
   .nav-sub,.nav-foot{display:none;}
   .nav-btn{width:auto;padding:6px 10px;font-size:12px;}
-  .main{padding:14px 12px 42px;}
+  .main{padding:14px 12px 48px;}
   .topbar{padding:10px 12px;}
   .kpi-grid{grid-template-columns:1fr;}
   .form-grid{grid-template-columns:1fr;}
@@ -116,17 +118,17 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
 <div class="app">
   <aside class="nav" aria-label="主导航">
     <div class="nav-logo">AI 评测平台</div>
-    <div class="nav-sub">P14-1 预算与成本 · V3.0</div>
+    <div class="nav-sub">P14-1 预算与成本 · V3.0-R2</div>
     <button type="button" class="nav-btn active" data-view="overview" id="navOverview">
       <span>预算与成本总览</span>
-      <span class="nav-badge" id="navUnpricedBadge">2 待定价</span>
+      <span class="nav-badge hidden" id="navUnpricedBadge">0</span>
     </button>
     <button type="button" class="nav-btn" data-view="settings" id="navSettings">
       <span>项目预算设置</span>
     </button>
     <button type="button" class="nav-btn" data-view="prices" id="navPrices">
       <span>多维单价台</span>
-      <span class="nav-badge" id="navMissingBadge">2 待补价</span>
+      <span class="nav-badge hidden" id="navMissingBadge">0</span>
     </button>
     <button type="button" class="nav-btn" data-view="fe08" id="navFe08">
       <span>FE08⑤ 派发预检</span>
@@ -143,7 +145,7 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
         <div class="sync-meta" id="syncStatusText">数据同步正常 · 上次成功同步：<span id="lastSyncTime">2026-12-29 19:30:00</span></div>
       </div>
       <div class="top-right">
-        <span class="role-pill" id="roleBadge">当前角色：平台管理员 (PLATFORM_ADMIN)</span>
+        <span class="role-pill" id="roleBadge">当前身份：预算审批管理员</span>
         <button type="button" class="btn btn-sm" id="manualRefreshBtn">刷新同步</button>
         <a class="btn btn-sm" href="./prd-v3.0.html" target="_blank" rel="noopener">V3.0 PRD ↗</a>
       </div>
@@ -151,18 +153,18 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
 
     <main class="main">
       <div id="faultBanner" class="banner banner-red hidden" role="alert">
-        <div><strong>依赖故障（503 Fail-Closed）</strong>：账本或作业状态查询暂时不可用，自动轮询已暂停（非终态），请稍后重试。</div>
+        <div><strong>503 DEPENDENCY_UNAVAILABLE（Fail-Closed）</strong>：账本或作业状态查询暂不可用，三模式启动与写操作均已阻断并保留草稿，自动轮询已暂停（非终态）。</div>
         <button type="button" class="btn btn-sm" id="recover503Btn">模拟恢复服务</button>
       </div>
 
       <!-- VIEW 1: OVERVIEW -->
       <section id="view-overview" class="view-pane">
         <div id="globalKpiWrap" class="kpi-grid"></div>
-        <div id="overviewUnpricedBanner" class="banner banner-amber hidden"></div>
+        <div id="overviewBanner" class="banner banner-amber hidden"></div>
 
-        <div class="card">
+        <div class="card" id="projectTableCard">
           <div class="card-head">
-            <h3 class="card-title">项目级预算与 Token 双维台账（仅覆盖 ③④⑤ 项目级作用域，不动 ①② 探索池）</h3>
+            <h3 class="card-title">项目级预算与 Token 双维台账（严守 ③④⑤ 项目级作用域，不动 ①② 探索池）</h3>
             <div class="filter-row" style="margin:0;">
               <input id="projSearch" class="input" type="search" placeholder="筛选项目名或模式..." aria-label="筛选项目"/>
               <select id="projModeFilter" class="select" aria-label="按模式筛选">
@@ -180,11 +182,11 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
                 <tr>
                   <th>项目</th>
                   <th>管理模式</th>
-                  <th>账户类型</th>
-                  <th>Token 用量（入 / 出）</th>
-                  <th>已确权 / 兜底估算</th>
+                  <th>当前生效账户</th>
+                  <th>Token（入 / 出）</th>
+                  <th>精确确权 / 兜底估算</th>
                   <th>预占 / 暂估</th>
-                  <th>可用余额 / 预警</th>
+                  <th>可用余额 / 预警状态</th>
                   <th>待定价</th>
                   <th>操作</th>
                 </tr>
@@ -194,21 +196,42 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
           </div>
         </div>
 
+        <div class="card" id="modelRankingCard">
+          <div class="card-head">
+            <h3 class="card-title">分模型 Token 与成本排行（精确确权 / 兜底估算 / 待定价分列）</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>供应商 (provider_key)</th>
+                  <th>模型 (model_key)</th>
+                  <th>输入 / 输出 Token</th>
+                  <th>精确已确权</th>
+                  <th>兜底参考估算</th>
+                  <th>待定价计费项</th>
+                </tr>
+              </thead>
+              <tbody id="modelRankingBody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="card" id="ledgerCard">
           <div class="card-head">
-            <h3 class="card-title" id="ledgerTitle">只追加账本流水明细（immutable_record）</h3>
+            <h3 class="card-title">只追加账本分录与计量事实分列流水（immutable_record）</h3>
             <div class="filter-row" style="margin:0;">
               <select id="ledgerProjectSel" class="select" aria-label="选择账本项目"></select>
-              <select id="ledgerKindFilter" class="select" aria-label="筛选分录类型">
-                <option value="">全部类型</option>
-                <option value="RESERVE">RESERVE 预占</option>
-                <option value="PROVISION">PROVISION 暂估</option>
-                <option value="CONFIRM">CONFIRM 实耗确权</option>
-                <option value="RELEASE">RELEASE 终态释放</option>
-                <option value="UNPRICED">UNPRICED 待定价原始用量</option>
-                <option value="EXCLUSION">meter_exclusion 非计费豁免</option>
+              <select id="ledgerRecordTypeFilter" class="select" aria-label="筛选记录类别">
+                <option value="">全部类别</option>
+                <option value="LEDGER_RESERVE">账本分录 · RESERVE</option>
+                <option value="LEDGER_PROVISION">账本分录 · PROVISION</option>
+                <option value="LEDGER_CONFIRM">账本分录 · CONFIRM</option>
+                <option value="LEDGER_RELEASE">账本分录 · RELEASE</option>
+                <option value="FACT_UNPRICED">未定价事实 · UNPRICED</option>
+                <option value="FACT_EXCLUSION">非计费豁免 · meter_exclusion</option>
               </select>
-              <button type="button" class="btn btn-emerald btn-sm" id="triggerRepriceFromLedgerBtn">一键回溯补计待定价用量</button>
+              <button type="button" class="btn btn-emerald btn-sm" id="triggerRepriceFromLedgerBtn">一键回溯补计 (202 ACK)</button>
             </div>
           </div>
           <div id="conservationPanel"></div>
@@ -217,12 +240,13 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
               <thead>
                 <tr>
                   <th>发生时间</th>
-                  <th>任务 / 试次</th>
-                  <th>分录类型</th>
-                  <th>计费维度（provider / model）</th>
+                  <th>任务 / run</th>
+                  <th>归属账户</th>
+                  <th>记录类别</th>
+                  <th>计费项与模型</th>
                   <th>原始用量</th>
-                  <th>金额变动（CNY）</th>
-                  <th>定价状态 / 匹配层级</th>
+                  <th>金额（CNY）</th>
+                  <th>匹配来源 / 状态</th>
                 </tr>
               </thead>
               <tbody id="ledgerTableBody"></tbody>
@@ -232,7 +256,7 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
 
         <div class="card" id="taskBoundSummaryCard">
           <div class="card-head">
-            <h3 class="card-title">当前选中任务受影响费用摘要（严格按 run_id 显式关联防串单）</h3>
+            <h3 class="card-title">任务级费用摘要（严格按本人身份与显式 run_id 裁剪防串单）</h3>
             <select id="summaryRunSel" class="select" aria-label="选择任务运行"></select>
           </div>
           <div id="taskSummaryBody"></div>
@@ -245,41 +269,43 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
         <div id="settingsContent">
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">项目设置 → 预算与成本模式（API-01b / API-10）</h3>
+              <h3 class="card-title">项目设置 → 预算与成本模式（API-01b / API-10 / API-03）</h3>
               <div class="filter-row" style="margin:0;">
                 <select id="settingsProjectSel" class="select" aria-label="选择配置项目"></select>
-                <span class="tag tag-track" id="settingsVerTag">mode_version: 1</span>
+                <span class="tag tag-track" id="settingsVerTag">expected_version: 1</span>
               </div>
             </div>
             <div id="settingsStatusBanner"></div>
             <div class="mode-grid" id="modeCardsWrap">
               <div class="mode-card" data-mode="UNMANAGED" tabindex="0" role="radio" aria-checked="false">
                 <h4>不管控（UNMANAGED）</h4>
-                <p>零预检阻断、不写预算账本（保留基础日志）。不影响 ①② 探索池限额。</p>
+                <p>不查单价、零账本写入，不进入计价链。放宽须获授权审批员且填 &gt;=5 字原因（负责人拒 403）。</p>
               </div>
               <div class="mode-card" data-mode="COST_TRACKING_ONLY" tabindex="0" role="radio" aria-checked="false">
                 <h4>仅统计成本（COST_TRACKING_ONLY · 新建默认）</h4>
-                <p>无需正式户（自动建 TRACKING_ACCOUNT）。初期缺单价也零阻断，记 UNPRICED 待补价回溯。</p>
+                <p>无正式户自动建独立 TRACKING_ACCOUNT；初期缺价放行记 UNPRICED；支持 80%/100% 两级参考提醒。</p>
               </div>
               <div class="mode-card" data-mode="STRICT_BUDGET_CONTROL" tabindex="0" role="radio" aria-checked="false">
                 <h4>强制预算管控（STRICT_BUDGET_CONTROL）</h4>
-                <p>须有有效正式预算户。启动预占 RESERVE，首跨 &lt;=0 置 stopped + EVT-03a，在途不强杀。</p>
+                <p>须周期有效正式户 + 正余额 + 未停派（缺户 422）。脱离强控须审批员 + &gt;=5 字原因 + R=0 且 P=0。</p>
               </div>
             </div>
             <div class="form-grid">
               <div class="field">
-                <label for="modeExpectedVerInput">期望版本号 expected_mode_version（严格 CAS 校验）</label>
+                <label for="modeExpectedVerInput">期望版本号 expected_version（正整数 &gt;= 1）</label>
                 <input id="modeExpectedVerInput" class="input" type="text" value="1"/>
                 <div class="field-err" id="modeVerErr"></div>
               </div>
               <div class="field">
-                <label for="modeReasonInput">变更原因说明（选填，写入只追加审计）</label>
-                <input id="modeReasonInput" class="input" type="text" placeholder="例如：正式评测阶段开启预算强控"/>
+                <label for="modeReasonInput">变更原因说明（放宽模式强制必填，去空白 &gt;= 5 字）</label>
+                <input id="modeReasonInput" class="input" type="text" placeholder="放宽时请填写不少于 5 字的业务原因"/>
+                <div class="field-err" id="modeReasonErr"></div>
               </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
               <button type="button" class="btn btn-primary" id="saveModeBtn">保存模式切换 (API-10)</button>
-              <button type="button" class="btn" id="openWarnModalBtn">配置预警阈值 (API-03)</button>
+              <button type="button" class="btn" id="openWarnModalBtn">配置预警线 / 参考上限 (API-03)</button>
+              <button type="button" class="btn hidden" id="returnFe08FromSettingsBtn">返回原任务草稿重检 ←</button>
             </div>
           </div>
         </div>
@@ -287,22 +313,23 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
 
       <!-- VIEW 3: PRICES -->
       <section id="view-prices" class="view-pane hidden">
-        <div class="banner banner-amber" id="missingPriceBanner"></div>
+        <div class="banner banner-amber hidden" id="missingPriceBanner"></div>
 
         <div class="card">
           <div class="card-head">
-            <h3 class="card-title">多维生效单价台（provider + model + input/output Token · 零公网依赖）</h3>
+            <h3 class="card-title">多维生效单价台（仅 GLOBAL_PRICE_MANAGER 可发布 · 零公网直连）</h3>
             <div class="filter-row" style="margin:0;">
               <button type="button" class="btn btn-sm" id="refreshCatalogBtn">刷新上游模型目录 (API-08d)</button>
               <button type="button" class="btn btn-amber btn-sm" id="openTemplateModalBtn">导入离线参考价模板（草稿）</button>
-              <button type="button" class="btn btn-sm" id="openBatchCsvBtn">CSV/JSON 批量导入</button>
+              <button type="button" class="btn btn-sm" id="openBatchCsvBtn">CSV / JSON 批量导入</button>
               <button type="button" class="btn btn-primary btn-sm" id="openAddPriceBtn">+ 新增单条单价</button>
+              <button type="button" class="btn btn-sm hidden" id="returnFe08FromPricesBtn">返回原任务草稿重检 ←</button>
             </div>
           </div>
           <div class="filter-row">
             <input id="priceSearch" class="input" type="search" placeholder="筛选 provider / model / 策略..." aria-label="筛选单价"/>
-            <span class="tag tag-unm">受控设备与独占环境（P14-2）：V1 方案 B 不计费</span>
-            <span class="tag tag-track">匹配顺序：精确 → 供应商 * → 全局 * → UNPRICED</span>
+            <span class="tag tag-unm">受控设备与独占环境（P14-2）：V1 方案 B 零计费</span>
+            <span class="tag tag-track">匹配顺序：EXACT → provider/* → */* → UNPRICED</span>
           </div>
           <div class="table-wrap">
             <table>
@@ -313,7 +340,7 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
                   <th>模型 (model_key)</th>
                   <th>策略</th>
                   <th>单价（CNY / 百万 Token 或工时）</th>
-                  <th>生效时段</th>
+                  <th>生效半开区间 [起, 止)</th>
                   <th>版本</th>
                   <th>说明</th>
                 </tr>
@@ -323,23 +350,23 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="repriceJobsCard">
           <div class="card-head">
-            <h3 class="card-title">历史待定价回溯补计作业（API-11 · 202 异步受理 + 短轮询 + 同源鉴权）</h3>
+            <h3 class="card-title">历史待定价冻结快照补计作业（API-11 / 11b · 同源鉴权 + 多作业轮询）</h3>
             <div class="filter-row" style="margin:0;">
-              <button type="button" class="btn btn-emerald btn-sm" id="openRepriceModalBtn">触发回溯补计 (202 ACK)</button>
-              <button type="button" class="btn btn-sm" id="viewHiddenJobProbeBtn">查看指定回执详情（鉴权探针）</button>
+              <button type="button" class="btn btn-emerald btn-sm" id="openRepriceModalBtn">触发快照补计 (202 ACK)</button>
             </div>
           </div>
+          <div id="repriceRetryAlert" class="banner banner-red hidden"></div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>作业 ID</th>
                   <th>项目</th>
-                  <th>过滤范围</th>
-                  <th>状态（中间态 / 终态）</th>
-                  <th>结果摘要</th>
+                  <th>冻结快照范围</th>
+                  <th>状态</th>
+                  <th>结果摘要（已补额 / 剩余未知）</th>
                   <th>操作</th>
                 </tr>
               </thead>
@@ -353,7 +380,7 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
       <section id="view-fe08" class="view-pane hidden">
         <div class="card">
           <div class="card-head">
-            <h3 class="card-title">FE08⑤ 任务派发前预算预检与三模式门控（API-04 / API-05）</h3>
+            <h3 class="card-title">FE08⑤ 派发前预算预检与逐 run 启停闭环（API-04 /preflight · API-05 /reservations）</h3>
           </div>
           <div class="form-grid">
             <div class="field">
@@ -361,45 +388,61 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
               <select id="fe08ProjectSel" class="select"></select>
             </div>
             <div class="field">
-              <label for="fe08ModelSel">选择本次调用模型（来源：上游对象目录 + 裁判模型）</label>
+              <label for="fe08ModelSel">选择本次调用模型（结构化 provider + model，支持含斜杠型号）</label>
               <select id="fe08ModelSel" class="select"></select>
             </div>
             <div class="field">
-              <label for="fe08InTokens">预估输入 Token 数</label>
-              <input id="fe08InTokens" class="input" type="number" min="1000" step="10000" value="500000"/>
+              <label for="fe08InTokens">预估输入 Token 数（正整数）</label>
+              <input id="fe08InTokens" class="input" type="text" value="500000"/>
+              <div class="field-err" id="fe08InErr"></div>
             </div>
             <div class="field">
-              <label for="fe08OutTokens">预估输出 Token 数</label>
-              <input id="fe08OutTokens" class="input" type="number" min="1000" step="10000" value="200000"/>
+              <label for="fe08OutTokens">预估输出 Token 数（正整数）</label>
+              <input id="fe08OutTokens" class="input" type="text" value="200000"/>
+              <div class="field-err" id="fe08OutErr"></div>
             </div>
           </div>
           <div id="fe08ResultBox" style="margin-top:8px;"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
             <button type="button" class="btn btn-primary" id="fe08RunEstimateBtn">刷新预检 (API-04)</button>
             <button type="button" class="btn btn-emerald" id="fe08StartBtn">确认启动并落账 (API-05)</button>
-            <button type="button" class="btn" id="fe08SettleCompleteBtn">模拟执行完成（CONFIRM + RELEASE）</button>
-            <button type="button" class="btn" id="fe08SettleCancelBtn">模拟中途取消（已花照扣 + 释放余量）</button>
-            <button type="button" class="btn" id="fe08SettleCacheBtn">模拟缓存命中豁免（meter_exclusion）</button>
+          </div>
+        </div>
+
+        <div class="card" id="fe08ActiveRunsCard">
+          <div class="card-head">
+            <h3 class="card-title">当前项目在途 run 逐笔结算（严禁跨项目或清空整户预占）</h3>
+            <select id="fe08ActiveRunSel" class="select" aria-label="选择在途 run"></select>
+          </div>
+          <div id="fe08ActiveRunMeta" style="font-size:12.5px;color:#475569;margin-bottom:10px;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-emerald btn-sm" id="fe08SettleCompleteBtn">完成所选 run（CONFIRM + RELEASE）</button>
+            <button type="button" class="btn btn-amber btn-sm" id="fe08SettleCancelBtn">取消所选 run（已花照扣 + 释放本 run 余量）</button>
+            <button type="button" class="btn btn-sm" id="fe08SettleCacheBtn">上报本 run 缓存命中豁免（幂等去重）</button>
           </div>
         </div>
       </section>
 
       <!-- COLLAPSIBLE SIMULATION DRAWER -->
       <details class="sim-drawer" id="simDrawer">
-        <summary>评审演练台（折叠收纳｜角色切换 · 故障注入 · 异步推进 · 数据重置，业务主屏纯净）</summary>
+        <summary>评审演练台（折叠收纳｜分权角色切换 · 撤读开关 · 故障注入 · 多作业推进 · 鉴权探针 · 重置）</summary>
         <div class="sim-grid">
-          <label for="roleSwitcher" style="font-size:12px;font-weight:700;">切换系统角色：</label>
-          <select id="roleSwitcher" class="select" aria-label="切换系统角色">
-            <option value="PLATFORM_ADMIN">平台管理员 (PLATFORM_ADMIN)</option>
-            <option value="PROJECT_OWNER">项目负责人 (PROJECT_OWNER · 仅项目A/B)</option>
-            <option value="EVALUATOR">评测成员 (EVALUATOR · 仅本人任务)</option>
-            <option value="OPS_ADMIN">技术运维 (OPS_ADMIN · 只读运维边界)</option>
+          <label for="roleSwitcher" style="font-size:12px;font-weight:700;">切换独立权限身份：</label>
+          <select id="roleSwitcher" class="select" aria-label="切换独立权限身份">
+            <option value="BUDGET_APPROVER">预算审批管理员（获项目A/B授权 · 可开户/放宽 · 无全局发价权）</option>
+            <option value="PRICE_MANAGER">全局定价管理员（仅单价/模板/补计 · 无项目财务读权）</option>
+            <option value="PROJECT_OWNER">项目负责人（仅项目A/B · 只可收紧 · 放宽拒 403）</option>
+            <option value="EVALUATOR">评测成员（仅本人任务 · 零余额反推）</option>
+            <option value="OPS_ADMIN">技术运维（只读运维边界 · 财务写全 403）</option>
           </select>
+          <button type="button" class="btn btn-sm" id="simToggleReadBtn">切换撤销/恢复 BUDGET_READ 读权</button>
           <button type="button" class="btn btn-sm" id="simToggle503Btn">注入 / 恢复 503 依赖故障</button>
-          <button type="button" class="btn btn-sm" id="simAdvanceJobBtn">推进最新 202 补计作业至终态</button>
-          <button type="button" class="btn btn-sm" id="simFailJobBtn">模拟补计查询失败（UNKNOWN/不误释放）</button>
-          <button type="button" class="btn btn-sm" id="simEmptyCatalogBtn">切换上游模型目录为空态</button>
-          <button type="button" class="btn btn-sm" id="simArchiveProjCBtn">切换项目 C 归档状态</button>
+          <button type="button" class="btn btn-sm" id="simAdvanceOldestJobBtn">推进最早在途补计作业</button>
+          <button type="button" class="btn btn-sm" id="simAdvanceLatestJobBtn">推进最新在途补计作业</button>
+          <button type="button" class="btn btn-sm" id="simUnknownJobBtn">模拟最新补计查询超时 (UNKNOWN)</button>
+          <button type="button" class="btn btn-sm" id="simProbeHiddenJobBtn">同源鉴权探针（直查 job-rep-001）</button>
+          <button type="button" class="btn btn-sm" id="simEmptyCatalogBtn">切换上游目录为空态</button>
+          <button type="button" class="btn btn-sm" id="simArchiveProjCBtn">切换项目 C 归档态</button>
           <button type="button" class="btn btn-danger btn-sm" id="simResetBtn">重置全部合成数据</button>
         </div>
       </details>
@@ -407,12 +450,12 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
   </div>
 </div>
 
-<!-- REUSABLE MODAL -->
+<!-- REUSABLE ACCESSIBLE MODAL -->
 <div class="modal-mask" id="modalMask" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal-box">
     <div class="modal-head">
       <div class="modal-title" id="modalTitle"></div>
-      <button type="button" class="btn btn-sm" id="modalCloseBtn">关闭</button>
+      <button type="button" class="btn btn-sm" id="modalCloseBtn">关闭 (Esc)</button>
     </div>
     <div class="modal-body" id="modalBody"></div>
     <div class="modal-foot" id="modalFoot"></div>
@@ -421,93 +464,143 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
 
 <script>
 (function(){
-  const ROLE_LABELS = {
-    PLATFORM_ADMIN: '平台管理员 (PLATFORM_ADMIN)',
-    PROJECT_OWNER: '项目负责人 (PROJECT_OWNER)',
-    EVALUATOR: '评测成员 (EVALUATOR)',
-    OPS_ADMIN: '技术运维 (OPS_ADMIN)'
+  const ROLE_META = {
+    BUDGET_APPROVER: { label: '预算审批管理员（获 A/B 授权 · 无发价权）', canOpen: true, canRelax: true, canTighten: true, canPrice: false, canReprice: true, canReadAllProj: false, projects: ['proj-a','proj-b','proj-c'], actorId: 'user-approver' },
+    PRICE_MANAGER:   { label: '全局定价管理员（仅定价 · 无项目账读权）', canOpen: false, canRelax: false, canTighten: false, canPrice: true, canReprice: true, canReadAllProj: false, projects: [], actorId: 'user-pricer' },
+    PROJECT_OWNER:   { label: '项目负责人（仅 A/B · 只收紧不放宽）', canOpen: false, canRelax: false, canTighten: true, canPrice: false, canReprice: false, canReadAllProj: false, projects: ['proj-a','proj-b'], actorId: 'user-owner' },
+    EVALUATOR:       { label: '评测成员（仅本人任务 · 零余额反推）', canOpen: false, canRelax: false, canTighten: false, canPrice: false, canReprice: false, canReadAllProj: false, projects: ['proj-a','proj-b'], actorId: 'user-eval-1' },
+    OPS_ADMIN:       { label: '技术运维（只读运维边界 · 财务 403）', canOpen: false, canRelax: false, canTighten: false, canPrice: false, canReprice: false, canReadAllProj: false, projects: [], actorId: 'user-ops' }
   };
-  const MODE_LABELS = {
-    STRICT_BUDGET_CONTROL: '强制预算管控',
-    COST_TRACKING_ONLY: '仅统计成本',
-    UNMANAGED: '不管控'
-  };
+  const MODE_LABELS = { STRICT_BUDGET_CONTROL: '强制预算管控', COST_TRACKING_ONLY: '仅统计成本', UNMANAGED: '不管控' };
   const OFFLINE_TEMPLATE = [
-    { provider_key: 'aliyun-dashscope', model_key: 'qwen-max', input_pm: 20.00, output_pm: 60.00, ref_date: '2026-12-01' },
-    { provider_key: 'volcengine-ark', model_key: 'doubao-pro-32k', input_pm: 0.80, output_pm: 2.00, ref_date: '2026-12-01' },
-    { provider_key: 'deepseek', model_key: 'deepseek-v3', input_pm: 2.00, output_pm: 8.00, ref_date: '2026-12-01' },
-    { provider_key: 'openai', model_key: 'gpt-4o-2024-11-20', input_pm: 18.00, output_pm: 72.00, ref_date: '2026-12-01' }
+    { provider_key: 'aliyun-dashscope', model_key: 'qwen-max', input_pm: 20.00, output_pm: 60.00, ref_date: '2026-12-01', source: '公开挂牌参考价包 v2026.12' },
+    { provider_key: 'volcengine-ark', model_key: 'doubao-pro-32k', input_pm: 0.80, output_pm: 2.00, ref_date: '2026-12-01', source: '公开挂牌参考价包 v2026.12' },
+    { provider_key: 'deepseek', model_key: 'deepseek-v3', input_pm: 2.00, output_pm: 8.00, ref_date: '2026-12-01', source: '公开挂牌参考价包 v2026.12' },
+    { provider_key: 'openai', model_key: 'gpt-4o-2024-11-20', input_pm: 18.00, output_pm: 72.00, ref_date: '2026-12-01', source: '公开挂牌参考价包 v2026.12' }
   ];
 
   let state = null;
   let pollTimer = null;
+  let lastModalTrigger = null;
 
-  function initialState() {
-    return {
-      role: 'PLATFORM_ADMIN',
-      view: 'overview',
-      fault503: false,
-      emptyCatalog: false,
-      lastSync: '2026-12-29 19:30:00',
-      selectedLedgerProject: 'proj-b',
-      selectedSettingsProject: 'proj-b',
-      selectedSummaryRun: 'run-a1',
-      fe08Project: 'proj-b',
-      fe08Model: 'volcengine-ark/doubao-pro-32k',
-      lastActiveRunId: null,
-      upstreamCatalog: [
-        { provider_key: 'aliyun-dashscope', model_key: 'qwen-max', hosting: 'MANAGED_BLACKBOX', source: '被测对象' },
-        { provider_key: 'volcengine-ark', model_key: 'doubao-pro-32k', hosting: 'MANAGED_BLACKBOX', source: '被测对象' },
-        { provider_key: 'self-hosted-vllm', model_key: 'qwen2.5-72b-instruct', hosting: 'SELF_HOSTED', source: '自建模型' },
-        { provider_key: 'deepseek', model_key: 'deepseek-v3', hosting: 'MANAGED_BLACKBOX', source: '准入裁判模型' }
-      ],
-      projects: [
-        {
-          id: 'proj-a', name: '智能座舱大模型正式评测（项目 A）', archived: false,
-          mode: 'STRICT_BUDGET_CONTROL', mode_version: 3, account_kind: 'FORMAL_BUDGET', has_active_account: true,
-          limit: 1000.00, settled: 520.00, provisional: 40.00, reserved: 120.00, warning_percent: 80, stopped: false, unknown_usage: false,
-          in_tokens: 14200000, out_tokens: 4600000, ownerAllowed: true, evaluatorRuns: ['run-a1']
-        },
-        {
-          id: 'proj-b', name: '新接入多模型对比试点（项目 B）', archived: false,
-          mode: 'COST_TRACKING_ONLY', mode_version: 2, account_kind: 'TRACKING_ACCOUNT', has_active_account: false,
-          limit: 0.00, settled: 86.40, provisional: 0.00, reserved: 0.00, warning_percent: 80, stopped: false, unknown_usage: false,
-          in_tokens: 8900000, out_tokens: 3100000, ownerAllowed: true, evaluatorRuns: ['run-b1']
-        },
-        {
-          id: 'proj-c', name: '内部离线脚本验证（项目 C）', archived: false,
-          mode: 'UNMANAGED', mode_version: 1, account_kind: 'NONE', has_active_account: false,
-          limit: 0.00, settled: 0.00, provisional: 0.00, reserved: 0.00, warning_percent: 80, stopped: false, unknown_usage: false,
-          in_tokens: 650000, out_tokens: 180000, ownerAllowed: false, evaluatorRuns: []
-        }
-      ],
-      prices: [
-        { id: 'pr-1', charge_item: 'model.input_tokens', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', pricing_policy: 'PRICED', unit_price_pm: 16.00, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '企业签约 8 折' },
-        { id: 'pr-2', charge_item: 'model.output_tokens', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', pricing_policy: 'PRICED', unit_price_pm: 48.00, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '企业签约 8 折' },
-        { id: 'pr-3', charge_item: 'p07.seconds', provider_key: '-', model_key: '-', pricing_policy: 'PRICED', unit_price_pm: 120.00, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '人工复核统一工时（元/小时）' }
-      ],
-      ledger: [
-        { id: 'lg-1', project_id: 'proj-a', run_id: 'run-a1', task_label: '任务 T-101 / run-a1', time: '2026-12-29 14:10', kind: 'RESERVE', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 0, out_tokens: 0, amount: 120.00, pricing_state: 'RESERVED', match_level: 'EXACT', owner: 'EVALUATOR' },
-        { id: 'lg-2', project_id: 'proj-a', run_id: 'run-a1', task_label: '任务 T-101 / run-a1', time: '2026-12-29 14:25', kind: 'CONFIRM', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 2000000, out_tokens: 800000, amount: 70.40, pricing_state: 'CONFIRMED', match_level: 'EXACT', owner: 'EVALUATOR' },
-        { id: 'lg-3', project_id: 'proj-a', run_id: 'run-a2', task_label: '任务 T-102 / run-a2', time: '2026-12-29 15:00', kind: 'CONFIRM', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 3000000, out_tokens: 1000000, amount: 96.00, pricing_state: 'CONFIRMED', match_level: 'EXACT', owner: 'PROJECT_OWNER' },
-        { id: 'lg-4', project_id: 'proj-b', run_id: 'run-b1', task_label: '任务 T-201 / run-b1', time: '2026-12-29 16:05', kind: 'UNPRICED', provider_key: 'volcengine-ark', model_key: 'doubao-pro-32k', in_tokens: 4000000, out_tokens: 1500000, amount: null, pricing_state: 'UNPRICED', match_level: 'NONE', owner: 'EVALUATOR' },
-        { id: 'lg-5', project_id: 'proj-b', run_id: 'run-b2', task_label: '任务 T-202 / run-b2', time: '2026-12-29 16:40', kind: 'UNPRICED', provider_key: 'self-hosted-vllm', model_key: 'qwen2.5-72b-instruct', in_tokens: 3500000, out_tokens: 1200000, amount: null, pricing_state: 'UNPRICED', match_level: 'NONE', owner: 'PROJECT_OWNER' }
-      ],
-      repriceJobs: [
-        { id: 'job-rep-001', project_id: 'proj-a', created_by_role: 'PLATFORM_ADMIN', filter: '全项目', state: 'COMPLETED', updated_count: 3, remaining_unpriced: 0, added_amount: 42.80, created_at: '2026-12-28 18:10', error_msg: '' }
-      ]
-    };
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   }
-
+  function encodeModelKey(pk, mk) { return JSON.stringify([pk, mk]); }
+  function decodeModelKey(val) {
+    try { const a = JSON.parse(val); if (Array.isArray(a) && a.length === 2) return { pk: String(a[0]), mk: String(a[1]) }; } catch(e) {}
+    return { pk: '', mk: '' };
+  }
+  // Exact ROUND_HALF_EVEN to 2 decimal places (banker's rounding)
+  function roundHalfEven2(val) {
+    const scaled = val * 100;
+    const fl = Math.floor(scaled);
+    const diff = scaled - fl;
+    if (Math.abs(diff - 0.5) < 1e-12) {
+      return ((fl % 2 === 0) ? fl : fl + 1) / 100;
+    }
+    return Math.round(scaled) / 100;
+  }
   function fmtMoney(v) { return '¥' + Number(v || 0).toFixed(2); }
+  function fmtPrice(v) {
+    const n = Number(v || 0);
+    return '¥' + (Number.isInteger(n) ? n.toFixed(2) : String(n));
+  }
   function fmtTokens(n) {
     if (!n) return '0';
     if (n >= 1000000) return (n / 1000000).toFixed(2) + 'M';
     if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
     return String(n);
   }
+
+  function initialState() {
+    return {
+      role: 'BUDGET_APPROVER',
+      budgetReadRevoked: false,
+      view: 'overview',
+      fault503: false,
+      emptyCatalog: false,
+      lastSync: '2026-12-29 19:30:00',
+      priceBatchVersion: 1,
+      repriceReqVersion: 1,
+      selectedLedgerProject: 'proj-a',
+      selectedSettingsProject: 'proj-a',
+      selectedSummaryRun: 'run-a1',
+      fe08Draft: { projectId: 'proj-a', modelEncoded: encodeModelKey('aliyun-dashscope', 'qwen-max'), inTokens: '500000', outTokens: '200000', quoteValid: true },
+      fe08ReturnPending: false,
+      upstreamCatalog: [
+        { provider_key: 'aliyun-dashscope', model_key: 'qwen-max', hosting: 'MANAGED_BLACKBOX', source: '被测对象' },
+        { provider_key: 'volcengine-ark', model_key: 'doubao-pro-32k', hosting: 'MANAGED_BLACKBOX', source: '被测对象' },
+        { provider_key: 'self-hosted-vllm', model_key: 'qwen2.5-72b-instruct', hosting: 'SELF_HOSTED', source: '自建模型' },
+        { provider_key: 'self-hosted-vllm', model_key: 'qwen-max/trial', hosting: 'SELF_HOSTED', source: '含斜杠实验模型' },
+        { provider_key: 'deepseek', model_key: 'deepseek-v3', hosting: 'MANAGED_BLACKBOX', source: '准入裁判模型' },
+        { provider_key: 'internal-assist', model_key: 'assist-pro', hosting: 'SELF_HOSTED', source: '辅助模型(EVAL_ASSISTANCE)' }
+      ],
+      projects: [
+        { id: 'proj-a', name: '智能座舱大模型正式评测（项目 A）', archived: false, mode: 'STRICT_BUDGET_CONTROL', mode_version: 3, account_version: 1, warning_percent: 80, reference_limit: null, active_formal_account_id: 'acc-a-formal', tracking_account_id: null },
+        { id: 'proj-b', name: '新接入多模型对比试点（项目 B）', archived: false, mode: 'COST_TRACKING_ONLY', mode_version: 2, account_version: 1, warning_percent: 80, reference_limit: 100.00, active_formal_account_id: null, tracking_account_id: 'acc-b-track' },
+        { id: 'proj-c', name: '内部离线脚本验证（项目 C）', archived: false, mode: 'UNMANAGED', mode_version: 1, account_version: 1, warning_percent: 80, reference_limit: null, active_formal_account_id: null, tracking_account_id: null }
+      ],
+      // Physical separation of FORMAL_BUDGET vs TRACKING_ACCOUNT (P0-03)
+      accounts: [
+        { id: 'acc-a-formal', project_id: 'proj-a', account_key: 'FY26-Q4-A', source: 'FIN-2026-001', account_kind: 'FORMAL_BUDGET', limit: 1000.00, settled: 520.00, provisional: 40.00, reserved: 120.00, cycle_start: '2026-12-01', cycle_end: '2027-01-01', stopped: false, unknown_usage: false, meter_owns_unknown: false, pending_meter: false },
+        { id: 'acc-b-track', project_id: 'proj-b', account_key: 'TRACK-B', source: 'SYSTEM_TRACKING', account_kind: 'TRACKING_ACCOUNT', limit: 0.00, settled: 86.40, provisional: 0.00, reserved: 0.00, cycle_start: '2026-12-01', cycle_end: '2099-12-31', stopped: false, unknown_usage: false, meter_owns_unknown: false, pending_meter: false }
+      ],
+      // Explicit per-run state for per-run settlement (P0-05)
+      runs: [
+        { run_id: 'run-a1', task_label: '任务 T-101 / run-a1', project_id: 'proj-a', account_id: 'acc-a-formal', reservation_id: 'res-a1', start_mode: 'STRICT_BUDGET_CONTROL', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', reserved: 120.00, remaining: 120.00, provisional: 40.00, confirmed: 70.40, status: 'RUNNING', cleanup_status: 'PENDING', actor_id: 'user-eval-1', exclusions: [] },
+        { run_id: 'run-a2', task_label: '任务 T-102 / run-a2', project_id: 'proj-a', account_id: 'acc-a-formal', reservation_id: 'res-a2', start_mode: 'STRICT_BUDGET_CONTROL', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', reserved: 0.00, remaining: 0.00, provisional: 0.00, confirmed: 96.00, status: 'COMPLETED', cleanup_status: 'CLEANED', actor_id: 'user-owner', exclusions: [] },
+        { run_id: 'run-b1', task_label: '任务 T-201 / run-b1', project_id: 'proj-b', account_id: 'acc-b-track', reservation_id: null, start_mode: 'COST_TRACKING_ONLY', provider_key: 'volcengine-ark', model_key: 'doubao-pro-32k', reserved: 0.00, remaining: 0.00, provisional: 0.00, confirmed: 0.00, status: 'COMPLETED', cleanup_status: 'CLEANED', actor_id: 'user-eval-1', exclusions: [] }
+      ],
+      prices: [
+        { id: 'pr-1', charge_item: 'model.input_tokens', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', pricing_policy: 'PRICED', unit_price_pm: 16.00, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '企业签约八折' },
+        { id: 'pr-2', charge_item: 'model.output_tokens', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', pricing_policy: 'PRICED', unit_price_pm: 48.00, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '企业签约八折' },
+        { id: 'pr-3', charge_item: 'p07.seconds', provider_key: '-', model_key: '-', pricing_policy: 'PRICED', unit_price_pm: 120.00, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '人工复核统一工时（元/小时）' }
+      ],
+      // Separated record_type (LEDGER_* vs FACT_UNPRICED vs FACT_EXCLUSION) + immutable original rows (P0-07 / P1-03)
+      records: [
+        { id: 'rec-1', project_id: 'proj-a', account_id: 'acc-a-formal', run_id: 'run-a1', task_label: '任务 T-101 / run-a1', occurred_at: '2026-12-29', record_type: 'LEDGER_RESERVE', charge_item: 'model.tokens', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 0, out_tokens: 0, amount: 120.00, match_level: 'EXACT', state: 'RESERVED', actor_id: 'user-eval-1', repriced_by: null },
+        { id: 'rec-2', project_id: 'proj-a', account_id: 'acc-a-formal', run_id: 'run-a1', task_label: '任务 T-101 / run-a1', occurred_at: '2026-12-29', record_type: 'LEDGER_CONFIRM', charge_item: 'model.input_tokens+output', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 2000000, out_tokens: 800000, amount: 70.40, match_level: 'EXACT', state: 'CONFIRMED', actor_id: 'user-eval-1', repriced_by: null },
+        { id: 'rec-3', project_id: 'proj-a', account_id: 'acc-a-formal', run_id: 'run-a2', task_label: '任务 T-102 / run-a2', occurred_at: '2026-12-29', record_type: 'LEDGER_CONFIRM', charge_item: 'model.input_tokens+output', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 3000000, out_tokens: 1000000, amount: 96.00, match_level: 'EXACT', state: 'CONFIRMED', actor_id: 'user-owner', repriced_by: null },
+        { id: 'rec-4', project_id: 'proj-b', account_id: 'acc-b-track', run_id: 'run-b1', task_label: '任务 T-201 / run-b1', occurred_at: '2026-12-29', record_type: 'FACT_UNPRICED', charge_item: 'model.input_tokens+output', provider_key: 'volcengine-ark', model_key: 'doubao-pro-32k', in_tokens: 4000000, out_tokens: 1500000, amount: null, match_level: 'NONE', state: 'UNPRICED', actor_id: 'user-eval-1', repriced_by: null },
+        { id: 'rec-5', project_id: 'proj-b', account_id: 'acc-b-track', run_id: 'run-b2', task_label: '任务 T-202 / run-b2', occurred_at: '2026-12-29', record_type: 'FACT_UNPRICED', charge_item: 'model.input_tokens+output', provider_key: 'self-hosted-vllm', model_key: 'qwen2.5-72b-instruct', in_tokens: 3500000, out_tokens: 1200000, amount: null, match_level: 'NONE', state: 'UNPRICED', actor_id: 'user-owner', repriced_by: null }
+      ],
+      repriceJobs: [
+        { id: 'job-rep-001', project_id: 'proj-a', created_by_role: 'BUDGET_APPROVER', filter: '全项目', snapshot_ids: [], state: 'COMPLETED', updated_count: 3, remaining_unpriced: 0, added_amount: 42.80, created_at: '2026-12-28 18:10', error_msg: '' }
+      ]
+    };
+  }
+
+  function meta() { return ROLE_META[state.role]; }
   function getProj(id) { return state.projects.find(p => p.id === id); }
-  function availableOf(p) { return +(p.limit - (p.settled + p.provisional + p.reserved)).toFixed(2); }
+  function getAcc(id) { return state.accounts.find(a => a.id === id); }
+  function formalAccOf(p) { return p && p.active_formal_account_id ? getAcc(p.active_formal_account_id) : null; }
+  function trackingAccOf(p) { return p && p.tracking_account_id ? getAcc(p.tracking_account_id) : null; }
+  function primaryAccOf(p) { return formalAccOf(p) || trackingAccOf(p); }
+  function availableOf(acc) { return acc ? +(acc.limit - (acc.settled + acc.provisional + acc.reserved)).toFixed(2) : 0; }
+  function hasBudgetRead() {
+    if (state.budgetReadRevoked) return false;
+    return state.role === 'BUDGET_APPROVER' || state.role === 'PROJECT_OWNER';
+  }
+  function canAccessProject(p) {
+    if (!p) return false;
+    return meta().projects.includes(p.id);
+  }
+  function canViewRecord(rec) {
+    if (!rec || !rec.run_id) return false; // Guardrail: missing run_id never leaks
+    const p = getProj(rec.project_id);
+    if (!canAccessProject(p)) return false;
+    if (state.role === 'EVALUATOR') return rec.actor_id === meta().actorId;
+    if (state.role === 'BUDGET_APPROVER' || state.role === 'PROJECT_OWNER') return hasBudgetRead();
+    return false;
+  }
+  function canViewJob(job) {
+    if (!job) return false;
+    if (state.role === 'PRICE_MANAGER') return job.created_by_role === 'PRICE_MANAGER';
+    if (state.role === 'BUDGET_APPROVER') return canAccessProject(getProj(job.project_id)) && hasBudgetRead();
+    if (state.role === 'PROJECT_OWNER') return canAccessProject(getProj(job.project_id)) && hasBudgetRead();
+    return false;
+  }
 
   function showToast(msg, cls) {
     const stack = document.getElementById('toastStack');
@@ -518,339 +611,448 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
     setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 4200);
   }
 
-  // Shared strict validator (Guardrail #5: empty / -99 / non-int => 422; stale => 409)
-  function validateExpectedVersion(rawVal, actualVer) {
+  // Shared strict validator (P1-02 & G5): mode/settings require >= 1; price first version allows 0
+  function validateExpectedVersion(rawVal, actualVer, allowZero) {
     const s = String(rawVal == null ? '' : rawVal).trim();
     if (!s || !/^\d+$/.test(s)) {
-      return { ok: false, status: 422, code: 'INVALID_EXPECTED_VERSION', msg: '422 INVALID_EXPECTED_VERSION：版本号必填且须为非负整数' };
+      return { ok: false, status: 422, code: 'INVALID_EXPECTED_VERSION', msg: '422 INVALID_EXPECTED_VERSION：版本号必填且须为整数' };
     }
     const num = Number(s);
-    if (!Number.isSafeInteger(num) || num < 0) {
-      return { ok: false, status: 422, code: 'INVALID_EXPECTED_VERSION', msg: '422 INVALID_EXPECTED_VERSION：版本号不得为负数或非法数值' };
+    if (!Number.isSafeInteger(num) || (!allowZero && num < 1) || (allowZero && num < 0)) {
+      return { ok: false, status: 422, code: 'INVALID_EXPECTED_VERSION', msg: '422 INVALID_EXPECTED_VERSION：版本号须为' + (allowZero ? '非负整数' : '正整数 (>=1)') };
     }
     if (num !== actualVer) {
-      return { ok: false, status: 409, code: 'VERSION_CONFLICT', msg: '409 VERSION_CONFLICT：期望版本 ' + num + ' 已过期，当前最新版本为 ' + actualVer };
+      return { ok: false, status: 409, code: 'VERSION_CONFLICT', msg: '409 VERSION_CONFLICT：期望版本 ' + num + ' 已过期，当前版本为 ' + actualVer };
     }
     return { ok: true, value: num };
   }
 
-  // Same-source authz for reprice jobs (Guardrail #4)
-  function canViewJob(job) {
-    if (!job) return false;
-    if (state.role === 'PLATFORM_ADMIN') return true;
-    if (state.role === 'PROJECT_OWNER') {
-      const p = getProj(job.project_id);
-      return !!(p && p.ownerAllowed);
+  function intervalsOverlap(aFrom, aUntil, bFrom, bUntil) {
+    return aFrom < bUntil && bFrom < aUntil;
+  }
+
+  // Unified price validator for single / template / CSV & JSON batch (P0-06 & P1-05)
+  function validatePriceRow(row, existingList, rowNum) {
+    const prefix = rowNum ? ('第 ' + rowNum + ' 行 ') : '';
+    const pk = String(row.provider_key || '').trim();
+    const mk = String(row.model_key || '').trim();
+    const pol = String(row.pricing_policy || '').trim();
+    const vFrom = String(row.valid_from || '').trim();
+    const vUntil = String(row.valid_until || '').trim();
+    const note = String(row.note || '').trim();
+    const inStr = String(row.input_pm == null ? '' : row.input_pm).trim();
+    const outStr = String(row.output_pm == null ? '' : row.output_pm).trim();
+
+    const pkRe = /^(?:\*|[a-z0-9][a-z0-9._-]{0,62})$/;
+    const mkRe = /^(?:\*|[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,126})$/;
+    if (!pkRe.test(pk) || !mkRe.test(mk)) return { ok: false, status: 422, msg: '422 INVALID_PRICE_INPUT：' + prefix + 'provider_key 或 model_key 格式非法' };
+    if (!['PRICED', 'FREE_INCLUDED', 'FALLBACK'].includes(pol)) return { ok: false, status: 422, msg: '422 INVALID_PRICE_INPUT：' + prefix + '未知定价策略 ' + pol };
+    if (!vFrom || !vUntil || vFrom >= vUntil) return { ok: false, status: 422, msg: '422 INVALID_PRICE_INPUT：' + prefix + '生效时段必须满足起 < 止' };
+    const decRe = /^\d+(?:\.\d{1,6})?$/;
+    if (!decRe.test(inStr) || !decRe.test(outStr)) return { ok: false, status: 422, msg: '422 INVALID_PRICE_INPUT：' + prefix + '单价须为非负数字且最多 6 位小数' };
+    const inP = Number(inStr), outP = Number(outStr);
+
+    if (pol === 'FREE_INCLUDED') {
+      if (pk === '*' || mk === '*') return { ok: false, status: 422, msg: '422 INVALID_PRICE_INPUT：' + prefix + 'FREE_INCLUDED 禁止通配 *（绝不允许全局免费）' };
+      if (inP !== 0 || outP !== 0) return { ok: false, status: 422, msg: '422 INVALID_PRICE_INPUT：' + prefix + 'FREE_INCLUDED 单价必须严格等于 0' };
+      if (note.length < 2) return { ok: false, status: 422, msg: '422 INVALID_PRICE_INPUT：' + prefix + 'FREE_INCLUDED 必须填写至少 2 字说明' };
+    } else if (pol === 'FALLBACK') {
+      if (mk !== '*') return { ok: false, status: 422, msg: '422 INVALID_PRICE_INPUT：' + prefix + 'FALLBACK 兜底价 model_key 须为 *' };
+      if (!(inP > 0 && outP > 0)) return { ok: false, status: 422, msg: '422 INVALID_PRICE_INPUT：' + prefix + 'FALLBACK 兜底价必须为正数' };
+    } else {
+      if (pk === '*' || mk === '*') return { ok: false, status: 422, msg: '422 INVALID_PRICE_INPUT：' + prefix + 'PRICED 精确收费禁止通配 *' };
+      if (!(inP > 0 && outP > 0)) return { ok: false, status: 422, msg: '422 INVALID_PRICE_INPUT：' + prefix + 'PRICED 单价必须大于 0' };
     }
-    return false; // EVALUATOR & OPS_ADMIN cannot see admin reprice jobs
+    // Check overlap against existingList (half-open interval)
+    const conflict = existingList.find(e => e.charge_item === 'model.input_tokens' && e.provider_key === pk && e.model_key === mk && intervalsOverlap(vFrom, vUntil, e.valid_from, e.valid_until));
+    if (conflict) {
+      return { ok: false, status: 409, msg: '409 PRICE_CONFLICT：' + prefix + pk + ' / ' + mk + ' 与既有生效时段 [' + conflict.valid_from + ', ' + conflict.valid_until + ') 重叠' };
+    }
+    return { ok: true, parsed: { provider_key: pk, model_key: mk, pricing_policy: pol, input_pm: inP, output_pm: outP, valid_from: vFrom, valid_until: vUntil, note } };
   }
 
-  function canAccessProject(p) {
-    if (!p) return false;
-    if (state.role === 'PLATFORM_ADMIN') return true;
-    if (state.role === 'PROJECT_OWNER') return p.ownerAllowed;
-    if (state.role === 'EVALUATOR') return p.evaluatorRuns.length > 0;
-    return false;
-  }
-
-  function closeModal() {
-    const mask = document.getElementById('modalMask');
-    mask.classList.remove('open');
-    document.getElementById('modalTitle').textContent = '';
-    document.getElementById('modalBody').innerHTML = '';
-    document.getElementById('modalFoot').innerHTML = '';
-  }
-
-  function openModal(title, bodyHtml, footHtml) {
-    document.getElementById('modalTitle').textContent = title;
-    document.getElementById('modalBody').innerHTML = bodyHtml;
-    document.getElementById('modalFoot').innerHTML = footHtml;
-    document.getElementById('modalMask').classList.add('open');
-  }
-
-  // Guardrail #2: clear ALL transient UI & cached filters on first frame of role switch
-  function clearTransientUi() {
-    document.getElementById('toastStack').innerHTML = '';
-    closeModal();
-    const ids = ['projSearch', 'projModeFilter', 'ledgerKindFilter', 'priceSearch'];
-    ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  }
-
-  // 3-tier price matching: EXACT -> PROVIDER_FALLBACK -> GLOBAL_FALLBACK -> UNPRICED
-  function matchPrice(chargeItem, providerKey, modelKey) {
-    const findOne = (pk, mk) => state.prices.find(r => r.charge_item === chargeItem && r.provider_key === pk && r.model_key === mk);
-    let r = findOne(providerKey, modelKey);
-    if (r) return { row: r, level: 'EXACT' };
-    r = findOne(providerKey, '*');
+  // 3-tier price matching at specific date instant [valid_from, valid_until) (P0-06 & P0-07)
+  function matchPriceAt(chargeItem, pk, mk, atDate) {
+    if (!pk || !mk || !atDate) return { row: null, level: 'NONE' };
+    const findOne = (p, m) => state.prices.find(r => r.charge_item === chargeItem && r.provider_key === p && r.model_key === m && r.valid_from <= atDate && atDate < r.valid_until);
+    let r = findOne(pk, mk);
+    if (r) return { row: r, level: r.pricing_policy === 'FREE_INCLUDED' ? 'FREE_INCLUDED' : 'EXACT' };
+    r = findOne(pk, '*');
     if (r) return { row: r, level: 'PROVIDER_FALLBACK' };
     r = findOne('*', '*');
     if (r) return { row: r, level: 'GLOBAL_FALLBACK' };
     return { row: null, level: 'NONE' };
   }
 
-  function calcModelCost(providerKey, modelKey, inTok, outTok) {
-    const mIn = matchPrice('model.input_tokens', providerKey, modelKey);
-    const mOut = matchPrice('model.output_tokens', providerKey, modelKey);
-    if (!mIn.row || !mOut.row) return { priced: false, amount: null, level: 'NONE', policy: 'UNPRICED' };
-    const amt = +(((inTok * mIn.row.unit_price_pm) + (outTok * mOut.row.unit_price_pm)) / 1000000).toFixed(2);
-    const level = (mIn.level === 'EXACT' && mOut.level === 'EXACT') ? 'EXACT' :
-      (mIn.level === 'GLOBAL_FALLBACK' || mOut.level === 'GLOBAL_FALLBACK') ? 'GLOBAL_FALLBACK' : 'PROVIDER_FALLBACK';
-    const policy = (mIn.row.pricing_policy === 'FREE_INCLUDED' && mOut.row.pricing_policy === 'FREE_INCLUDED') ? 'FREE_INCLUDED' :
-      (level === 'EXACT' ? 'PRICED' : 'FALLBACK');
-    return { priced: true, amount: amt, level, policy };
+  // Per-item banker's rounding (P0-06)
+  function calcModelCostAt(pk, mk, inTok, outTok, atDate) {
+    const mIn = matchPriceAt('model.input_tokens', pk, mk, atDate);
+    const mOut = matchPriceAt('model.output_tokens', pk, mk, atDate);
+    const inAmt = mIn.row ? roundHalfEven2(inTok * mIn.row.unit_price_pm / 1000000) : null;
+    const outAmt = mOut.row ? roundHalfEven2(outTok * mOut.row.unit_price_pm / 1000000) : null;
+    const fullyPriced = !!(mIn.row && mOut.row);
+    const total = fullyPriced ? +(inAmt + outAmt).toFixed(2) : null;
+    const level = !fullyPriced ? 'NONE' : (mIn.level === mOut.level ? mIn.level :
+      ((mIn.level === 'GLOBAL_FALLBACK' || mOut.level === 'GLOBAL_FALLBACK') ? 'GLOBAL_FALLBACK' : 'PROVIDER_FALLBACK'));
+    return { fullyPriced, inAmt, outAmt, total, level, missingIn: !mIn.row, missingOut: !mOut.row };
   }
 
-  function getMissingModels() {
-    const map = new Map();
-    const add = (pk, mk, src) => {
-      if (!pk || !mk || pk === '-' || pk === '*') return;
-      const k = pk + '/' + mk;
-      const mIn = matchPrice('model.input_tokens', pk, mk);
-      const mOut = matchPrice('model.output_tokens', pk, mk);
-      if (!mIn.row || !mOut.row) {
-        if (!map.has(k)) map.set(k, { provider_key: pk, model_key: mk, sources: new Set(), unpriced_rows: 0 });
-        map.get(k).sources.add(src);
-      }
-    };
-    if (!state.emptyCatalog) {
-      state.upstreamCatalog.forEach(c => add(c.provider_key, c.model_key, c.source));
+  function openModal(title, bodyHtml, footHtml, triggerEl) {
+    lastModalTrigger = triggerEl || document.activeElement;
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = bodyHtml;
+    document.getElementById('modalFoot').innerHTML = footHtml;
+    const mask = document.getElementById('modalMask');
+    mask.classList.add('open');
+    const focusable = mask.querySelector('input, select, textarea, button:not(#modalCloseBtn)');
+    if (focusable) focusable.focus(); else document.getElementById('modalCloseBtn').focus();
+  }
+
+  function closeModal() {
+    const mask = document.getElementById('modalMask');
+    if (!mask.classList.contains('open')) return;
+    mask.classList.remove('open');
+    document.getElementById('modalTitle').textContent = '';
+    document.getElementById('modalBody').innerHTML = '';
+    document.getElementById('modalFoot').innerHTML = '';
+    if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
+      lastModalTrigger.focus();
+      lastModalTrigger = null;
     }
-    state.ledger.filter(l => l.pricing_state === 'UNPRICED').forEach(l => {
-      add(l.provider_key, l.model_key, '已产生用量');
-      const k = l.provider_key + '/' + l.model_key;
-      if (map.has(k)) map.get(k).unpriced_rows++;
+  }
+
+  // Guardrail #2 (P0-02): clear ALL transient UI, hidden view DOMs, timers, inputs on exact same frame
+  function clearTransientUi() {
+    stopPolling();
+    document.getElementById('toastStack').innerHTML = '';
+    closeModal();
+    ['projSearch','projModeFilter','ledgerRecordTypeFilter','priceSearch','modeReasonInput','modeExpectedVerInput'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = '';
     });
-    return Array.from(map.values());
+    ['projectTableBody','modelRankingBody','ledgerTableBody','conservationPanel','taskSummaryBody','priceTableBody','repriceJobTableBody','fe08ResultBox','fe08ActiveRunMeta'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.innerHTML = '';
+    });
+    document.getElementById('repriceRetryAlert').classList.add('hidden');
+  }
+
+  function getAllowedViews() {
+    if (state.role === 'BUDGET_APPROVER') return ['overview', 'settings', 'prices', 'fe08'];
+    if (state.role === 'PRICE_MANAGER') return ['prices'];
+    if (state.role === 'PROJECT_OWNER') return ['overview', 'settings', 'prices', 'fe08'];
+    if (state.role === 'EVALUATOR') return ['overview', 'prices', 'fe08'];
+    return ['overview'];
   }
 
   function switchView(v) {
-    const allowedViews = getAllowedViews();
-    if (!allowedViews.includes(v)) v = allowedViews[0];
+    const allowed = getAllowedViews();
+    if (!allowed.includes(v)) v = allowed[0];
     state.view = v;
-    if (window.location.hash !== '#' + v) {
-      history.replaceState(null, '', '#' + v);
-    }
+    if (window.location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
     document.querySelectorAll('.view-pane').forEach(s => s.classList.add('hidden'));
     const pane = document.getElementById('view-' + v);
     if (pane) pane.classList.remove('hidden');
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
-    const titles = {
-      overview: '预算与成本总览',
-      settings: '项目设置 → 预算与成本',
-      prices: '多维单价与待补价台',
-      fe08: 'FE08⑤ 派发前预算预检'
-    };
+    const titles = { overview: '预算与成本总览', settings: '项目设置 → 预算与成本', prices: '多维单价与待补价台', fe08: 'FE08⑤ 派发前预算预检' };
     document.getElementById('pageHeading').textContent = titles[v] || '预算与成本';
     render();
   }
 
-  function getAllowedViews() {
-    if (state.role === 'PLATFORM_ADMIN') return ['overview', 'settings', 'prices', 'fe08'];
-    if (state.role === 'PROJECT_OWNER') return ['overview', 'settings', 'prices', 'fe08'];
-    if (state.role === 'EVALUATOR') return ['overview', 'prices', 'fe08'];
-    return ['overview']; // OPS_ADMIN sees read-only health/alert boundary only
+  function getAuthorizedUnpricedRecords() {
+    return state.records.filter(r => r.record_type === 'FACT_UNPRICED' && !r.repriced_by && (
+      state.role === 'PRICE_MANAGER' ? true : canViewRecord(r)
+    ));
+  }
+
+  function getMissingModelsForCurrentRole() {
+    const map = new Map();
+    const add = (pk, mk, src) => {
+      const mIn = matchPriceAt('model.input_tokens', pk, mk, '2026-12-29');
+      const mOut = matchPriceAt('model.output_tokens', pk, mk, '2026-12-29');
+      if (!mIn.row || !mOut.row) {
+        const k = encodeModelKey(pk, mk);
+        if (!map.has(k)) map.set(k, { provider_key: pk, model_key: mk, sources: new Set(), unpriced_rows: 0 });
+        map.get(k).sources.add(src);
+      }
+    };
+    if (state.role === 'PRICE_MANAGER') {
+      if (!state.emptyCatalog) state.upstreamCatalog.forEach(c => add(c.provider_key, c.model_key, c.source));
+      state.records.filter(r => r.record_type === 'FACT_UNPRICED' && !r.repriced_by).forEach(r => {
+        add(r.provider_key, r.model_key, '已产生用量');
+        const k = encodeModelKey(r.provider_key, r.model_key);
+        if (map.has(k)) map.get(k).unpriced_rows++;
+      });
+    } else if (state.role === 'BUDGET_APPROVER' || state.role === 'PROJECT_OWNER' || state.role === 'EVALUATOR') {
+      // Only show models from records authorized to this actor (P0-02)
+      getAuthorizedUnpricedRecords().forEach(r => {
+        add(r.provider_key, r.model_key, '本人可见待定价');
+        const k = encodeModelKey(r.provider_key, r.model_key);
+        if (map.has(k)) map.get(k).unpriced_rows++;
+      });
+    }
+    return Array.from(map.values());
   }
 
   function renderNavAndHeader() {
-    document.getElementById('roleBadge').textContent = '当前角色：' + ROLE_LABELS[state.role];
+    document.getElementById('roleBadge').textContent = '当前身份：' + meta().label + (state.budgetReadRevoked ? ' [已撤 BUDGET_READ]' : '');
     const allowed = getAllowedViews();
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.classList.toggle('hidden', !allowed.includes(btn.dataset.view));
-    });
-    const unpricedVisible = state.ledger.filter(l => l.pricing_state === 'UNPRICED' && canAccessProject(getProj(l.project_id))).length;
-    const unpricedBadge = document.getElementById('navUnpricedBadge');
-    if (state.role === 'OPS_ADMIN' || unpricedVisible === 0) {
-      unpricedBadge.classList.add('hidden');
-    } else {
-      unpricedBadge.classList.remove('hidden');
-      unpricedBadge.textContent = unpricedVisible + ' 待定价';
-    }
-    const missingBadge = document.getElementById('navMissingBadge');
-    const missCount = getMissingModels().length;
-    if (state.role !== 'PLATFORM_ADMIN' || missCount === 0) {
-      missingBadge.classList.add('hidden');
-    } else {
-      missingBadge.classList.remove('hidden');
-      missingBadge.textContent = missCount + ' 待补价';
-    }
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('hidden', !allowed.includes(btn.dataset.view)));
+
+    const unpBadge = document.getElementById('navUnpricedBadge');
+    const unpCnt = (state.role === 'OPS_ADMIN' || state.role === 'PRICE_MANAGER' || state.budgetReadRevoked) ? 0 : getAuthorizedUnpricedRecords().length;
+    unpBadge.classList.toggle('hidden', unpCnt === 0);
+    unpBadge.textContent = unpCnt + ' 待定价';
+
+    const missBadge = document.getElementById('navMissingBadge');
+    const missCnt = state.role === 'PRICE_MANAGER' ? getMissingModelsForCurrentRole().length : 0;
+    missBadge.classList.toggle('hidden', missCnt === 0);
+    missBadge.textContent = missCnt + ' 待补价';
+
     document.getElementById('faultBanner').classList.toggle('hidden', !state.fault503);
-    const hasActiveJob = state.repriceJobs.some(j => j.state === 'QUEUED' || j.state === 'RUNNING');
-    const syncText = document.getElementById('syncStatusText');
+    const activeJobs = state.repriceJobs.filter(j => canViewJob(j) && (j.state === 'QUEUED' || j.state === 'RUNNING'));
+    const unknownJobs = state.repriceJobs.filter(j => canViewJob(j) && j.state === 'UNKNOWN');
+    const syncEl = document.getElementById('syncStatusText');
     if (state.fault503) {
-      syncText.innerHTML = '<strong style="color:#dc2626;">503 故障暂停轮询（非终态）</strong> · 上次成功同步：<span id="lastSyncTime">' + state.lastSync + '</span>';
-    } else if (hasActiveJob) {
-      syncText.innerHTML = '<strong style="color:#d97706;">补计作业短轮询中…</strong> · 上次成功同步：<span id="lastSyncTime">' + state.lastSync + '</span>';
+      syncEl.innerHTML = '<strong style="color:#b91c1c;">503 故障暂停轮询（非终态）</strong> · 上次成功同步：<span id="lastSyncTime">' + escHtml(state.lastSync) + '</span>';
+    } else if (activeJobs.length > 0) {
+      syncEl.innerHTML = '<strong style="color:#b45309;">在途补计轮询中（' + activeJobs.length + ' 项）…</strong> · 上次成功同步：<span id="lastSyncTime">' + escHtml(state.lastSync) + '</span>';
+      ensurePolling();
+    } else if (unknownJobs.length > 0) {
+      syncEl.innerHTML = '<strong style="color:#b91c1c;">存在查询未知作业（UNKNOWN · 非终态，待重查）</strong> · 上次成功同步：<span id="lastSyncTime">' + escHtml(state.lastSync) + '</span>';
+      stopPolling();
     } else {
-      syncText.innerHTML = '数据同步正常（终态已停轮询） · 上次成功同步：<span id="lastSyncTime">' + state.lastSync + '</span>';
+      syncEl.innerHTML = '数据同步正常（无在途作业，已停轮询） · 上次成功同步：<span id="lastSyncTime">' + escHtml(state.lastSync) + '</span>';
+      stopPolling();
     }
   }
 
   function renderOverview() {
     const kpiWrap = document.getElementById('globalKpiWrap');
-    const banner = document.getElementById('overviewUnpricedBanner');
+    const banner = document.getElementById('overviewBanner');
     const openBtn = document.getElementById('openAccountBtn');
     const repriceBtn = document.getElementById('triggerRepriceFromLedgerBtn');
+    const rankingCard = document.getElementById('modelRankingCard');
 
     if (state.role === 'OPS_ADMIN') {
       kpiWrap.innerHTML =
-        '<div class="kpi"><div class="kpi-lbl">财务写权限边界（职责分离）</div><div class="kpi-val">只读运维</div><div class="kpi-sub">仅监控 meter:{project_id} 告警与健康态，无权查看/修改预算与采购价</div></div>' +
-        '<div class="kpi"><div class="kpi-lbl">Outbox 交付队列健康</div><div class="kpi-val">0 耗尽</div><div class="kpi-sub">5 级退避正常（5/30/120/600/1800s）</div></div>';
+        '<div class="kpi"><div class="kpi-lbl">财务职责分离边界</div><div class="kpi-val">只读运维</div><div class="kpi-sub">仅监看 P15-2 dlq:{event_id} 与 meter:{project_id}（>5m 触发）</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">Outbox 6 次退避队列</div><div class="kpi-val">0 死信</div><div class="kpi-sub">首次 + 5 次退避正常；P14-2/P15 运维权限不受本文档缩减</div></div>';
       banner.classList.remove('hidden');
       banner.className = 'banner banner-blue';
-      banner.innerHTML = '<div><strong>技术运维只读边界</strong>：按 4.30 职责分离规则，OPS_ADMIN 不可查看项目预算金额、采购单价或执行财务补发，相关写接口统一返回 <code>403 PERMISSION_DENIED</code>。</div>';
+      banner.innerHTML = '<div><strong>技术运维边界</strong>：OPS_ADMIN 对 P14 财务账本、余额与单价无读写权（统一 403），隐藏 DOM 已彻底清空。</div>';
       openBtn.classList.add('hidden');
       repriceBtn.classList.add('hidden');
-      document.getElementById('projectTableBody').innerHTML = '<tr><td colspan="9" style="color:#64748b;">当前角色（OPS_ADMIN）无项目财务台账读取权限（403 脱敏收口）。</td></tr>';
-      document.getElementById('ledgerTableBody').innerHTML = '<tr><td colspan="7" style="color:#64748b;">无财务流水读取权限。</td></tr>';
+      rankingCard.classList.add('hidden');
+      document.getElementById('projectTableBody').innerHTML = '<tr><td colspan="9" style="color:#64748b;">当前身份无项目财务台账权限（403 收口）。</td></tr>';
+      document.getElementById('ledgerTableBody').innerHTML = '<tr><td colspan="8" style="color:#64748b;">无财务流水权限。</td></tr>';
       document.getElementById('conservationPanel').innerHTML = '';
-      document.getElementById('taskSummaryBody').innerHTML = '<p style="font-size:12.5px;color:#64748b;">无任务财务摘要读取权限。</p>';
+      document.getElementById('taskSummaryBody').innerHTML = '<div style="font-size:12.5px;color:#64748b;">无任务财务摘要权限。</div>';
       return;
     }
 
-    openBtn.classList.toggle('hidden', state.role !== 'PLATFORM_ADMIN');
-    repriceBtn.classList.toggle('hidden', state.role !== 'PLATFORM_ADMIN');
+    rankingCard.classList.remove('hidden');
+    openBtn.classList.toggle('hidden', !meta().canOpen);
+    repriceBtn.classList.toggle('hidden', !(meta().canReprice && hasBudgetRead()));
 
     const visibleProjs = state.projects.filter(canAccessProject);
-    const visibleLedger = state.ledger.filter(l => {
-      const p = getProj(l.project_id);
-      if (!canAccessProject(p)) return false;
-      if (state.role === 'EVALUATOR') return l.owner === 'EVALUATOR';
-      return true;
-    });
+    const visibleRecords = state.records.filter(canViewRecord);
+    const readAllowed = hasBudgetRead();
 
-    const totalSettled = visibleProjs.reduce((s, p) => s + p.settled, 0);
-    const totalIn = visibleProjs.reduce((s, p) => s + p.in_tokens, 0);
-    const totalOut = visibleProjs.reduce((s, p) => s + p.out_tokens, 0);
-    const unpricedCnt = visibleLedger.filter(l => l.pricing_state === 'UNPRICED').length;
-    const totalAvail = visibleProjs.filter(p => p.has_active_account).reduce((s, p) => s + availableOf(p), 0);
-
+    // KPI strictly from authorized records/accounts
+    const unpCnt = visibleRecords.filter(r => r.record_type === 'FACT_UNPRICED' && !r.repriced_by).length;
     if (state.role === 'EVALUATOR') {
-      const myCost = visibleLedger.filter(l => l.amount != null).reduce((s, l) => s + (l.kind === 'CONFIRM' ? l.amount : 0), 0);
+      const myExact = visibleRecords.filter(r => r.record_type === 'LEDGER_CONFIRM' && (r.match_level === 'EXACT' || r.match_level === 'FREE_INCLUDED')).reduce((s, r) => s + Number(r.amount || 0), 0);
+      const myFb = visibleRecords.filter(r => r.record_type === 'LEDGER_CONFIRM' && (r.match_level === 'PROVIDER_FALLBACK' || r.match_level === 'GLOBAL_FALLBACK')).reduce((s, r) => s + Number(r.amount || 0), 0);
+      const myIn = visibleRecords.reduce((s, r) => s + (r.in_tokens || 0), 0);
+      const myOut = visibleRecords.reduce((s, r) => s + (r.out_tokens || 0), 0);
       kpiWrap.innerHTML =
-        '<div class="kpi"><div class="kpi-lbl">本人任务已确权费用</div><div class="kpi-val">' + fmtMoney(myCost) + '</div><div class="kpi-sub">仅展示本人任务范围，隐藏项目总账户余额</div></div>' +
-        '<div class="kpi"><div class="kpi-lbl">本人任务待定价记录</div><div class="kpi-val">' + unpricedCnt + ' 条</div><div class="kpi-sub">已记原始 Token，待管理员补价后重算</div></div>';
+        '<div class="kpi"><div class="kpi-lbl">本人任务精确确权费用</div><div class="kpi-val">' + fmtMoney(myExact) + '</div><div class="kpi-sub">兜底估算 ' + fmtMoney(myFb) + ' · 隐藏项目总余额防反推</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">本人任务 Token 消耗</div><div class="kpi-val">' + fmtTokens(myIn) + ' / ' + fmtTokens(myOut) + '</div><div class="kpi-sub">仅统计本人显式绑定 run_id 记录</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">本人任务待定价计费项</div><div class="kpi-val">' + unpCnt + ' 条</div><div class="kpi-sub">不暴露他人与全项目待定价计数</div></div>';
+    } else if (!readAllowed) {
+      kpiWrap.innerHTML =
+        '<div class="kpi"><div class="kpi-lbl">财务读权已撤销（DEC-P14-06）</div><div class="kpi-val">金额已脱敏</div><div class="kpi-sub">已隐藏项目金额与余额，保留模式展示与仅改预警/参考上限路径</div></div>';
     } else {
+      const authAccs = state.accounts.filter(a => canAccessProject(getProj(a.project_id)));
+      const totExact = visibleRecords.filter(r => r.record_type === 'LEDGER_CONFIRM' && (r.match_level === 'EXACT' || r.match_level === 'FREE_INCLUDED')).reduce((s, r) => s + Number(r.amount || 0), 0);
+      const totFb = visibleRecords.filter(r => r.record_type === 'LEDGER_CONFIRM' && (r.match_level === 'PROVIDER_FALLBACK' || r.match_level === 'GLOBAL_FALLBACK')).reduce((s, r) => s + Number(r.amount || 0), 0);
+      const totIn = visibleRecords.reduce((s, r) => s + (r.in_tokens || 0), 0);
+      const totOut = visibleRecords.reduce((s, r) => s + (r.out_tokens || 0), 0);
+      const totAvail = authAccs.filter(a => a.account_kind === 'FORMAL_BUDGET').reduce((s, a) => s + availableOf(a), 0);
       kpiWrap.innerHTML =
-        '<div class="kpi"><div class="kpi-lbl">授权范围已确权成本</div><div class="kpi-val">' + fmtMoney(totalSettled) + '</div><div class="kpi-sub">含精确单价与兜底参考价入账</div></div>' +
-        '<div class="kpi"><div class="kpi-lbl">累计模型 Token 消耗（入 / 出）</div><div class="kpi-val">' + fmtTokens(totalIn) + ' / ' + fmtTokens(totalOut) + '</div><div class="kpi-sub">第 1 天零价格即可准确看 Token 账</div></div>' +
-        '<div class="kpi"><div class="kpi-lbl">待定价用量（UNPRICED）</div><div class="kpi-val" style="color:' + (unpricedCnt > 0 ? '#d97706' : '#059669') + ';">' + unpricedCnt + ' 条</div><div class="kpi-sub">不伪造 ¥0 · 补价后可一键回溯补计</div></div>' +
-        '<div class="kpi"><div class="kpi-lbl">正式预算户合计可用余额</div><div class="kpi-val">' + fmtMoney(totalAvail) + '</div><div class="kpi-sub">公式：总额 - (已实耗 + 暂估 + 预占)</div></div>';
+        '<div class="kpi"><div class="kpi-lbl">授权项目确权成本（精确 / 兜底）</div><div class="kpi-val">' + fmtMoney(totExact) + ' / ' + fmtMoney(totFb) + '</div><div class="kpi-sub">精确确权与兜底参考价严格分列</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">授权范围 Token（入 / 出）</div><div class="kpi-val">' + fmtTokens(totIn) + ' / ' + fmtTokens(totOut) + '</div><div class="kpi-sub">零价格起步即可看分模型 Token 账</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">待定价事实（UNPRICED）</div><div class="kpi-val" style="color:' + (unpCnt > 0 ? '#b45309' : '#047857') + ';">' + unpCnt + ' 条</div><div class="kpi-sub">P08 显示为空（—）绝不填 0</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">正式预算户合计可用余额</div><div class="kpi-val">' + fmtMoney(totAvail) + '</div><div class="kpi-sub">A = L - (C + P + R)</div></div>';
     }
 
-    if (unpricedCnt > 0) {
+    if (unpCnt > 0 && readAllowed) {
       banner.classList.remove('hidden');
       banner.className = 'banner banner-amber';
-      banner.innerHTML = '<div><strong>存在 ' + unpricedCnt + ' 条历史待定价（UNPRICED）用量</strong>：已完整记录原始 provider/model 与输入/输出 Token，未伪造 ¥0，也不阻断仅统计项目继续评测。</div>' +
-        (state.role === 'PLATFORM_ADMIN' ? '<button type="button" class="btn btn-amber btn-sm" id="bannerGoPricesBtn">前往单价台补价并回溯 →</button>' : '');
-      const bBtn = document.getElementById('bannerGoPricesBtn');
-      if (bBtn) bBtn.onclick = () => switchView('prices');
+      banner.innerHTML = '<div><strong>发现 ' + unpCnt + ' 条待定价（UNPRICED）原始事实</strong>：超 24h 自动站内提醒全局定价管理员；仅统计模式零阻断放行，补价后按冻结快照回溯补计。</div>';
     } else {
       banner.classList.add('hidden');
     }
 
+    // Project table
     const q = (document.getElementById('projSearch').value || '').trim().toLowerCase();
     const mf = document.getElementById('projModeFilter').value;
     const rows = visibleProjs.filter(p => (!q || p.name.toLowerCase().includes(q) || p.mode.toLowerCase().includes(q)) && (!mf || p.mode === mf));
-
     const tbody = document.getElementById('projectTableBody');
     if (rows.length === 0) {
       tbody.innerHTML = '<tr><td colspan="9" style="color:#64748b;">当前筛选无匹配项目。<button type="button" class="btn btn-sm" id="clearProjFilterBtn">一键清空筛选</button></td></tr>';
-      const cb = document.getElementById('clearProjFilterBtn');
-      if (cb) cb.onclick = () => { document.getElementById('projSearch').value = ''; document.getElementById('projModeFilter').value = ''; renderOverview(); };
+      document.getElementById('clearProjFilterBtn').onclick = () => { document.getElementById('projSearch').value = ''; document.getElementById('projModeFilter').value = ''; renderOverview(); };
     } else {
       tbody.innerHTML = rows.map(p => {
+        const fAcc = formalAccOf(p), tAcc = trackingAccOf(p), pAcc = primaryAccOf(p);
         const modeCls = p.mode === 'STRICT_BUDGET_CONTROL' ? 'tag-strict' : (p.mode === 'COST_TRACKING_ONLY' ? 'tag-track' : 'tag-unm');
-        const avail = availableOf(p);
-        const pUnp = state.ledger.filter(l => l.project_id === p.id && l.pricing_state === 'UNPRICED').length;
-        const warnHit = p.has_active_account && p.limit > 0 && ((p.settled + p.provisional + p.reserved) / p.limit * 100 >= p.warning_percent);
-        const availCell = state.role === 'EVALUATOR' ? '<span style="color:#64748b;">按任务隔离隐藏</span>' :
-          (p.has_active_account ? (fmtMoney(avail) + (p.stopped ? ' <span class="tag tag-err">已超额停新</span>' : (warnHit ? ' <span class="tag tag-warn">达预警线</span>' : ''))) : '<span style="color:#64748b;">无上限（仅统计）</span>');
+        const pRecs = visibleRecords.filter(r => r.project_id === p.id);
+        const pIn = pRecs.reduce((s, r) => s + (r.in_tokens || 0), 0);
+        const pOut = pRecs.reduce((s, r) => s + (r.out_tokens || 0), 0);
+        const pUnp = pRecs.filter(r => r.record_type === 'FACT_UNPRICED' && !r.repriced_by).length;
+        const pExact = pRecs.filter(r => r.record_type === 'LEDGER_CONFIRM' && (r.match_level === 'EXACT' || r.match_level === 'FREE_INCLUDED')).reduce((s, r) => s + Number(r.amount || 0), 0);
+        const pFb = pRecs.filter(r => r.record_type === 'LEDGER_CONFIRM' && (r.match_level === 'PROVIDER_FALLBACK' || r.match_level === 'GLOBAL_FALLBACK')).reduce((s, r) => s + Number(r.amount || 0), 0);
+
+        let availHtml = '<span style="color:#64748b;">已脱敏隐藏</span>';
+        if (readAllowed) {
+          if (p.mode === 'UNMANAGED') {
+            availHtml = '<span class="tag tag-unm">不管控（不写预算账本）</span>';
+          } else if (fAcc) {
+            const av = availableOf(fAcc);
+            const usedRatio = fAcc.limit > 0 ? ((fAcc.settled + fAcc.provisional + fAcc.reserved) / fAcc.limit * 100) : 0;
+            const statusTag = fAcc.stopped ? ' <span class="tag tag-err">已超额停新</span>' :
+              (av <= 0 ? ' <span class="tag tag-err">额度已满</span>' : (usedRatio >= p.warning_percent ? ' <span class="tag tag-warn">达预警线</span>' : ''));
+            availHtml = fmtMoney(av) + statusTag;
+          } else if (tAcc) {
+            const ref = p.reference_limit;
+            let refTag = '<span style="color:#64748b;">无上限（仅统计）</span>';
+            if (ref && ref > 0) {
+              const pct = (tAcc.settled / ref) * 100;
+              if (pct >= 100) refTag = '<span class="tag tag-err">超参考上限 ' + fmtMoney(ref) + ' (100% 软提醒)</span>';
+              else if (pct >= 80) refTag = '<span class="tag tag-warn">达参考上限 80% (' + fmtMoney(ref) + ')</span>';
+              else refTag = '<span style="color:#475569;">参考上限 ' + fmtMoney(ref) + '</span>';
+            }
+            availHtml = refTag;
+          }
+        }
+        const accLabel = fAcc ? ('FORMAL_BUDGET (' + escHtml(fAcc.account_key) + ')') : (tAcc ? 'TRACKING_ACCOUNT' : 'NONE');
         return '<tr>' +
-          '<td><strong>' + p.name + '</strong>' + (p.archived ? ' <span class="tag tag-err">已归档</span>' : '') + '</td>' +
+          '<td><strong>' + escHtml(p.name) + '</strong>' + (p.archived ? ' <span class="tag tag-err">已归档</span>' : '') + '</td>' +
           '<td><span class="tag ' + modeCls + '">' + MODE_LABELS[p.mode] + '</span></td>' +
-          '<td><code>' + p.account_kind + '</code></td>' +
-          '<td>' + fmtTokens(p.in_tokens) + ' / ' + fmtTokens(p.out_tokens) + '</td>' +
-          '<td>' + (state.role === 'EVALUATOR' ? '本人可见' : fmtMoney(p.settled)) + '</td>' +
-          '<td>' + (state.role === 'EVALUATOR' ? '—' : (fmtMoney(p.reserved) + ' / ' + fmtMoney(p.provisional))) + '</td>' +
-          '<td>' + availCell + '</td>' +
-          '<td>' + (pUnp > 0 ? '<span class="tag tag-warn">' + pUnp + ' 条待定价</span>' : '<span class="tag tag-strict">0</span>') + '</td>' +
-          '<td><button type="button" class="btn btn-sm" data-inspect-proj="' + p.id + '">看账本</button>' +
-          (state.role !== 'EVALUATOR' ? ' <button type="button" class="btn btn-sm" data-cfg-proj="' + p.id + '">配模式</button>' : '') + '</td>' +
+          '<td><code>' + accLabel + '</code></td>' +
+          '<td>' + (state.role === 'EVALUATOR' ? ('本人 ' + fmtTokens(pIn) + '/' + fmtTokens(pOut)) : (readAllowed ? (fmtTokens(pIn) + ' / ' + fmtTokens(pOut)) : '—')) + '</td>' +
+          '<td>' + (readAllowed || state.role === 'EVALUATOR' ? (fmtMoney(pExact) + ' / ' + fmtMoney(pFb)) : '—') + '</td>' +
+          '<td>' + (readAllowed && pAcc ? (fmtMoney(pAcc.reserved) + ' / ' + fmtMoney(pAcc.provisional)) : '—') + '</td>' +
+          '<td>' + availHtml + '</td>' +
+          '<td>' + (pUnp > 0 ? '<span class="tag tag-warn">' + pUnp + ' 条</span>' : '<span class="tag tag-strict">0</span>') + '</td>' +
+          '<td><button type="button" class="btn btn-sm" data-inspect-proj="' + p.id + '">看流水</button>' +
+          (meta().canTighten ? ' <button type="button" class="btn btn-sm" data-cfg-proj="' + p.id + '">配模式</button>' : '') + '</td>' +
           '</tr>';
       }).join('');
       tbody.querySelectorAll('[data-inspect-proj]').forEach(b => b.onclick = () => { state.selectedLedgerProject = b.dataset.inspectProj; renderOverview(); });
       tbody.querySelectorAll('[data-cfg-proj]').forEach(b => b.onclick = () => { state.selectedSettingsProject = b.dataset.cfgProj; switchView('settings'); });
     }
 
-    // Ledger project selector
+    // Per-model ranking (P1-04)
+    const mMap = new Map();
+    visibleRecords.forEach(r => {
+      if (r.record_type === 'LEDGER_RESERVE' || r.record_type === 'LEDGER_RELEASE') return;
+      const k = encodeModelKey(r.provider_key, r.model_key);
+      if (!mMap.has(k)) mMap.set(k, { pk: r.provider_key, mk: r.model_key, inT: 0, outT: 0, exact: 0, fb: 0, unp: 0 });
+      const it = mMap.get(k);
+      if (r.record_type === 'FACT_UNPRICED' && !r.repriced_by) { it.inT += r.in_tokens; it.outT += r.out_tokens; it.unp++; }
+      else if (r.record_type === 'LEDGER_CONFIRM') {
+        if (!r.repriced_from_id) { it.inT += r.in_tokens; it.outT += r.out_tokens; }
+        if (r.match_level === 'PROVIDER_FALLBACK' || r.match_level === 'GLOBAL_FALLBACK') it.fb = +(it.fb + Number(r.amount || 0)).toFixed(2);
+        else it.exact = +(it.exact + Number(r.amount || 0)).toFixed(2);
+      }
+    });
+    const mList = Array.from(mMap.values()).sort((a, b) => (b.inT + b.outT) - (a.inT + a.outT));
+    document.getElementById('modelRankingBody').innerHTML = mList.length ? mList.map(m =>
+      '<tr><td><code>' + escHtml(m.pk) + '</code></td><td><code>' + escHtml(m.mk) + '</code></td><td>入 ' + fmtTokens(m.inT) + ' / 出 ' + fmtTokens(m.outT) + '</td><td>' + fmtMoney(m.exact) + '</td><td>' + fmtMoney(m.fb) + '</td><td>' + (m.unp ? '<span class="tag tag-warn">' + m.unp + ' 条待定价</span>' : '0') + '</td></tr>'
+    ).join('') : '<tr><td colspan="6" style="color:#64748b;">当前授权范围暂无模型用量记录。</td></tr>';
+
+    // Ledger project selector & conservation bar
     const sel = document.getElementById('ledgerProjectSel');
-    if (!visibleProjs.some(p => p.id === state.selectedLedgerProject) && visibleProjs.length) {
-      state.selectedLedgerProject = visibleProjs[0].id;
-    }
-    sel.innerHTML = visibleProjs.map(p => '<option value="' + p.id + '"' + (p.id === state.selectedLedgerProject ? ' selected' : '') + '>' + p.name + '</option>').join('');
+    if (!visibleProjs.some(p => p.id === state.selectedLedgerProject) && visibleProjs.length) state.selectedLedgerProject = visibleProjs[0].id;
+    sel.innerHTML = visibleProjs.map(p => '<option value="' + p.id + '"' + (p.id === state.selectedLedgerProject ? ' selected' : '') + '>' + escHtml(p.name) + '</option>').join('');
     const curP = getProj(state.selectedLedgerProject);
     const cons = document.getElementById('conservationPanel');
-    if (curP && state.role !== 'EVALUATOR' && curP.has_active_account) {
-      const pctS = Math.min(100, curP.settled / curP.limit * 100);
-      const pctP = Math.min(100 - pctS, curP.provisional / curP.limit * 100);
-      const pctR = Math.min(100 - pctS - pctP, curP.reserved / curP.limit * 100);
-      cons.innerHTML = '<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;">' +
-        '<strong>四金额守恒</strong>：总额 ' + fmtMoney(curP.limit) + ' = 已实耗 ' + fmtMoney(curP.settled) + ' + 暂估 ' + fmtMoney(curP.provisional) + ' + 预占 ' + fmtMoney(curP.reserved) + ' + <strong>可用 ' + fmtMoney(availableOf(curP)) + '</strong>（预警线 ' + curP.warning_percent + '%）' +
-        '<div class="bar-wrap"><div class="bar-set" style="width:' + pctS + '%"></div><div class="bar-pro" style="width:' + pctP + '%"></div><div class="bar-res" style="width:' + pctR + '%"></div></div></div>';
-    } else if (curP && state.role !== 'EVALUATOR') {
-      cons.innerHTML = '<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12.5px;">当前项目账户类型 <code>' + curP.account_kind + '</code>（<code>has_active_account = false</code>），不设正式预算上限，仅累加实耗与 Token 用量。</div>';
+    if (curP && readAllowed) {
+      const pAccs = state.accounts.filter(a => a.project_id === curP.id);
+      if (pAccs.length === 0) {
+        cons.innerHTML = '<div style="margin-bottom:10px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;">该项目当前为 <strong>' + MODE_LABELS[curP.mode] + '</strong>，未建正式户或追踪户。</div>';
+      } else {
+        cons.innerHTML = pAccs.map(a => {
+          if (a.account_kind === 'FORMAL_BUDGET') {
+            const pctS = a.limit > 0 ? Math.min(100, a.settled / a.limit * 100) : 0;
+            const pctP = a.limit > 0 ? Math.min(100 - pctS, a.provisional / a.limit * 100) : 0;
+            const pctR = a.limit > 0 ? Math.min(100 - pctS - pctP, a.reserved / a.limit * 100) : 0;
+            return '<div style="margin-bottom:10px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.4px;">' +
+              '<strong>正式预算户 <code>' + escHtml(a.account_key) + '</code> 四金额守恒</strong>：L=' + fmtMoney(a.limit) + ' | C=' + fmtMoney(a.settled) + ' | P=' + fmtMoney(a.provisional) + ' | R=' + fmtMoney(a.reserved) + ' | <strong>A=' + fmtMoney(availableOf(a)) + '</strong>' + (a.stopped ? ' <span class="tag tag-err">stopped</span>' : '') +
+              '<div class="bar-wrap"><div class="bar-set" style="width:' + pctS + '%"></div><div class="bar-pro" style="width:' + pctP + '%"></div><div class="bar-res" style="width:' + pctR + '%"></div></div></div>';
+          }
+          return '<div style="margin-bottom:10px;padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12.4px;">' +
+            '<strong>独立追踪户 <code>' + escHtml(a.account_key) + '</code>（has_active_account=false）</strong>：累计仅统计实耗 ' + fmtMoney(a.settled) + '（与新开正式户物理隔离，绝不互相冲减）</div>';
+        }).join('');
+      }
     } else {
       cons.innerHTML = '';
     }
 
-    const kf = document.getElementById('ledgerKindFilter').value;
-    const lRows = visibleLedger.filter(l => l.project_id === state.selectedLedgerProject && (!kf || l.kind === kf));
-    document.getElementById('ledgerTableBody').innerHTML = lRows.length ? lRows.map(l => {
-      const amtTxt = l.amount == null ? '<span class="tag tag-warn">待定价（未填 0）</span>' : (l.kind === 'RELEASE' ? '-' + fmtMoney(l.amount) + ' (释放预占)' : (l.kind === 'RESERVE' ? '+' + fmtMoney(l.amount) + ' (预占)' : fmtMoney(l.amount)));
-      const stateTag = l.pricing_state === 'UNPRICED' ? '<span class="tag tag-warn">UNPRICED</span>' :
-        (l.match_level === 'PROVIDER_FALLBACK' || l.match_level === 'GLOBAL_FALLBACK' ? '<span class="tag tag-fb">兜底参考价</span>' :
-        (l.match_level === 'FREE_INCLUDED' ? '<span class="tag tag-free">0元自建免计费</span>' : '<span class="tag tag-strict">' + l.pricing_state + '</span>'));
-      return '<tr><td>' + l.time + '</td><td>' + l.task_label + '</td><td><code>' + l.kind + '</code></td><td><code>' + l.provider_key + ' / ' + l.model_key + '</code></td><td>入 ' + fmtTokens(l.in_tokens) + ' / 出 ' + fmtTokens(l.out_tokens) + '</td><td>' + amtTxt + '</td><td>' + stateTag + '</td></tr>';
-    }).join('') : '<tr><td colspan="7" style="color:#64748b;">当前筛选条件下暂无账本记录。</td></tr>';
+    const rtf = document.getElementById('ledgerRecordTypeFilter').value;
+    const lRows = visibleRecords.filter(r => r.project_id === state.selectedLedgerProject && (!rtf || r.record_type === rtf));
+    document.getElementById('ledgerTableBody').innerHTML = lRows.length ? lRows.map(r => {
+      const amtTxt = r.amount == null ? '<span class="tag tag-warn">待定价（空，未填 0）</span>' :
+        (r.record_type === 'LEDGER_RELEASE' ? '-' + fmtMoney(r.amount) + ' (释放)' : (r.record_type === 'LEDGER_RESERVE' ? '+' + fmtMoney(r.amount) + ' (预占)' : fmtMoney(r.amount)));
+      const stBadge = r.record_type === 'FACT_UNPRICED' ? (r.repriced_by ? '<span class="tag tag-track">原事实只读·已追加补计 ' + escHtml(r.repriced_by) + '</span>' : '<span class="tag tag-warn">UNPRICED</span>') :
+        (r.match_level === 'PROVIDER_FALLBACK' || r.match_level === 'GLOBAL_FALLBACK' ? '<span class="tag tag-fb">' + escHtml(r.match_level) + '</span>' :
+        (r.match_level === 'FREE_INCLUDED' ? '<span class="tag tag-free">FREE_INCLUDED (0元)</span>' : '<span class="tag tag-strict">' + escHtml(r.state) + ' / ' + escHtml(r.match_level) + '</span>'));
+      const acc = getAcc(r.account_id);
+      return '<tr><td>' + escHtml(r.occurred_at) + '</td><td>' + escHtml(r.task_label) + '</td><td><code>' + escHtml(acc ? acc.account_key : r.account_id) + '</code></td><td><code>' + escHtml(r.record_type) + '</code></td><td><code>' + escHtml(r.provider_key + ' / ' + r.model_key) + '</code></td><td>入 ' + fmtTokens(r.in_tokens) + ' / 出 ' + fmtTokens(r.out_tokens) + '</td><td>' + amtTxt + '</td><td>' + stBadge + '</td></tr>';
+    }).join('') : '<tr><td colspan="8" style="color:#64748b;">当前授权范围或筛选条件下无流水记录。</td></tr>';
 
-    // Guardrail #3: explicit run_id binding summary (never cross-task leak!)
-    const runs = Array.from(new Set(visibleLedger.map(l => l.run_id)));
+    // Task-bound summary (strictly explicit run_id + actor_id, P0-02 & G3)
+    const runs = Array.from(new Set(visibleRecords.map(r => r.run_id)));
     const rSel = document.getElementById('summaryRunSel');
     if (!runs.includes(state.selectedSummaryRun) && runs.length) state.selectedSummaryRun = runs[0];
-    rSel.innerHTML = runs.map(rid => '<option value="' + rid + '"' + (rid === state.selectedSummaryRun ? ' selected' : '') + '>' + rid + '</option>').join('');
-    const boundRows = visibleLedger.filter(l => l.run_id && l.run_id === state.selectedSummaryRun);
-    const bAmt = boundRows.filter(l => l.kind === 'CONFIRM' && l.amount != null).reduce((s, l) => s + l.amount, 0);
-    const bUnp = boundRows.filter(l => l.pricing_state === 'UNPRICED').length;
-    document.getElementById('taskSummaryBody').innerHTML = boundRows.length ?
-      '<div style="font-size:13px;">显式关联 <code>run_id = ' + state.selectedSummaryRun + '</code>：共 ' + boundRows.length + ' 条记录，已确权费用 <strong>' + fmtMoney(bAmt) + '</strong>，待定价 <strong>' + bUnp + '</strong> 条（严格按 run_id 过滤，零跨任务串单）。</div>' :
-      '<div style="font-size:12.5px;color:#64748b;">当前角色在该任务下无可展示记录。</div>';
+    rSel.innerHTML = runs.map(rid => '<option value="' + escHtml(rid) + '"' + (rid === state.selectedSummaryRun ? ' selected' : '') + '>' + escHtml(rid) + '</option>').join('');
+    const bound = visibleRecords.filter(r => r.run_id === state.selectedSummaryRun);
+    const bAmt = bound.filter(r => r.record_type === 'LEDGER_CONFIRM').reduce((s, r) => s + Number(r.amount || 0), 0);
+    const bUnp = bound.filter(r => r.record_type === 'FACT_UNPRICED' && !r.repriced_by).length;
+    document.getElementById('taskSummaryBody').innerHTML = bound.length ?
+      '<div style="font-size:13px;">显式绑定 <code>run_id = ' + escHtml(state.selectedSummaryRun) + '</code>：共 ' + bound.length + ' 条记录，已确权费用 <strong>' + fmtMoney(bAmt) + '</strong>，未补计待定价 <strong>' + bUnp + '</strong> 条（严格过滤他人与缺 run 记录）。</div>' :
+      '<div style="font-size:12.5px;color:#64748b;">当前身份无可展示的任务费用摘要。</div>';
   }
 
   function renderSettings() {
     const noPerm = document.getElementById('settingsNoPerm');
     const content = document.getElementById('settingsContent');
-    if (state.role !== 'PLATFORM_ADMIN' && state.role !== 'PROJECT_OWNER') {
+    if (!meta().canTighten) {
       noPerm.classList.remove('hidden');
-      noPerm.textContent = '403 PERMISSION_DENIED：当前角色无权修改项目预算管理模式或预警阈值。';
+      noPerm.textContent = '403 PERMISSION_DENIED：当前身份无权配置项目预算模式或预警阈值。';
       content.classList.add('hidden');
       return;
     }
     noPerm.classList.add('hidden');
     content.classList.remove('hidden');
-
     const visibleProjs = state.projects.filter(canAccessProject);
-    if (!visibleProjs.some(p => p.id === state.selectedSettingsProject)) state.selectedSettingsProject = visibleProjs[0].id;
+    if (!visibleProjs.some(p => p.id === state.selectedSettingsProject) && visibleProjs.length) state.selectedSettingsProject = visibleProjs[0].id;
     const sel = document.getElementById('settingsProjectSel');
-    sel.innerHTML = visibleProjs.map(p => '<option value="' + p.id + '"' + (p.id === state.selectedSettingsProject ? ' selected' : '') + '>' + p.name + '</option>').join('');
+    sel.innerHTML = visibleProjs.map(p => '<option value="' + p.id + '"' + (p.id === state.selectedSettingsProject ? ' selected' : '') + '>' + escHtml(p.name) + '</option>').join('');
     const p = getProj(state.selectedSettingsProject);
-    document.getElementById('settingsVerTag').textContent = 'mode_version: ' + p.mode_version;
+    const fAcc = formalAccOf(p);
+    document.getElementById('settingsVerTag').textContent = 'expected_version: ' + p.mode_version;
     document.getElementById('modeExpectedVerInput').value = String(p.mode_version);
     document.getElementById('modeVerErr').textContent = '';
+    document.getElementById('modeReasonErr').textContent = '';
+    document.getElementById('returnFe08FromSettingsBtn').classList.toggle('hidden', !state.fe08ReturnPending);
 
     const b = document.getElementById('settingsStatusBanner');
-    b.className = 'banner ' + (p.archived ? 'banner-red' : (p.has_active_account ? 'banner-green' : 'banner-blue'));
-    b.innerHTML = p.archived ? '<strong>项目已归档</strong>：归档项目禁止修改预算模式（409 PROJECT_ARCHIVED）。' :
-      '当前账户类型：<code>' + p.account_kind + '</code> ｜ <code>has_active_account = ' + p.has_active_account + '</code> ｜ 当前预警线：' + p.warning_percent + '%';
+    b.className = 'banner ' + (p.archived ? 'banner-red' : (fAcc ? 'banner-green' : 'banner-blue'));
+    b.innerHTML = p.archived ? '<strong>项目已归档（409 PROJECT_ARCHIVED）</strong>：禁止切换模式、修改预警/参考上限或启动新任务。' :
+      ('当前模式：<strong>' + MODE_LABELS[p.mode] + '</strong> ｜ 正式户：' + (fAcc ? ('<code>' + escHtml(fAcc.account_key) + '</code>' + (hasBudgetRead() ? ('（R=' + fmtMoney(fAcc.reserved) + '，P=' + fmtMoney(fAcc.provisional) + '，A=' + fmtMoney(availableOf(fAcc)) + '）') : '（金额已撤读脱敏）')) : '无（追踪户独立）') +
+      ' ｜ 预警线：' + p.warning_percent + '%' + (p.reference_limit ? (' ｜ 参考上限：' + fmtMoney(p.reference_limit)) : '') +
+      (meta().canRelax ? '' : ' ｜ <strong style="color:#b45309;">负责人仅可收紧，放宽将拒 403</strong>'));
 
     document.querySelectorAll('.mode-card').forEach(card => {
       const selM = card.dataset.mode === p.mode;
@@ -860,102 +1062,184 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
   }
 
   function renderPrices() {
-    const isAdmin = state.role === 'PLATFORM_ADMIN';
-    ['openTemplateModalBtn', 'openBatchCsvBtn', 'openAddPriceBtn', 'openRepriceModalBtn'].forEach(id => {
-      document.getElementById(id).classList.toggle('hidden', !isAdmin);
-    });
+    const canPrice = meta().canPrice;
+    ['openTemplateModalBtn', 'openBatchCsvBtn', 'openAddPriceBtn'].forEach(id => document.getElementById(id).classList.toggle('hidden', !canPrice));
+    document.getElementById('openRepriceModalBtn').classList.toggle('hidden', !meta().canReprice);
+    document.getElementById('returnFe08FromPricesBtn').classList.toggle('hidden', !(canPrice && state.fe08ReturnPending));
 
-    const missing = getMissingModels();
+    const missing = getMissingModelsForCurrentRole();
     const mb = document.getElementById('missingPriceBanner');
     if (missing.length) {
       mb.classList.remove('hidden');
-      mb.innerHTML = '<div><strong>待补价模型清单（共 ' + missing.length + ' 个，自动聚合上游目录与已产生用量）</strong>：' +
-        missing.map(m => '<span class="tag tag-warn" style="margin:2px 4px;">' + m.provider_key + ' / ' + m.model_key + (m.unpriced_rows ? '（' + m.unpriced_rows + '条待定价）' : '') + '</span>').join('') +
-        '</div>' + (isAdmin ? '<button type="button" class="btn btn-amber btn-sm" id="quickPriceFirstBtn">为首个待补价模型配价</button>' : '');
+      mb.innerHTML = '<div><strong>待补价模型清单（共 ' + missing.length + ' 个，按当前权限裁剪）</strong>：' +
+        missing.map(m => '<span class="tag tag-warn" style="margin:2px 4px;">' + escHtml(m.provider_key + ' / ' + m.model_key) + (m.unpriced_rows ? '（' + m.unpriced_rows + '条待定价）' : '') + '</span>').join('') +
+        '</div>' + (canPrice ? '<button type="button" class="btn btn-amber btn-sm" id="quickPriceFirstBtn">为首个待补价模型配价</button>' : '');
       const qb = document.getElementById('quickPriceFirstBtn');
-      if (qb) qb.onclick = () => openAddPriceModal(missing[0].provider_key, missing[0].model_key);
+      if (qb) qb.onclick = () => openAddPriceModal(missing[0].provider_key, missing[0].model_key, 'PRICED', qb);
     } else {
       mb.classList.add('hidden');
     }
 
     const q = (document.getElementById('priceSearch').value || '').trim().toLowerCase();
     const rows = state.prices.filter(r => !q || (r.provider_key + ' ' + r.model_key + ' ' + r.pricing_policy + ' ' + r.charge_item).toLowerCase().includes(q));
-    document.getElementById('priceTableBody').innerHTML = rows.map(r => {
-      const polTag = r.pricing_policy === 'FREE_INCLUDED' ? '<span class="tag tag-free">FREE_INCLUDED (0元自建)</span>' :
-        (r.pricing_policy === 'FALLBACK' ? '<span class="tag tag-fb">FALLBACK (兜底估算)</span>' : '<span class="tag tag-strict">PRICED (正式收费)</span>');
-      return '<tr><td><code>' + r.charge_item + '</code></td><td><code>' + r.provider_key + '</code></td><td><code>' + r.model_key + '</code></td><td>' + polTag + '</td><td><strong>' + fmtMoney(r.unit_price_pm) + '</strong></td><td>' + r.valid_from + ' ~ ' + r.valid_until + '</td><td>v' + r.version_no + '</td><td>' + (isAdmin ? r.note : '生效单价（脱敏备注）') + '</td></tr>';
-    }).join('');
+    const ptBody = document.getElementById('priceTableBody');
+    if (!rows.length) {
+      ptBody.innerHTML = '<tr><td colspan="8" style="color:#64748b;">当前筛选无匹配单价。<button type="button" class="btn btn-sm" id="clearPriceSearchBtn">一键清空筛选</button></td></tr>';
+      document.getElementById('clearPriceSearchBtn').onclick = () => { document.getElementById('priceSearch').value = ''; renderPrices(); };
+    } else {
+      ptBody.innerHTML = rows.map(r => {
+        const polTag = r.pricing_policy === 'FREE_INCLUDED' ? '<span class="tag tag-free">FREE_INCLUDED (0元精确)</span>' :
+          (r.pricing_policy === 'FALLBACK' ? '<span class="tag tag-fb">FALLBACK (* 正价兜底)</span>' : '<span class="tag tag-strict">PRICED (正式收费)</span>');
+        return '<tr><td><code>' + escHtml(r.charge_item) + '</code></td><td><code>' + escHtml(r.provider_key) + '</code></td><td><code>' + escHtml(r.model_key) + '</code></td><td>' + polTag + '</td><td><strong>' + fmtPrice(r.unit_price_pm) + '</strong></td><td>' + escHtml(r.valid_from + ' ~ ' + r.valid_until) + '</td><td>v' + r.version_no + '</td><td>' + escHtml(canPrice ? r.note : '生效单价（采购备注已脱敏）') + '</td></tr>';
+      }).join('');
+    }
 
     const visibleJobs = state.repriceJobs.filter(canViewJob);
+    const errJob = visibleJobs.find(j => j.state === 'UNKNOWN' || j.state === 'FAILED');
+    const rAlert = document.getElementById('repriceRetryAlert');
+    if (errJob) {
+      rAlert.classList.remove('hidden');
+      rAlert.innerHTML = '<div><strong>作业 ' + escHtml(errJob.id) + ' 状态为 ' + escHtml(errJob.state) + '</strong>：' + escHtml(errJob.error_msg) + '（未补计记录保留 UNPRICED，绝不伪造已释放）。</div>' +
+        '<button type="button" class="btn btn-sm" id="recheckUnknownBtn">恢复重查该作业</button>';
+      document.getElementById('recheckUnknownBtn').onclick = () => {
+        if (state.fault503) { showToast('503 故障期间无法重查作业', 'err'); return; }
+        errJob.state = 'QUEUED';
+        errJob.error_msg = '';
+        rAlert.classList.add('hidden');
+        showToast('已清除旧失败提示并重新进入轮询（' + errJob.id + '）', 'ok');
+        render();
+      };
+    } else {
+      rAlert.classList.add('hidden');
+    }
+
     document.getElementById('repriceJobTableBody').innerHTML = visibleJobs.length ? visibleJobs.map(j => {
       const stCls = j.state === 'COMPLETED' ? 'tag-strict' : (j.state === 'QUEUED' || j.state === 'RUNNING' ? 'tag-warn' : 'tag-err');
-      const summary = j.state === 'QUEUED' || j.state === 'RUNNING' ? '202 已受理排队处理中（未终态，绝不提前标记完成）' :
-        (j.state === 'COMPLETED' ? '已补计 ' + j.updated_count + ' 条（+' + fmtMoney(j.added_amount) + '），剩余待定价 0 条' :
-        (j.state === 'PARTIAL_UNPRICED' ? '已补计 ' + j.updated_count + ' 条，仍有 ' + j.remaining_unpriced + ' 条缺时段保持 UNPRICED' :
-        '查询失败 / UNKNOWN（原记录严格保留 UNPRICED，未伪造释放）'));
-      return '<tr><td><code>' + j.id + '</code></td><td>' + (getProj(j.project_id)?.name || j.project_id) + '</td><td>' + j.filter + '</td><td><span class="tag ' + stCls + '">' + j.state + '</span></td><td>' + summary + '</td><td><button type="button" class="btn btn-sm" data-view-job="' + j.id + '">查看回执</button></td></tr>';
-    }).join('') : '<tr><td colspan="6" style="color:#64748b;">当前角色无可见的回溯补计作业记录。</td></tr>';
+      const summary = j.state === 'QUEUED' || j.state === 'RUNNING' ? '202 冻结快照排队处理中（未终态，绝不提前标记完成）' :
+        (j.state === 'COMPLETED' ? '已追加确权 ' + j.updated_count + ' 条（+' + fmtMoney(j.added_amount) + '），剩余未知 0 条' :
+        (j.state === 'PARTIAL_UNPRICED' ? '已追加确权 ' + j.updated_count + ' 条（+' + fmtMoney(j.added_amount) + '），仍有 ' + j.remaining_unpriced + ' 条缺时段保持 UNPRICED' :
+        '查询未知 / 失败（原记录严格保留 UNPRICED，未伪造已释放）'));
+      const projLabel = state.role === 'PRICE_MANAGER' ? escHtml(j.project_id) : escHtml(getProj(j.project_id)?.name || j.project_id);
+      return '<tr><td><code>' + escHtml(j.id) + '</code></td><td>' + projLabel + '</td><td>' + escHtml(j.filter) + '</td><td><span class="tag ' + stCls + '">' + escHtml(j.state) + '</span></td><td>' + summary + '</td><td><button type="button" class="btn btn-sm" data-view-job="' + escHtml(j.id) + '">查看回执</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" style="color:#64748b;">当前身份无可见的补计作业记录。</td></tr>';
 
-    document.querySelectorAll('[data-view-job]').forEach(b => b.onclick = () => openJobReceiptModal(b.dataset.viewJob));
+    document.querySelectorAll('[data-view-job]').forEach(b => b.onclick = () => openJobReceiptModal(b.dataset.viewJob, b));
+  }
+
+  function evaluateFe08Now() {
+    const p = getProj(state.fe08Draft.projectId);
+    const { pk, mk } = decodeModelKey(state.fe08Draft.modelEncoded);
+    const inStr = String(state.fe08Draft.inTokens || '').trim();
+    const outStr = String(state.fe08Draft.outTokens || '').trim();
+    if (!/^[1-9]\d*$/.test(inStr) || !/^[1-9]\d*$/.test(outStr)) {
+      return { ok: false, status: 422, code: 'INVALID_QUANTITY', msg: '422 INVALID_QUANTITY：输入与输出 Token 必须为正整数（拒绝 0 或负数）' };
+    }
+    const inT = Number(inStr), outT = Number(outStr);
+    if (state.fault503) {
+      return { ok: false, status: 503, code: 'DEPENDENCY_UNAVAILABLE', msg: '503 DEPENDENCY_UNAVAILABLE：依赖故障（Fail-Closed），三模式启动均已阻断并保留输入草稿' };
+    }
+    if (!p || !canAccessProject(p)) return { ok: false, status: 403, code: 'PERMISSION_DENIED', msg: '403 PERMISSION_DENIED：无权向该项目派发' };
+    if (p.archived) return { ok: false, status: 409, code: 'PROJECT_ARCHIVED', msg: '409 PROJECT_ARCHIVED：已归档项目禁止启动新任务' };
+    if (p.mode === 'UNMANAGED') return { ok: true, mode: p.mode, p, pk, mk, inT, outT, cost: null };
+
+    const cost = calcModelCostAt(pk, mk, inT, outT, '2026-12-29');
+    if (p.mode === 'COST_TRACKING_ONLY') return { ok: true, mode: p.mode, p, pk, mk, inT, outT, cost };
+
+    // STRICT_BUDGET_CONTROL
+    const fAcc = formalAccOf(p);
+    if (!fAcc) return { ok: false, status: 422, code: 'BUDGET_ACCOUNT_REQUIRED', msg: '422 BUDGET_ACCOUNT_REQUIRED：缺少周期有效正式预算账户' };
+    if (fAcc.cycle_end <= '2026-12-29') return { ok: false, status: 409, code: 'BUDGET_PERIOD', msg: '409 BUDGET_PERIOD：正式预算账户已过有效期' };
+    if (fAcc.stopped || fAcc.unknown_usage || fAcc.pending_meter) return { ok: false, status: 409, code: 'BUDGET_BLOCKED', msg: '409 BUDGET_BLOCKED：账户已超额停新或存在未决挂起回执' };
+    if (!cost.fullyPriced) return { ok: false, status: 409, code: 'PRICE_MISSING', p, pk, mk, cost, msg: '409 PRICE_MISSING：目标模型缺少生效单价（' + (cost.missingIn ? '输入侧缺失 ' : '') + (cost.missingOut ? '输出侧缺失' : '') + '）' };
+    if (availableOf(fAcc) < cost.total) return { ok: false, status: 409, code: 'BUDGET_INSUFFICIENT', p, fAcc, cost, msg: '409 BUDGET_INSUFFICIENT：本次估算预占 ' + fmtMoney(cost.total) + ' 超出项目可用预算上限' };
+    return { ok: true, mode: p.mode, p, fAcc, pk, mk, inT, outT, cost };
   }
 
   function renderFe08() {
     const visibleProjs = state.projects.filter(canAccessProject);
     const pSel = document.getElementById('fe08ProjectSel');
-    if (!visibleProjs.some(p => p.id === state.fe08Project) && visibleProjs.length) state.fe08Project = visibleProjs[0].id;
-    pSel.innerHTML = visibleProjs.map(p => '<option value="' + p.id + '"' + (p.id === state.fe08Project ? ' selected' : '') + '>' + p.name + ' [' + MODE_LABELS[p.mode] + ']</option>').join('');
+    if (!visibleProjs.some(p => p.id === state.fe08Draft.projectId) && visibleProjs.length) state.fe08Draft.projectId = visibleProjs[0].id;
+    pSel.innerHTML = visibleProjs.map(p => '<option value="' + p.id + '"' + (p.id === state.fe08Draft.projectId ? ' selected' : '') + '>' + escHtml(p.name + ' [' + MODE_LABELS[p.mode] + ']') + '</option>').join('');
 
     const mSel = document.getElementById('fe08ModelSel');
     mSel.innerHTML = state.upstreamCatalog.map(m => {
-      const v = m.provider_key + '/' + m.model_key;
-      return '<option value="' + v + '"' + (v === state.fe08Model ? ' selected' : '') + '>' + v + '（' + m.source + ' · ' + m.hosting + '）</option>';
+      const enc = encodeModelKey(m.provider_key, m.model_key);
+      return '<option value="' + escHtml(enc) + '"' + (enc === state.fe08Draft.modelEncoded ? ' selected' : '') + '>' + escHtml(m.provider_key + ' / ' + m.model_key + '（' + m.source + ' · ' + m.hosting + '）') + '</option>';
     }).join('');
+    document.getElementById('fe08InTokens').value = state.fe08Draft.inTokens;
+    document.getElementById('fe08OutTokens').value = state.fe08Draft.outTokens;
+    document.getElementById('fe08InErr').textContent = '';
+    document.getElementById('fe08OutErr').textContent = '';
 
-    const p = getProj(state.fe08Project);
-    const [pk, mk] = (state.fe08Model || 'aliyun-dashscope/qwen-max').split('/');
-    const inT = Number(document.getElementById('fe08InTokens').value || 0);
-    const outT = Number(document.getElementById('fe08OutTokens').value || 0);
-    const res = calcModelCost(pk, mk, inT, outT);
+    const ev = evaluateFe08Now();
     const box = document.getElementById('fe08ResultBox');
     const startBtn = document.getElementById('fe08StartBtn');
 
-    if (p.mode === 'UNMANAGED') {
-      box.innerHTML = '<div class="banner banner-blue"><div><strong>不管控模式（UNMANAGED）</strong>：当前项目不纳入预算管控与账本写入，直接放行任务启动（不影响 ①② 探索池）。</div></div>';
-      startBtn.disabled = false;
-    } else if (p.mode === 'COST_TRACKING_ONLY') {
-      if (!res.priced) {
-        box.innerHTML = '<div class="banner banner-amber"><div><strong>仅统计成本 · 初期无价零阻断放行</strong>：模型 <code>' + pk + ' / ' + mk + '</code> 尚未配置单价。本次任务<strong>正常放行</strong>，执行后将完整记录真实输入/输出 Token（标 <code>UNPRICED</code>，绝不伪造 ¥0），待日后补价后可一键回溯算钱。</div></div>';
-      } else {
-        box.innerHTML = '<div class="banner banner-green"><div><strong>仅统计成本 · 放行并记录估算</strong>：匹配级别 <code>' + res.level + '</code>（策略 <code>' + res.policy + '</code>），参考估算费用 <strong>' + fmtMoney(res.amount) + '</strong>，不预占、不设预算上限。</div></div>';
+    if (!ev.ok) {
+      startBtn.disabled = true;
+      let extra = '';
+      if (ev.code === 'PRICE_MISSING') {
+        // Role-specific actionable exits (P1-07 & P0-01: NEVER guide PROJECT_OWNER to illegal downgrade!)
+        if (meta().canPrice) {
+          extra = '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-sm btn-primary" id="fe08ExitPriceBtn">去单价台补录精确价 / 模板</button>' +
+            '<button type="button" class="btn btn-sm btn-emerald" id="fe08ExitFreeBtn">显式标精确 0 元自建免计费</button></div>';
+        } else if (meta().canRelax) {
+          extra = '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-sm btn-amber" id="fe08ExitRelaxBtn">获授权审批员前往合规放宽（须 &gt;=5 字原因且 R=P=0）</button></div>';
+        } else {
+          extra = '<div style="margin-top:8px;"><button type="button" class="btn btn-sm" id="fe08CopyMissingBtn">复制缺价模型清单联系定价管理员</button></div>';
+        }
       }
+      box.innerHTML = '<div class="banner banner-red"><div><strong>' + escHtml(ev.msg) + '</strong>' + extra + '</div></div>';
+      setTimeout(() => {
+        const b1 = document.getElementById('fe08ExitPriceBtn');
+        const b2 = document.getElementById('fe08ExitFreeBtn');
+        const b3 = document.getElementById('fe08ExitRelaxBtn');
+        const b4 = document.getElementById('fe08CopyMissingBtn');
+        if (b1) b1.onclick = () => { state.fe08ReturnPending = true; switchView('prices'); openAddPriceModal(ev.pk, ev.mk, 'PRICED', b1); };
+        if (b2) b2.onclick = () => { state.fe08ReturnPending = true; switchView('prices'); openAddPriceModal(ev.pk, ev.mk, 'FREE_INCLUDED', b2); };
+        if (b3) b3.onclick = () => { state.fe08ReturnPending = true; state.selectedSettingsProject = ev.p.id; switchView('settings'); };
+        if (b4) b4.onclick = () => showToast('已复制缺价模型清单：' + ev.pk + ' / ' + ev.mk + '（请联系全局定价管理员补价）', 'ok');
+      }, 0);
+    } else if (ev.mode === 'UNMANAGED') {
       startBtn.disabled = false;
+      box.innerHTML = '<div class="banner banner-blue"><div><strong>不管控模式（UNMANAGED）</strong>：不查单价、零账本写入，任务直接放行且完结后不进入计价链。</div></div>';
+    } else if (ev.mode === 'COST_TRACKING_ONLY') {
+      startBtn.disabled = false;
+      const tAcc = trackingAccOf(ev.p);
+      let refWarn = '';
+      if (ev.p.reference_limit && tAcc) {
+        const pct = tAcc.settled / ev.p.reference_limit * 100;
+        if (pct >= 100) refWarn = ' <span class="tag tag-err">已超参考上限 100%（软提醒仍放行）</span>';
+        else if (pct >= 80) refWarn = ' <span class="tag tag-warn">已达参考上限 80%（软提醒仍放行）</span>';
+      }
+      if (!ev.cost.fullyPriced) {
+        box.innerHTML = '<div class="banner banner-amber"><div><strong>仅统计成本 · 初期缺价零阻断放行</strong>：模型 <code>' + escHtml(ev.pk + ' / ' + ev.mk) + '</code> 存在缺价计费项，本次正常放行并完整记录原始 Token（缺价侧标 <code>UNPRICED</code> 不填 0），日后补价可一键回溯。' + refWarn + '</div></div>';
+      } else {
+        box.innerHTML = '<div class="banner banner-green"><div><strong>仅统计成本 · 放行</strong>：匹配 <code>' + escHtml(ev.cost.level) + '</code>，逐项半偶舍入估算 <strong>' + fmtMoney(ev.cost.total) + '</strong>（入 ' + fmtMoney(ev.cost.inAmt) + ' + 出 ' + fmtMoney(ev.cost.outAmt) + '），不预占。' + refWarn + '</div></div>';
+      }
     } else {
-      // STRICT_BUDGET_CONTROL
-      if (p.stopped || p.unknown_usage) {
-        box.innerHTML = '<div class="banner banner-red"><div><strong>409 BUDGET_BLOCKED（已拦截）</strong>：正式账户已超额停机（stopped=' + p.stopped + '）或存在未决挂起回执（unknown_usage=' + p.unknown_usage + '），请先增额或核清。</div></div>';
-        startBtn.disabled = true;
-      } else if (!res.priced) {
-        box.innerHTML = '<div class="banner banner-red"><div><strong>409 PRICE_MISSING（强控模式缺价拦截）</strong>：目标模型 <code>' + pk + ' / ' + mk + '</code> 无精确价且无显式兜底价，无法计算强控预占上限。<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">' +
-          '<button type="button" class="btn btn-sm btn-primary" id="exit1Btn">出路 1：去单价台补价/套模板</button>' +
-          '<button type="button" class="btn btn-sm btn-emerald" id="exit2Btn">出路 2：显式标 0 元自建或配 * 兜底</button>' +
-          '<button type="button" class="btn btn-sm btn-amber" id="exit3Btn">出路 3：切为「仅统计成本」先跑量后补价</button></div></div></div>';
-        startBtn.disabled = true;
-        setTimeout(() => {
-          const e1 = document.getElementById('exit1Btn');
-          const e2 = document.getElementById('exit2Btn');
-          const e3 = document.getElementById('exit3Btn');
-          if (e1) e1.onclick = () => { switchView('prices'); if (state.role === 'PLATFORM_ADMIN') openAddPriceModal(pk, mk); };
-          if (e2) e2.onclick = () => { switchView('prices'); if (state.role === 'PLATFORM_ADMIN') openAddPriceModal(pk, mk, 'FREE_INCLUDED'); };
-          if (e3) e3.onclick = () => { state.selectedSettingsProject = p.id; switchView('settings'); };
-        }, 0);
-      } else if (availableOf(p) < res.amount) {
-        box.innerHTML = '<div class="banner banner-red"><div><strong>409 BUDGET_INSUFFICIENT（余额不足）</strong>：本次预占上限 ' + fmtMoney(res.amount) + ' 超过当前可用余额 ' + fmtMoney(availableOf(p)) + '。</div></div>';
-        startBtn.disabled = true;
-      } else {
-        box.innerHTML = '<div class="banner banner-green"><div><strong>强制管控 · 预检通过</strong>：匹配 <code>' + res.level + '</code>（<code>' + res.policy + '</code>），本次将预占 <code>RESERVE</code> <strong>' + fmtMoney(res.amount) + '</strong>，启动后剩余可用额 <strong>' + fmtMoney(availableOf(p) - res.amount) + '</strong>。</div></div>';
-        startBtn.disabled = false;
-      }
+      startBtn.disabled = false;
+      const fAcc = ev.fAcc;
+      const av = availableOf(fAcc);
+      const warnHit = av > 0 && fAcc.limit > 0 && ((fAcc.settled + fAcc.provisional + fAcc.reserved) / fAcc.limit * 100 >= ev.p.warning_percent);
+      // P0-02: EVALUATOR must NEVER see remaining project balance or deduct-after balance!
+      const balSnippet = (state.role === 'EVALUATOR' || !hasBudgetRead())
+        ? '（项目余额已按权限隐藏，防反推）'
+        : ('；预占后可用余额 ' + fmtMoney(av - ev.cost.total));
+      box.innerHTML = '<div class="banner ' + (warnHit ? 'banner-amber' : 'banner-green') + '"><div><strong>强制预算管控 · 预检通过</strong>' +
+        (warnHit ? ' <span class="tag tag-warn">已达 ' + ev.p.warning_percent + '% 预警线（仍放行）</span>' : '') +
+        '：匹配 <code>' + escHtml(ev.cost.level) + '</code>，本次逐项半偶舍入预占 <strong>' + fmtMoney(ev.cost.total) + '</strong>（入 ' + fmtMoney(ev.cost.inAmt) + ' + 出 ' + fmtMoney(ev.cost.outAmt) + '）' + balSnippet + '。</div></div>';
     }
+
+    // Active runs dropdown scoped STRICTLY to current project & role (P0-05)
+    const activeRuns = state.runs.filter(r => r.project_id === state.fe08Draft.projectId && r.status === 'RUNNING' && (state.role !== 'EVALUATOR' || r.actor_id === meta().actorId));
+    const rSel = document.getElementById('fe08ActiveRunSel');
+    rSel.innerHTML = activeRuns.length ? activeRuns.map(r => '<option value="' + escHtml(r.run_id) + '">' + escHtml(r.run_id + ' · ' + r.provider_key + '/' + r.model_key + ' (余占 ' + fmtMoney(r.remaining) + ')') + '</option>').join('') : '<option value="">当前项目无在途 run</option>';
+    const hasRun = activeRuns.length > 0;
+    ['fe08SettleCompleteBtn', 'fe08SettleCancelBtn', 'fe08SettleCacheBtn'].forEach(id => document.getElementById(id).disabled = !hasRun);
+    document.getElementById('fe08ActiveRunMeta').textContent = hasRun ? ('所选在途 run 严格按自身 project_id + account_id + reservation_id 逐笔结算，不影响同户或其他项目。') : '请先在当前项目启动任务后再执行终态结算。';
   }
 
   function render() {
@@ -966,271 +1250,395 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
     if (state.view === 'fe08') renderFe08();
   }
 
-  // Modal Flows
-  function openAccountModal() {
-    openModal('开立正式预算账户（API-01a · 仅平台管理员）',
-      '<div class="field"><label>目标项目</label><select id="mAccProj" class="select">' +
-      state.projects.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join('') + '</select></div>' +
+  // Modals (all 7 write entry points use real incrementing versions & strict validation!)
+  function openAccountModal(triggerEl) {
+    const visibleProjs = state.projects.filter(canAccessProject);
+    const p0 = visibleProjs[0];
+    openModal('开立正式预算账户（API-01a · 独立新户，绝不覆写追踪户）',
+      '<div class="field"><label>目标项目</label><select id="mAccProj" class="select">' + visibleProjs.map(p => '<option value="' + p.id + '">' + escHtml(p.name) + '</option>').join('') + '</select></div>' +
       '<div class="form-grid">' +
-      '<div class="field"><label>预算上限（CNY）</label><input id="mAccLimit" class="input" type="text" value="500.00"/></div>' +
-      '<div class="field"><label>期望版本 expected_version</label><input id="mAccVer" class="input" type="text" value="1"/></div>' +
+      '<div class="field"><label>账户键 account_key（必填）</label><input id="mAccKey" class="input" value="FY27-Q1-NEW"/></div>' +
+      '<div class="field"><label>预算批复来源 source（必填）</label><input id="mAccSource" class="input" value="FIN-2026-NEW"/></div>' +
+      '<div class="field"><label>预算上限 CNY（必填非负，空拒 422）</label><input id="mAccLimit" class="input" type="text" value="1000.00"/></div>' +
+      '<div class="field"><label>预警阈值 warning_percent（1..100）</label><input id="mAccWarn" class="input" type="text" value="80"/></div>' +
+      '<div class="field"><label>周期开始 cycle_start</label><input id="mAccStart" class="input" value="2026-12-01"/></div>' +
+      '<div class="field"><label>周期结束 cycle_end</label><input id="mAccEnd" class="input" value="2027-01-31"/></div>' +
+      '<div class="field"><label>期望版本 expected_version（正整数）</label><input id="mAccVer" class="input" type="text" value="' + p0.account_version + '"/></div>' +
       '</div><div class="field-err" id="mAccErr"></div>',
-      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mAccSaveBtn">确认开户</button>'
+      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mAccSaveBtn">确认独立开户</button>',
+      triggerEl
     );
+    document.getElementById('mAccProj').onchange = (e) => {
+      const sp = getProj(e.target.value);
+      if (sp) document.getElementById('mAccVer').value = String(sp.account_version);
+    };
     document.getElementById('mCancelBtn').onclick = closeModal;
     document.getElementById('mAccSaveBtn').onclick = () => {
+      if (state.fault503) { document.getElementById('mAccErr').textContent = '503 DEPENDENCY_UNAVAILABLE：故障期间禁止开户'; return; }
       const p = getProj(document.getElementById('mAccProj').value);
-      const vCheck = validateExpectedVersion(document.getElementById('mAccVer').value, 1);
-      if (!vCheck.ok) { document.getElementById('mAccErr').textContent = vCheck.msg; return; }
-      const lim = Number(document.getElementById('mAccLimit').value);
-      if (!Number.isFinite(lim) || lim < 0) { document.getElementById('mAccErr').textContent = '422 INVALID_LIMIT：额度须为非负数字'; return; }
-      if (p.has_active_account && p.limit !== lim) {
-        document.getElementById('mAccErr').textContent = '409 OPENING_CONFLICT：该周期已存在不同额度的正式预算户';
+      const vc = validateExpectedVersion(document.getElementById('mAccVer').value, p.account_version, false);
+      if (!vc.ok) { document.getElementById('mAccErr').textContent = vc.msg; return; }
+      const aKey = document.getElementById('mAccKey').value.trim();
+      const src = document.getElementById('mAccSource').value.trim();
+      const limStr = document.getElementById('mAccLimit').value.trim();
+      const warnStr = document.getElementById('mAccWarn').value.trim();
+      const cStart = document.getElementById('mAccStart').value.trim();
+      const cEnd = document.getElementById('mAccEnd').value.trim();
+      if (!aKey || !src) { document.getElementById('mAccErr').textContent = '422 INVALID_OPENING：account_key 与 source 必填'; return; }
+      if (!limStr || !/^\d+(?:\.\d{1,2})?$/.test(limStr)) { document.getElementById('mAccErr').textContent = '422 INVALID_LIMIT：预算上限必填且须为非负两位小数（空串绝不当 0）'; return; }
+      if (!/^\d+$/.test(warnStr) || Number(warnStr) < 1 || Number(warnStr) > 100) { document.getElementById('mAccErr').textContent = '422 INVALID_WARNING_PERCENT：预警线须为 1..100 整数'; return; }
+      if (!cStart || !cEnd || cStart >= cEnd) { document.getElementById('mAccErr').textContent = '422 INVALID_CYCLE：cycle_start 须早于 cycle_end'; return; }
+      const lim = Number(limStr);
+      const prior = state.accounts.find(a => a.project_id === p.id && a.account_key === aKey && a.cycle_start === cStart);
+      if (prior) {
+        if (prior.limit !== lim || prior.cycle_end !== cEnd || prior.source !== src) {
+          document.getElementById('mAccErr').textContent = '409 OPENING_CONFLICT：同项目、同账户键、同周期开始已存在不同口径账户';
+          return;
+        }
+        // Idempotent replay: NEVER clear prior.stopped (P0-03)!
+        closeModal();
+        showToast('同口径幂等返回既有正式户 ' + aKey + '（未改动既有 stopped 状态）', 'ok');
+        render();
         return;
       }
-      p.account_kind = 'FORMAL_BUDGET';
-      p.has_active_account = true;
-      p.limit = lim;
-      p.stopped = false;
+      const newId = 'acc-' + p.id + '-' + Date.now();
+      state.accounts.push({
+        id: newId, project_id: p.id, account_key: aKey, source: src, account_kind: 'FORMAL_BUDGET',
+        limit: lim, settled: 0.00, provisional: 0.00, reserved: 0.00,
+        cycle_start: cStart, cycle_end: cEnd, stopped: false, unknown_usage: false, meter_owns_unknown: false, pending_meter: false
+      });
+      p.active_formal_account_id = newId;
+      p.warning_percent = Number(warnStr);
+      p.account_version++;
       closeModal();
-      showToast('已为「' + p.name + '」开立正式预算账户（' + fmtMoney(lim) + '）', 'ok');
+      showToast('已独立开立新正式户 ' + aKey + '（可用 ' + fmtMoney(lim) + '，旧追踪户历史不受冲减）', 'ok');
       render();
     };
   }
 
-  function openWarnModal() {
+  function openWarnModal(triggerEl) {
     const p = getProj(state.selectedSettingsProject);
-    openModal('配置预算预警阈值（API-03）',
+    openModal('配置预警阈值与参考上限（API-03）',
       '<div class="form-grid">' +
-      '<div class="field"><label>预警阈值 warning_percent（1..100）</label><input id="mWarnPct" class="input" type="number" value="' + p.warning_percent + '"/></div>' +
-      '<div class="field"><label>期望版本 expected_mode_version</label><input id="mWarnVer" class="input" type="text" value="' + p.mode_version + '"/></div>' +
+      '<div class="field"><label>预警阈值 warning_percent（1..100）</label><input id="mWarnPct" class="input" type="text" value="' + p.warning_percent + '"/></div>' +
+      '<div class="field"><label>仅统计参考上限 reference_limit（选填 &gt;= 0）</label><input id="mWarnRef" class="input" type="text" value="' + (p.reference_limit == null ? '' : p.reference_limit) + '" placeholder="留空表示不设参考上限"/></div>' +
+      '<div class="field"><label>期望版本 expected_version（正整数）</label><input id="mWarnVer" class="input" type="text" value="' + p.mode_version + '"/></div>' +
       '</div><div class="field-err" id="mWarnErr"></div>',
-      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mWarnSaveBtn">保存预警阈值</button>'
+      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mWarnSaveBtn">保存配置</button>',
+      triggerEl
     );
     document.getElementById('mCancelBtn').onclick = closeModal;
     document.getElementById('mWarnSaveBtn').onclick = () => {
-      const vc = validateExpectedVersion(document.getElementById('mWarnVer').value, p.mode_version);
+      if (state.fault503) { document.getElementById('mWarnErr').textContent = '503 DEPENDENCY_UNAVAILABLE：故障期间禁止修改'; return; }
+      if (p.archived) { document.getElementById('mWarnErr').textContent = '409 PROJECT_ARCHIVED：已归档项目禁止修改设置'; return; }
+      const vc = validateExpectedVersion(document.getElementById('mWarnVer').value, p.mode_version, false);
       if (!vc.ok) { document.getElementById('mWarnErr').textContent = vc.msg; return; }
-      const pct = Number(document.getElementById('mWarnPct').value);
-      if (!Number.isInteger(pct) || pct < 1 || pct > 100) { document.getElementById('mWarnErr').textContent = '422 INVALID_WARNING_PERCENT：预警线须为 1~100 整数'; return; }
-      p.warning_percent = pct;
+      const pctStr = document.getElementById('mWarnPct').value.trim();
+      if (!/^\d+$/.test(pctStr) || Number(pctStr) < 1 || Number(pctStr) > 100) { document.getElementById('mWarnErr').textContent = '422 INVALID_SETTING_INPUT：预警线须为 1..100 整数'; return; }
+      const refStr = document.getElementById('mWarnRef').value.trim();
+      if (refStr && !/^\d+(?:\.\d{1,2})?$/.test(refStr)) { document.getElementById('mWarnErr').textContent = '422 INVALID_SETTING_INPUT：参考上限须为非负两位小数'; return; }
+      p.warning_percent = Number(pctStr);
+      p.reference_limit = refStr ? Number(refStr) : null;
       p.mode_version++;
       closeModal();
-      showToast('预警阈值已更新为 ' + pct + '%（mode_version=' + p.mode_version + '）', 'ok');
+      showToast('已更新预警线为 ' + p.warning_percent + '%（version=' + p.mode_version + '）', 'ok');
       render();
     };
   }
 
-  function openAddPriceModal(prefillPk, prefillMk, prefillPolicy) {
-    const catOpts = state.emptyCatalog ? '' : state.upstreamCatalog.map(c => '<option value="' + c.provider_key + '/' + c.model_key + '">' + c.provider_key + ' / ' + c.model_key + '（' + c.source + '）</option>').join('');
+  function openAddPriceModal(prefillPk, prefillMk, prefillPolicy, triggerEl) {
+    const catOpts = state.emptyCatalog ? '' : state.upstreamCatalog.map(c => '<option value="' + escHtml(encodeModelKey(c.provider_key, c.model_key)) + '">' + escHtml(c.provider_key + ' / ' + c.model_key + '（' + c.source + '）') + '</option>').join('');
     const emptyGuide = state.emptyCatalog ?
-      '<div class="banner banner-amber" style="margin-bottom:8px;"><div>上游模型目录暂无已登记对象。<a href="#upstream-objects" target="_blank" rel="noopener">新标签前往对象注册中心建档 ↗</a>，或直接在下方预录入合规 provider/model。</div></div>' : '';
-    openModal('新增多维单价（API-08b · 只追加不可变版本）',
+      '<div class="banner banner-amber" style="margin-bottom:8px;"><div>上游对象目录当前为空（离线原型占位说明：真实环境请前往 <code>/objects/registry</code> 注册模型后再点「刷新上游模型目录」），此处亦支持定价员直接手工预录合规模型。</div></div>' : '';
+    const existCnt = prefillPk && prefillMk ? state.prices.filter(r => r.charge_item === 'model.input_tokens' && r.provider_key === prefillPk && r.model_key === prefillMk).length : 0;
+    openModal('新增多维单价（API-08b · 统一校验防重叠）',
       emptyGuide +
-      '<div class="field"><label>从上游已登记模型选择（不复制上游建档表单）</label><select id="mPrCat" class="select"><option value="">-- 手工录入或选择上游模型 --</option>' + catOpts + '</select></div>' +
+      '<div class="field"><label>从上游已登记模型选择（支持含斜杠模型名）</label><select id="mPrCat" class="select"><option value="">-- 手工录入或选择上游模型 --</option>' + catOpts + '</select></div>' +
       '<div class="form-grid">' +
-      '<div class="field"><label>provider_key（支持 * 兜底）</label><input id="mPrPk" class="input" value="' + (prefillPk || '') + '" placeholder="如 volcengine-ark 或 *"/></div>' +
-      '<div class="field"><label>model_key（支持 * 兜底）</label><input id="mPrMk" class="input" value="' + (prefillMk || '') + '" placeholder="如 doubao-pro-32k 或 *"/></div>' +
+      '<div class="field"><label>provider_key（兜底可填 *）</label><input id="mPrPk" class="input" value="' + escHtml(prefillPk || '') + '" placeholder="如 self-hosted-vllm"/></div>' +
+      '<div class="field"><label>model_key（支持斜杠如 qwen-max/trial）</label><input id="mPrMk" class="input" value="' + escHtml(prefillMk || '') + '" placeholder="如 qwen-max/trial 或 *"/></div>' +
       '<div class="field"><label>定价策略 pricing_policy</label><select id="mPrPolicy" class="select">' +
-        '<option value="PRICED"' + (prefillPolicy === 'PRICED' ? ' selected' : '') + '>PRICED（正式收费 &gt; 0）</option>' +
-        '<option value="FREE_INCLUDED"' + (prefillPolicy === 'FREE_INCLUDED' ? ' selected' : '') + '>FREE_INCLUDED（显式 0 元自建免计费）</option>' +
-        '<option value="FALLBACK"' + (prefillPolicy === 'FALLBACK' ? ' selected' : '') + '>FALLBACK（显式 * 兜底估算价）</option>' +
+        '<option value="PRICED"' + (prefillPolicy === 'PRICED' ? ' selected' : '') + '>PRICED（精确收费 &gt; 0）</option>' +
+        '<option value="FREE_INCLUDED"' + (prefillPolicy === 'FREE_INCLUDED' ? ' selected' : '') + '>FREE_INCLUDED（精确 0 元免计费，禁 *）</option>' +
+        '<option value="FALLBACK"' + (prefillPolicy === 'FALLBACK' ? ' selected' : '') + '>FALLBACK（* 正价兜底）</option>' +
       '</select></div>' +
-      '<div class="field"><label>期望版本 expected_version</label><input id="mPrVer" class="input" type="text" value="0"/></div>' +
-      '<div class="field"><label>输入 Token 单价（元/百万 Token）</label><input id="mPrIn" class="input" type="text" value="' + (prefillPolicy === 'FREE_INCLUDED' ? '0' : '1.00') + '"/></div>' +
-      '<div class="field"><label>输出 Token 单价（元/百万 Token）</label><input id="mPrOut" class="input" type="text" value="' + (prefillPolicy === 'FREE_INCLUDED' ? '0' : '3.00') + '"/></div>' +
-      '</div><div class="field"><label>说明</label><input id="mPrNote" class="input" value="企业采购确认价"/></div><div class="field-err" id="mPrErr"></div>',
-      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mPrSaveBtn">发布生效版本</button>'
+      '<div class="field"><label>期望版本 expected_version（首版可 0）</label><input id="mPrVer" class="input" type="text" value="' + existCnt + '"/></div>' +
+      '<div class="field"><label>输入单价（元/百万 Token，&lt;=6位小数）</label><input id="mPrIn" class="input" type="text" value="' + (prefillPolicy === 'FREE_INCLUDED' ? '0' : '1.00') + '"/></div>' +
+      '<div class="field"><label>输出单价（元/百万 Token，&lt;=6位小数）</label><input id="mPrOut" class="input" type="text" value="' + (prefillPolicy === 'FREE_INCLUDED' ? '0' : '3.00') + '"/></div>' +
+      '<div class="field"><label>生效开始 [valid_from</label><input id="mPrFrom" class="input" value="2026-12-01"/></div>' +
+      '<div class="field"><label>生效截止 valid_until)</label><input id="mPrUntil" class="input" value="2027-12-31"/></div>' +
+      '</div><div class="field"><label>说明（FREE_INCLUDED 强制必填 &gt;=2 字）</label><input id="mPrNote" class="input" value="' + (prefillPolicy === 'FREE_INCLUDED' ? '内部自建 GPU 集群统筹免计费' : '企业采购确认价') + '"/></div><div class="field-err" id="mPrErr"></div>',
+      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mPrSaveBtn">发布生效版本</button>',
+      triggerEl
     );
     document.getElementById('mCancelBtn').onclick = closeModal;
     document.getElementById('mPrCat').onchange = (e) => {
       if (!e.target.value) return;
-      const [pk, mk] = e.target.value.split('/');
+      const { pk, mk } = decodeModelKey(e.target.value);
       document.getElementById('mPrPk').value = pk;
       document.getElementById('mPrMk').value = mk;
+      const cnt = state.prices.filter(r => r.charge_item === 'model.input_tokens' && r.provider_key === pk && r.model_key === mk).length;
+      document.getElementById('mPrVer').value = String(cnt);
     };
     document.getElementById('mPrPolicy').onchange = (e) => {
-      if (e.target.value === 'FREE_INCLUDED') {
-        document.getElementById('mPrIn').value = '0';
-        document.getElementById('mPrOut').value = '0';
-      } else if (e.target.value === 'FALLBACK') {
-        document.getElementById('mPrMk').value = '*';
-      }
+      if (e.target.value === 'FREE_INCLUDED') { document.getElementById('mPrIn').value = '0'; document.getElementById('mPrOut').value = '0'; }
+      else if (e.target.value === 'FALLBACK') { document.getElementById('mPrMk').value = '*'; }
     };
     document.getElementById('mPrSaveBtn').onclick = () => {
+      if (state.fault503) { document.getElementById('mPrErr').textContent = '503 DEPENDENCY_UNAVAILABLE：故障期间禁止发布'; return; }
       const pk = document.getElementById('mPrPk').value.trim();
       const mk = document.getElementById('mPrMk').value.trim();
-      const policy = document.getElementById('mPrPolicy').value;
-      const inP = Number(document.getElementById('mPrIn').value);
-      const outP = Number(document.getElementById('mPrOut').value);
-      const existCount = state.prices.filter(r => r.charge_item === 'model.input_tokens' && r.provider_key === pk && r.model_key === mk).length;
-      const vc = validateExpectedVersion(document.getElementById('mPrVer').value, existCount);
+      const existC = state.prices.filter(r => r.charge_item === 'model.input_tokens' && r.provider_key === pk && r.model_key === mk).length;
+      const vc = validateExpectedVersion(document.getElementById('mPrVer').value, existC, true);
       if (!vc.ok) { document.getElementById('mPrErr').textContent = vc.msg; return; }
-      if (!pk || !mk) { document.getElementById('mPrErr').textContent = '422 INVALID_PRICE_INPUT：provider_key 与 model_key 必填'; return; }
-      if (policy === 'FREE_INCLUDED' && (inP !== 0 || outP !== 0)) {
-        document.getElementById('mPrErr').textContent = '422 INVALID_PRICE_INPUT：FREE_INCLUDED 策略单价必须为 0'; return;
-      }
-      if (policy !== 'FREE_INCLUDED' && (!(inP > 0) || !(outP > 0))) {
-        document.getElementById('mPrErr').textContent = '422 INVALID_PRICE_INPUT：收费或兜底单价必须大于 0'; return;
-      }
-      if (policy === 'FALLBACK' && mk !== '*') {
-        document.getElementById('mPrErr').textContent = '422 INVALID_PRICE_INPUT：兜底价 model_key 须为 *'; return;
-      }
-      const note = document.getElementById('mPrNote').value.trim() || '管理员发布';
-      const vno = existCount + 1;
+      const vr = validatePriceRow({
+        provider_key: pk, model_key: mk, pricing_policy: document.getElementById('mPrPolicy').value,
+        input_pm: document.getElementById('mPrIn').value, output_pm: document.getElementById('mPrOut').value,
+        valid_from: document.getElementById('mPrFrom').value, valid_until: document.getElementById('mPrUntil').value,
+        note: document.getElementById('mPrNote').value
+      }, state.prices, 0);
+      if (!vr.ok) { document.getElementById('mPrErr').textContent = vr.msg; return; }
+      const r = vr.parsed;
+      const vno = existC + 1;
       state.prices.push(
-        { id: 'pr-' + Date.now() + 'i', charge_item: 'model.input_tokens', provider_key: pk, model_key: mk, pricing_policy: policy, unit_price_pm: inP, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: vno, note },
-        { id: 'pr-' + Date.now() + 'o', charge_item: 'model.output_tokens', provider_key: pk, model_key: mk, pricing_policy: policy, unit_price_pm: outP, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: vno, note }
+        { id: 'pr-' + Date.now() + 'i', charge_item: 'model.input_tokens', provider_key: r.provider_key, model_key: r.model_key, pricing_policy: r.pricing_policy, unit_price_pm: r.input_pm, valid_from: r.valid_from, valid_until: r.valid_until, version_no: vno, note: r.note },
+        { id: 'pr-' + Date.now() + 'o', charge_item: 'model.output_tokens', provider_key: r.provider_key, model_key: r.model_key, pricing_policy: r.pricing_policy, unit_price_pm: r.output_pm, valid_from: r.valid_from, valid_until: r.valid_until, version_no: vno, note: r.note }
       );
       closeModal();
-      showToast('已发布 ' + pk + ' / ' + mk + ' 生效单价（' + policy + '），可点击回溯补计历史待定价用量', 'ok');
+      showToast('已发布 ' + r.provider_key + ' / ' + r.model_key + '（' + r.pricing_policy + '）', 'ok');
       render();
     };
   }
 
-  function openTemplateModal() {
-    openModal('导入内置离线主流参考价模板（仅载入草稿 · 绝不自动生效）',
-      '<div class="banner banner-blue"><div>离线版本化参考价包（无公网连接）。请按企业实际采购折扣调整系数并勾选后点击「批量发布」。</div></div>' +
-      '<div class="field"><label>企业采购折扣系数（例如 0.85 表示 85 折）</label><input id="mTplDisc" class="input" type="number" step="0.05" min="0.1" max="2" value="0.80"/></div>' +
-      '<div class="table-wrap"><table style="min-width:520px;"><thead><tr><th>选</th><th>provider / model</th><th>折后输入价</th><th>折后输出价</th></tr></thead><tbody id="mTplRows"></tbody></table></div>',
-      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mTplPubBtn">确认批量发布所选草稿</button>'
+  function openTemplateModal(triggerEl) {
+    // Preserve checkbox state across discount changes (P1-05)
+    const checkedFlags = OFFLINE_TEMPLATE.map(() => true);
+    openModal('导入离线主流参考价模板（仅载入草稿 · 调折保留勾选 · 精确判重）',
+      '<div class="banner banner-blue"><div>离线版本化参考价包（无公网请求）。请输入正数采购折扣（如 0.85 为八五折），勾选后点击发布。</div></div>' +
+      '<div class="form-grid">' +
+      '<div class="field"><label>采购折扣系数（须 &gt; 0 且 &lt;= 2，如 0.85 为八五折）</label><input id="mTplDisc" class="input" type="text" value="0.85"/></div>' +
+      '<div class="field"><label>批次版本 expected_version（正整数）</label><input id="mTplVer" class="input" type="text" value="' + state.priceBatchVersion + '"/></div>' +
+      '<div class="field"><label>生效开始 [valid_from</label><input id="mTplFrom" class="input" value="2026-12-01"/></div>' +
+      '<div class="field"><label>生效截止 valid_until)</label><input id="mTplUntil" class="input" value="2027-12-31"/></div>' +
+      '</div>' +
+      '<div class="table-wrap"><table style="min-width:560px;"><thead><tr><th>选</th><th>provider / model</th><th>折后入/出价</th><th>参考日期与来源</th></tr></thead><tbody id="mTplRows"></tbody></table></div>' +
+      '<div class="field-err" id="mTplErr"></div>',
+      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mTplPubBtn">校验并发布所选草稿</button>',
+      triggerEl
     );
     const draw = () => {
-      const d = Number(document.getElementById('mTplDisc').value || 1);
+      const d = Number(document.getElementById('mTplDisc').value);
+      const validD = Number.isFinite(d) && d > 0 && d <= 2;
       document.getElementById('mTplRows').innerHTML = OFFLINE_TEMPLATE.map((t, i) =>
-        '<tr><td><input type="checkbox" class="tpl-chk" data-idx="' + i + '" checked/></td><td><code>' + t.provider_key + ' / ' + t.model_key + '</code></td><td>' + fmtMoney(t.input_pm * d) + '</td><td>' + fmtMoney(t.output_pm * d) + '</td></tr>'
+        '<tr><td><input type="checkbox" class="tpl-chk" data-idx="' + i + '"' + (checkedFlags[i] ? ' checked' : '') + '/></td>' +
+        '<td><code>' + escHtml(t.provider_key + ' / ' + t.model_key) + '</code></td>' +
+        '<td>' + (validD ? (fmtPrice(+(t.input_pm * d).toFixed(4)) + ' / ' + fmtPrice(+(t.output_pm * d).toFixed(4))) : '<span style="color:#b91c1c;">折扣非法</span>') + '</td>' +
+        '<td>' + escHtml(t.ref_date + ' · ' + t.source) + '</td></tr>'
       ).join('');
+      document.querySelectorAll('.tpl-chk').forEach(c => { c.onchange = () => { checkedFlags[Number(c.dataset.idx)] = c.checked; }; });
     };
     draw();
     document.getElementById('mTplDisc').oninput = draw;
     document.getElementById('mCancelBtn').onclick = closeModal;
     document.getElementById('mTplPubBtn').onclick = () => {
-      const d = Number(document.getElementById('mTplDisc').value || 1);
-      let added = 0;
-      document.querySelectorAll('.tpl-chk:checked').forEach(chk => {
-        const t = OFFLINE_TEMPLATE[Number(chk.dataset.idx)];
-        if (!matchPrice('model.input_tokens', t.provider_key, t.model_key).row) {
-          state.prices.push(
-            { id: 'pr-tpl-' + Date.now() + added + 'i', charge_item: 'model.input_tokens', provider_key: t.provider_key, model_key: t.model_key, pricing_policy: 'PRICED', unit_price_pm: +(t.input_pm * d).toFixed(2), valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '离线模板 ' + (d * 100).toFixed(0) + '% 折扣确认发布' },
-            { id: 'pr-tpl-' + Date.now() + added + 'o', charge_item: 'model.output_tokens', provider_key: t.provider_key, model_key: t.model_key, pricing_policy: 'PRICED', unit_price_pm: +(t.output_pm * d).toFixed(2), valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: '离线模板 ' + (d * 100).toFixed(0) + '% 折扣确认发布' }
-          );
-          added++;
-        }
+      if (state.fault503) { document.getElementById('mTplErr').textContent = '503 DEPENDENCY_UNAVAILABLE：故障期间禁止发布'; return; }
+      const vc = validateExpectedVersion(document.getElementById('mTplVer').value, state.priceBatchVersion, false);
+      if (!vc.ok) { document.getElementById('mTplErr').textContent = vc.msg; return; }
+      const dStr = document.getElementById('mTplDisc').value.trim();
+      const d = Number(dStr);
+      if (!dStr || !Number.isFinite(d) || d <= 0 || d > 2) { document.getElementById('mTplErr').textContent = '422 INVALID_PRICE_INPUT：折扣系数必须 > 0 且 <= 2（禁止负数或 0）'; return; }
+      const vFrom = document.getElementById('mTplFrom').value.trim();
+      const vUntil = document.getElementById('mTplUntil').value.trim();
+      const chosen = OFFLINE_TEMPLATE.filter((_, i) => checkedFlags[i]);
+      if (chosen.length === 0) { document.getElementById('mTplErr').textContent = '422 INVALID_PRICE_INPUT：至少勾选 1 组模型'; return; }
+      const staged = [];
+      for (let i = 0; i < chosen.length; i++) {
+        const t = chosen[i];
+        // Check EXACT collision only (never masked by * fallback, P1-05)
+        const exactExist = state.prices.some(e => e.charge_item === 'model.input_tokens' && e.provider_key === t.provider_key && e.model_key === t.model_key && intervalsOverlap(vFrom, vUntil, e.valid_from, e.valid_until));
+        if (exactExist) continue; // skip already-priced exact entries in template
+        const vr = validatePriceRow({
+          provider_key: t.provider_key, model_key: t.model_key, pricing_policy: 'PRICED',
+          input_pm: String(+(t.input_pm * d).toFixed(4)), output_pm: String(+(t.output_pm * d).toFixed(4)),
+          valid_from: vFrom, valid_until: vUntil, note: '离线模板 ' + d + ' 倍折扣发布'
+        }, state.prices.concat(staged), i + 1);
+        if (!vr.ok) { document.getElementById('mTplErr').textContent = vr.msg; return; }
+        staged.push(vr.parsed);
+      }
+      staged.forEach((r, idx) => {
+        state.prices.push(
+          { id: 'pr-tpl-' + Date.now() + idx + 'i', charge_item: 'model.input_tokens', provider_key: r.provider_key, model_key: r.model_key, pricing_policy: r.pricing_policy, unit_price_pm: r.input_pm, valid_from: r.valid_from, valid_until: r.valid_until, version_no: 1, note: r.note },
+          { id: 'pr-tpl-' + Date.now() + idx + 'o', charge_item: 'model.output_tokens', provider_key: r.provider_key, model_key: r.model_key, pricing_policy: r.pricing_policy, unit_price_pm: r.output_pm, valid_from: r.valid_from, valid_until: r.valid_until, version_no: 1, note: r.note }
+        );
       });
+      state.priceBatchVersion++;
       closeModal();
-      showToast('已从离线参考价模板批量发布 ' + added + ' 组模型单价', 'ok');
+      showToast('离线模板发布完成：新增 ' + staged.length + ' 组模型单价（已跳过精确已存在项，批次版本 v' + state.priceBatchVersion + '）', 'ok');
       render();
     };
   }
 
-  function openBatchCsvModal() {
-    openModal('CSV / JSON 批量导入企业采购价（API-08c · 全批原子回滚）',
-      '<div class="field"><label>每行格式：provider_key,model_key,policy(PRICED/FREE_INCLUDED),input_pm,output_pm</label>' +
-      '<textarea id="mBatchText" class="input" rows="5">self-hosted-vllm,qwen2.5-72b-instruct,FREE_INCLUDED,0,0\nvolcengine-ark,doubao-pro-32k,PRICED,0.8,2.0</textarea></div>' +
-      '<div class="field"><label>批次期望版本 expected_version</label><input id="mBatchVer" class="input" type="text" value="1"/></div>' +
+  function openBatchCsvModal(triggerEl) {
+    openModal('CSV / JSON 批量导入企业采购价（API-08c · 上限 200 条 · 全批原子回滚）',
+      '<div class="field"><label>支持标准 CSV（provider,model,policy,in,out,from,until,note）或 JSON 对象数组</label>' +
+      '<textarea id="mBatchText" class="input" rows="5">self-hosted-vllm,qwen2.5-72b-instruct,FREE_INCLUDED,0,0,2026-12-01,2027-12-31,内部自建 GPU 免计费\nvolcengine-ark,doubao-pro-32k,PRICED,0.8,2.0,2026-12-01,2027-12-31,采购合同价</textarea></div>' +
+      '<div class="field"><label>批次期望版本 expected_version（当前 ' + state.priceBatchVersion + '）</label><input id="mBatchVer" class="input" type="text" value="' + state.priceBatchVersion + '"/></div>' +
       '<div class="field-err" id="mBatchErr"></div>',
-      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mBatchRunBtn">校验并原子发布</button>'
+      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-primary" id="mBatchRunBtn">全批校验并原子发布</button>',
+      triggerEl
     );
     document.getElementById('mCancelBtn').onclick = closeModal;
     document.getElementById('mBatchRunBtn').onclick = () => {
-      const vc = validateExpectedVersion(document.getElementById('mBatchVer').value, 1);
+      if (state.fault503) { document.getElementById('mBatchErr').textContent = '503 DEPENDENCY_UNAVAILABLE：故障期间禁止导入'; return; }
+      const vc = validateExpectedVersion(document.getElementById('mBatchVer').value, state.priceBatchVersion, false);
       if (!vc.ok) { document.getElementById('mBatchErr').textContent = vc.msg; return; }
-      const lines = document.getElementById('mBatchText').value.trim().split('\n').filter(Boolean);
-      const parsed = [];
-      for (let i = 0; i < lines.length; i++) {
-        const cols = lines[i].split(',').map(s => s.trim());
-        if (cols.length !== 5) { document.getElementById('mBatchErr').textContent = '422 INVALID_PRICE_INPUT：第 ' + (i + 1) + ' 行列数不足，整批已回滚'; return; }
-        const [pk, mk, pol, inS, outS] = cols;
-        const inP = Number(inS), outP = Number(outS);
-        if (pol === 'FREE_INCLUDED' && (inP !== 0 || outP !== 0)) { document.getElementById('mBatchErr').textContent = '422 INVALID_PRICE_INPUT：第 ' + (i + 1) + ' 行 FREE_INCLUDED 须为 0，整批回滚'; return; }
-        if (pol !== 'FREE_INCLUDED' && (!(inP > 0) || !(outP > 0))) { document.getElementById('mBatchErr').textContent = '422 INVALID_PRICE_INPUT：第 ' + (i + 1) + ' 行单价须 > 0，整批回滚'; return; }
-        parsed.push({ pk, mk, pol, inP, outP });
+      const raw = document.getElementById('mBatchText').value.trim();
+      if (!raw) { document.getElementById('mBatchErr').textContent = '422 INVALID_PRICE_INPUT：空批次拒绝提交'; return; }
+      let items = [];
+      if (raw.startsWith('[')) {
+        try {
+          const arr = JSON.parse(raw);
+          if (!Array.isArray(arr) || arr.length === 0) throw new Error('空 JSON 数组');
+          items = arr.map(o => ({
+            provider_key: o.provider_key, model_key: o.model_key, pricing_policy: o.pricing_policy,
+            input_pm: o.input_pm, output_pm: o.output_pm,
+            valid_from: o.valid_from || '2026-12-01', valid_until: o.valid_until || '2027-12-31', note: o.note || 'JSON 批量导入'
+          }));
+        } catch (e) {
+          document.getElementById('mBatchErr').textContent = '422 INVALID_PRICE_INPUT：JSON 格式解析失败，全批回滚';
+          return;
+        }
+      } else {
+        const lines = raw.split('\n').map(s => s.trim()).filter(Boolean);
+        for (let i = 0; i < lines.length; i++) {
+          const cols = lines[i].split(',').map(s => s.trim());
+          if (cols.length < 5) { document.getElementById('mBatchErr').textContent = '422 INVALID_PRICE_INPUT：第 ' + (i + 1) + ' 行列数不足，全批回滚'; return; }
+          items.push({
+            provider_key: cols[0], model_key: cols[1], pricing_policy: cols[2],
+            input_pm: cols[3], output_pm: cols[4],
+            valid_from: cols[5] || '2026-12-01', valid_until: cols[6] || '2027-12-31', note: cols[7] || 'CSV 批量导入'
+          });
+        }
       }
-      parsed.forEach((r, idx) => {
+      if (items.length > 200) { document.getElementById('mBatchErr').textContent = '422 INVALID_PRICE_INPUT：单批上限 200 条（当前 ' + items.length + ' 条），全批回滚'; return; }
+
+      const seen = new Set();
+      const validated = [];
+      for (let i = 0; i < items.length; i++) {
+        const dupK = encodeModelKey(items[i].provider_key, items[i].model_key) + '|' + items[i].valid_from + '|' + items[i].valid_until;
+        if (seen.has(dupK)) { document.getElementById('mBatchErr').textContent = '422 INVALID_PRICE_INPUT：第 ' + (i + 1) + ' 行与批内前序记录重复，全批回滚'; return; }
+        seen.add(dupK);
+        const vr = validatePriceRow(items[i], state.prices, i + 1);
+        if (!vr.ok) { document.getElementById('mBatchErr').textContent = vr.msg + '（全批已回滚）'; return; }
+        validated.push(vr.parsed);
+      }
+      validated.forEach((r, idx) => {
         state.prices.push(
-          { id: 'pr-csv-' + Date.now() + idx + 'i', charge_item: 'model.input_tokens', provider_key: r.pk, model_key: r.mk, pricing_policy: r.pol, unit_price_pm: r.inP, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: 'CSV 批量导入' },
-          { id: 'pr-csv-' + Date.now() + idx + 'o', charge_item: 'model.output_tokens', provider_key: r.pk, model_key: r.mk, pricing_policy: r.pol, unit_price_pm: r.outP, valid_from: '2026-12-01', valid_until: '2027-12-31', version_no: 1, note: 'CSV 批量导入' }
+          { id: 'pr-b-' + Date.now() + idx + 'i', charge_item: 'model.input_tokens', provider_key: r.provider_key, model_key: r.model_key, pricing_policy: r.pricing_policy, unit_price_pm: r.input_pm, valid_from: r.valid_from, valid_until: r.valid_until, version_no: 1, note: r.note },
+          { id: 'pr-b-' + Date.now() + idx + 'o', charge_item: 'model.output_tokens', provider_key: r.provider_key, model_key: r.model_key, pricing_policy: r.pricing_policy, unit_price_pm: r.output_pm, valid_from: r.valid_from, valid_until: r.valid_until, version_no: 1, note: r.note }
         );
       });
+      state.priceBatchVersion++;
       closeModal();
-      showToast('CSV 批量导入成功（共 ' + parsed.length + ' 组模型，全批原子生效）', 'ok');
+      showToast('批量导入成功（' + validated.length + ' 组模型，全批原子生效）', 'ok');
       render();
     };
   }
 
-  function openRepriceModal() {
-    openModal('触发历史待定价一键回溯补计（API-11 · 返回 202 QUEUED 中间态）',
-      '<div class="field"><label>目标项目</label><select id="mRepProj" class="select">' +
-      state.projects.filter(p => p.mode !== 'UNMANAGED').map(p => '<option value="' + p.id + '"' + (p.id === state.selectedLedgerProject ? ' selected' : '') + '>' + p.name + '</option>').join('') + '</select></div>' +
-      '<div class="field"><label>期望版本 expected_version（防误操作）</label><input id="mRepVer" class="input" type="text" value="1"/></div>' +
+  function openRepriceModal(triggerEl) {
+    // Allow repricing historical UNPRICED even on UNMANAGED projects (P0-07)!
+    const eligibleProjs = state.projects.filter(p => state.role === 'PRICE_MANAGER' || canAccessProject(p));
+    openModal('触发历史待定价冻结快照补计（API-11 · 202 ACK）',
+      '<div class="field"><label>目标项目（含已降级不管控但留有历史待定价的项目）</label><select id="mRepProj" class="select">' +
+      eligibleProjs.map(p => '<option value="' + p.id + '"' + (p.id === state.selectedLedgerProject ? ' selected' : '') + '>' + escHtml(state.role === 'PRICE_MANAGER' ? p.id : p.name) + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>期望版本 expected_version（当前 ' + state.repriceReqVersion + '，正整数）</label><input id="mRepVer" class="input" type="text" value="' + state.repriceReqVersion + '"/></div>' +
       '<div class="field-err" id="mRepErr"></div>',
-      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-emerald" id="mRepRunBtn">提交补计作业 (202 ACK)</button>'
+      '<button type="button" class="btn" id="mCancelBtn">取消</button><button type="button" class="btn btn-emerald" id="mRepRunBtn">提交快照补计 (202 ACK)</button>',
+      triggerEl
     );
     document.getElementById('mCancelBtn').onclick = closeModal;
     document.getElementById('mRepRunBtn').onclick = () => {
-      const vc = validateExpectedVersion(document.getElementById('mRepVer').value, 1);
+      if (state.fault503) { document.getElementById('mRepErr').textContent = '503 DEPENDENCY_UNAVAILABLE：故障期间禁止提交'; return; }
+      const vc = validateExpectedVersion(document.getElementById('mRepVer').value, state.repriceReqVersion, false);
       if (!vc.ok) { document.getElementById('mRepErr').textContent = vc.msg; return; }
       const pid = document.getElementById('mRepProj').value;
-      const unpCount = state.ledger.filter(l => l.project_id === pid && l.pricing_state === 'UNPRICED').length;
-      if (unpCount === 0) {
-        document.getElementById('mRepErr').textContent = '409 ALREADY_CONFIRMED：该项目当前无待定价记录，已阻止重复无效提交';
-        return;
-      }
+      const inFlight = state.repriceJobs.find(j => j.project_id === pid && (j.state === 'QUEUED' || j.state === 'RUNNING'));
+      if (inFlight) { document.getElementById('mRepErr').textContent = '409 REPRICE_JOB_IN_PROGRESS：该项目已有在途补计作业 ' + inFlight.id; return; }
+      const snap = state.records.filter(r => r.project_id === pid && r.record_type === 'FACT_UNPRICED' && !r.repriced_by);
+      if (snap.length === 0) { document.getElementById('mRepErr').textContent = '409 ALREADY_CONFIRMED：该项目当前无待定价事实，已阻止重复提交'; return; }
       const jid = 'job-rep-' + String(state.repriceJobs.length + 1).padStart(3, '0');
       state.repriceJobs.unshift({
-        id: jid, project_id: pid, created_by_role: state.role, filter: '全项目 (' + unpCount + '条待定价)',
-        state: 'QUEUED', updated_count: 0, remaining_unpriced: unpCount, added_amount: 0, created_at: '2026-12-29 19:35', error_msg: ''
+        id: jid, project_id: pid, created_by_role: state.role,
+        filter: '冻结快照 ' + snap.length + ' 条',
+        snapshot_ids: snap.map(r => r.id), // FROZEN AT SUBMISSION (P0-07)!
+        state: 'QUEUED', updated_count: 0, remaining_unpriced: snap.length, added_amount: 0, created_at: '2026-12-29 19:35', error_msg: ''
       });
+      state.repriceReqVersion++;
       closeModal();
-      showToast('202 ACCEPTED：补计作业 ' + jid + ' 已入队（QUEUED 琥珀中间态，正在轮询）', 'warn');
-      startPolling();
+      showToast('202 ACCEPTED：补计作业 ' + jid + ' 已冻结 ' + snap.length + ' 条待定价快照（QUEUED 中间态）', 'warn');
       render();
     };
   }
 
-  function openJobReceiptModal(jobId) {
+  function openJobReceiptModal(jobId, triggerEl) {
     const job = state.repriceJobs.find(j => j.id === jobId);
-    // Guardrail #4: same-source authz -> 404 zero leak
     if (!canViewJob(job)) {
       openModal('404 REPRICE_JOB_NOT_FOUND',
-        '<div class="banner banner-red"><div><strong>404 REPRICE_JOB_NOT_FOUND</strong>：补计作业不存在或当前角色无权查看（同源鉴权，零泄漏作业号、项目与金额）。</div></div>',
-        '<button type="button" class="btn" id="mCancelBtn">关闭</button>'
-      );
+        '<div class="banner banner-red"><div><strong>404 REPRICE_JOB_NOT_FOUND</strong>：补计作业不存在或当前身份无权查看（同源鉴权，零泄漏作业号与金额）。</div></div>',
+        '<button type="button" class="btn" id="mCancelBtn">关闭</button>', triggerEl);
       document.getElementById('mCancelBtn').onclick = closeModal;
       return;
     }
     openModal('回溯补计作业回执 · ' + job.id,
-      '<p><strong>状态</strong>：<code>' + job.state + '</code></p>' +
-      '<p><strong>范围</strong>：' + job.filter + '</p>' +
-      '<p><strong>已补计确权</strong>：' + job.updated_count + ' 条（新增金额 ' + fmtMoney(job.added_amount) + '）</p>' +
-      '<p><strong>仍待定价</strong>：' + job.remaining_unpriced + ' 条（' + (job.remaining_unpriced > 0 ? '未覆盖时段保持 UNPRICED，未伪造已核清' : '已全部核清') + '）</p>',
-      '<button type="button" class="btn" id="mCancelBtn">关闭</button>'
-    );
+      '<p><strong>状态</strong>：<code>' + escHtml(job.state) + '</code></p>' +
+      '<p><strong>冻结范围</strong>：' + escHtml(job.filter) + '（不受受理后新增用量影响）</p>' +
+      '<p><strong>已追加确权</strong>：' + job.updated_count + ' 条（新增确权金额 ' + fmtMoney(job.added_amount) + '）</p>' +
+      '<p><strong>仍待定价（未知费用）</strong>：' + job.remaining_unpriced + ' 条（' + (job.remaining_unpriced > 0 ? '未覆盖原时间段保留 UNPRICED，未伪造已核清' : '冻结范围内已全部确权') + '）</p>',
+      '<button type="button" class="btn" id="mCancelBtn">关闭</button>', triggerEl);
     document.getElementById('mCancelBtn').onclick = closeModal;
   }
 
-  function advanceLatestRepriceJob(forceUnknown) {
-    const job = state.repriceJobs.find(j => j.state === 'QUEUED' || j.state === 'RUNNING');
-    if (!job) { showToast('当前无进行中的补计作业', 'warn'); return; }
+  function advanceRepriceJob(which, forceUnknown) {
+    if (state.fault503) {
+      showToast('503 故障期间禁止推进并改写前端成功投影', 'err');
+      return;
+    }
+    const list = state.repriceJobs.filter(j => j.state === 'QUEUED' || j.state === 'RUNNING');
+    if (!list.length) { showToast('当前无在途补计作业', 'warn'); return; }
+    const job = which === 'oldest' ? list[list.length - 1] : list[0];
     if (forceUnknown) {
       job.state = 'UNKNOWN';
-      job.error_msg = '查询超时，原记录严格保留 UNPRICED';
-      stopPolling();
-      showToast('作业 ' + job.id + ' 查询超时（UNKNOWN）：未补计记录保持 UNPRICED，绝不伪造已释放', 'err');
+      job.error_msg = '查询超时（非终态），原记录严格保留 UNPRICED';
+      if (canViewJob(job)) showToast('作业 ' + job.id + ' 查询超时（UNKNOWN）：未补计记录保留 UNPRICED，未伪造已释放', 'err');
       render();
       return;
     }
-    const p = getProj(job.project_id);
     let updated = 0, still = 0, added = 0;
-    state.ledger.filter(l => l.project_id === job.project_id && l.pricing_state === 'UNPRICED').forEach(l => {
-      const c = calcModelCost(l.provider_key, l.model_key, l.in_tokens, l.out_tokens);
-      if (c.priced) {
-        l.kind = 'CONFIRM';
-        l.amount = c.amount;
-        l.pricing_state = 'CONFIRMED';
-        l.match_level = c.policy === 'FREE_INCLUDED' ? 'FREE_INCLUDED' : c.level;
-        p.settled = +(p.settled + c.amount).toFixed(2);
-        added = +(added + c.amount).toFixed(2);
+    // Process ONLY frozen snapshot_ids at original occurred_at & original account_id (P0-07)!
+    job.snapshot_ids.forEach(rid => {
+      const orig = state.records.find(r => r.id === rid);
+      if (!orig || orig.repriced_by) return;
+      const c = calcModelCostAt(orig.provider_key, orig.model_key, orig.in_tokens, orig.out_tokens, orig.occurred_at);
+      if (c.fullyPriced) {
+        const origAcc = getAcc(orig.account_id);
+        const beforeA = availableOf(origAcc);
+        const newLedgerId = 'rec-cfm-' + Date.now() + '-' + updated;
+        orig.repriced_by = newLedgerId; // Original UNPRICED row stays immutable; only link pointer!
+        state.records.unshift({
+          id: newLedgerId, project_id: orig.project_id, account_id: orig.account_id, run_id: orig.run_id,
+          task_label: orig.task_label + '（补计追加）', occurred_at: orig.occurred_at,
+          record_type: 'LEDGER_CONFIRM', charge_item: orig.charge_item, provider_key: orig.provider_key, model_key: orig.model_key,
+          in_tokens: orig.in_tokens, out_tokens: orig.out_tokens, amount: c.total, match_level: c.level, state: 'CONFIRMED',
+          actor_id: orig.actor_id, repriced_by: null, repriced_from_id: orig.id
+        });
+        origAcc.settled = +(origAcc.settled + c.total).toFixed(2);
+        const afterA = availableOf(origAcc);
+        // Only trigger crossing/stopped if ORIGINAL account is FORMAL_BUDGET and crossed >0 -> <=0!
+        if (origAcc.account_kind === 'FORMAL_BUDGET' && beforeA > 0 && afterA <= 0) origAcc.stopped = true;
+        // Unlock unknown_usage ONLY if meter_owns_unknown and last unpriced on origAcc cleared!
+        const remOnAcc = state.records.filter(x => x.account_id === origAcc.id && x.record_type === 'FACT_UNPRICED' && !x.repriced_by).length;
+        if (origAcc.meter_owns_unknown && remOnAcc === 0) { origAcc.unknown_usage = false; origAcc.meter_owns_unknown = false; }
+        added = +(added + c.total).toFixed(2);
         updated++;
       } else {
         still++;
@@ -1240,21 +1648,21 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
     job.remaining_unpriced = still;
     job.added_amount = added;
     job.state = still > 0 ? 'PARTIAL_UNPRICED' : 'COMPLETED';
-    if (p.mode === 'STRICT_BUDGET_CONTROL' && availableOf(p) <= 0) p.stopped = true;
-    if (still === 0) p.unknown_usage = false;
-    stopPolling();
-    showToast('作业 ' + job.id + ' 到达终态 ' + job.state + '（已补计 ' + updated + ' 条，仍待定价 ' + still + ' 条）', still > 0 ? 'warn' : 'ok');
+    // Guardrail #2 (P0-02): notify ONLY if current role is authorized to view this job!
+    if (canViewJob(job)) {
+      showToast('补计作业 ' + job.id + ' 到达终态 ' + job.state + '（冻结范围补计 ' + updated + ' 条，仍待定价 ' + still + ' 条）', still > 0 ? 'warn' : 'ok');
+    }
     render();
   }
 
-  function startPolling() {
-    stopPolling();
+  function ensurePolling() {
+    if (pollTimer) return;
     pollTimer = setInterval(() => {
       if (state.fault503) return;
-      const active = state.repriceJobs.some(j => j.state === 'QUEUED' || j.state === 'RUNNING');
-      if (!active) { stopPolling(); return; }
-      const now = new Date();
-      state.lastSync = '2026-12-29 ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+      const active = state.repriceJobs.some(j => canViewJob(j) && (j.state === 'QUEUED' || j.state === 'RUNNING'));
+      if (!active) { stopPolling(); renderNavAndHeader(); return; }
+      const d = new Date();
+      state.lastSync = '2026-12-29 ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
       renderNavAndHeader();
     }, 5000);
   }
@@ -1268,7 +1676,6 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
 
     document.getElementById('manualRefreshBtn').onclick = () => {
       if (state.fault503) {
-        // Guardrail #6: NEVER advance lastSync during 503 fault
         showToast('503 DEPENDENCY_UNAVAILABLE：刷新失败，保留上次成功同步时间 ' + state.lastSync, 'err');
         return;
       }
@@ -1281,13 +1688,13 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
     document.getElementById('projSearch').oninput = renderOverview;
     document.getElementById('projModeFilter').onchange = renderOverview;
     document.getElementById('ledgerProjectSel').onchange = (e) => { state.selectedLedgerProject = e.target.value; renderOverview(); };
-    document.getElementById('ledgerKindFilter').onchange = renderOverview;
+    document.getElementById('ledgerRecordTypeFilter').onchange = renderOverview;
     document.getElementById('summaryRunSel').onchange = (e) => { state.selectedSummaryRun = e.target.value; renderOverview(); };
-    document.getElementById('openAccountBtn').onclick = openAccountModal;
-    document.getElementById('triggerRepriceFromLedgerBtn').onclick = openRepriceModal;
+    document.getElementById('openAccountBtn').onclick = (e) => openAccountModal(e.currentTarget);
+    document.getElementById('triggerRepriceFromLedgerBtn').onclick = (e) => openRepriceModal(e.currentTarget);
 
     // Settings
-    document.getElementById('settingsProjectSel').onchange = (e) => { state.selectedSettingsProject = e.target.value; renderSettings(); };
+    document.getElementById('settingsProjectSel').onchange = (e) => { state.selectedSettingsProject = e.target.value; document.getElementById('modeReasonInput').value = ''; renderSettings(); };
     document.querySelectorAll('.mode-card').forEach(card => {
       const pick = () => {
         document.querySelectorAll('.mode-card').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-checked', 'false'); });
@@ -1298,112 +1705,188 @@ details.sim-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:#
       card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
     });
     document.getElementById('saveModeBtn').onclick = () => {
+      const errV = document.getElementById('modeVerErr'), errR = document.getElementById('modeReasonErr');
+      errV.textContent = ''; errR.textContent = '';
+      if (state.fault503) { errV.textContent = '503 DEPENDENCY_UNAVAILABLE：故障期间禁止修改模式'; return; }
       const p = getProj(state.selectedSettingsProject);
       const targetMode = document.querySelector('.mode-card.selected')?.dataset.mode;
-      const errEl = document.getElementById('modeVerErr');
-      errEl.textContent = '';
-      const vc = validateExpectedVersion(document.getElementById('modeExpectedVerInput').value, p.mode_version);
-      if (!vc.ok) { errEl.textContent = vc.msg; return; }
-      if (p.archived) { errEl.textContent = '409 PROJECT_ARCHIVED：已归档项目禁止修改预算模式'; return; }
-      if (targetMode === 'STRICT_BUDGET_CONTROL' && !p.has_active_account) {
-        errEl.textContent = '409 FORMAL_ACCOUNT_REQUIRED：尚无有效正式预算账户，请先由平台管理员开户';
-        return;
+      const vc = validateExpectedVersion(document.getElementById('modeExpectedVerInput').value, p.mode_version, false);
+      if (!vc.ok) { errV.textContent = vc.msg; return; }
+      if (p.archived) { errV.textContent = '409 PROJECT_ARCHIVED：已归档项目禁止修改预算模式'; return; }
+      if (targetMode === p.mode) { showToast('模式未变更', 'warn'); return; }
+
+      const rank = { UNMANAGED: 0, COST_TRACKING_ONLY: 1, STRICT_BUDGET_CONTROL: 2 };
+      const isRelax = rank[targetMode] < rank[p.mode];
+      if (isRelax) {
+        if (!meta().canRelax) { errV.textContent = '403 PERMISSION_DENIED：项目负责人仅可收紧模式，禁止放宽预算管控'; return; }
+        const reason = document.getElementById('modeReasonInput').value.replace(/\s+/g, '');
+        if (reason.length < 5) { errR.textContent = '422 INVALID_CHANGE_REASON：放宽模式须填写去空白不少于 5 字原因'; return; }
+        if (p.mode === 'STRICT_BUDGET_CONTROL') {
+          const fAcc = formalAccOf(p);
+          if (fAcc && (fAcc.reserved > 0 || fAcc.provisional > 0)) {
+            errV.textContent = '409 ACTIVE_RESERVATION_OR_PROVISION_EXISTS：存在未核清预占 (' + fmtMoney(fAcc.reserved) + ') 或暂估 (' + fmtMoney(fAcc.provisional) + ')，禁止脱离强控';
+            return;
+          }
+        }
+      } else if (targetMode === 'STRICT_BUDGET_CONTROL') {
+        const fAcc = formalAccOf(p);
+        if (!fAcc || fAcc.cycle_end <= '2026-12-29') { errV.textContent = '422 BUDGET_ACCOUNT_REQUIRED：尚无周期有效正式预算账户，请先由审批管理员开户'; return; }
+        if (fAcc.stopped || availableOf(fAcc) <= 0) { errV.textContent = '409 BUDGET_BLOCKED：正式预算户已停派或可用余额非正，无法升级强控'; return; }
       }
       p.mode = targetMode;
       p.mode_version++;
-      if (targetMode === 'COST_TRACKING_ONLY' && !p.has_active_account) p.account_kind = 'TRACKING_ACCOUNT';
-      showToast('项目「' + p.name + '」已切换至 ' + MODE_LABELS[targetMode] + '（mode_version=' + p.mode_version + '）', 'ok');
+      if (targetMode === 'COST_TRACKING_ONLY' && !p.tracking_account_id && !p.active_formal_account_id) {
+        const tid = 'acc-track-' + p.id + '-' + Date.now();
+        state.accounts.push({ id: tid, project_id: p.id, account_key: 'TRACK-' + p.id.toUpperCase(), source: 'SYSTEM_TRACKING', account_kind: 'TRACKING_ACCOUNT', limit: 0, settled: 0, provisional: 0, reserved: 0, cycle_start: '2026-12-01', cycle_end: '2099-12-31', stopped: false, unknown_usage: false, meter_owns_unknown: false, pending_meter: false });
+        p.tracking_account_id = tid;
+      }
+      document.getElementById('modeReasonInput').value = '';
+      showToast('项目「' + p.name + '」已切换至 ' + MODE_LABELS[targetMode] + '（version=' + p.mode_version + '）', 'ok');
       render();
     };
-    document.getElementById('openWarnModalBtn').onclick = openWarnModal;
+    document.getElementById('openWarnModalBtn').onclick = (e) => openWarnModal(e.currentTarget);
+    document.getElementById('returnFe08FromSettingsBtn').onclick = () => { state.fe08ReturnPending = false; switchView('fe08'); };
 
     // Prices
     document.getElementById('priceSearch').oninput = renderPrices;
-    document.getElementById('refreshCatalogBtn').onclick = () => { showToast('已刷新上游对象注册中心与裁判模型目录（' + (state.emptyCatalog ? 0 : state.upstreamCatalog.length) + ' 个）', 'ok'); renderPrices(); };
-    document.getElementById('openTemplateModalBtn').onclick = openTemplateModal;
-    document.getElementById('openBatchCsvBtn').onclick = openBatchCsvModal;
-    document.getElementById('openAddPriceBtn').onclick = () => openAddPriceModal();
-    document.getElementById('openRepriceModalBtn').onclick = openRepriceModal;
-    document.getElementById('viewHiddenJobProbeBtn').onclick = () => openJobReceiptModal('job-rep-001');
+    document.getElementById('refreshCatalogBtn').onclick = () => { showToast('已刷新上游对象/裁判/辅助模型目录（' + (state.emptyCatalog ? 0 : state.upstreamCatalog.length) + ' 个）', 'ok'); renderPrices(); };
+    document.getElementById('openTemplateModalBtn').onclick = (e) => openTemplateModal(e.currentTarget);
+    document.getElementById('openBatchCsvBtn').onclick = (e) => openBatchCsvModal(e.currentTarget);
+    document.getElementById('openAddPriceBtn').onclick = (e) => openAddPriceModal('', '', 'PRICED', e.currentTarget);
+    document.getElementById('openRepriceModalBtn').onclick = (e) => openRepriceModal(e.currentTarget);
+    document.getElementById('returnFe08FromPricesBtn').onclick = () => { state.fe08ReturnPending = false; switchView('fe08'); };
 
-    // FE08
-    document.getElementById('fe08ProjectSel').onchange = (e) => { state.fe08Project = e.target.value; renderFe08(); };
-    document.getElementById('fe08ModelSel').onchange = (e) => { state.fe08Model = e.target.value; renderFe08(); };
-    document.getElementById('fe08RunEstimateBtn').onclick = () => { renderFe08(); showToast('预检已按当前模式与生效单价刷新', 'ok'); };
+    // FE08: changing ANY param invalidates old quote & re-evaluates immediately (P0-04)
+    const onFe08Input = () => {
+      state.fe08Draft.projectId = document.getElementById('fe08ProjectSel').value;
+      state.fe08Draft.modelEncoded = document.getElementById('fe08ModelSel').value;
+      state.fe08Draft.inTokens = document.getElementById('fe08InTokens').value;
+      state.fe08Draft.outTokens = document.getElementById('fe08OutTokens').value;
+      state.fe08Draft.quoteValid = false;
+      renderFe08();
+    };
+    ['fe08ProjectSel', 'fe08ModelSel'].forEach(id => document.getElementById(id).onchange = onFe08Input);
+    ['fe08InTokens', 'fe08OutTokens'].forEach(id => document.getElementById(id).oninput = onFe08Input);
+
+    document.getElementById('fe08RunEstimateBtn').onclick = () => {
+      state.fe08Draft.quoteValid = true;
+      renderFe08();
+      showToast('已按最新参数、模式与单价完成预检', 'ok');
+    };
     document.getElementById('fe08StartBtn').onclick = () => {
-      const p = getProj(state.fe08Project);
-      const [pk, mk] = state.fe08Model.split('/');
-      const inT = Number(document.getElementById('fe08InTokens').value || 0);
-      const outT = Number(document.getElementById('fe08OutTokens').value || 0);
-      const res = calcModelCost(pk, mk, inT, outT);
-      const runId = 'run-live-' + String(state.ledger.length + 1);
-      state.lastActiveRunId = runId;
-      p.in_tokens += inT; p.out_tokens += outT;
-      if (p.mode === 'UNMANAGED') {
-        showToast('UNMANAGED 任务 ' + runId + ' 已放行（零账本写入）', 'ok');
-      } else if (p.mode === 'COST_TRACKING_ONLY') {
-        if (!res.priced) {
-          state.ledger.unshift({ id: 'lg-' + Date.now(), project_id: p.id, run_id: runId, task_label: '任务 ' + runId, time: '2026-12-29 19:36', kind: 'UNPRICED', provider_key: pk, model_key: mk, in_tokens: inT, out_tokens: outT, amount: null, pricing_state: 'UNPRICED', match_level: 'NONE', owner: state.role === 'EVALUATOR' ? 'EVALUATOR' : 'PROJECT_OWNER' });
-          showToast('仅统计任务 ' + runId + ' 已放行并记录原始 Token（UNPRICED，不阻断）', 'warn');
+      // Re-validate EVERYTHING in the same atomic step (P0-04)
+      const ev = evaluateFe08Now();
+      if (!ev.ok) { renderFe08(); showToast(ev.msg, 'err'); return; }
+      const runId = 'run-' + ev.p.id.slice(-1) + '-' + (state.runs.length + 1);
+      if (ev.mode === 'UNMANAGED') {
+        showToast('UNMANAGED 任务 ' + runId + ' 已放行（零账本写入，不进计价链）', 'ok');
+        render(); return;
+      }
+      if (ev.mode === 'COST_TRACKING_ONLY') {
+        let tAcc = trackingAccOf(ev.p);
+        if (!tAcc) {
+          const tid = 'acc-track-' + ev.p.id + '-' + Date.now();
+          tAcc = { id: tid, project_id: ev.p.id, account_key: 'TRACK-' + ev.p.id.toUpperCase(), source: 'SYSTEM_TRACKING', account_kind: 'TRACKING_ACCOUNT', limit: 0, settled: 0, provisional: 0, reserved: 0, cycle_start: '2026-12-01', cycle_end: '2099-12-31', stopped: false, unknown_usage: false, meter_owns_unknown: false, pending_meter: false };
+          state.accounts.push(tAcc);
+          ev.p.tracking_account_id = tid;
+        }
+        state.runs.unshift({ run_id: runId, task_label: '任务 ' + runId, project_id: ev.p.id, account_id: tAcc.id, reservation_id: null, start_mode: 'COST_TRACKING_ONLY', provider_key: ev.pk, model_key: ev.mk, reserved: 0, remaining: 0, provisional: 0, confirmed: ev.cost.fullyPriced ? ev.cost.total : 0, status: 'COMPLETED', cleanup_status: 'CLEANED', actor_id: meta().actorId, exclusions: [] });
+        if (!ev.cost.fullyPriced) {
+          state.records.unshift({ id: 'rec-' + Date.now(), project_id: ev.p.id, account_id: tAcc.id, run_id: runId, task_label: '任务 ' + runId, occurred_at: '2026-12-29', record_type: 'FACT_UNPRICED', charge_item: 'model.input_tokens+output', provider_key: ev.pk, model_key: ev.mk, in_tokens: ev.inT, out_tokens: ev.outT, amount: null, match_level: 'NONE', state: 'UNPRICED', actor_id: meta().actorId, repriced_by: null });
+          showToast('仅统计任务 ' + runId + ' 已放行并落 UNPRICED 原始用量（零阻断）', 'warn');
         } else {
-          p.settled = +(p.settled + res.amount).toFixed(2);
-          state.ledger.unshift({ id: 'lg-' + Date.now(), project_id: p.id, run_id: runId, task_label: '任务 ' + runId, time: '2026-12-29 19:36', kind: 'CONFIRM', provider_key: pk, model_key: mk, in_tokens: inT, out_tokens: outT, amount: res.amount, pricing_state: 'CONFIRMED', match_level: res.policy === 'FREE_INCLUDED' ? 'FREE_INCLUDED' : res.level, owner: state.role === 'EVALUATOR' ? 'EVALUATOR' : 'PROJECT_OWNER' });
-          showToast('仅统计任务 ' + runId + ' 已落账 ' + fmtMoney(res.amount), 'ok');
+          tAcc.settled = +(tAcc.settled + ev.cost.total).toFixed(2);
+          state.records.unshift({ id: 'rec-' + Date.now(), project_id: ev.p.id, account_id: tAcc.id, run_id: runId, task_label: '任务 ' + runId, occurred_at: '2026-12-29', record_type: 'LEDGER_CONFIRM', charge_item: 'model.input_tokens+output', provider_key: ev.pk, model_key: ev.mk, in_tokens: ev.inT, out_tokens: ev.outT, amount: ev.cost.total, match_level: ev.cost.level, state: 'CONFIRMED', actor_id: meta().actorId, repriced_by: null });
+          showToast('仅统计任务 ' + runId + ' 已落账 ' + fmtMoney(ev.cost.total), 'ok');
         }
       } else {
-        p.reserved = +(p.reserved + res.amount).toFixed(2);
-        state.ledger.unshift({ id: 'lg-' + Date.now(), project_id: p.id, run_id: runId, task_label: '任务 ' + runId, time: '2026-12-29 19:36', kind: 'RESERVE', provider_key: pk, model_key: mk, in_tokens: 0, out_tokens: 0, amount: res.amount, pricing_state: 'RESERVED', match_level: res.level, owner: state.role === 'EVALUATOR' ? 'EVALUATOR' : 'PROJECT_OWNER' });
-        showToast('强制管控任务 ' + runId + ' 已预占 RESERVE ' + fmtMoney(res.amount), 'ok');
+        // STRICT_BUDGET_CONTROL
+        const fAcc = ev.fAcc;
+        const resId = 'res-' + Date.now();
+        fAcc.reserved = +(fAcc.reserved + ev.cost.total).toFixed(2);
+        state.runs.unshift({ run_id: runId, task_label: '任务 ' + runId, project_id: ev.p.id, account_id: fAcc.id, reservation_id: resId, start_mode: 'STRICT_BUDGET_CONTROL', provider_key: ev.pk, model_key: ev.mk, reserved: ev.cost.total, remaining: ev.cost.total, provisional: 0, confirmed: 0, status: 'RUNNING', cleanup_status: 'PENDING', actor_id: meta().actorId, exclusions: [] });
+        state.records.unshift({ id: 'rec-' + Date.now(), project_id: ev.p.id, account_id: fAcc.id, run_id: runId, task_label: '任务 ' + runId, occurred_at: '2026-12-29', record_type: 'LEDGER_RESERVE', charge_item: 'model.input_tokens+output', provider_key: ev.pk, model_key: ev.mk, in_tokens: 0, out_tokens: 0, amount: ev.cost.total, match_level: ev.cost.level, state: 'RESERVED', actor_id: meta().actorId, repriced_by: null });
+        showToast('强制管控任务 ' + runId + ' 已预占 RESERVE ' + fmtMoney(ev.cost.total), 'ok');
       }
       render();
     };
+
+    // Per-run exact settlement (P0-05)
     document.getElementById('fe08SettleCompleteBtn').onclick = () => {
-      const p = getProj('proj-a');
-      if (p.reserved <= 0) { showToast('项目 A 当前无待核清预占', 'warn'); return; }
-      const used = +(p.reserved * 0.6).toFixed(2);
-      const rel = +(p.reserved - used).toFixed(2);
-      p.settled = +(p.settled + used).toFixed(2);
-      p.reserved = 0;
-      state.ledger.unshift(
-        { id: 'lg-rel-' + Date.now(), project_id: 'proj-a', run_id: 'run-a1', task_label: '任务 T-101 / run-a1', time: '2026-12-29 19:37', kind: 'RELEASE', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 0, out_tokens: 0, amount: rel, pricing_state: 'RELEASED', match_level: 'EXACT', owner: 'EVALUATOR' },
-        { id: 'lg-cfm-' + Date.now(), project_id: 'proj-a', run_id: 'run-a1', task_label: '任务 T-101 / run-a1', time: '2026-12-29 19:37', kind: 'CONFIRM', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 1800000, out_tokens: 600000, amount: used, pricing_state: 'CONFIRMED', match_level: 'EXACT', owner: 'EVALUATOR' }
+      const rid = document.getElementById('fe08ActiveRunSel').value;
+      const run = state.runs.find(r => r.run_id === rid && r.status === 'RUNNING');
+      if (!run) return;
+      const acc = getAcc(run.account_id);
+      const used = roundHalfEven2(run.remaining * 0.6);
+      const rel = +(run.remaining - used).toFixed(2);
+      const prevP = run.provisional;
+      acc.provisional = Math.max(0, +(acc.provisional - prevP).toFixed(2));
+      acc.reserved = Math.max(0, +(acc.reserved - run.remaining).toFixed(2));
+      acc.settled = +(acc.settled + used).toFixed(2);
+      run.remaining = 0; run.provisional = 0; run.confirmed = +(run.confirmed + used).toFixed(2); run.status = 'COMPLETED'; run.cleanup_status = 'CLEANED';
+      state.records.unshift(
+        { id: 'rec-rel-' + Date.now(), project_id: run.project_id, account_id: run.account_id, run_id: run.run_id, task_label: run.task_label, occurred_at: '2026-12-29', record_type: 'LEDGER_RELEASE', charge_item: 'model.tokens', provider_key: run.provider_key, model_key: run.model_key, in_tokens: 0, out_tokens: 0, amount: rel, match_level: 'EXACT', state: 'RELEASED', actor_id: run.actor_id, repriced_by: null },
+        { id: 'rec-cfm-' + Date.now(), project_id: run.project_id, account_id: run.account_id, run_id: run.run_id, task_label: run.task_label, occurred_at: '2026-12-29', record_type: 'LEDGER_CONFIRM', charge_item: 'model.input_tokens+output', provider_key: run.provider_key, model_key: run.model_key, in_tokens: 300000, out_tokens: 120000, amount: used, match_level: 'EXACT', state: 'CONFIRMED', actor_id: run.actor_id, repriced_by: null }
       );
-      showToast('项目 A 已实耗确权 ' + fmtMoney(used) + ' 并释放余量 RELEASE ' + fmtMoney(rel), 'ok');
+      showToast('已逐笔完成 ' + run.run_id + '（确权 ' + fmtMoney(used) + '，释放本 run 余量 ' + fmtMoney(rel) + '，不影响其他 run）', 'ok');
       render();
     };
     document.getElementById('fe08SettleCancelBtn').onclick = () => {
-      const p = getProj('proj-a');
-      if (p.reserved <= 0) { showToast('项目 A 当前无待核清预占', 'warn'); return; }
-      const spent = Math.min(12.00, p.reserved);
-      const rel = +(p.reserved - spent).toFixed(2);
-      p.settled = +(p.settled + spent).toFixed(2);
-      p.reserved = 0;
-      state.ledger.unshift({ id: 'lg-can-' + Date.now(), project_id: 'proj-a', run_id: 'run-a1', task_label: '任务 T-101（取消收口）', time: '2026-12-29 19:37', kind: 'RELEASE', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 0, out_tokens: 0, amount: rel, pricing_state: 'RELEASED', match_level: 'EXACT', owner: 'EVALUATOR' });
-      showToast('任务取消收口：已发生调用照扣 ' + fmtMoney(spent) + '，仅释放未消耗预占 ' + fmtMoney(rel), 'warn');
+      const rid = document.getElementById('fe08ActiveRunSel').value;
+      const run = state.runs.find(r => r.run_id === rid && r.status === 'RUNNING');
+      if (!run) return;
+      const acc = getAcc(run.account_id);
+      const spent = Math.min(12.00, run.remaining);
+      const rel = +(run.remaining - spent).toFixed(2);
+      const prevP = run.provisional;
+      acc.provisional = Math.max(0, +(acc.provisional - prevP).toFixed(2));
+      acc.reserved = Math.max(0, +(acc.reserved - run.remaining).toFixed(2));
+      acc.settled = +(acc.settled + spent).toFixed(2);
+      run.remaining = 0; run.provisional = 0; run.confirmed = +(run.confirmed + spent).toFixed(2); run.status = 'CANCELLED'; run.cleanup_status = 'CLEANED';
+      state.records.unshift(
+        { id: 'rec-can-rel-' + Date.now(), project_id: run.project_id, account_id: run.account_id, run_id: run.run_id, task_label: run.task_label + '（取消释放）', occurred_at: '2026-12-29', record_type: 'LEDGER_RELEASE', charge_item: 'model.tokens', provider_key: run.provider_key, model_key: run.model_key, in_tokens: 0, out_tokens: 0, amount: rel, match_level: 'EXACT', state: 'RELEASED', actor_id: run.actor_id, repriced_by: null },
+        { id: 'rec-can-cfm-' + Date.now(), project_id: run.project_id, account_id: run.account_id, run_id: run.run_id, task_label: run.task_label + '（取消前实耗）', occurred_at: '2026-12-29', record_type: 'LEDGER_CONFIRM', charge_item: 'model.input_tokens+output', provider_key: run.provider_key, model_key: run.model_key, in_tokens: 150000, out_tokens: 50000, amount: spent, match_level: 'EXACT', state: 'CONFIRMED', actor_id: run.actor_id, repriced_by: null }
+      );
+      showToast('已取消 ' + run.run_id + '：照扣已发生 ' + fmtMoney(spent) + ' 并仅释放本 run 余量 ' + fmtMoney(rel), 'warn');
       render();
     };
     document.getElementById('fe08SettleCacheBtn').onclick = () => {
-      state.ledger.unshift({ id: 'lg-exc-' + Date.now(), project_id: 'proj-a', run_id: 'run-a1', task_label: '任务 T-101（缓存命中豁免）', time: '2026-12-29 19:37', kind: 'EXCLUSION', provider_key: 'aliyun-dashscope', model_key: 'qwen-max', in_tokens: 500000, out_tokens: 100000, amount: 0.00, pricing_state: 'CONFIRMED', match_level: 'FREE_INCLUDED', owner: 'EVALUATOR' });
-      showToast('已写入 meter_exclusion 非计费豁免，核销限额且扣费 ¥0.00', 'ok');
+      const rid = document.getElementById('fe08ActiveRunSel').value;
+      const run = state.runs.find(r => r.run_id === rid && r.status === 'RUNNING');
+      if (!run) return;
+      const natKey = run.run_id + ':model.tokens';
+      if (run.exclusions.includes(natKey)) { showToast('幂等命中：该 run 缓存豁免已登记，未新增重复记录', 'warn'); return; }
+      run.exclusions.push(natKey);
+      state.records.unshift({ id: 'rec-exc-' + Date.now(), project_id: run.project_id, account_id: run.account_id, run_id: run.run_id, task_label: run.task_label + '（缓存豁免）', occurred_at: '2026-12-29', record_type: 'FACT_EXCLUSION', charge_item: 'model.tokens', provider_key: run.provider_key, model_key: run.model_key, in_tokens: 500000, out_tokens: 100000, amount: 0.00, match_level: 'FREE_INCLUDED', state: 'CONFIRMED', actor_id: run.actor_id, repriced_by: null });
+      showToast('已为 ' + run.run_id + ' 写入唯一 meter_exclusion 豁免（¥0.00）', 'ok');
       render();
     };
 
     // Simulation drawer
     document.getElementById('roleSwitcher').onchange = (e) => {
       state.role = e.target.value;
-      clearTransientUi(); // Guardrail #2
+      state.budgetReadRevoked = false;
+      clearTransientUi();
       switchView(state.view);
+    };
+    document.getElementById('simToggleReadBtn').onclick = () => {
+      state.budgetReadRevoked = !state.budgetReadRevoked;
+      clearTransientUi();
+      showToast('独立 BUDGET_READ 读权已' + (state.budgetReadRevoked ? '撤销（金额脱敏，保留改阈值路径）' : '恢复'), 'warn');
+      render();
     };
     document.getElementById('simToggle503Btn').onclick = () => {
       state.fault503 = !state.fault503;
-      showToast(state.fault503 ? '已注入 503 依赖故障（轮询已暂停，非终态）' : '已恢复服务连接', state.fault503 ? 'err' : 'ok');
+      showToast(state.fault503 ? '已注入 503 依赖故障（三模式阻断留草稿，轮询暂停）' : '已恢复服务', state.fault503 ? 'err' : 'ok');
       render();
     };
-    document.getElementById('simAdvanceJobBtn').onclick = () => advanceLatestRepriceJob(false);
-    document.getElementById('simFailJobBtn').onclick = () => advanceLatestRepriceJob(true);
+    document.getElementById('simAdvanceOldestJobBtn').onclick = () => advanceRepriceJob('oldest', false);
+    document.getElementById('simAdvanceLatestJobBtn').onclick = () => advanceRepriceJob('latest', false);
+    document.getElementById('simUnknownJobBtn').onclick = () => advanceRepriceJob('latest', true);
+    document.getElementById('simProbeHiddenJobBtn').onclick = (e) => openJobReceiptModal('job-rep-001', e.currentTarget);
     document.getElementById('simEmptyCatalogBtn').onclick = () => { state.emptyCatalog = !state.emptyCatalog; showToast('上游模型目录空态：' + state.emptyCatalog, 'warn'); render(); };
     document.getElementById('simArchiveProjCBtn').onclick = () => { const c = getProj('proj-c'); c.archived = !c.archived; showToast('项目 C 归档态：' + c.archived, 'warn'); render(); };
-    document.getElementById('simResetBtn').onclick = () => { stopPolling(); state = initialState(); clearTransientUi(); document.getElementById('roleSwitcher').value = 'PLATFORM_ADMIN'; switchView('overview'); showToast('合成数据已重置', 'ok'); };
+    document.getElementById('simResetBtn').onclick = () => { stopPolling(); state = initialState(); clearTransientUi(); document.getElementById('roleSwitcher').value = 'BUDGET_APPROVER'; switchView('overview'); showToast('合成数据已重置', 'ok'); };
 
     window.addEventListener('hashchange', () => {
       const h = (window.location.hash || '').replace('#', '');
