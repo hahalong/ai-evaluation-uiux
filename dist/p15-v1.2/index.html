@@ -671,6 +671,12 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       bg.classList.remove("open");
       lastTrigger = null;
     }
+    const mt = document.getElementById("modalTitle");
+    const mb = document.getElementById("modalBody");
+    const mf = document.getElementById("modalFoot");
+    if(mt) mt.textContent = "";
+    if(mb) mb.innerHTML = "";
+    if(mf) mf.innerHTML = "";
   }
   function isAlertLinkedToCurrentRun(a, c){
     // R2-P2-4 (P1): Strictly require explicit relation to current run_id / bound external_action_id; unknown relation -> false!
@@ -732,6 +738,9 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     const bg = document.getElementById("modalBg");
     if(!bg.classList.contains("open")) return;
     bg.classList.remove("open");
+    document.getElementById("modalTitle").textContent = "";
+    document.getElementById("modalBody").innerHTML = "";
+    document.getElementById("modalFoot").innerHTML = "";
     if(lastTrigger && typeof lastTrigger.focus === "function") lastTrigger.focus();
   }
 

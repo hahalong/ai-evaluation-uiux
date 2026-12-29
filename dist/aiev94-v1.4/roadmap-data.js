@@ -2917,8 +2917,17 @@
         `);
 
       case "P15-UI-02": {
+        const p15Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         const visibleOps = isAdmin ? ext.p15Operations : ext.p15Operations.filter((o) => !isRevokedTaskInState(o.taskId, state, ctx.isTaskRevoked));
         return wrapSixState("P15-UI-02", "动作与 operation 详情", "B1/B2", "FR-P15-06 / AC-12", {}, `
+          <div class="alert alert-info" id="p15-v12-ops-banner" style="margin-bottom:12px;">
+            <div><strong>P15-1 审计与合规 · 单条重放与取消核清（V1.2-slim · 4.30 减法终版）：</strong>取消 202 先显 <code>CANCEL_REQUESTED</code>、5–10s 短轮询 <code>op118/119</code>、<code>op107/108</code> 严格分责、单条 Outbox <code>DEAD</code> 重放与单条 <code>delivery</code> 重试分开入口；<code>op067</code> SSE、批量勾选 UI 与消费 DLQ 定向重驱均延至 V1.1。</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <a class="btn btn-primary btn-sm" href="${p15Base}/p15-v1.2/index.html#ops" target="_blank" rel="noopener">打开 P15 V1.2-slim 单条重放与异步作业原型 ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p15Base}/p15-v1.2/index.html#cancel" target="_blank" rel="noopener">打开取消四分栏与恢复原型 ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p15Base}/p15-v1.2/prd-v1.2.html" target="_blank" rel="noopener">阅读 P15 V1.2-slim 图文细化 PRD ↗</a>
+            </div>
+          </div>
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">外部动作账本与异步 operation 追踪</h2><div class="muted">超时先核查外部实际状态，严禁盲目重发；终止进程不等于外部写动作已撤销</div></div></div>
             <div class="table-wrap"><table class="data-table">
@@ -2957,8 +2966,16 @@
         `);
       }
 
-      case "P15-UI-05":
+      case "P15-UI-05": {
+        const p15Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         return wrapSixState("P15-UI-05", "监控与告警", "B1/B2", "FR-P15-04 / AC-15", {}, `
+          <div class="alert alert-info" id="p15-v12-alerts-banner" style="margin-bottom:12px;">
+            <div><strong>P15-2 8 类固定检测器与分级结案（V1.2-slim · 4.30 减法终版）：</strong>顶部置顶未认领 <code>CRITICAL</code> 计数、含 <code>SCORER_UNAVAILABLE</code> 与计量积压 <code>&gt;5m</code> 分键、高危 3 类强绑同批次 P08 证据、其余 5 类必填原因+审计（<code>op144</code> C 类微调）；<code>op145</code> 配置 UI、具名路由与定时升级调度延至 V1.1。</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <a class="btn btn-primary btn-sm" href="${p15Base}/p15-v1.2/index.html#alerts" target="_blank" rel="noopener">打开 P15 V1.2-slim 告警中心高保真原型 ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p15Base}/p15-v1.2/prd-v1.2.html" target="_blank" rel="noopener">阅读 P15 V1.2-slim 图文细化 PRD ↗</a>
+            </div>
+          </div>
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">运行监控与告警处置闭环（系统健康、产品质量 FAIL、记录缺失分列）</h2></div></div>
             <div class="table-wrap"><table class="data-table">
@@ -2976,9 +2993,18 @@
             </table></div>
           </div>
         `);
+      }
 
-      case "P15-UI-07":
+      case "P15-UI-07": {
+        const p15Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         return wrapSixState("P15-UI-07", "备份恢复演练", "B3", "FR-P15-05 / §9.1", {}, `
+          <div class="alert alert-info" id="p15-v12-audit-banner" style="margin-bottom:12px;">
+            <div><strong>P15-1 只追加审计/分层禁删 &amp; P15-2 隔离灾备演练（V1.2-slim · 4.30 减法终版）：</strong><code>op048</code> 仅授权项目 <code>SECURITY_ADMIN</code> 只读脱敏摘要（独立 <code>AUDITOR</code> 延至 V1.1）、生产分层禁删防线（<code>DATA_AUTO_PURGE_ENABLED=false</code> + DB 撤删权）、先隔离停派发后换代次演练（RPO≤24h / RTO≤8h）及 10 并发压测。</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <a class="btn btn-primary btn-sm" href="${p15Base}/p15-v1.2/index.html#audit" target="_blank" rel="noopener">打开 P15 V1.2-slim 只追加审计与灾备原型 ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p15Base}/p15-v1.2/prd-v1.2.html" target="_blank" rel="noopener">阅读 P15 V1.2-slim 图文细化 PRD ↗</a>
+            </div>
+          </div>
           <div class="card">
             <div class="card-header">
               <div><h2 class="card-title">按 §9.1 RPO/RTO 目标执行备份与 7 项一致性恢复演练</h2><div class="muted">核验元数据、制品摘要、权限、未决任务、租约、预算与审计一致，保留历史记录</div></div>
@@ -2993,6 +3019,7 @@
             </table></div>
           </div>
         `);
+      }
 
       default:
         return `<div class="card"><div class="muted">页面 ${esc(pageRef)} 已挂载。</div></div>`;
