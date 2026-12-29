@@ -369,6 +369,11 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         <option value="EMPTY_NO_DATA">界面态：未登记资源</option>
         <option value="FAULT_503">界面态：依赖异常 503</option>
       </select>
+      <select id="qaPrivResetMode" class="select" aria-label="注入私有设备自动脚本结果">
+        <option value="PASS">私有设备自动首放脚本：探活+初态通过（T8）</option>
+        <option value="FAIL">私有设备自动首放脚本：模拟探活失败（保隔离）</option>
+        <option value="STALE">私有设备自动首放脚本：模拟旧证拒绝（409）</option>
+      </select>
       <button type="button" class="btn btn-sm" id="qaReset">重置全部数据</button>
     </div>
     <p class="qa-note">证据边界说明：本离线原型用于演示 P14-2 V2.2-converged 信息架构、跨项目隔离脱敏与核心状态机闭环，不替代真实 PostgreSQL/FORCE RLS、Worker 联调与 AIEV-36 启用验收。</p>
@@ -402,6 +407,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       rview: "resource",
       fResState: "ALL",
       uiState: "NORMAL",
+      privResetMode: "PASS",
       budgetExhausted: false,
       a807Paused: false,
       manualRevoked: false,
@@ -429,7 +435,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           ownership_scope: "SHARED_POOL",
           project_id: null,
           state: "LEASED",
-          substate: null,
+          substate: "PENDING_CLEANUP_T4",
           epoch: 4,
           iso_id: null,
           reg_event_id: null,
@@ -550,12 +556,12 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           resource_id: "res-hil-03",
           resource_key: "HIL-03",
           submitter_role: "EVALUATOR",
-          holder_role: "MANUAL_OPERATOR",
+          holder_role: "work_attempt:wa-88201",
           authorized_verifier_role: "INDEPENDENT_VERIFIER",
           revision: 0,
           status: "PENDING",
           linked_manual_id: null,
-          note: "等待已获本次独立核验授权的主体（独立核验人）核验 platform.reset 证据（排除原持有人、提交者、未获授权运维/安全员及叠权审计员）"
+          note: "HIL-03 已进入 T4 停新待清理；等待已获本次独立核验授权的主体（独立核验人）核验 platform.reset 证据（排除执行 Worker/提交者/未授权运维安全员及叠权审计员）"
         }
       ],
       webCleanup: {
@@ -1188,9 +1194,9 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       if(kind === "SNAPSHOT_DATASTORE" && !hostEnv){ document.getElementById("mRegErr").textContent = "422 HOST_BINDING_REQUIRED：快照库必须绑定主执行环境打包为单一资源，禁止单独登记拆锁。"; return; }
       if(!envObj){ document.getElementById("mRegErr").textContent = "422 VERSION_REF_REQUIRED：必须绑定已发布（PUBLISHED）的 P01 环境版本，草稿不可提交。"; return; }
       if(kind === "PHYSICAL_BENCH" && !physKey){ document.getElementById("mRegErr").textContent = "422 PHYSICAL_KEY_REQUIRED：物理硬件台架必须解析全局唯一物理规范键。"; return; }
-      // REV-P142-02: Global physical canonical key uniqueness across BOTH PROJECT_PRIVATE & SHARED_POOL!
+      // REV-P142-02 & REV-P142-14: Global physical canonical key uniqueness across BOTH PROJECT_PRIVATE & SHARED_POOL, unified error code RESOURCE_CONFLICT!
       if(physKey && kind !== "BROWSER_SANDBOX" && st.resources.some(r=>r.physical_key && r.physical_key === physKey)){
-        document.getElementById("mRegErr").textContent = `409 PHYSICAL_KEY_CONFLICT：物理规范键 ${physKey} 已存在（跨私有与共享池全局唯一校验），禁止重复登记同一物理设备！`;
+        document.getElementById("mRegErr").textContent = `409 RESOURCE_CONFLICT（reason=PHYSICAL_KEY_DUPLICATE）：物理规范键 ${physKey} 已存在（跨私有与共享池全局唯一校验），禁止重复登记同一物理设备！`;
         return;
       }
       if(st.resources.some(r=>r.key===key && (r.ownership_scope==="SHARED_POOL" || r.project_id===st.project))){
@@ -1235,9 +1241,39 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     const r = st.resources.find(x=>x.id===resId); if(!r) return;
     const isPrivEval = r.ownership_scope === "PROJECT_PRIVATE" && st.role === "EVALUATOR";
     const evTag = r.iso_id ? `隔离号 ${r.iso_id}` : `登记事件 ${r.reg_event_id || "reg-init"}`;
-    openModal(`${isPrivEval ? "自动脚本首放/复位" : "独立核验复位放行"} ${r.key}（op044 RESET）`, `
-      <div class="record-meta">唯一绑定：<span class="mono">${esc(evTag)}</span> · 当前 epoch=<span class="mono">${r.epoch}</span><br/>
-      ${isPrivEval ? "项目私有设备开放给本项目 EVALUATOR 调用 <span class='mono'>op044(kind=RESET)</span>，由 <span class='mono'>eval_control</span> 在事务外运行自动连通+初态核验脚本产出 <span class='mono'>platform.reset</span> 后执行 T8。" : "封闭请求体仅含 <span class='mono'>kind/scope/reason/expected_version</span>（无 request_id，服务端返 202 Receipt）。"}</div>
+    if(isPrivEval){
+      // REV-P142-15: Private device auto-script reset does NOT let user manually pick evidence (zero self-attestation); failure/stale injected via QA Panel!
+      openModal(`自动脚本首放/复位 ${r.key}（op044 RESET）`, `
+        <div class="record-meta">唯一绑定：<span class="mono">${esc(evTag)}</span> · 当前 epoch=<span class="mono">${r.epoch}</span></div>
+        <div class="readonly-resolve">
+          <strong>执行流程（无用户手选证据，严禁自证）：</strong><br/>
+          ① 提交 <span class="mono">POST /api/v1/operations (op044 kind=RESET)</span> → 服务端返回 <strong>202 Receipt</strong>；<br/>
+          ② <span class="mono">eval_control</span> 在事务外按已绑定的 P01 <span class="mono">environment</span> 与受控 <span class="mono">connector</span> 自动运行连通性与初态哈希复位脚本；<br/>
+          ③ 脚本自动落盘晚于本次事件的 <span class="mono">platform.reset</span> 证据并通过后，经 <span class="mono">CT28.2</span> 执行 <span class="mono">T8 (epoch+1)</span>。（可在底部演练台切换脚本失败/旧证拒绝分支）
+        </div>
+        <div id="mResetErr" class="field-err" role="alert"></div>
+      `, `<button type="button" class="btn btn-sm" id="mCancel">取消</button><button type="button" class="btn btn-brand btn-sm" id="mOk">触发自动脚本首放（202 → T8）</button>`, trig);
+      document.getElementById("mCancel").onclick = closeModal;
+      document.getElementById("mOk").onclick = ()=>{
+        if(!guardWrite()) return;
+        const receiptId = `req-srv-${st.seq++}`;
+        if(st.privResetMode === "STALE"){
+          document.getElementById("mResetErr").textContent = `202 Receipt(${receiptId}) → 脚本校验失败：409 STALE_RESET_EVIDENCE（证据早于本次事件，保持 QUARANTINED）。`;
+          return;
+        }
+        if(st.privResetMode === "FAIL"){
+          document.getElementById("mResetErr").textContent = `202 Receipt(${receiptId}) → 脚本探活/初态哈希校验失败，保持 QUARANTINED(epoch=${r.epoch})。`;
+          return;
+        }
+        r.state = "AVAILABLE"; r.epoch += 1; r.iso_id = null; r.reg_event_id = null;
+        closeModal();
+        toast(`202 Receipt(${receiptId}) → 自动脚本产出 platform.reset 校验通过！${r.key} 已 T8 放行（epoch=${r.epoch}）`, "ok");
+        renderAll();
+      };
+      return;
+    }
+    openModal(`独立核验复位放行 ${r.key}（op044 RESET）`, `
+      <div class="record-meta">唯一绑定：<span class="mono">${esc(evTag)}</span> · 当前 epoch=<span class="mono">${r.epoch}</span><br/>封闭请求体仅含 <span class="mono">kind/scope/reason/expected_version</span>（无 request_id，服务端返 202 Receipt）。</div>
       <div class="field"><label for="mResetEv">选择独立复位与健康核验证据（platform.reset）</label>
         <select id="mResetEv" class="select">
           <option value="valid">ev-reset-fresh（晚于本次事件 · 初态哈希一致 · 合法）</option>
@@ -1267,6 +1303,13 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     const fa = st.formalAttempts.find(a=>a.id===aid && a.project_id===st.project);
     if(!fa){ toast("404 NOT_FOUND：当前项目无此核验记录（越域隐藏）", "err"); return; }
     if(fa.status !== "PENDING"){ toast("409 ALREADY_SETTLED：该租约已完成单次结算，严禁重复提交（至多结算一次）", "err"); return; }
+    // REV-P142-13: In-lock state check! Resource MUST still be LEASED & linked manual lease MUST still be active/T4 (reject stale op108 after T6)!
+    const res = st.resources.find(r=>r.id===fa.resource_id);
+    if(!res || res.state !== "LEASED" || (fa.linked_manual_id && st.manualLease.manual_execution_id === fa.linked_manual_id && st.manualLease.state !== "PENDING_CLEANUP_T4")){
+      toast("409 STALE_LEASE_SETTLEMENT：目标资源或租约已因 T6 隔离/终结，拒绝迟到 op108 结算（已入审计，绝不改写隔离事实或重复记时段）", "err");
+      renderAll();
+      return;
+    }
     if(mode === "na"){
       toast("409 RESOURCE_OCCUPIED：租约仍占用环境，禁止提交 NOT_APPLICABLE（须无租约且附 platform.vacant 证据）", "err");
       return;
@@ -1274,8 +1317,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     if(mode === "expire"){
       fa.status = "FAILED_ISOLATED"; fa.revision += 1;
       fa.note = "T4 固定清理截止已到仍未获独立清理核验通过，已转 T6 维护隔离（保原 epoch 不变）";
-      const res = st.resources.find(r=>r.id===fa.resource_id);
-      if(res){ res.state = "QUARANTINED"; res.substate = null; res.iso_id = `iso-t4exp-${st.seq++}`; res.owner_project = null; res.owner_task = null; }
+      res.state = "QUARANTINED"; res.substate = null; res.iso_id = `iso-t4exp-${st.seq++}`; res.owner_project = null; res.owner_task = null;
       if(fa.linked_manual_id && st.manualLease.manual_execution_id === fa.linked_manual_id){
         st.manualLease.state = "QUARANTINED";
       }
@@ -1299,8 +1341,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     }
     fa.status = "CLEANED"; fa.revision += 1;
     fa.note = `已由本次独立授权核验人（${st.role}）核验 platform.reset 与初态哈希一致，经统一 dispatch 结算 T5 释放 ${fa.resource_key}（D1.2 保原 epoch 不变）`;
-    const res = st.resources.find(r=>r.id===fa.resource_id);
-    if(res && res.state === "LEASED"){ res.state = "AVAILABLE"; res.substate = null; res.owner_project = null; res.owner_task = null; }
+    res.state = "AVAILABLE"; res.substate = null; res.owner_project = null; res.owner_task = null;
     if(fa.linked_manual_id && st.manualLease.manual_execution_id === fa.linked_manual_id){
       st.manualLease.state = "RELEASED";
     }
@@ -1368,7 +1409,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     // QA Panel
     document.getElementById("qaToggleBudget").onclick = ()=>{ st.budgetExhausted = !st.budgetExhausted; toast(`P14-1 预算耗尽模拟：${st.budgetExhausted?"已开启":"关闭"}`); renderFe08(); };
     document.getElementById("qaToggleA807").onclick = ()=>{ st.a807Paused = !st.a807Paused; toast(`A8-07 间隙暂停模拟：${st.a807Paused?"已开启":"关闭"}`); renderFe08(); };
-    // REV-P142-05: Revocation IMMEDIATELY triggers T6 isolation and syncs FE18!
+    // REV-P142-05 & REV-P142-13: Revocation IMMEDIATELY triggers T6, syncs FE18, AND closes any linked pending op108 attempt as FAILED_ISOLATED!
     document.getElementById("qaToggleManualRevoke").onclick = ()=>{
       st.manualRevoked = true;
       const m = st.manualLease;
@@ -1376,19 +1417,28 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         m.state = "QUARANTINED";
         const sim = st.resources.find(r=>r.id===m.resource_id);
         if(sim){ sim.state = "QUARANTINED"; sim.substate = null; sim.iso_id = `iso-revoke-${st.seq++}`; sim.owner_project = null; sim.owner_task = null; }
+        st.formalAttempts.forEach(a => {
+          if(a.linked_manual_id === m.manual_execution_id && a.status === "PENDING"){
+            a.status = "FAILED_ISOLATED";
+            a.revision += 1;
+            a.note = "原租约已因持有人撤权转入 T6 维护隔离（单次结算已终结，迟到 op108 一律返 409 拒写）";
+          }
+        });
         st.usageLogs.unshift({ project_id: m.project_id, lease_id: `ls-rev-${st.seq++}`, resource: m.resource_key, started_at: "2026-12-29T01:50:00Z", ended_at: "null（持有人失权直走 T6）", duration: "null", last_obs: isoNow(), outcome: "人工失权直隔（T6 · 不走 T4）" });
-        toast(`系统已立即触发 T6 隔离：${m.manual_execution_id} 与资源台账 ${m.resource_key} 已同步置 QUARANTINED（保原 epoch 不变，跳过 T4）`, "err");
+        toast(`系统已立即触发 T6 隔离：${m.manual_execution_id}、台账 ${m.resource_key} 及关联待核验项已同步闭环为隔离终态`, "err");
       } else {
         toast("当前人工租约已处于终态或隔离态", "warn");
       }
       renderAll();
     };
     document.getElementById("qaUiState").onchange = e=>{ st.uiState = e.target.value; renderAll(); };
+    document.getElementById("qaPrivResetMode").onchange = e=>{ st.privResetMode = e.target.value; toast(`私有设备自动脚本模式：${st.privResetMode}`); };
     document.getElementById("qaReset").onclick = ()=>{
       st = initState();
       document.getElementById("projSelect").value = st.project;
       document.getElementById("roleSelect").value = st.role;
       document.getElementById("qaUiState").value = st.uiState;
+      document.getElementById("qaPrivResetMode").value = st.privResetMode;
       document.getElementById("fResState").value = "ALL";
       toast("已重置 P14-2 演示数据");
       renderAll();
@@ -1405,6 +1455,16 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         const ps = projectStateForResource(r);
         if(ps.masked){ toast("403 FORBIDDEN：不可操作他项目占用资源（LEASED_OTHER）", "err"); return; }
         r.state = "QUARANTINED"; r.substate = null; r.iso_id = `iso-ops-${st.seq++}`; r.owner_project = null; r.owner_task = null;
+        // REV-P142-13: Also close any pending op108 attempt on this resource when T6 isolated!
+        st.formalAttempts.forEach(a => {
+          if(a.resource_id === r.id && a.status === "PENDING"){
+            a.status = "FAILED_ISOLATED"; a.revision += 1;
+            a.note = "目标资源已主动隔离（T6），原待核验项已终结（迟到 op108 拒写）";
+          }
+        });
+        if(st.manualLease.resource_id === r.id && (st.manualLease.state === "ACTIVE" || st.manualLease.state === "PENDING_CLEANUP_T4")){
+          st.manualLease.state = "QUARANTINED";
+        }
         toast(`主动隔离成功：${r.key} 已转 QUARANTINED（保原 epoch=${r.epoch}，隔离号 ${r.iso_id}；计划隔离不发复位失败告警）`, "warn");
         renderAll();
       }

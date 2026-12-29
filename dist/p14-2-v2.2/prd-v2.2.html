@@ -717,89 +717,97 @@ h5{font-size:13.6px;color:#0f766e;margin:18px 0 6px;padding:5px 10px;background:
   <text x="54" y="602" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.6" font-weight="600" text-anchor="middle" fill="#6d28d9">P15-2 告警</text>
   <text x="54" y="618" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.6" font-weight="600" text-anchor="middle" fill="#6d28d9">与审计留痕</text>
 
-  <!-- === STAGE 4: T4 vs Direct T6 (Causal Order: 1. Trigger -> 2. Dispatch Decision T4/T6 -> 3. Executor Stop & Hook -> 4. Device Stops Load) === -->
-    <rect x="106" y="58" width="274" height="80" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.35" filter="url(#sh)"/>
-  <text x="243.0" y="76" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.4" font-weight="700" text-anchor="middle" fill="#1e3a8a">① 触发结束 / 取消 / 人工交权 / 失权</text>
-  <text x="243.0" y="93.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#334155">正常完成、取消或人工本人提前交权 → 送控制面判 T4</text>
-  <text x="243.0" y="108.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#334155">op087 必分传 evidence_ids 与 cleanup_evidence_ids</text>
-  <text x="243.0" y="123.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" fill="#b91c1c">人工现持有人失权或租约到期 → 控制面跳过 T4 直判 T6</text>
+  <!-- === STAGE 4: T4 vs Direct T6 (Causal Order: ① Trigger -> ② Dispatch Decision -> ③ Executor -> ④ Device -> ⑤ Cleanup) === -->
+    <rect x="112" y="58" width="258" height="80" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.35" filter="url(#sh)"/>
+  <text x="241.0" y="76" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#1e3a8a">① 触发结束 / 取消 / 人工交权 / 失权</text>
+  <text x="241.0" y="93.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">正常完成、取消或人工本人提前交权 → 送控制面判 T4</text>
+  <text x="241.0" y="108.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">op087 必分传 evidence_ids 与 cleanup_evidence_ids</text>
+  <text x="241.0" y="123.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="700" text-anchor="middle" fill="#b91c1c">人工现持有人失权或租约到期 → 控制面跳过 T4 直判 T6</text>
 
-    <rect x="106" y="168" width="274" height="84" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.35" filter="url(#sh)"/>
-  <text x="243.0" y="186" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.4" font-weight="700" text-anchor="middle" fill="#92400e">③ Executor 收 T4 停新并启动清理钩子</text>
-  <text x="243.0" y="203.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#334155">收到控制面 T4 后立即停发新用例(不等下次心跳)</text>
-  <text x="243.0" y="218.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#334155">按已固定截止 min(原到期, 停新+默认60s) 倒计时</text>
-  <text x="243.0" y="233.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#334155">经 Adapter + Connector 调用设备复位或双侧注销钩子</text>
+    <rect x="112" y="168" width="258" height="84" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.35" filter="url(#sh)"/>
+  <text x="241.0" y="186" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#92400e">③ Executor 收 T4 停新并启动清理钩子</text>
+  <text x="241.0" y="203.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">收到控制面 T4 后立即停发新用例(不等下次心跳)</text>
+  <text x="241.0" y="218.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">按已固定截止 min(原到期, 停新+默认60s) 倒计时</text>
+  <text x="241.0" y="233.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">经 Adapter + Connector 调用设备复位或双侧注销钩子</text>
 
-    <rect x="106" y="284" width="274" height="90" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.35" filter="url(#sh)"/>
-  <text x="243.0" y="302" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.4" font-weight="700" text-anchor="middle" fill="#991b1b">④ 受控设备停止业务负载进入清理</text>
-  <text x="243.0" y="319.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#334155">物理台架停止测试序列准备断电/刷机复位</text>
-  <text x="243.0" y="334.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#334155">网页沙箱终止业务页面进入双侧清理流程</text>
-  <text x="243.0" y="349.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#334155">若失联/心跳超期 → 已由控制面直判 T6 隔离</text>
+    <rect x="112" y="284" width="258" height="90" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.35" filter="url(#sh)"/>
+  <text x="241.0" y="302" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#991b1b">④ 受控设备停止业务负载进入清理</text>
+  <text x="241.0" y="319.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">物理台架停止测试序列准备断电/刷机复位</text>
+  <text x="241.0" y="334.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">网页沙箱终止业务页面进入双侧清理流程</text>
+  <text x="241.0" y="349.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">若失联/心跳超期 → 已由控制面直判 T6 隔离</text>
 
-    <polygon points="243,412 369,460 243,508 117,460" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" filter="url(#sh)"/>
-  <text x="243" y="457" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.4" font-weight="700" text-anchor="middle" fill="#92400e">② 控制面判定 T4 / T6</text>
-  <text x="243" y="471" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.2" font-weight="600" text-anchor="middle" fill="#92400e">失权/超时→直走T6 ｜ 否则→T4</text>
+    <polygon points="241,412 361,460 241,508 121,460" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="241" y="457" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.4" font-weight="700" text-anchor="middle" fill="#92400e">② 控制面判定 T4 / T6</text>
+  <text x="241" y="471" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.2" font-weight="600" text-anchor="middle" fill="#92400e">失权/超时→直走T6 ｜ 否则→T4</text>
 
-    <rect x="106" y="550" width="274" height="86" rx="8" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.35" filter="url(#sh)"/>
-  <text x="243.0" y="568" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#5b21b6">失联 / 计划隔离分流留痕（直走 T6）</text>
-  <text x="243.0" y="585.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">Worker 失联超时 → 独立判定 WORKER_HEARTBEAT_LOST</text>
-  <text x="243.0" y="600.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">计划 ISOLATE 成功 → 落 isolation_id 与审计，不发复位失败告警</text>
-  <text x="243.0" y="615.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">超时/失权均写只追加审计并撤销旧控制权</text>
+    <rect x="112" y="550" width="258" height="86" rx="8" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.35" filter="url(#sh)"/>
+  <text x="241.0" y="568" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.2" font-weight="700" text-anchor="middle" fill="#5b21b6">失联 / 计划隔离分流留痕（直走 T6）</text>
+  <text x="241.0" y="585.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">Worker 失联超时 → 独立判定 WORKER_HEARTBEAT_LOST</text>
+  <text x="241.0" y="600.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">计划 ISOLATE 成功 → 落 isolation_id 与审计，不发复位失败告警</text>
+  <text x="241.0" y="615.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">超时/失权均写只追加审计并撤销旧控制权</text>
 
-  <!-- Stage 4 causal arrows: ① (Lane 1) -> ② (Lane 4 diamond along left gutter x=100) -> ③ (Lane 2 T4 branch) -> ④ (Lane 3) & ② -> T6 (Lane 5) -->
-  <path d="M 106 98 L 99 98 L 99 460 L 114 460" fill="none" stroke="#2563eb" stroke-width="1.6" marker-end="url(#ar-b)"/>
-  <path d="M 369 460 L 385 460 L 385 210 L 383 210" fill="none" stroke="#0d9488" stroke-width="1.6" marker-end="url(#ar-t)"/>
-  <line x1="243" y1="252" x2="243" y2="281" stroke="#d97706" stroke-width="1.5" marker-end="url(#ar-o)"/>
-  <line x1="243" y1="508" x2="243" y2="547" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#ar-r)"/>
+  <!-- Stage 4 strict non-crossing arrows:
+       ①->② on outer left x=99 (y=98..460),
+       ②->③ on inner left x=105 (y=436..210) — strictly nested, ZERO crossing!
+       ③->④ straight down x=241,
+       ②->T6 straight down x=241 -->
+  <path d="M 112 98 L 99 98 L 99 460 L 118 460" fill="none" stroke="#2563eb" stroke-width="1.6" marker-end="url(#ar-b)"/>
+  <path d="M 181 436 L 105 436 L 105 210 L 109 210" fill="none" stroke="#0d9488" stroke-width="1.6" marker-end="url(#ar-t)"/>
+  <line x1="241" y1="252" x2="241" y2="281" stroke="#d97706" stroke-width="1.5" marker-end="url(#ar-o)"/>
+  <line x1="241" y1="508" x2="241" y2="547" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#ar-r)"/>
 
-  <!-- === STAGE 5: Cleanup -> Evidence -> Verifier op108/op064 -> Unified Settlement (Strict Causal Order ⑤->⑥->⑦->⑧->⑨) === -->
-    <rect x="396" y="54" width="186" height="88" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.35" filter="url(#sh)"/>
-  <text x="489.0" y="72" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.4" font-weight="700" text-anchor="middle" fill="#1e3a8a">⑦a 独立核验人调 op108</text>
-  <text x="489.0" y="89.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">先等 P08 清理证据落盘后核验</text>
-  <text x="489.0" y="104.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">先核可见性(越域 404)</text>
-  <text x="489.0" y="119.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="700" text-anchor="middle" fill="#b91c1c">排除原持有人/提交者/Worker/叠权审计</text>
-  <text x="489.0" y="134.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">角色名不足,须获本次授权</text>
-    <rect x="596" y="54" width="182" height="88" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.35" filter="url(#sh)"/>
-  <text x="687.0" y="72" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.4" font-weight="700" text-anchor="middle" fill="#1e3a8a">⑦b 验证/试评/自用调 op064</text>
-  <text x="687.0" y="89.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">凭已落盘 COMPLETE 证据调用</text>
-  <text x="687.0" y="104.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">正式签票缺独立资格→409拒释</text>
-  <text x="687.0" y="119.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">保留 T4 待 op108 或截止</text>
-  <text x="687.0" y="134.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">（正式任务禁绕过 op108）</text>
+  <!-- === STAGE 5: ④->⑤ Cleanup -> ⑥ Evidence -> ⑦a/⑦b Verifier -> ⑧ Unified Settlement -> ⑨ Alert === -->
+    <rect x="400" y="54" width="180" height="88" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.35" filter="url(#sh)"/>
+  <text x="490.0" y="72" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#1e3a8a">⑦a 独立核验人调 op108</text>
+  <text x="490.0" y="89.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.1" font-weight="400" text-anchor="middle" fill="#334155">先等 P08 清理证据落盘后核验</text>
+  <text x="490.0" y="104.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.1" font-weight="400" text-anchor="middle" fill="#334155">先核可见性(越域 404)</text>
+  <text x="490.0" y="119.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.1" font-weight="700" text-anchor="middle" fill="#b91c1c">排除原持有人/提交者/Worker/叠权审计</text>
+  <text x="490.0" y="134.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.1" font-weight="400" text-anchor="middle" fill="#334155">角色名不足,须获本次授权</text>
+    <rect x="592" y="54" width="180" height="88" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.35" filter="url(#sh)"/>
+  <text x="682.0" y="72" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#1e3a8a">⑦b 验证/试评/自用调 op064</text>
+  <text x="682.0" y="89.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.1" font-weight="400" text-anchor="middle" fill="#334155">凭已落盘 COMPLETE 证据调用</text>
+  <text x="682.0" y="104.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.1" font-weight="400" text-anchor="middle" fill="#334155">正式签票缺独立资格→409拒释</text>
+  <text x="682.0" y="119.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.1" font-weight="400" text-anchor="middle" fill="#334155">保留 T4 待 op108 或截止</text>
+  <text x="682.0" y="134.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.1" font-weight="400" text-anchor="middle" fill="#334155">（正式任务禁绕过 op108）</text>
 
-    <rect x="396" y="168" width="382" height="84" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.35" filter="url(#sh)"/>
-  <text x="587.0" y="186" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#92400e">⑤ 清理脚本执行与校验（复用 verified_reset）</text>
-  <text x="587.0" y="203.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">物理台架/仿真: 执行断电/刷机/快照重建并重算 initial_state_hash</text>
-  <text x="587.0" y="218.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">独占网页(WEB-07): ① 清浏览器上下文(browser_closed) + ② 调租户注销(session_cleared)</text>
-  <text x="587.0" y="233.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">无活跃租约才可凭 platform.vacant(occupied=false) 走 NOT_APPLICABLE</text>
-  <text x="587.0" y="248.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="700" text-anchor="middle" fill="#0f766e">将结构化独立清理结果提交 P08 evidence.record（零 Cookie/口令/原文）</text>
+    <rect x="400" y="168" width="372" height="84" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.35" filter="url(#sh)"/>
+  <text x="586.0" y="186" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#92400e">⑤ 清理脚本执行与校验（复用 verified_reset）</text>
+  <text x="586.0" y="203.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">物理台架/仿真: 执行断电/刷机/快照重建并重算 initial_state_hash</text>
+  <text x="586.0" y="218.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">独占网页(WEB-07): ① 清浏览器上下文(browser_closed) + ② 调租户注销(session_cleared)</text>
+  <text x="586.0" y="233.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">无活跃租约才可凭 platform.vacant(occupied=false) 走 NOT_APPLICABLE</text>
+  <text x="586.0" y="248.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="700" text-anchor="middle" fill="#0f766e">将结构化独立清理结果提交 P08 evidence.record（零 Cookie/口令/原文）</text>
 
-    <rect x="396" y="284" width="382" height="90" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.35" filter="url(#sh)"/>
-  <text x="587.0" y="302" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#991b1b">⑥ 受控设备反馈 + P08 证据不可变落盘</text>
-  <text x="587.0" y="319.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">设备回传: 复位后实测哈希 / 浏览器已销毁回执 / 租户服务端注销成功码</text>
-  <text x="587.0" y="334.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">P08 写入不可变 evidence.record(source_namespace='platform.reset', COMPLETE)</text>
-  <text x="587.0" y="349.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">验证/试评证据 context 强绑定同一 validation_id/pilot_id(防跨单洗白)</text>
-  <text x="587.0" y="364.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="700" text-anchor="middle" fill="#1d4ed8">证据落盘完成后，通知独立核验人调 op108 或试评通道调 op064</text>
+    <rect x="400" y="284" width="372" height="90" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.35" filter="url(#sh)"/>
+  <text x="586.0" y="302" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#991b1b">⑥ 受控设备反馈 + P08 证据不可变落盘</text>
+  <text x="586.0" y="319.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">设备回传: 复位后实测哈希 / 浏览器已销毁回执 / 租户服务端注销成功码</text>
+  <text x="586.0" y="334.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">P08 写入不可变 evidence.record(source_namespace='platform.reset', COMPLETE)</text>
+  <text x="586.0" y="349.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">验证/试评证据 context 强绑定同一 validation_id/pilot_id(防跨单洗白)</text>
+  <text x="586.0" y="364.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="700" text-anchor="middle" fill="#1d4ed8">证据落盘完成后，通知独立核验人调 op108 或试评通道调 op064</text>
 
-    <rect x="396" y="404" width="382" height="116" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.35" filter="url(#sh)"/>
-  <text x="587.0" y="422" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.4" font-weight="700" text-anchor="middle" fill="#115e59">⑧ 唯一 dispatch 结算事务（锁内原子核 7 项 · 每租至多结算一次）</text>
-  <text x="587.0" y="439.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">核: 当前绑定 · 执行归属 · 持有人 · ACTIVE · 物理epoch · gen · DB截止 · 最新修订</text>
-  <text x="587.0" y="454.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="700" text-anchor="middle" fill="#059669">① 通过 → T5 AVAILABLE(epoch不变, row_ver+1) + 按 UTC 闭合本地 usage_log(70s)</text>
-  <text x="587.0" y="469.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="700" text-anchor="middle" fill="#b91c1c">② 可信本轮失败/双侧缺一/超时 → T6 QUARANTINED(epoch不变) + 落 iso_id + 时段终点 null</text>
-  <text x="587.0" y="484.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="700" text-anchor="middle" fill="#475569">③ 错代 / 旧修订 / 越权 / 迟到失败 → 返 401/403/409 + 入审计，严禁触发 T6 伤新持有人</text>
+    <rect x="400" y="404" width="372" height="116" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.35" filter="url(#sh)"/>
+  <text x="586.0" y="422" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#115e59">⑧ 唯一 dispatch 结算事务（锁内原子核 7 项 · 每租至多结算一次）</text>
+  <text x="586.0" y="439.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">核: 当前绑定 · 执行归属 · 持有人 · ACTIVE · 物理epoch · gen · DB截止 · 最新修订</text>
+  <text x="586.0" y="454.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="700" text-anchor="middle" fill="#059669">① 通过 → T5 AVAILABLE(epoch不变, row_ver+1) + 按 UTC 闭合本地 usage_log(70s)</text>
+  <text x="586.0" y="469.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="700" text-anchor="middle" fill="#b91c1c">② 可信本轮失败/双侧缺一/超时 → T6 QUARANTINED(epoch不变) + 落 iso_id + 时段终点 null</text>
+  <text x="586.0" y="484.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="700" text-anchor="middle" fill="#475569">③ 错代 / 旧修订 / 越权 / T6后迟到 op108 → 401/403/409 + 审计，禁改写隔离事实</text>
 
-    <rect x="396" y="550" width="382" height="86" rx="8" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.35" filter="url(#sh)"/>
-  <text x="587.0" y="568" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#5b21b6">⑨ 条件发射 P15-2 CRITICAL 告警（不盲映射所有 T6/T7）</text>
-  <text x="587.0" y="585.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">仅实际复位失败或网页双侧清理失败首次有效事实发射 RESOURCE_RESET_FAILED</text>
-  <text x="587.0" y="600.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">去重键 resource:{resource_id}:iso:{iso_id}（重投复用 source_event_id）</text>
-  <text x="587.0" y="615.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.3" font-weight="400" text-anchor="middle" fill="#334155">同类故障再次隔离→新建关联 OPEN 告警，保留旧单 RESOLVED 不可变</text>
+    <rect x="400" y="550" width="372" height="86" rx="8" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.35" filter="url(#sh)"/>
+  <text x="586.0" y="568" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="9.3" font-weight="700" text-anchor="middle" fill="#5b21b6">⑨ 条件发射 P15-2 CRITICAL 告警（不盲映射所有 T6/T7）</text>
+  <text x="586.0" y="585.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">仅实际复位失败或网页双侧清理失败首次有效事实发射 RESOURCE_RESET_FAILED</text>
+  <text x="586.0" y="600.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">去重键 resource:{resource_id}:iso:{iso_id}（重投复用 source_event_id）</text>
+  <text x="586.0" y="615.0" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="400" text-anchor="middle" fill="#334155">同类故障再次隔离→新建关联 OPEN 告警，保留旧单 RESOLVED 不可变</text>
 
-  <!-- Stage 5 causal arrows: ④ -> ⑤ (across Stage 4->5), ⑤ -> ⑥ (down), ⑥ -> ⑦a/⑦b (up along gutter x=390), ⑦a/⑦b -> ⑧ (down along right gutter x=784), ⑧ -> ⑨ (down) -->
-  <line x1="380" y1="210" x2="393" y2="210" stroke="#d97706" stroke-width="1.6" marker-end="url(#ar-o)"/>
-  <line x1="587" y1="252" x2="587" y2="281" stroke="#d97706" stroke-width="1.6" marker-end="url(#ar-o)"/>
-  <path d="M 396 328 L 389 328 L 389 98 L 393 98" fill="none" stroke="#059669" stroke-width="1.6" marker-end="url(#ar-g)"/>
-  <path d="M 778 98 L 785 98 L 785 436 L 781 436" fill="none" stroke="#2563eb" stroke-width="1.6" marker-end="url(#ar-b)"/>
-  <line x1="582" y1="98" x2="593" y2="98" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3 2"/>
-  <line x1="587" y1="520" x2="587" y2="547" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 2" marker-end="url(#ar-r)"/>
+  <!-- Stage 5 strict non-crossing arrows (REV-P142-17):
+       ④->⑤ cleanly in Stage4-5 gutter x=385 (y=329 -> y=210),
+       ⑤->⑥ straight down x=586,
+       ⑥->⑦b/⑦a on inner right x=780 (y=329 -> y=118),
+       ⑦b/⑦a->⑧ on outer right x=788 (y=82 -> y=440) — strictly nested, ZERO crossing, ZERO shared trunk! -->
+  <path d="M 370 329 L 385 329 L 385 210 L 397 210" fill="none" stroke="#d97706" stroke-width="1.6" marker-end="url(#ar-o)"/>
+  <line x1="586" y1="252" x2="586" y2="281" stroke="#d97706" stroke-width="1.6" marker-end="url(#ar-o)"/>
+  <path d="M 772 329 L 780 329 L 780 118 L 775 118" fill="none" stroke="#059669" stroke-width="1.6" marker-end="url(#ar-g)"/>
+  <path d="M 772 82 L 788 82 L 788 440 L 775 440" fill="none" stroke="#2563eb" stroke-width="1.6" marker-end="url(#ar-b)"/>
+  <line x1="580" y1="98" x2="592" y2="98" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <line x1="586" y1="520" x2="586" y2="547" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 2" marker-end="url(#ar-r)"/>
 
   <!-- === STAGE 6: Quarantine Reset (T8) & Independent Alert Close (op144) === -->
     <rect x="796" y="54" width="156" height="88" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.35" filter="url(#sh)"/>
@@ -1157,7 +1165,7 @@ h5{font-size:13.6px;color:#0f766e;margin:18px 0 6px;padding:5px 10px;background:
 <tr data-mod="自动续租与T4固定截止"><td><code>P142-AC09</code></td><td><span class="badge badge-m2">自动续租与T4固定截止</span></td><td><span class="badge badge-r">P0</span></td><td>4.30底线</td><td>S4/T3/T4/P0-3</td><td>Worker 携工作 epoch 调 op050 按 heartbeat_interval_ms 续租；触发 T4 停新后继续续期/重放并等待超过清理截止</td><td>op050 经绑定核物理 epoch 并同事务有界续期（不改开始时间与 epoch）；首次 T4 固定截止为 min(原到期, 停新+默认60s)，续期与重放绝不后移且停新不等下次心跳；到点即 T6 隔离无宽限</td><td>未运行实测</td></tr>
 <tr data-mod="人工领租与op111有界延签"><td><code>P142-AC10</code></td><td><span class="badge badge-m2">人工领租与op111有界延签</span></td><td><span class="badge badge-r">P0</span></td><td>4.30底线</td><td>S4/op085/111/AIEV-36</td><td>经 op085 领租（只传 expected_version，策略读 1..86400s）；启用 op111 后传路径 id、Idempotency-Key 及正文 sequence/generation/resource_grants(仅1项) 测本人延签、他人代续、走 op050、同序同体回放、同序异体 409 及超累计上限</td><td>op111 未启用返 503 不算通过；启用后按可信上下文核项目，仅本人现权可在 min(原截止+步长, 首次累计上限, 授权截止) 内延签（复用 SQL:2658-2659 序号与摘要）；他人代续 403、走 op050 拒、同序异体 409；旧包或代续仅拒绝并审计绝不隔离新持有人</td><td>op111启用前未验证</td></tr>
 <tr data-mod="人工撤权直隔与提前交权"><td><code>P142-AC11</code></td><td><span class="badge badge-m2">人工撤权直隔与提前交权</span></td><td><span class="badge badge-r">P0</span></td><td>4.30底线</td><td>S4/P0-3/op087</td><td>人工持租期间测试：① 现持有人失权或租约到期；② 本人发起提前交权待审命令；③ op087 传入完整 evidence_ids/cleanup_evidence_ids 终态与缺独立证据归还</td><td>① 现持有人失权或到期直接 T6 隔离（不走 T4）；② 本人提前交权走 T4（仍独占且固定清理截止不后移），不伪造成功采集终态，可信失败或到点才 T6；③ op087 只报真实终态，缺独立证据不放租且不改历史结果快照；代续或旧包仅拒绝并审计</td><td>未运行实测</td></tr>
-<tr data-mod="op108严禁自验与单次结算"><td><code>P142-AC12</code></td><td><span class="badge badge-m2">op108严禁自验与单次结算</span></td><td><span class="badge badge-r">P0</span></td><td>4.30底线</td><td>S5/P0-1/D1.2</td><td>正式 attempt 完成后分别由原持有人、执行提交者、Worker、叠权 AUDITOR（兼管理员）、普通无本次授权角色、越域主体及获本次授权独立核验人调 op108；并发测 op108+op064、同键重放与甲迟到失败撞乙已领</td><td>非独立或叠权主体首调与重放一律 403（待同步合同差异：越域保持隐藏 404）；仅独立且获本次授权者附 platform.reset 与匹配初态哈希经统一 dispatch 结算 T5 释放且 epoch 不变；旧失败或错代仅拒写审计绝不触发 T6 伤乙，每份租约资源与时段至多结算一次</td><td>未运行实测</td></tr>
+<tr data-mod="op108严禁自验与单次结算"><td><code>P142-AC12</code></td><td><span class="badge badge-m2">op108严禁自验与单次结算</span></td><td><span class="badge badge-r">P0</span></td><td>4.30底线</td><td>S5/P0-1/D1.2</td><td>正式 attempt 完成后分别由原持有人、执行提交者、Worker、叠权 AUDITOR（兼管理员）、普通无本次授权角色、越域主体及获本次授权独立核验人调 op108；并发测 op108+op064、同键重放、甲迟到失败撞乙已领，以及 T4 提前交权后因撤权转 T6 再迟到调 op108</td><td>非独立或叠权主体首调与重放一律 403（待同步合同差异：越域保持隐藏 404）；仅独立且获本次授权者附 platform.reset 与匹配初态哈希经统一 dispatch 结算 T5 释放且 epoch 不变；旧失败、错代或 T4→T6 后迟到 op108 一律返 409 拒写审计绝不改写隔离事实或误伤新持有人，每份租约资源与时段至多结算一次</td><td>未运行实测</td></tr>
 <tr data-mod="NOT_APPLICABLE与op064兼容防洗白"><td><code>P142-AC13</code></td><td><span class="badge badge-m2">NOT_APPLICABLE与op064兼容防洗白</span></td><td><span class="badge badge-r">P0</span></td><td>4.30底线</td><td>S5/op108/064/P0-1</td><td>占环境时调 op108 NOT_APPLICABLE；无租约附 platform.vacant(occupied=false) 调 NOT_APPLICABLE；调 op064 分别测跨单/未 COMPLETE 验证证据、缺独立核验资格的正式签票兼容请求及独立核验已证实本轮失败</td><td>占环境 NOT_APPLICABLE 返 409，仅无租约且 platform.vacant 才放行；op064 跨单或不完整证据落 FAILED_ISOLATED+T6(epoch不变)；正式签票缺独立核验资格时材料留既有证据通道，op064 拒绝释放(409)并保留 T4 待 op108 或截止，不写成功或隔离终态（独立证实本轮失败仍走 T6）</td><td>未运行实测</td></tr>
 <tr data-mod="独占网页账号双侧清理与隔离复位"><td><code>P142-AC14</code></td><td><span class="badge badge-m2">独占网页账号双侧清理与隔离复位</span></td><td><span class="badge badge-r">P0</span></td><td>4.30底线</td><td>S6/WEB-07/P0-1</td><td>按起始状态分测 WEB-07：① 持租态(LEASED)经 op108/op064 分别测仅 browser_closed、仅 session_cleared、双侧均清同轮绑定；② 已隔离态(QUARANTINED)经 op044(RESET) 测双侧与健康核验通过、失败及旧证拒绝</td><td>① 持租态双侧均清走 T5(保原 epoch)，任一侧缺失/残留/超时走 T6(保原 epoch，按本次隔离编号去重发一次 RESOURCE_RESET_FAILED)；② 已隔离态复位成功只走 T8 且 epoch+1，失败保持 QUARANTINED 与原代次且不重复结算旧租约或时段，旧证拒绝不另造失败事实；全链路零 Cookie/口令/网页原文落盘</td><td>未运行实测</td></tr>
 <tr data-mod="失联换代Fencing与分状态码断言"><td><code>P142-AC15</code></td><td><span class="badge badge-m2">失联换代Fencing与分状态码断言</span></td><td><span class="badge badge-r">P0</span></td><td>4.30底线</td><td>S7/Fencing/P1</td><td>按 1→2→3(授甲)→3(隔离)→4(复位)→5(授乙) 换代后，分别以失效身份、越权身份、有效身份携旧凭证（含空窗期）调 op049 重放、op050/061/062/064/088/106 及 op111 失效租约</td><td>空窗期靠当前占用指针+租约态拒旧；按合同分测 401/403/409 及 op111 410 并逐条入审计；零资源工作不虚构租约；迟到材料仅经核查留痕，绝不推进状态、重复计量或影响乙租约</td><td>未运行实测</td></tr>
