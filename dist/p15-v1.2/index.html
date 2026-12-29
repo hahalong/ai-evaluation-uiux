@@ -445,6 +445,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           id: "alt-20261229-06",
           signal: "RESOURCE_RESET_FAILED",
           isolation_id: "iso-92",
+          related_run_ids: ["RUN-20261229-01"],
           dedup_key: "resource:HIL-03:iso:iso-92",
           title: "受控台架 HIL-03 物理复位校验失败并转入隔离（故障复发新建关联单 · 批次 iso-92）",
           severity: "CRITICAL",
@@ -463,6 +464,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         {
           id: "alt-20261229-07",
           signal: "EXTERNAL_ACTION_UNKNOWN",
+          related_run_ids: ["RUN-20261229-01"],
           dedup_key: "action:ext-act-88",
           title: "任务 RUN-20261229-01 取消后外部动作 ext-act-88 状态未知（需异步 op044 RECONCILE）",
           severity: "ERROR",
@@ -595,6 +597,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         last_poll_at: "2026-12-29T00:46:00Z",
         poll_ticks: 0,
         poll_active: true,
+        poll_status: "ACTIVE", // ACTIVE | PAUSED_503 | STOPPED_TERMINAL
         late_trial: "trial-07（取消指令发出后 +1.2s 返回成功，领域已确认落盘）",
         ext_action_id: "ext-act-88",
         expected_version: 4,
@@ -633,6 +636,50 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
 
   function canWriteOps(){ return st.role === "SECURITY_ADMIN" || st.role === "TECHNICAL"; }
   function isTaskOwnerRole(){ return st.role === "EVALUATOR"; }
+  function canViewOpsJob(j){
+    return Boolean(j) && (st.role === "SECURITY_ADMIN" || (st.role === "TECHNICAL" && j.actor === "TECHNICAL"));
+  }
+  function canViewCompletedReceipt(d){
+    if(!d || !d.completed_job_id) return false;
+    const job = st.opsJobs.find(x => x.id === d.completed_job_id);
+    return canViewOpsJob(job);
+  }
+  function getValidIsoId(obj){
+    const s = obj && typeof obj.isolation_id === "string" ? obj.isolation_id.trim() : "";
+    return s || null;
+  }
+  function validateExpectedVersion(rawVer, currentVer, opts){
+    const o = opts || {};
+    const s = String(rawVer == null ? "" : rawVer).trim();
+    if(!s || !/^\d+$/.test(s)){
+      return { status: 422, msg: `422 INVALID_EXPECTED_VERSION：expected_version 必填且必须为非负整数（收到 ${s || "空"}）` };
+    }
+    const verNum = Number(s);
+    if(o.mustBeZero && verNum !== 0){
+      return { status: 422, msg: `422 SCOPE_VERSION_UNSUPPORTED：纯 Outbox event_ids 重放要求 expected_version 恒为 0（收到 ${verNum}）` };
+    }
+    if(verNum !== currentVer){
+      return { status: 409, msg: `409 VERSION_CONFLICT：期望版本 ${verNum} 与当前对象版本 v${currentVer} 不一致，请刷新后重试` };
+    }
+    return null;
+  }
+  function clearTransientUi(){
+    const tw = document.getElementById("toastWrap");
+    if(tw) tw.innerHTML = "";
+    const bg = document.getElementById("modalBg");
+    if(bg && bg.classList.contains("open")){
+      bg.classList.remove("open");
+      lastTrigger = null;
+    }
+  }
+  function isAlertLinkedToCurrentRun(a, c){
+    // R2-P2-4 (P1): Strictly require explicit relation to current run_id / bound external_action_id; unknown relation -> false!
+    if(!a || a.state === "RESOLVED") return false;
+    if(Array.isArray(a.related_run_ids)) return a.related_run_ids.includes(c.run_id);
+    if(a.run_id) return a.run_id === c.run_id;
+    if(a.resource_id === `external_action:${c.ext_action_id}`) return true;
+    return false;
+  }
 
   function guardWrite(action, resourceRef, allowedRoles, extra){
     if(st.uiState === "FAULT_503"){
@@ -874,7 +921,11 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           : (d.status === "FAILED" ? `<span class="tag t-err">上次重投失败（可按最新态重试）</span>` : `<span class="tag t-crit">${esc(d.kind_label)}</span>`));
       let actBtn = "";
       if(d.status === "COMPLETED"){
-        actBtn = `<button type="button" class="btn btn-sm" data-act="view-replay-receipt" data-id="${d.id}">查看完成回执（仅读 · 禁重提）</button>`;
+        // R4-P1-1: Reuse op045 authorization for receipt access; unauthorized actor never sees job/evidence refs!
+        const canSeeReceipt = canViewCompletedReceipt(d);
+        actBtn = canSeeReceipt
+          ? `<button type="button" class="btn btn-sm" data-act="view-replay-receipt" data-id="${d.id}">查看完成回执（仅读 · 禁重提）</button>`
+          : `<button type="button" class="btn btn-sm" data-act="view-replay-receipt" data-id="${d.id}">查看回执（非本人发起 · op045 404）</button>`;
       } else if(d.status === "IN_FLIGHT"){
         actBtn = `<button type="button" class="btn btn-sm" disabled>重放作业在途（防重复提交）</button>`;
       } else {
@@ -896,7 +947,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       </div>`;
     }).join("")}</div>`;
 
-    const visibleJobs = st.opsJobs.filter(j => st.role === "SECURITY_ADMIN" || (st.role === "TECHNICAL" && j.actor === "TECHNICAL"));
+    const visibleJobs = st.opsJobs.filter(j => canViewOpsJob(j));
     const canAuditJump = st.role === "SECURITY_ADMIN";
     if(!visibleJobs.length){
       jobsWrap.innerHTML = `<div class="empty-box"><h4>无权查看或暂无操作状态（op045 不可见统一 404）</h4><p>仅原请求人仍具授权或 SECURITY_ADMIN 可查看对应操作进度。</p></div>`;
@@ -928,11 +979,23 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   function syncCancelPoller(){
     const c = st.cancel;
     const isTerminal = c.exec_state === "CANCELLED" && isCancelFullyCleared(c);
-    const shouldPoll = !isTerminal && st.uiState !== "FAULT_503";
-    c.poll_active = shouldPoll;
-    if(shouldPoll && !pollTimerId){
+    // R4-P2-1: Strictly distinguish ACTIVE / PAUSED_503 / STOPPED_TERMINAL!
+    if(isTerminal){
+      c.poll_status = "STOPPED_TERMINAL";
+      c.poll_active = false;
+    } else if(st.uiState === "FAULT_503"){
+      c.poll_status = "PAUSED_503";
+      c.poll_active = false;
+    } else {
+      c.poll_status = "ACTIVE";
+      c.poll_active = true;
+    }
+    if(c.poll_active && !pollTimerId){
       pollTimerId = window.setInterval(()=>{
-        if(!st || st.uiState === "FAULT_503") return;
+        if(!st || st.uiState === "FAULT_503"){
+          if(st) syncCancelPoller();
+          return;
+        }
         const cc = st.cancel;
         if(cc.exec_state === "CANCELLED" && isCancelFullyCleared(cc)){
           syncCancelPoller();
@@ -943,7 +1006,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         cc.poll_ticks += 1;
         renderCancel();
       }, POLL_INTERVAL_MS);
-    } else if(!shouldPoll && pollTimerId){
+    } else if(!c.poll_active && pollTimerId){
       window.clearInterval(pollTimerId);
       pollTimerId = null;
     }
@@ -963,13 +1026,22 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     document.getElementById("btnVerifyCleanup").classList.toggle("hidden", !canWriteOps() || isRunning || Boolean(c.op108_evidence_ref));
     document.getElementById("resumeActions").classList.toggle("hidden", false);
 
-    const pollMeta = c.poll_active
-      ? `自动短轮询运行中（每 ${POLL_INTERVAL_MS/1000}s 读 op118/119 · 已自动轮询 ${c.poll_ticks} 次 · 上次轮询 <span id="pollTs" class="mono">${esc(c.last_poll_at)}</span>）`
-      : `已达终态自动停止轮询（保留手动刷新 · 累计自动轮询 ${c.poll_ticks} 次 · 最后同步 <span id="pollTs" class="mono">${esc(c.last_poll_at)}</span>）`;
+    let pollMeta = "";
+    let pollColLabel = "";
+    if(c.poll_status === "STOPPED_TERMINAL"){
+      pollMeta = `已达终态自动停止轮询（保留手动刷新 · 累计自动轮询 ${c.poll_ticks} 次 · 最后成功同步 <span id="pollTs" class="mono">${esc(c.last_poll_at)}</span>）`;
+      pollColLabel = "终态已停轮询（可手动刷新）";
+    } else if(c.poll_status === "PAUSED_503"){
+      pollMeta = `503 依赖故障：自动短轮询已暂停（非终态 · 保留上次成功同步 <span id="pollTs" class="mono">${esc(c.last_poll_at)}</span>，恢复后继续）`;
+      pollColLabel = "503 故障暂停（非终态）";
+    } else {
+      pollMeta = `自动短轮询运行中（每 ${POLL_INTERVAL_MS/1000}s 读 op118/119 · 已自动轮询 ${c.poll_ticks} 次 · 上次成功同步 <span id="pollTs" class="mono">${esc(c.last_poll_at)}</span>）`;
+      pollColLabel = "5–10s 自动短轮询（运行中）";
+    }
 
     let banner = "";
     if(isRunning){
-      banner = `<div class="banner b-info"><strong>任务运行中（RUNNING）</strong><span>评测负责人（任务 Owner）可点击「发起取消任务（op023/079）」；${pollMeta}。</span></div>`;
+      banner = `<div class="banner ${c.poll_status==="PAUSED_503"?"b-warn":"b-info"}"><strong>任务运行中（RUNNING）</strong><span>评测负责人（任务 Owner）可点击「发起取消任务（op023/079）」；${pollMeta}。</span></div>`;
     } else if(fullyCleared && c.exec_state === "CANCELLED"){
       banner = `<div class="banner b-ok"><strong>四分栏已全部核清（终态自动停止短轮询）</strong><span>已齐备同对象有效 <span class="mono">op107(${esc(c.op107_evidence_ref)})</span> 与 <span class="mono">op108(${esc(c.op108_evidence_ref)})</span> 证据，台架隔离已安全释放，预算预留已按实耗结算。${pollMeta}</span></div>`;
     } else if(c.reconcile_job_id){
@@ -995,7 +1067,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           <h4><span>① 执行状态（op118 独立投影）</span><span class="tag ${execBadgeCls}">${esc(c.exec_state)}</span></h4>
           <div class="kv"><span class="kv-k">运行单号</span><span class="kv-v mono">${esc(c.run_id)}</span></div>
           <div class="kv"><span class="kv-k">取消状态</span><span class="kv-v">${isRunning ? "未发起" : (isCancelRequested ? "202 已受理（等待 op118 投影）" : "op118 已推进 CANCELLED")}</span></div>
-          <div class="kv"><span class="kv-k">刷新机制</span><span class="kv-v">${c.poll_active ? "5–10s 自动短轮询（运行中）" : "终态已停轮询（可手动刷新）"}</span></div>
+          <div class="kv"><span class="kv-k">刷新机制</span><span class="kv-v">${pollColLabel}</span></div>
         </div>
         <div class="col-panel">
           <h4><span>② 实际影响（op119）</span><span class="tag t-purple">含迟到成功</span></h4>
@@ -1033,10 +1105,10 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       wrap.innerHTML = colsHtml;
     }
 
-    const relAlerts = st.alerts.filter(a => a.state !== "RESOLVED" && (a.signal === "EXTERNAL_ACTION_UNKNOWN" || a.signal === "RESOURCE_RESET_FAILED"));
+    const relAlerts = st.alerts.filter(a => isAlertLinkedToCurrentRun(a, c));
     document.getElementById("affectedAlertsSummary").innerHTML = relAlerts.length ? `
       <div class="record-card" style="background:#fffbeb;border-color:#fde68a;">
-        <div class="record-top"><div class="record-badges"><span class="tag t-warn">本任务受影响告警摘要（${relAlerts.length} 条）</span></div><span class="record-meta">评测负责人仅在本任务页只读可见；运维处置请在 /operations 执行</span></div>
+        <div class="record-top"><div class="record-badges"><span class="tag t-warn">本任务（${esc(c.run_id)}）受影响告警摘要（${relAlerts.length} 条）</span></div><span class="record-meta">仅展示与当前运行显式关联的未结案告警；运维处置请在 /operations 执行</span></div>
         ${relAlerts.map(a=>`<div class="record-meta">· <span class="mono">${esc(a.id)}</span> [${esc(a.signal)} · ${esc(a.state)}] ${esc(a.title)}</div>`).join("")}
       </div>
     ` : "";
@@ -1182,7 +1254,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       <div class="record-meta">封闭请求体仅含 <span class="mono">kind / scope / reason / expected_version</span>（无 request_id，服务端返 <strong>202 Receipt</strong> 并落 <span class="mono">access.operation_job(QUEUED)</span>，不直接同步完成）。</div>
       <div class="grid-2" style="margin-bottom:0;gap:8px;">
         <div class="field"><label for="mRecAction">目标 action_id / attempt_id</label><input id="mRecAction" class="input mono" value="${esc(c.ext_action_id)}" readonly/></div>
-        <div class="field"><label for="mRecVer">expected_version (CAS)</label><input id="mRecVer" class="input mono" type="number" value="${c.expected_version}"/></div>
+        <div class="field"><label for="mRecVer">expected_version（当前 v${c.expected_version}；缺失/负值 422，过期 409）</label><input id="mRecVer" class="input mono" type="number" min="0" step="1" value="${c.expected_version}"/></div>
       </div>
       <div class="field"><label for="mRecReason">核清原因（去空白非空）</label><input id="mRecReason" class="input" value="事务外只读 query 外部执行器真实终态，严禁盲目重发 submit"/></div>
       <div class="field"><label for="mRecSim">模拟后台 eval_control 查询结果分支（演示用）</label>
@@ -1198,13 +1270,18 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     document.getElementById("mOk").onclick = ()=>{
       const reason = document.getElementById("mRecReason").value.trim();
       const sim = document.getElementById("mRecSim").value;
+      const rawVer = document.getElementById("mRecVer").value;
+      let lastErr = "";
       const ok = guardWrite("ops.operation.reconcile", `external_action:${c.ext_action_id}`, ["SECURITY_ADMIN","TECHNICAL"], ()=>{
-        if(Boolean(c.op107_evidence_ref) && c.ext_state !== "UNKNOWN") return { status:409, msg:"目标外部动作已由 op107 确证终态，禁止重复发起无效核清覆盖事实" };
-        if(c.reconcile_job_id) return { status:409, msg:`核清作业 ${c.reconcile_job_id} 正在执行中，请勿重复提交` };
-        if(!reason) return { status:422, msg:"reason 去空白后不可为空" };
+        if(Boolean(c.op107_evidence_ref) && c.ext_state !== "UNKNOWN"){ lastErr = "409 ALREADY_RECONCILED：目标外部动作已由 op107 确证终态，禁止重复发起无效核清覆盖事实"; return { status:409, msg:lastErr }; }
+        if(c.reconcile_job_id){ lastErr = `409 IN_FLIGHT_DUPLICATE：核清作业 ${c.reconcile_job_id} 正在执行中，请勿重复提交`; return { status:409, msg:lastErr }; }
+        // R4-P2-2: Shared strict expected_version validation (missing/negative -> 422, stale -> 409; reject without creating receipt/job!)
+        const verErr = validateExpectedVersion(rawVer, c.expected_version);
+        if(verErr){ lastErr = verErr.msg; return verErr; }
+        if(!reason){ lastErr = "422：reason 去空白后不可为空"; return { status:422, msg:lastErr }; }
         return null;
       });
-      if(!ok){ document.getElementById("mRecErr").textContent = "提交已被拦截。"; return; }
+      if(!ok){ document.getElementById("mRecErr").textContent = lastErr || "提交已被拦截。"; return; }
       const srvReqId = `req-srv-${st.seq}`;
       const opId = `op-${st.seq}`;
       const trc = addAudit("ops.operation.reconcile", `external_action:${c.ext_action_id}`, `op044(RECONCILE) 受理 202 Receipt(${srvReqId})，作业 ${opId} 进入 QUEUED`);
@@ -1249,41 +1326,50 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     const a = st.alerts.find(x=>x.id===id); if(!a) return;
     const expectedKind = HIGH_RISK_EVIDENCE_SIGNALS[a.signal] || null;
     const isHighRisk = Boolean(expectedKind);
-    // R3-P1-2 FIXED: For RESOURCE_RESET_FAILED, filter strictly by current isolation_id so prior round's reset receipt is NEVER listed!
-    const matching = isHighRisk ? Object.entries(st.evidences).filter(([, v]) => (
-      v.signal === a.signal
-      && v.resource_id === a.resource_id
-      && v.kind === expectedKind
-      && v.available
-      && (!a.isolation_id || v.isolation_id === a.isolation_id)
-    )) : [];
+    const requiresIsoBatch = a.signal === "RESOURCE_RESET_FAILED";
+    const alertIso = requiresIsoBatch ? getValidIsoId(a) : null;
+    // R3-P1-2 (P1): For RESOURCE_RESET_FAILED, BOTH alert isolation_id AND evidence isolation_id MUST be non-empty and strictly equal!
+    const matching = isHighRisk ? Object.entries(st.evidences).filter(([, v]) => {
+      if(v.signal !== a.signal || v.resource_id !== a.resource_id || v.kind !== expectedKind || !v.available) return false;
+      if(requiresIsoBatch){
+        const evIso = getValidIsoId(v);
+        return Boolean(alertIso) && Boolean(evIso) && evIso === alertIso;
+      }
+      return true;
+    }) : [];
 
     // CUT-P15-03: Tiered resolution! High-risk 3 signals require matching P08 evidence; other 5 require non-empty reason + audit!
-    const batchNote = a.isolation_id ? `（必须匹配本次隔离批次 <span class="mono">${esc(a.isolation_id)}</span> 的 T8 复位记录，旧批次复位证据不可关闭复发单，且结案绝不替代 op108）` : "";
+    const missingBatchWarn = (requiresIsoBatch && !alertIso)
+      ? `<div class="banner b-err" style="margin:0;"><strong>缺少当前隔离批次（isolation_id）— 禁止盲目选证或绕过结案</strong><span>高危 <span class="mono">RESOURCE_RESET_FAILED</span> 告警必须具备非空结构化 <span class="mono">isolation_id</span> 并与本次 T8 复位证据严格一致；请刷新告警投影补齐批次后再核验。</span></div>`
+      : "";
+    const batchNote = requiresIsoBatch
+      ? (alertIso ? `（必须匹配本次隔离批次 <span class="mono">${esc(alertIso)}</span> 的 T8 复位记录，旧批次复位证据不可关闭复发单，且结案绝不替代 op108）` : `（当前告警缺少 isolation_id，禁止使用历史或无批次证据结案）`)
+      : "";
     const evSection = isHighRisk ? `
+      ${missingBatchWarn}
       <div class="banner b-warn" style="margin:0;"><span><strong>高危 3 类告警（强绑 P08 证据）：</strong>必须绑定同资源、同信号的 <span class="mono">${esc(expectedKind)}</span> 证据${batchNote}，不匹配返回 <span class="mono">422 EVIDENCE_NOT_RELATED</span>。</span></div>
       <div class="field">
-        <label for="mEvSel">按本告警资源、信号${a.isolation_id?"与当前隔离批次":""}过滤的关联证据选择器（evidence.record）</label>
+        <label for="mEvSel">按本告警资源、信号${requiresIsoBatch?"与当前隔离批次":""}过滤的关联证据选择器（evidence.record）</label>
         <select id="mEvSel" class="select">
           ${matching.length
             ? matching.map(([k,v])=>`<option value="${k}">${esc(v.title)}（${esc(v.kind)} · ${k.slice(0,8)}...）</option>`).join("")
-            : `<option value="">-- 当前${a.isolation_id?"隔离批次 "+esc(a.isolation_id)+" ":"告警"}尚无匹配的本次已登记关联证据 --</option>`}
+            : `<option value="">-- 当前${requiresIsoBatch?(alertIso?"隔离批次 "+esc(alertIso)+" ":"缺少批次标识，"):"告警"}尚无匹配的本次已登记关联证据 --</option>`}
           <option value="__MANUAL__">手动输入其他 UUID（测试 422 非法 / 404 不存在 / 422 旧批次或异信号拦截）</option>
         </select>
       </div>
       <div class="field ${matching.length?"hidden":""}" id="mEvManualWrap">
         <label for="mEvId">手动指定 evidence.record UUID</label>
-        <input id="mEvId" class="input mono" placeholder="${a.isolation_id?"如 3f9a1c20-4b8d-4e5a-9c71-2a0b8c9d0e11（测旧批次 iso-88 拒关）":"如 9c11a840-2d5e-4a7b-8e19-4c3d2e1f0a55（测异信号拒关）"}"/>
+        <input id="mEvId" class="input mono" placeholder="${requiresIsoBatch?"如 3f9a1c20-4b8d-4e5a-9c71-2a0b8c9d0e11（测旧批次 iso-88 拒关）":"如 9c11a840-2d5e-4a7b-8e19-4c3d2e1f0a55（测异信号拒关）"}"/>
       </div>
       <div class="record-actions">
-        <button type="button" class="btn btn-sm" id="btnRegisterEvGuide">+ 去登记/采集本次关联证据（${esc(expectedKind)}${a.isolation_id?" · "+esc(a.isolation_id):""}）</button>
+        <button type="button" class="btn btn-sm" id="btnRegisterEvGuide" ${requiresIsoBatch && !alertIso ? "disabled" : ""}>+ 去登记/采集本次关联证据（${esc(expectedKind)}${alertIso?" · "+esc(alertIso):(requiresIsoBatch?" · 缺批次禁止绕过":"")}）</button>
       </div>
     ` : `
       <div class="banner b-teal" style="margin:0;"><span><strong>非高危 5 类告警（CUT-P15-03 精简）：</strong>无需先造 P08 证据记录，填写非空处置原因即可结案并写入只追加审计（<code>op144</code> C 类合同微调允许空证据）。</span></div>
     `;
 
     openModal(`${isHighRisk?"核验证据结案":"填写原因结案"} ${a.id}（op144）`, `
-      <div class="record-meta">信号：<span class="mono">${esc(a.signal)}</span> · 目标资源：<span class="mono">${esc(a.resource_id)}</span>${a.isolation_id ? ` · 隔离批次：<span class="mono">${esc(a.isolation_id)}</span>` : ""}</div>
+      <div class="record-meta">信号：<span class="mono">${esc(a.signal)}</span> · 目标资源：<span class="mono">${esc(a.resource_id)}</span>${requiresIsoBatch ? ` · 隔离批次：<span class="mono">${esc(alertIso || "缺失（需补齐）")}</span>` : ""}</div>
       ${evSection}
       <div class="field"><label for="mResReason">结案原因（必填，写入只追加审计）</label><textarea id="mResReason" class="textarea">根因已排查消除并确认恢复正常</textarea></div>
       <div id="mResErr" class="field-err" role="alert"></div>
@@ -1294,13 +1380,17 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       const manWrap = document.getElementById("mEvManualWrap");
       sel.onchange = ()=>{ manWrap.classList.toggle("hidden", sel.value !== "__MANUAL__"); document.getElementById("mResErr").textContent = ""; };
       document.getElementById("btnRegisterEvGuide").onclick = ()=>{
+        if(requiresIsoBatch && !alertIso){
+          document.getElementById("mResErr").textContent = "422 MISSING_ISOLATION_BATCH：当前告警缺少结构化 isolation_id，禁止登记无批次证据绕过校验";
+          return;
+        }
         const newUuid = `e0000000-0000-4000-8000-${String(100000000000 + st.seq++).slice(-12)}`;
         st.evidences[newUuid] = {
           kind: expectedKind,
-          title: `本次新采集 ${a.signal}${a.isolation_id ? "（批次 " + a.isolation_id + "）" : ""} 关联核验证据`,
+          title: `本次新采集 ${a.signal}${alertIso ? "（批次 " + alertIso + "）" : ""} 关联核验证据`,
           resource_id: a.resource_id,
           signal: a.signal,
-          isolation_id: a.isolation_id || undefined,
+          isolation_id: alertIso || undefined,
           available: true
         };
         const opt = document.createElement("option");
@@ -1310,7 +1400,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         sel.value = newUuid;
         manWrap.classList.add("hidden");
         document.getElementById("mResErr").textContent = "";
-        toast(`已采集并登记本次关联证据 ${newUuid}（${expectedKind}${a.isolation_id ? " · " + a.isolation_id : ""}），已自动回选`, "ok");
+        toast(`已采集并登记本次关联证据 ${newUuid}（${expectedKind}${alertIso ? " · " + alertIso : ""}），已自动回选`, "ok");
       };
     }
 
@@ -1323,6 +1413,10 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       const ok = guardWrite("ops.alert.resolve", a.resource_id, ["SECURITY_ADMIN","TECHNICAL"], ()=>{
         if(!reason){ lastErr = "422：结案原因去空白后不可为空"; return { status:422, msg:lastErr }; }
         if(isHighRisk){
+          if(requiresIsoBatch && !alertIso){
+            lastErr = "422 MISSING_ISOLATION_BATCH：当前 RESOURCE_RESET_FAILED 告警缺少非空 isolation_id 批次字段，禁止凭旧证据或无批次证据结案，请重新加载告警补齐批次";
+            return { status:422, msg:lastErr };
+          }
           const sel = document.getElementById("mEvSel");
           evId = (sel.value === "__MANUAL__" ? document.getElementById("mEvId").value : sel.value).trim();
           if(!UUID_RE.test(evId)){ lastErr = "422：高危告警 resolution_evidence_refs 必须为合法 UUID 格式"; return { status:422, msg:lastErr }; }
@@ -1333,10 +1427,13 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
             lastErr = `422 EVIDENCE_NOT_RELATED：证据(${rec.kind} · ${rec.resource_id})与当前高危告警(${a.signal} · ${a.resource_id}，要求 ${expectedKind})不相关，拒绝结案！`;
             return { status:422, msg:lastErr };
           }
-          // R3-P1-2 FIXED: Enforce current isolation batch match on RESOURCE_RESET_FAILED!
-          if(a.isolation_id && rec.isolation_id !== a.isolation_id){
-            lastErr = `422 EVIDENCE_NOT_RELATED：证据归属历史隔离批次 ${rec.isolation_id || "未知"}，与本次复发告警隔离批次 ${a.isolation_id} 不一致，禁止用上一轮复位证据关闭本次复发单！`;
-            return { status:422, msg:lastErr };
+          // R3-P1-2 FIXED: Both alert isolation_id and evidence isolation_id MUST be non-empty and strictly equal!
+          if(requiresIsoBatch){
+            const evIso = getValidIsoId(rec);
+            if(!evIso || evIso !== alertIso){
+              lastErr = `422 EVIDENCE_NOT_RELATED：证据隔离批次 ${evIso || "缺失"} 与本次告警隔离批次 ${alertIso} 不一致，禁止用上一轮或无批次复位证据关闭本次复发单！`;
+              return { status:422, msg:lastErr };
+            }
           }
         }
         return null;
@@ -1384,11 +1481,10 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       const ok = guardWrite("ops.operation.replay", `${d.entry_type.toLowerCase()}:${d.id}`, ["SECURITY_ADMIN","TECHNICAL"], ()=>{
         if(d.status === "COMPLETED" || d.delivery_acked){ lastErr = "409 ALREADY_COMPLETED：该条目已完成/ACKED，仅可查回执严禁重发"; return { status:409, msg:lastErr }; }
         if(d.status === "IN_FLIGHT"){ lastErr = "409 IN_FLIGHT_DUPLICATE：该条目已有在途重放作业，禁止重复提交"; return { status:409, msg:lastErr }; }
+        // R4-P2-2: Shared strict expected_version validation (Outbox non-zero -> unambiguous 422 SCOPE_VERSION_UNSUPPORTED!)
+        const verErr = validateExpectedVersion(rawVer, d.version, { mustBeZero: d.entry_type === "OUTBOX_DEAD" });
+        if(verErr){ lastErr = verErr.msg; return verErr; }
         if(!reason){ lastErr = "422：reason 去空白后不可为空"; return { status:422, msg:lastErr }; }
-        if(!/^\d+$/.test(rawVer)){ lastErr = `422 INVALID_EXPECTED_VERSION：expected_version 必须为非负整数（收到 ${rawVer || "空"}）`; return { status:422, msg:lastErr }; }
-        const verNum = Number(rawVer);
-        if(d.entry_type === "OUTBOX_DEAD" && verNum !== 0){ lastErr = `422/409 VERSION_MISMATCH：纯 Outbox event_ids 重放要求 expected_version = 0（收到 ${verNum}）`; return { status:409, msg:lastErr }; }
-        if(verNum !== d.version){ lastErr = `409 VERSION_CONFLICT：期望版本 ${verNum} 与当前对象版本 v${d.version} 不一致`; return { status:409, msg:lastErr }; }
         return null;
       });
       if(!ok){ document.getElementById("mRepErr").textContent = lastErr || "提交已被拦截。"; return; }
@@ -1412,6 +1508,14 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   function openReplayReceiptModal(itemId, btn){
     const d = st.dlqItems.find(x=>x.id===itemId);
     if(!d) return;
+    // R4-P1-1: Enforce identical op045 authorization (original requester with active permission OR SECURITY_ADMIN); unauthorized -> 404 with ZERO leaked job/evidence refs!
+    if(!canViewCompletedReceipt(d)){
+      openModal(`回执不可见（op045 · 404）`, `
+        <div class="banner b-err" style="margin:0;"><strong>404 OPERATION_NOT_FOUND</strong><span>依据 <span class="mono">op045</span> 权限隔离红线，仅仍有权的原请求人或 <span class="mono">SECURITY_ADMIN</span> 可查看该完成作业号与证据引用；当前条目已完成${d.delivery_acked?"（ACKED）":""}，严禁重复发起重放。</span></div>
+      `, `<button type="button" class="btn btn-brand btn-sm" id="mOk">关闭</button>`, btn);
+      document.getElementById("mOk").onclick = closeModal;
+      return;
+    }
     openModal(`只读完成回执 · ${d.id}`, `
       <div class="banner b-ok" style="margin:0;"><span><strong>已完成（禁重复提交）：</strong>该条目已完成独立证据落盘${d.delivery_acked?"且下游已 ACKED（严禁重发）":""}，仅允许查看回执。</span></div>
       <div class="kv"><span class="kv-k">目标标识</span><span class="kv-v mono">${esc(d.id)}</span></div>
@@ -1489,7 +1593,8 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   function bind(){
     document.getElementById("roleSelect").onchange = (e)=>{
       st.role = e.target.value;
-      // R2-P2-4 (P1): Immediately clear residual filters & cached query inputs when switching role!
+      // R2-P2-4 (P1): Immediately clear previous role's toasts, open modal, and residual filter inputs BEFORE rendering!
+      clearTransientUi();
       clearAudF(false);
       clearAlertF(false);
       applyRoleNavGuards(true);
@@ -1513,6 +1618,12 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     document.getElementById("btnClearAudF").onclick = ()=>clearAudF(true);
 
     document.getElementById("btnPollRefresh").onclick = ()=>{
+      // R4-P2-1: On 503 failure, NEVER advance last_poll_at or claim latest projection was read!
+      if(st.uiState === "FAULT_503"){
+        toast(`503 依赖故障：读取 op118/119 失败，已保留上次成功同步时刻（${st.cancel.last_poll_at}）`, "err");
+        renderCancel();
+        return;
+      }
       st.cancel.last_poll_at = isoNow();
       toast("已手动读取 op118 / op119 最新投影（op067 SSE 延至 V1.1）", "ok");
       renderCancel();
@@ -1545,11 +1656,14 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     document.getElementById("qaTriggerRecurrence").onclick = ()=>{
       const prev = st.alerts.find(a=>a.state==="RESOLVED"); if(!prev) return;
       const nid = `alt-20261229-${st.seq}`;
-      const newIso = prev.isolation_id ? `iso-${st.seq}` : undefined;
+      const newIso = prev.signal === "RESOURCE_RESET_FAILED" ? `iso-${st.seq}` : undefined;
+      const baseTitle = prev.title.replace(/（[^）]*）/g, "").trim();
       const trc = addAudit("ops.alert.raised", prev.resource_id, `故障复发新建关联告警 ${nid}${newIso?"（批次 "+newIso+"）":""}（前单 ${prev.id} 保持 RESOLVED 不可变）`);
       st.alerts.unshift({
-        id: nid, signal: prev.signal, isolation_id: newIso, dedup_key: newIso ? `${prev.resource_id}:iso:${newIso}` : `${prev.dedup_key}:r${st.seq}`,
-        title: `${prev.title.replace(/（历史已结案单.*）/,"")}（复发新建关联单${newIso?" · 批次 "+newIso:""}）`,
+        id: nid, signal: prev.signal, isolation_id: newIso,
+        related_run_ids: Array.isArray(prev.related_run_ids) ? prev.related_run_ids.slice() : [],
+        dedup_key: newIso ? `${prev.resource_id}:iso:${newIso}` : `${prev.dedup_key}:r${st.seq}`,
+        title: `${baseTitle}（复发新建关联单${newIso?" · 批次 "+newIso:""}）`,
         severity: prev.severity, state: "OPEN", version: 1, resource_id: prev.resource_id, trace_id: trc, owner: null,
         previous_alert_id: prev.id, evidence_refs: [],
         history_refs: [
