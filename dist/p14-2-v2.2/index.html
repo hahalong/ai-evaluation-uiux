@@ -158,8 +158,9 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       <option value="PRJ-B">项目乙：座舱视觉感知评测（测跨项目脱敏）</option>
     </select>
     <select id="roleSelect" class="top-sel" aria-label="切换登录身份">
-      <option value="TECHNICAL">技术运维（TECHNICAL）</option>
-      <option value="EVALUATOR">评测负责人（EVALUATOR）</option>
+      <option value="TECHNICAL">技术运维（TECHNICAL · 共享池+自用）</option>
+      <option value="EVALUATOR">评测负责人（EVALUATOR · 可自登私有设备）</option>
+      <option value="SECURITY_ADMIN">安全管理员（可选平台兜底治理）</option>
       <option value="INDEPENDENT_VERIFIER">独立核验人（非原持有人）</option>
       <option value="MANUAL_OPERATOR">人工指派操作员（原持有人）</option>
       <option value="AUDITOR">只读审计员（AUDITOR · D-02）</option>
@@ -419,6 +420,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           env_ver: "env-8295-v3.2 (sha256:9f4a...11c0)",
           initial_state_hash: "sha256:init-hil03-clean",
           scarce_booking: true,
+          ownership_scope: "SHARED_POOL",
           state: "LEASED",
           epoch: 4,
           iso_id: null,
@@ -438,6 +440,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           env_ver: "env-8295-v3.2 (sha256:9f4a...11c0)",
           initial_state_hash: "sha256:init-hil04-clean",
           scarce_booking: true,
+          ownership_scope: "SHARED_POOL",
           state: "QUARANTINED",
           epoch: 1,
           iso_id: "iso-20261229-001",
@@ -457,6 +460,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           env_ver: "env-web-chrome-v1.8 (sha256:3c22...8a71)",
           initial_state_hash: "sha256:init-web07-clean",
           scarce_booking: false,
+          ownership_scope: "PROJECT_PRIVATE",
           state: "AVAILABLE",
           epoch: 2,
           iso_id: null,
@@ -568,7 +572,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     const leasedN = st.resources.filter(r=>r.state==="LEASED").length;
     const quarN = st.resources.filter(r=>r.state==="QUARANTINED").length;
     document.getElementById("cntRes").textContent = String(st.resources.length);
-    document.getElementById("btnOpenReg").classList.toggle("hidden", st.role !== "TECHNICAL");
+    document.getElementById("btnOpenReg").classList.toggle("hidden", st.role !== "TECHNICAL" && st.role !== "EVALUATOR");
 
     document.getElementById("resKpis").innerHTML = `
       <div class="kpi-card"><div class="kpi-lbl">空闲可领（AVAILABLE）</div><div class="kpi-val" style="color:var(--ok);">${availN}</div><div class="kpi-foot">已通过初态哈希核验</div></div>
@@ -627,13 +631,15 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       wrap.innerHTML = `<div class="empty-box"><h4>当前筛选条件下无匹配资源</h4><button type="button" class="btn btn-brand btn-sm" data-act="clear-res-f">清空筛选</button></div>`;
       return;
     }
-    const isOps = st.role === "TECHNICAL";
+    const isOps = st.role === "TECHNICAL" || st.role === "SECURITY_ADMIN";
     wrap.innerHTML = `<div class="record-list">${rows.map(r=>{
       const ps = projectStateForResource(r);
+      const isPriv = r.ownership_scope === "PROJECT_PRIVATE";
       return `<article class="record-card" data-res-id="${r.id}">
         <div class="record-top">
           <div class="record-badges">
             ${stateTag(ps.displayState)}
+            <span class="tag ${isPriv?"t-teal":"t-info"}">${isPriv?"项目私有 PROJECT_PRIVATE":"跨项目共享 SHARED_POOL"}</span>
             <span class="tag t-info mono">epoch=${r.epoch}</span>
             <span class="tag t-gray">${r.scarce_booking?"稀缺排期 · 强制预约":"普通沙箱 · FIFO"}</span>
             ${r.iso_id ? `<span class="tag t-crit mono">隔离号：${esc(r.iso_id)}</span>` : ""}
@@ -646,7 +652,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           ${ps.masked ? "当前由其他项目独占使用（LEASED_OTHER · 已严格隐藏占用方项目与任务信息）" : (r.owner_task ? `当前占用任务：<span class="mono">${esc(r.owner_task)}</span>` : "当前无占用任务")}
         </div>
         <div class="record-actions">
-          ${isOps && r.state === "QUARANTINED" ? `<button type="button" class="btn btn-brand btn-sm" data-act="open-reset" data-id="${r.id}">独立核验复位放行（T8 · op044 RESET）</button>` : ""}
+          ${(isOps || (isPriv && st.role === "EVALUATOR")) && r.state === "QUARANTINED" ? `<button type="button" class="btn btn-brand btn-sm" data-act="open-reset" data-id="${r.id}">${isPriv && st.role === "EVALUATOR" ? "触发自动连通与初态核验放行（T8）" : "独立核验复位放行（T8 · op044 RESET）"}</button>` : ""}
           ${isOps && r.state !== "QUARANTINED" ? `<button type="button" class="btn btn-danger btn-sm" data-act="isolate-res" data-id="${r.id}">主动隔离（T7/T6 · op044 ISOLATE）</button>` : ""}
         </div>
       </article>`;
@@ -837,31 +843,53 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   }
 
   function openRegisterModal(trig){
+    const defScope = st.role === "EVALUATOR" ? "PROJECT_PRIVATE" : "SHARED_POOL";
     openModal("登记受控资源（POST /api/v1/resources · op066）", `
-      <div class="record-meta">D1.1 裁决：三证齐全登记 201 后必先落 <strong>QUARANTINED（epoch=1）</strong>，经独立核验复位 T8 才放行 AVAILABLE。</div>
-      <div class="field"><label for="mRegKey">物理唯一标识（resource_key）</label><input id="mRegKey" class="input mono" value="HIL-05"/></div>
-      <div class="field"><label for="mRegKind">资源类型</label><select id="mRegKind" class="select"><option value="PHYSICAL_BENCH">稀缺物理台架（强制预约）</option><option value="BROWSER_SANDBOX">普通浏览器沙箱（合格 FIFO）</option></select></div>
+      <div class="record-meta">2026-12-29 裁决：<strong>PROJECT_PRIVATE</strong>（项目私有自用）允许评测负责人/授权成员自助登记且仅本项目可用；<strong>SHARED_POOL</strong>（跨项目共享）仅技术运维可登记。新登记 201 必先落 <strong>QUARANTINED（epoch=1）</strong>。</div>
+      <div class="field"><label for="mRegScope">资源归属级别（ownership_scope）</label>
+        <select id="mRegScope" class="select">
+          <option value="PROJECT_PRIVATE" ${defScope==="PROJECT_PRIVATE"?"selected":""}>PROJECT_PRIVATE（项目私有 / 自用设备，仅本项目可用）</option>
+          <option value="SHARED_POOL" ${defScope==="SHARED_POOL"?"selected":""}>SHARED_POOL（跨项目共享池，仅技术运维可登记）</option>
+        </select>
+      </div>
+      <div class="field"><label for="mRegKey">唯一标识（resource_key / 逻辑别名）</label><input id="mRegKey" class="input mono" value="HIL-05"/></div>
+      <div class="field"><label for="mRegKind">受控设备/环境类型（4 类）</label>
+        <select id="mRegKind" class="select">
+          <option value="PHYSICAL_BENCH">① 物理硬件台架 / 真机（PHYSICAL_BENCH · 稀缺排期）</option>
+          <option value="BROWSER_SANDBOX">② 独占网页账号 + 浏览器沙箱（BROWSER_SANDBOX · FIFO · 双侧清理）</option>
+          <option value="SIMULATION_ENV">③ 单机独占仿真环境（SIMULATION_ENV · FIFO · 快照重建）</option>
+          <option value="SNAPSHOT_DATASTORE">④ 独占测试数据源/快照库（SNAPSHOT_DATASTORE · 与主环境合为一实体）</option>
+        </select>
+      </div>
       <div class="field"><label for="mRegEnv">固定环境版本引用（environment VersionRef）</label><input id="mRegEnv" class="input mono" value="env-8295-v3.2 (sha256:9f4a...11c0)"/></div>
-      <label class="check-row"><input type="checkbox" id="mRegProofs" checked/><span>三项准入证明已齐备（隔离能力 + 复位脚本 + 初态哈希）</span></label>
+      <label class="check-row"><input type="checkbox" id="mRegProofs" checked/><span>已按所选设备类型备齐对应准入项（网关/凭据引用/复位或双侧清理脚本/初态哈希，无明文口令或自证）</span></label>
       <div id="mRegErr" class="field-err" role="alert"></div>
     `, `<button type="button" class="btn btn-sm" id="mCancel">取消</button><button type="button" class="btn btn-brand btn-sm" id="mOk">登记并落隔离（201）</button>`, trig);
     document.getElementById("mCancel").onclick = closeModal;
     document.getElementById("mOk").onclick = ()=>{
+      const scope = document.getElementById("mRegScope").value;
       const key = document.getElementById("mRegKey").value.trim();
       const kind = document.getElementById("mRegKind").value;
       const env = document.getElementById("mRegEnv").value.trim();
       const okProof = document.getElementById("mRegProofs").checked;
-      if(!key || !env || !okProof){ document.getElementById("mRegErr").textContent = "缺物理标识、固定环境版本或任一准入证明，拒绝登记（422）。"; return; }
-      if(st.resources.some(r=>r.key===key)){ document.getElementById("mRegErr").textContent = "409 RESOURCE_CONFLICT：该物理标识已登记且内容冲突。"; return; }
+      if(st.role === "EVALUATOR" && scope === "SHARED_POOL"){ document.getElementById("mRegErr").textContent = "403 FORBIDDEN：评测负责人仅可登记 PROJECT_PRIVATE（项目私有自用设备），跨项目共享池须由技术运维登记。"; return; }
+      if(!key || !env || !okProof){ document.getElementById("mRegErr").textContent = "缺唯一标识、固定环境版本或对应类型准入项，拒绝登记（422）。"; return; }
+      if(st.resources.some(r=>r.key===key)){ document.getElementById("mRegErr").textContent = "409 RESOURCE_CONFLICT：该标识已登记且内容冲突。"; return; }
+      const names = {
+        PHYSICAL_BENCH: `受控物理台架 ${key}`,
+        BROWSER_SANDBOX: `独占网页账号沙箱 ${key}`,
+        SIMULATION_ENV: `单机独占仿真环境 ${key}`,
+        SNAPSHOT_DATASTORE: `独占基线快照库 ${key}`
+      };
       st.resources.unshift({
-        id: `res-${key.toLowerCase()}`, key, kind,
-        name: kind==="PHYSICAL_BENCH" ? `受控物理台架 ${key}（新登记待核验）` : `受控浏览器沙箱 ${key}（新登记待核验）`,
+        id: `res-${key.toLowerCase()}`, key, kind, ownership_scope: scope,
+        name: `${names[kind]}（${scope==="PROJECT_PRIVATE"?"项目私有自用":"跨项目共享"} · 待首检放行）`,
         env_ver: env, initial_state_hash: `sha256:init-${key.toLowerCase()}`,
-        scarce_booking: kind==="PHYSICAL_BENCH", state: "QUARANTINED", epoch: 1, iso_id: `iso-reg-${st.seq++}`,
+        scarce_booking: kind==="PHYSICAL_BENCH" && scope==="SHARED_POOL", state: "QUARANTINED", epoch: 1, iso_id: `iso-reg-${st.seq++}`,
         owner_project: null, owner_task: null, capabilities: ["registered_verified"]
       });
       closeModal();
-      toast(`201 已登记 ${key}，按 D1.1 裁决强制落 QUARANTINED（epoch=1），需 T8 独立复位放行`, "ok");
+      toast(`201 已登记 ${key}（${scope}），强制落 QUARANTINED（epoch=1），需 T8 核验放行`, "ok");
       renderAll();
     };
   }

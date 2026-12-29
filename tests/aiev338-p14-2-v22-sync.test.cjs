@@ -30,7 +30,10 @@ test("AIEV-338 / AIEV-163：P14-2 受控设备与独占环境资源池（V2.2-co
   assert.ok(prdHtml.includes("browser_closed") && prdHtml.includes("session_cleared"), "prd-v2.2.html 应包含网页双侧清理字段");
   assert.ok(prdHtml.includes("cleanup_evidence_ids"), "prd-v2.2.html 应写全 op087 的 cleanup_evidence_ids");
   assert.ok(prdHtml.includes("ACKNOWLEDGED"), "prd-v2.2.html AC18 应保留 ACKNOWLEDGED 原告警态");
-  assert.equal((prdHtml.match(/<svg\b/g) || []).length, 5, "prd-v2.2.html 应内嵌 5 张矢量 SVG 架构与状态图");
+  assert.equal((prdHtml.match(/<svg\b/g) || []).length, 6, "prd-v2.2.html 应内嵌 6 张矢量 SVG（含四泳道端到端流程图）");
+  for (const kw of ["PROJECT_PRIVATE", "SHARED_POOL", "PHYSICAL_BENCH", "BROWSER_SANDBOX", "SIMULATION_ENV", "SNAPSHOT_DATASTORE", "可选的平台兜底治理角色"]) {
+    assert.ok(prdHtml.includes(kw), `prd-v2.2.html 缺少 2026-12-29 增补要素 ${kw}`);
+  }
 
   for (let i = 1; i <= 16; i++) {
     const op = `P142-ACT-${String(i).padStart(2, "0")}`;
