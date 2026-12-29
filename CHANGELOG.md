@@ -6,6 +6,12 @@
   1. **图文细化 PRD（`dist/p15-v1.2/prd-v1.2.html`）**：内置 6 张同步瘦身的高清矢量 SVG 图（含 3 张五泳道流程图），完整展开 18 项契约与 26 条可筛选验收矩阵，恢复 `SCORER_UNAVAILABLE` 并清除全部转义残留。
   2. **高保真产品 UI/UX 原型（`dist/p15-v1.2/index.html`）**：修复取消 `202` 先显中间态 `CANCEL_REQUESTED`（`R2-P1-1`）、恢复 `SCORER_UNAVAILABLE`（`R2-P1-2`）、深链跳 `/audit` 清残留筛选（`R2-P2-3`）、`EVALUATOR` 屏蔽全局 `/operations`（`R2-P2-4`）、`RECONCILE` 失败清核清中占位（`R2-P2-5`），落地顶部置顶未认领 `CRITICAL` 红标与高危 3 类 / 非高危 5 类分级结案；29 项 Headless Chrome 断言与 6 档视口 `0 px` 溢出全通过。
   3. **基线文档与回归测试**：同步归档 `docs/p15-v1.2/` 3 份洁净 Markdown 并更新 `tests/aiev336-p15-v12-sync.test.cjs`，全量既有测试通过。
+## 2026-12-29 · AIEV-338 / AIEV-163 · P14-2 受控设备与独占环境资源池（4.30 减法终版 · V2.2-slim）图文 PRD 与高保真 UI/UX 原型
+
+- 依据龙海燕 2026-12-29 4.30 必要性减法裁决（保留两级归属 `PROJECT_PRIVATE / SHARED_POOL` 与 3 份合同增量；砍 `op111` 延签与人工 `T4`、砍排期/独立 FIFO 队列覆写 `D1.1`、砍 `DRAIN`、砍 `FE08↔FE18` 跨页状态机、砍 `op066` 内嵌 P01 写表单改新标签跳 P01 刷新、砍 `SNAPSHOT_DATASTORE` 独立类型、合并 FE18 为统一台账、砍独立 `resource_usage_log` 复用租约表、砍 `op076` 定制游标、`AUDITOR` 延至 V1.1），更新 `P14-2` 独立图文细化 PRD 与高保真产品 UI/UX 原型（位于独立分支/PR，未合入 `main`）：
+  1. **图文细化 PRD（`dist/p14-2-v2.2/prd-v2.2.html`）**：内置 7 张同步精简后的高清矢量 SVG 图，完整展开 16 项真实 OpenAPI 契约（保留稳定编号，延期项清晰标注）与 23 条可筛选验收矩阵，新增 4.30 减法裁决落地台账与 3 份 OpenAPI 合同增量清单。
+  2. **高保真产品 UI/UX 原型（`dist/p14-2-v2.2/index.html`）**：FE18 合并为统一受控资源台账（行内展开租约投影与连接器详情）；`op066` 收口为 3 类设备并支持空态新标签跳 P01 新建后刷新；人工页展示 `2–4h TTL` + 15 分钟到期提醒 + 提前终止直走 `op087 → T6`；31 项 Headless Chrome 断言与 6 档视口 `0 px` 溢出全通过，双向直链图文 PRD。
+  3. **基线文档与回归测试**：同步归档 `docs/p14-2-v2.2/`（细化 PRD 与 16 项操作/23 条验收矩阵 Markdown），更新 `tests/aiev338-p14-2-v22-sync.test.cjs`，全量既有测试通过。
 
 ## 2026-12-27 · AIEV-281 · P14 预算与成本（V2.6-R2）三种项目级管理模式双基线送审同步（待终审）
 

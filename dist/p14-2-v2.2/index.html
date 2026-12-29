@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>P14-2 受控设备与独占环境资源池｜4.30 减法终版高保真 UI/UX 原型（V2.2-slim）</title>
+<style>
+:root{
+  --bg:#f4f7f9;--card:#ffffff;--surface-2:#f8fafc;--text:#0f172a;--muted:#475569;--subtle:#64748b;
+  --border:#e2e8f0;--border-strong:#cbd5e1;
+  --brand:#0f766e;--brand-h:#115e59;--brand-l:#f0fdfa;--brand-b:#99f6e4;
+  --ok:#059669;--ok-bg:#ecfdf5;--ok-b:#a7f3d0;
+  --warn:#b45309;--warn-bg:#fffbeb;--warn-b:#fde68a;
+  --err:#dc2626;--err-bg:#fef2f2;--err-b:#fecaca;
+  --info:#1d4ed8;--info-bg:#eff6ff;--info-b:#bfdbfe;
+  --purple:#6d28d9;--purple-bg:#f5f3ff;--purple-b:#ddd6fe;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:13.5px;line-height:1.55;overflow-x:clip;}
+button,input,select,textarea{font-family:inherit;font-size:12.5px;max-width:100%;}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #2563eb;outline-offset:2px;}
+.mono{font-family:var(--mono);font-size:11.8px;overflow-wrap:anywhere;}
+
+.topbar{position:sticky;top:0;z-index:40;background:#0f172a;color:#f8fafc;border-bottom:1px solid #1e293b;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.brand-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;}
+.brand-mark{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#0d9488,#2563eb);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11.5px;color:#fff;flex:0 0 auto;}
+.brand-name{font-weight:700;font-size:14.5px;}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;}
+.pill-teal{background:#115e59;color:#ccfbf1;}
+.top-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;}
+.top-sel{padding:5px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#f8fafc;min-width:0;max-width:340px;}
+.prd-nav-link{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:7px;background:#0f766e;color:#fff;text-decoration:none;font-size:12px;font-weight:600;border:1px solid #0d9488;white-space:nowrap;}
+.prd-nav-link:hover{background:#115e59;}
+
+.tabs{background:#fff;border-bottom:1px solid var(--border);padding:8px 18px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.tab-btn{padding:7px 13px;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:6px;}
+.tab-btn:hover{background:var(--surface-2);color:var(--text);}
+.tab-btn.active{background:var(--brand-l);color:var(--brand);border-color:var(--brand-b);}
+.tab-cnt{font-size:11px;padding:1px 6px;border-radius:999px;background:#e2e8f0;color:#334155;font-weight:700;}
+.tab-btn.active .tab-cnt{background:#ccfbf1;color:#115e59;}
+
+.wrap{max-width:1280px;margin:0 auto;padding:16px 18px 56px;}
+.view{display:none;}
+.view.active{display:block;}
+
+.zero-strip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 13px;border-radius:9px;background:var(--brand-l);border:1px solid var(--brand-b);color:#115e59;font-size:12.2px;margin-bottom:12px;}
+.banner{padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:12.8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid transparent;}
+.b-err{background:var(--err-bg);border-color:var(--err-b);color:#991b1b;}
+.b-warn{background:var(--warn-bg);border-color:var(--warn-b);color:#92400e;}
+.b-ok{background:var(--ok-bg);border-color:var(--ok-b);color:#065f46;}
+.b-info{background:var(--info-bg);border-color:var(--info-b);color:#1e40af;}
+
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(15,23,42,.03);min-width:0;}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;}
+.card-title{margin:0;font-size:15px;font-weight:700;}
+.card-sub{margin:3px 0 0;font-size:12px;color:var(--subtle);}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:13px 15px;box-shadow:0 1px 2px rgba(15,23,42,.03);min-width:0;}
+.kpi-lbl{font-size:12px;color:var(--subtle);}
+.kpi-val{font-size:22px;font-weight:800;margin-top:3px;}
+.kpi-foot{font-size:11.5px;color:var(--subtle);margin-top:3px;}
+
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11.2px;font-weight:600;white-space:nowrap;border:1px solid transparent;}
+.t-crit{background:var(--err-bg);color:var(--err);border-color:var(--err-b);}
+.t-warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-b);}
+.t-ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-b);}
+.t-info{background:var(--info-bg);color:var(--info);border-color:var(--info-b);}
+.t-teal{background:var(--brand-l);color:var(--brand);border-color:var(--brand-b);}
+.t-purple{background:var(--purple-bg);color:var(--purple);border-color:var(--purple-b);}
+.t-gray{background:#f1f5f9;color:#475569;border-color:#e2e8f0;}
+
+.btn{padding:6px 12px;border-radius:7px;border:1px solid var(--border-strong);background:#fff;cursor:pointer;font-weight:600;color:var(--text);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.btn:hover:not(:disabled){background:var(--surface-2);}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-brand{background:var(--brand);border-color:var(--brand);color:#fff;}
+.btn-brand:hover:not(:disabled){background:var(--brand-h);}
+.btn-info{background:var(--info);border-color:var(--info);color:#fff;}
+.btn-danger{background:var(--err);border-color:var(--err);color:#fff;}
+.btn-sm{padding:4px 9px;font-size:12px;}
+.op-hint{font-family:var(--mono);font-size:10.8px;color:var(--subtle);font-weight:500;}
+
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;}
+.subtab-btn{padding:5px 10px;border-radius:7px;border:1px solid var(--border);background:#fff;color:var(--muted);font-weight:600;cursor:pointer;}
+.subtab-btn.active{background:#0f172a;color:#fff;border-color:#0f172a;}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;}
+.input,.select,.textarea{padding:6px 10px;border:1px solid var(--border-strong);border-radius:7px;background:#fff;color:var(--text);}
+.textarea{width:100%;min-height:60px;resize:vertical;}
+
+.record-list{display:flex;flex-direction:column;gap:10px;}
+.record-card{border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px;min-width:0;}
+.record-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.record-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.record-title{font-weight:700;font-size:13.8px;overflow-wrap:anywhere;}
+.record-meta{font-size:12.2px;color:var(--muted);overflow-wrap:anywhere;}
+.record-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+
+.step-box{border:1px solid var(--border);border-radius:10px;padding:13px;background:var(--surface-2);display:flex;flex-direction:column;gap:7px;min-width:0;}
+.step-box h4{margin:0;font-size:13.2px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}
+
+.check-row{display:flex;align-items:center;gap:8px;font-size:12.6px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;}
+.skeleton{background:linear-gradient(90deg,#e2e8f0 25%,#f1f5f9 50%,#e2e8f0 75%);background-size:200% 100%;height:62px;border-radius:9px;animation:shimmer 1.2s infinite;margin-bottom:10px;}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.empty-box{text-align:center;padding:24px 16px;border:1px dashed var(--border-strong);border-radius:10px;background:var(--surface-2);}
+.empty-box h4{margin:0 0 6px;font-size:14px;}
+.empty-box p{margin:0 0 10px;font-size:12.4px;color:var(--subtle);}
+
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:80;padding:14px;}
+.modal-bg.open{display:flex;}
+.modal-box{background:#fff;border-radius:12px;max-width:580px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);border:1px solid var(--border);}
+.modal-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.modal-head h3{margin:0;font-size:15px;}
+.modal-body{padding:14px 16px;display:flex;flex-direction:column;gap:10px;}
+.modal-foot{padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field label{font-size:12px;font-weight:600;color:var(--muted);}
+.field-err{font-size:12px;color:var(--err);font-weight:600;}
+.readonly-resolve{padding:9px 11px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12px;color:#334155;}
+
+.toast-wrap{position:fixed;right:14px;bottom:14px;z-index:90;display:flex;flex-direction:column;gap:8px;width:390px;max-width:calc(100vw - 28px);pointer-events:none;}
+.toast{pointer-events:auto;background:#0f172a;color:#f8fafc;border-radius:9px;padding:10px 13px;font-size:12.5px;border-left:4px solid #0d9488;box-shadow:0 8px 24px rgba(15,23,42,.22);overflow-wrap:anywhere;}
+.toast.ok{border-left-color:#22c55e;} .toast.err{border-left-color:#ef4444;} .toast.warn{border-left-color:#f59e0b;}
+
+details.qa-panel{margin-top:24px;border:1.5px dashed #94a3b8;border-radius:12px;background:#f8fafc;padding:12px 16px;}
+details.qa-panel summary{cursor:pointer;font-weight:700;font-size:13px;color:#334155;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+details.qa-panel summary::-webkit-details-marker{display:none;}
+.qa-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed #cbd5e1;align-items:center;}
+.qa-note{font-size:11.8px;color:var(--subtle);margin-top:8px;}
+.hidden{display:none!important;}
+
+@media(max-width:1024px){.grid-4,.grid-3{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:720px){
+  .grid-4,.grid-3,.grid-2{grid-template-columns:1fr;}
+  .topbar,.tabs,.wrap{padding-left:12px;padding-right:12px;}
+  .top-sel{max-width:100%;width:100%;}
+  .tab-btn{flex:1 1 calc(50% - 6px);justify-content:center;font-size:12px;padding:7px 8px;}
+  .btn{white-space:normal;text-align:left;overflow-wrap:anywhere;}
+}
+@media(max-width:380px){.tab-btn{flex:1 1 100%;}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-row">
+    <span class="brand-mark" aria-hidden="true">R+</span>
+    <span class="brand-name">AI 评测平台 · 受控设备与独占环境资源池</span>
+    <span class="pill pill-teal">P14-2 · AIEV-163 · V2.2-slim</span>
+  </div>
+  <div class="top-controls">
+    <select id="projSelect" class="top-sel" aria-label="切换当前项目视角">
+      <option value="PRJ-A">项目甲：车载语音大模型评测</option>
+      <option value="PRJ-B">项目乙：座舱视觉感知评测（测跨项目隔离）</option>
+    </select>
+    <select id="roleSelect" class="top-sel" aria-label="切换登录身份">
+      <option value="TECHNICAL">技术运维（共享池+私有）</option>
+      <option value="EVALUATOR">评测负责人（可自登本项目私有设备）</option>
+      <option value="SECURITY_ADMIN">安全管理员（可选平台兜底治理）</option>
+      <option value="INDEPENDENT_VERIFIER">独立核验人（已获本次清理核验授权）</option>
+      <option value="MANUAL_OPERATOR">人工指派操作员（当前受控租约持有人）</option>
+    </select>
+    <a class="prd-nav-link" href="./prd-v2.2.html">阅读 P14-2 图文 PRD ↗</a>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="P14-2 受控资源路由导航">
+  <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="fe18">
+    <span>统一受控资源台账</span>
+    <span class="tab-cnt" id="cntRes">0</span>
+  </button>
+  <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="fe08">
+    <span>跨项目互斥与三步派发门控</span>
+    <span class="tab-cnt" id="cntGate">3</span>
+  </button>
+  <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="cleanup">
+    <span>独立清理核验与网页双侧清理</span>
+    <span class="tab-cnt" id="cntClean">0</span>
+  </button>
+  <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="manual">
+    <span>人工 2-4h 租期、防脑裂与租约时段</span>
+    <span class="tab-cnt" id="cntLog">0</span>
+  </button>
+</nav>
+
+<main class="wrap">
+  <div class="zero-strip">
+    <strong>方案 B 实时不变量核验（V1 轻量互斥 · 零设备计费）：</strong>
+    <span>设备 EVT-01：<strong>0</strong></span> ｜
+    <span>设备账单：<strong>0</strong></span> ｜
+    <span>EV13：<strong>0</strong></span> ｜
+    <span>全平台单物理台架活跃租约上限：<strong>≤ 1</strong></span>
+  </div>
+
+  <div id="globalBanners" aria-live="polite"></div>
+
+  <!-- VIEW 1: FE18 资源台账与隔离复位 -->
+  <section class="view active" id="view-fe18" role="tabpanel" aria-label="受控资源与隔离台账">
+    <div class="grid-4" id="resKpis"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">统一受控资源台账（4.30 合并单视图 · 标准分页）</h2>
+          <p class="card-sub">接口 <span class="mono">GET /api/v1/resources (op076 · 后端保留 view 兼容)</span> · 支持按状态与归属筛选，行内展开查看当前租约与受控连接器详情；新登记（<span class="mono">op066</span>）必落 <span class="mono">QUARANTINED</span>，经 <span class="mono">op044 RESET</span> 放行；他项目占用脱敏为 <span class="mono">LEASED_OTHER</span></p>
+        </div>
+        <div class="record-actions">
+          <button type="button" class="btn btn-brand btn-sm" id="btnOpenReg" title="POST /api/v1/resources (op066)">登记受控设备</button>
+        </div>
+      </div>
+
+      <div class="toolbar" style="justify-content:space-between;">
+        <div class="record-actions">
+          <select id="fResState" class="select" aria-label="按资源状态筛选">
+            <option value="ALL">全部状态</option>
+            <option value="AVAILABLE">AVAILABLE（空闲可领）</option>
+            <option value="LEASED">LEASED / LEASED_OTHER（占用中）</option>
+            <option value="QUARANTINED">QUARANTINED（维护隔离）</option>
+          </select>
+          <select id="fResScope" class="select" aria-label="按归属级别筛选">
+            <option value="ALL">全部归属（共享池 + 本项目私有）</option>
+            <option value="SHARED_POOL">跨项目共享池 (SHARED_POOL)</option>
+            <option value="PROJECT_PRIVATE">本项目私有 (PROJECT_PRIVATE)</option>
+          </select>
+        </div>
+        <span class="tag t-gray">单项目 5–50 台 · 标准 limit/offset 分页 · 4.30 维护前群内通知后单台 ISOLATE（DRAIN 延 V1.1）</span>
+      </div>
+
+      <div id="fe18Content"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: FE08⑤ 三步门控与跨项目互斥 -->
+  <section class="view" id="view-fe08" role="tabpanel" aria-label="跨项目互斥与三步派发门控">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">任务派发三步门控（FE08⑤ · 4.30 精简版）</h2>
+          <p class="card-sub">严格遵循「① 预算与权限预检 → ② 物理硬互斥单资源取租 → ③ <span class="mono">dispatch_fence_version</span> 提交点终检」；砍跨页返回状态机，仅保留保存草稿、新标签打开资源台账与重新校验</p>
+        </div>
+        <div class="record-actions">
+          <button type="button" class="btn btn-sm" id="btnSaveDraft">保存草稿</button>
+          <a class="btn btn-sm" href="./index.html" target="_blank" rel="noopener" style="text-decoration:none;">新标签打开资源台账 ↗</a>
+          <button type="button" class="btn btn-sm" id="btnRecheckGate">重新校验</button>
+          <button type="button" class="btn btn-brand btn-sm" id="btnRunGate">执行三步门控派发</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <label for="taskProfileSel" style="font-size:12px;font-weight:600;color:var(--muted);">待派发任务场景：</label>
+        <select id="taskProfileSel" class="select">
+          <option value="hil_auto">自动任务 · 共享物理台架 HIL-03（占用时 Worker 保留在 P02 队列 204 退避轮询）</option>
+          <option value="hil_manual">人工任务 · 共享物理台架 HIL-03（占用时 op085 明确返 409 按外部日历错峰）</option>
+          <option value="web_shared">自动任务 · 共享独占网页 WEB-08（空闲可立即授租）</option>
+          <option value="stateless">纯无状态 API 任务（0 项独占资源 · 不建虚构租约）</option>
+          <option value="multi_dev">双台架并行任务（需锁 2 台设备 → V1 预检直阻）</option>
+        </select>
+        <input id="draftNoteInput" class="input" style="min-width:240px;" value="草稿备注：第 3 轮高温语音集评测配置" aria-label="合法草稿内容"/>
+      </div>
+
+      <div class="grid-3" id="gateStepsWrap"></div>
+      <div id="gateOutcomeWrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">跨项目物理互斥态势（当前项目视角：<span id="curProjLabel"></span>）</h2>
+          <p class="card-sub">全平台同一物理台架活跃租约恒 ≤ 1；本项目仅可见共享池与本项目私有设备，他项目占用严格脱敏为 <span class="mono">LEASED_OTHER</span> 且无写操作</p>
+        </div>
+      </div>
+      <div id="crossProjWrap"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: 双通道清理核验与网页双侧清理 -->
+  <section class="view" id="view-cleanup" role="tabpanel" aria-label="独立清理核验与网页双侧清理">
+    <div class="grid-2">
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">通道 A · 正式 Attempt 独立清理核验</h2>
+            <p class="card-sub">接口 <span class="mono">op108 (Orchestration.verify_cleanup)</span> · 仅<strong>已获本次独立核验授权</strong>者可核验（排除原持有人、提交者、Worker、未授权角色及叠权审计员），同一租约至多结算一次</p>
+          </div>
+          <span class="tag t-info">须本次授权 · 禁自验</span>
+        </div>
+        <div id="formalCleanupWrap"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">独占网页账号双侧清理核验</h2>
+            <p class="card-sub">针对<strong>持租态（<span class="mono">LEASED</span>）</strong>网页沙箱 <span class="mono">WEB-07</span>，必须同时核验「浏览器上下文清理」与「服务端租户会话注销」；缺任一侧直走 <span class="mono">T6</span> 转隔离，零 Cookie/口令落盘</p>
+          </div>
+          <span class="tag t-purple">双侧均清才放行</span>
+        </div>
+        <div id="webCleanupWrap"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">通道 B · 试评防洗白与「关告警 ≠ 已复位」红线</h2>
+          <p class="card-sub">验证/试评内部释放（<span class="mono">op064</span>）校验同单完整证据；关闭告警（<span class="mono">op144</span>）绝不自动把隔离资源放回空闲</p>
+        </div>
+        <div class="record-actions" id="channelBActions">
+          <button type="button" class="btn btn-sm" id="btnTestOp064Cross" title="op064">模拟跨单借证洗白（应拒）</button>
+          <button type="button" class="btn btn-sm" id="btnTestAlertCloseOnly" title="op144">未复位直接关闭告警（应拒）</button>
+        </div>
+      </div>
+      <div id="channelBWrap"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: 人工 2-4h 租期、Fencing 与复用租约表时段 -->
+  <section class="view" id="view-manual" role="tabpanel" aria-label="人工 2-4h 租期、防脑裂与租约时段">
+    <div class="grid-2">
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">人工受控租约（2–4h TTL · 无 op111 延签）</h2>
+            <p class="card-sub">接口 <span class="mono">op085 / op087</span> · 按 4.30 减法裁决放宽单次 TTL 至 2–4h 并提供 15 分钟到期提醒；砍 <span class="mono">op111</span> 与人工 <span class="mono">T4</span>，提前终止直走 <span class="mono">op087(CANCELLED/FAILED) → T6</span> 隔离待复位</p>
+          </div>
+          <span class="tag t-teal">op111 延至 V1.1</span>
+        </div>
+        <div id="manualLeaseWrap"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">防脑裂（Fencing）拦截记录</h2>
+            <p class="card-sub">旧 Worker A 失联换代给 B 后重放旧 <span class="mono">generation/epoch</span> 写请求一律 <span class="mono">409 LEASE_FENCED</span> 拒写并逐条入审计</p>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" id="btnSimStaleWorker" title="op088 / 409 LEASE_FENCED">模拟旧执行器携旧代次写入</button>
+        </div>
+        <div id="fencingLogWrap"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">租约原始时段记录（直接复用 <span class="mono">dispatch.resource_lease</span> · 方案 B 零计费）</h2>
+          <p class="card-sub">4.30 砍独立新表 <span class="mono">resource_usage_log</span>（延至 V2），直接读取 <span class="mono">dispatch.resource_lease</span> 的 <span class="mono">started_at / ended_at / outcome</span>；失联或异常隔离 <span class="mono">ended_at</span> 严格保持 <span class="mono">null</span></p>
+        </div>
+        <span class="tag t-teal">EVT-01 = 0 · 账单 = 0 · 零新表</span>
+      </div>
+      <div id="usageLogWrap"></div>
+    </div>
+  </section>
+
+  <!-- Tucked-away QA Boundary Panel -->
+  <details class="qa-panel" id="qaPanel">
+    <summary>
+      <span>评审与验收边界演练台（点击展开：预算耗尽 / A8-07 间隙暂停 / 人工操作员撤权直走 T6 / 模拟 P01 空环境 / 界面态 503 / 重置数据）</span>
+      <span class="tag t-gray">评审辅助 · 非生产控件</span>
+    </summary>
+    <div class="qa-grid">
+      <button type="button" class="btn btn-sm" id="qaToggleBudget">切换 P14-1 强控预算耗尽</button>
+      <button type="button" class="btn btn-sm" id="qaToggleA807">模拟 P02 A8-07 间隙暂停</button>
+      <button type="button" class="btn btn-sm" id="qaToggleManualRevoke">触发人工操作员撤权（系统直走 T6）</button>
+      <button type="button" class="btn btn-sm" id="qaToggleEmptyP01">模拟 P01 仿真环境版本为空</button>
+      <select id="qaUiState" class="select" aria-label="切换界面态">
+        <option value="NORMAL">界面态：正常</option>
+        <option value="LOADING">界面态：加载中</option>
+        <option value="EMPTY_NO_DATA">界面态：未登记资源</option>
+        <option value="FAULT_503">界面态：依赖异常 503</option>
+      </select>
+      <select id="qaPrivResetMode" class="select" aria-label="注入私有设备自动脚本结果">
+        <option value="PASS">私有设备自动首放脚本：探活+初态通过（T8）</option>
+        <option value="FAIL">私有设备自动首放脚本：模拟探活失败（保隔离）</option>
+        <option value="STALE">私有设备自动首放脚本：模拟旧证拒绝（409）</option>
+      </select>
+      <button type="button" class="btn btn-sm" id="qaReset">重置全部数据</button>
+    </div>
+    <p class="qa-note">证据边界说明：本离线原型对齐 P14-2 V2.2-slim（2026-12-29 4.30 减法裁决终版；独立 AUDITOR 角色、op111 人工延签、排期/独立 FIFO 队列、DRAIN 池排空、独立 resource_usage_log 均已延期），不替代真实 PostgreSQL/FORCE RLS 与 Worker 联调验收。</p>
+  </details>
+</main>
+
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box" tabindex="-1">
+    <div class="modal-head">
+      <h3 id="modalTitle">操作</h3>
+      <button type="button" class="btn btn-sm" id="modalCloseBtn">关闭 (Esc)</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap" aria-live="assertive"></div>
+
+<script>
+(function(){
+  "use strict";
+  let st = null;
+  let lastTrigger = null;
+
+  function initState(){
+    return {
+      project: "PRJ-A",
+      role: "TECHNICAL",
+      activeTab: "fe18",
+      fResState: "ALL",
+      fResScope: "ALL",
+      uiState: "NORMAL",
+      privResetMode: "PASS",
+      budgetExhausted: false,
+      a807Paused: false,
+      manualRevoked: false,
+      emptySimEnv: false,
+      taskProfile: "hil_auto",
+      gateResult: null,
+      alertResolvedButResourceIsolated: false,
+      envAssets: [
+        { id: "env-8295-v32", kind: "PHYSICAL_BENCH", name: "车机 8295 域控台架环境", version: "v3.2", hash: "sha256:9f4a...11c0", ttl: 3600, reset_summary: "网关阻旧 + 断电刷机 + 初态哈希", status: "PUBLISHED" },
+        { id: "env-8155-v21", kind: "PHYSICAL_BENCH", name: "座舱 8155 硬件台架环境", version: "v2.1", hash: "sha256:7d1e...42b8", ttl: 3600, reset_summary: "网关阻旧 + 恢复出厂 + 初态哈希", status: "PUBLISHED" },
+        { id: "env-web-chrome-v18", kind: "BROWSER_SANDBOX", name: "独占网页 Chrome 沙箱环境", version: "v1.8", hash: "sha256:3c22...8a71", ttl: 1800, reset_summary: "browser_closed + session_cleared 双侧注销", status: "PUBLISHED" },
+        { id: "env-sim-carla-v14", kind: "SIMULATION_ENV", name: "车端闭环仿真容器环境", version: "v1.4", hash: "sha256:5b90...e31a", ttl: 3600, reset_summary: "容器快照回滚 + 初态哈希", status: "PUBLISHED" }
+      ],
+      draftEnvAssets: [],
+      resources: [
+        {
+          id: "res-hil-03",
+          key: "HIL-03",
+          physical_key: "SN-HIL-03",
+          kind: "PHYSICAL_BENCH",
+          name: "域控车机硬件台架 #03（跨项目物理硬互斥）",
+          env_ver: "env-8295-v3.2 (sha256:9f4a...11c0)",
+          initial_state_hash: "sha256:init-hil03-clean",
+          scarce_booking: true,
+          ownership_scope: "SHARED_POOL",
+          project_id: null,
+          state: "LEASED",
+          substate: "PENDING_CLEANUP_T4",
+          epoch: 4,
+          iso_id: null,
+          reg_event_id: null,
+          owner_project: "PRJ-A",
+          owner_task: "RUN-PRJA-20261229-01",
+          holder_kind: "work_attempt",
+          holder_id: "wa-88201",
+          generation: "gen-20261229-v2",
+          expires_at: "2026-12-29T02:30:00Z",
+          capabilities: ["npu_int4", "can_bus", "thermal_probe"]
+        },
+        {
+          id: "res-hil-04",
+          key: "HIL-04",
+          physical_key: "SN-HIL-04",
+          kind: "PHYSICAL_BENCH",
+          name: "域控车机硬件台架 #04（故障隔离待复位）",
+          env_ver: "env-8295-v3.2 (sha256:9f4a...11c0)",
+          initial_state_hash: "sha256:init-hil04-clean",
+          scarce_booking: true,
+          ownership_scope: "SHARED_POOL",
+          project_id: null,
+          state: "QUARANTINED",
+          substate: null,
+          epoch: 3,
+          iso_id: "iso-20261229-001",
+          reg_event_id: null,
+          owner_project: null,
+          owner_task: null,
+          holder_kind: null,
+          holder_id: null,
+          generation: null,
+          expires_at: null,
+          capabilities: ["npu_int4", "can_bus"]
+        },
+        {
+          id: "res-sim-02",
+          key: "SIM-02",
+          physical_key: "SN-SIM-02",
+          kind: "SIMULATION_ENV",
+          name: "车端闭环仿真独占实例 #02（人工受控租约持有）",
+          env_ver: "env-sim-carla-v1.4 (sha256:5b90...e31a)",
+          initial_state_hash: "sha256:init-sim02-clean",
+          scarce_booking: false,
+          ownership_scope: "SHARED_POOL",
+          project_id: null,
+          state: "LEASED",
+          substate: null,
+          epoch: 3,
+          iso_id: null,
+          reg_event_id: null,
+          owner_project: "PRJ-A",
+          owner_task: "MANUAL-PRJA-20261229-09",
+          holder_kind: "manual_execution",
+          holder_id: "me-20261229-09",
+          generation: "gen-man-20261229-v1",
+          expires_at: "2026-12-29T02:20:00Z",
+          capabilities: ["carla_0915", "gpu_exclusive_slot1"]
+        },
+        {
+          id: "res-web-07",
+          key: "WEB-07",
+          physical_key: null,
+          kind: "BROWSER_SANDBOX",
+          name: "项目甲自用独占网页账号沙箱 #07（持租待双侧清理）",
+          env_ver: "env-web-chrome-v1.8 (sha256:3c22...8a71)",
+          initial_state_hash: "sha256:init-web07-clean",
+          scarce_booking: false,
+          ownership_scope: "PROJECT_PRIVATE",
+          project_id: "PRJ-A",
+          state: "LEASED",
+          substate: "PENDING_CLEANUP_T4",
+          epoch: 3,
+          iso_id: null,
+          reg_event_id: null,
+          owner_project: "PRJ-A",
+          owner_task: "RUN-PRJA-WEB-02",
+          holder_kind: "work_attempt",
+          holder_id: "wa-web-902",
+          generation: "gen-web-20261229-v1",
+          expires_at: "2026-12-29T02:15:00Z",
+          capabilities: ["browser_isolated", "tenant_logout_hook"]
+        },
+        {
+          id: "res-web-08",
+          key: "WEB-08",
+          physical_key: null,
+          kind: "BROWSER_SANDBOX",
+          name: "共享独占网页账号沙箱 #08（空闲可领）",
+          env_ver: "env-web-chrome-v1.8 (sha256:3c22...8a71)",
+          initial_state_hash: "sha256:init-web08-clean",
+          scarce_booking: false,
+          ownership_scope: "SHARED_POOL",
+          project_id: null,
+          state: "AVAILABLE",
+          substate: null,
+          epoch: 2,
+          iso_id: null,
+          reg_event_id: null,
+          owner_project: null,
+          owner_task: null,
+          holder_kind: null,
+          holder_id: null,
+          generation: null,
+          expires_at: null,
+          capabilities: ["browser_isolated", "tenant_logout_hook"]
+        }
+      ],
+      connectors: [
+        { id: "conn-01", name: "台架复位网关 · gRPC", protocol: "gRPC", destination: "bench-gw.internal:8443", readiness: "READY", note: "凭证已脱敏（零密钥返回）" },
+        { id: "conn-02", name: "网页租户注销接口 · HTTPS", protocol: "HTTPS", destination: "sso-logout.internal/v1", readiness: "READY", note: "凭证已脱敏（零 Cookie 采集）" },
+        { id: "conn-03", name: "仿真容器控制面 · gRPC", protocol: "gRPC", destination: "sim-ctrl.internal:9443", readiness: "READY", note: "支持快照回滚与初态哈希复算" }
+      ],
+      formalAttempts: [
+        {
+          id: "att-formal-901",
+          project_id: "PRJ-A",
+          resource_id: "res-hil-03",
+          resource_key: "HIL-03",
+          submitter_role: "EVALUATOR",
+          holder_role: "work_attempt:wa-88201",
+          authorized_verifier_role: "INDEPENDENT_VERIFIER",
+          revision: 0,
+          status: "PENDING",
+          linked_manual_id: null,
+          note: "HIL-03 已进入 T4 停新待清理；等待已获本次独立核验授权的主体（独立核验人）核验 platform.reset 证据（排除执行 Worker/提交者/未授权运维安全员及叠权审计员）"
+        }
+      ],
+      webCleanup: {
+        project_id: "PRJ-A",
+        resource_id: "res-web-07",
+        resource_key: "WEB-07",
+        browser_cleared: true,
+        server_logout: false,
+        status: "PENDING"
+      },
+      manualLease: {
+        project_id: "PRJ-A",
+        manual_execution_id: "me-20261229-09",
+        assignee_role: "MANUAL_OPERATOR",
+        resource_id: "res-sim-02",
+        resource_key: "SIM-02",
+        ttl_seconds: 7200,
+        remaining_minutes: 14,
+        expires_at: "2026-12-29T04:00:00Z",
+        state: "ACTIVE"
+      },
+      fencingLogs: [
+        { project_id: "PRJ-A", ts: "2026-12-29T00:40:12Z", worker: "Worker-A（已失联旧持有者）", op: "op050 /heartbeat", sent: "epoch=2, gen=old-gen-v1", current: "epoch=4, gen=gen-20261229-v2", result: "409 LEASE_FENCED（已拒写并入只追加审计）" }
+      ],
+      usageLogs: [
+        { project_id: "PRJ-A", lease_id: "ls-20261229-01", resource: "WEB-08", started_at: "2026-12-29T09:00:00Z", ended_at: "2026-12-29T09:01:10Z", duration: "70s", last_obs: "2026-12-29T09:01:10Z", outcome: "正常归还（T5）" },
+        { project_id: "PRJ-A", lease_id: "ls-20261228-09", resource: "HIL-04", started_at: "2026-12-28T09:00:00Z", ended_at: "null（失联未知）", duration: "null（禁填 0 或 20m 复位耗时）", last_obs: "2026-12-28T09:00:30Z", outcome: "失联隔离（T6 · 09:20:00 复位）" }
+      ],
+      seq: 10
+    };
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function isoNow(){ return new Date().toISOString().replace(/\.\d+Z$/,"Z"); }
+  function toast(msg, cls=""){
+    const el = document.createElement("div");
+    el.className = "toast " + cls;
+    el.textContent = msg;
+    document.getElementById("toastWrap").appendChild(el);
+    setTimeout(()=>el.remove(), 4500);
+  }
+
+  function guardWrite(){
+    if(st.uiState === "FAULT_503"){
+      toast("503 SERVICE_UNAVAILABLE：底层依赖异常，已阻断全部登记、派发、清理与复位写入", "err");
+      return false;
+    }
+    return true;
+  }
+
+  function visibleResources(){
+    return st.resources.filter(r => r.ownership_scope !== "PROJECT_PRIVATE" || r.project_id === st.project);
+  }
+
+  function openModal(title, body, foot, trig){
+    lastTrigger = trig || document.activeElement;
+    document.getElementById("modalTitle").textContent = title;
+    document.getElementById("modalBody").innerHTML = body;
+    document.getElementById("modalFoot").innerHTML = foot;
+    const bg = document.getElementById("modalBg");
+    bg.classList.add("open");
+    const box = bg.querySelector(".modal-box");
+    const focusables = getModalFocusables();
+    if(focusables.length) focusables[0].focus();
+    else box.focus();
+  }
+  function getModalFocusables(){
+    const box = document.querySelector("#modalBg .modal-box");
+    if(!box) return [];
+    return Array.from(box.querySelectorAll('button:not([disabled]):not(.hidden), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(el => el.offsetParent !== null);
+  }
+  function closeModal(){
+    const bg = document.getElementById("modalBg");
+    if(!bg.classList.contains("open")) return;
+    bg.classList.remove("open");
+    if(lastTrigger && typeof lastTrigger.focus === "function") lastTrigger.focus();
+  }
+
+  function projectStateForResource(r){
+    if(r.state === "LEASED" && r.owner_project && r.owner_project !== st.project){
+      return { displayState: "LEASED_OTHER", masked: true };
+    }
+    return { displayState: r.state, masked: false };
+  }
+
+  function stateTag(s, sub){
+    if(s==="AVAILABLE") return `<span class="tag t-ok">AVAILABLE（空闲可领）</span>`;
+    if(s==="LEASED"){
+      if(sub === "PENDING_CLEANUP_T4") return `<span class="tag t-warn">LEASED · T4 停新待清理</span>`;
+      return `<span class="tag t-warn">LEASED（本项目占用）</span>`;
+    }
+    if(s==="LEASED_OTHER") return `<span class="tag t-purple">LEASED_OTHER（他项目占用·已脱敏）</span>`;
+    return `<span class="tag t-crit">QUARANTINED（维护隔离）</span>`;
+  }
+
+  function renderBanners(){
+    const b = [];
+    if(st.uiState === "FAULT_503"){
+      b.push(`<div class="banner b-err"><strong>503 底层依赖异常</strong><span>资源池/调度依赖暂不可用，已阻断全部登记、派发、清理与复位写入。</span></div>`);
+    }
+    document.getElementById("globalBanners").innerHTML = b.join("");
+  }
+
+  function renderFe18(){
+    const vis = visibleResources();
+    const availN = vis.filter(r=>r.state==="AVAILABLE").length;
+    const leasedN = vis.filter(r=>r.state==="LEASED").length;
+    const quarN = vis.filter(r=>r.state==="QUARANTINED").length;
+    document.getElementById("cntRes").textContent = String(vis.length);
+    document.getElementById("btnOpenReg").classList.toggle("hidden", st.role !== "TECHNICAL" && st.role !== "EVALUATOR");
+
+    document.getElementById("resKpis").innerHTML = `
+      <div class="kpi-card"><div class="kpi-lbl">本项目可见空闲（AVAILABLE）</div><div class="kpi-val" style="color:var(--ok);">${availN}</div><div class="kpi-foot">已通过初态哈希核验</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">独占占用（LEASED / 他项）</div><div class="kpi-val" style="color:var(--warn);">${leasedN}</div><div class="kpi-foot">全平台物理活跃租约恒 ≤ 1</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">维护隔离（QUARANTINED）</div><div class="kpi-val" style="color:var(--err);">${quarN}</div><div class="kpi-foot">含新登记待首放与故障隔离</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">设备计费账单（方案 B）</div><div class="kpi-val" style="color:var(--brand);">¥ 0</div><div class="kpi-foot">复用租约表，零设备计费</div></div>
+    `;
+
+    const wrap = document.getElementById("fe18Content");
+    if(st.uiState === "LOADING"){ wrap.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`; return; }
+    if(st.uiState === "EMPTY_NO_DATA"){ wrap.innerHTML = `<div class="empty-box"><h4>尚未登记受控资源</h4><p>请由技术运维登记共享池设备，或由评测负责人登记本项目私有设备（登记后必先落 QUARANTINED 等待首次复位放行）。</p></div>`; return; }
+
+    const rows = vis.filter(r => (st.fResState === "ALL" || r.state === st.fResState) && (st.fResScope === "ALL" || r.ownership_scope === st.fResScope));
+    if(!rows.length){
+      wrap.innerHTML = `<div class="empty-box"><h4>当前筛选条件下无匹配资源</h4><button type="button" class="btn btn-brand btn-sm" data-act="clear-res-f">清空筛选</button></div>`;
+      return;
+    }
+    const isOps = st.role === "TECHNICAL" || st.role === "SECURITY_ADMIN";
+    const connMap = { PHYSICAL_BENCH: st.connectors[0], BROWSER_SANDBOX: st.connectors[1], SIMULATION_ENV: st.connectors[2] };
+    wrap.innerHTML = `<div class="record-list">${rows.map(r=>{
+      const ps = projectStateForResource(r);
+      const isPriv = r.ownership_scope === "PROJECT_PRIVATE";
+      const canReset = r.state === "QUARANTINED" && (isOps || (isPriv && st.role === "EVALUATOR" && r.project_id === st.project));
+      const canIsolate = isOps && r.state !== "QUARANTINED" && !ps.masked;
+      const conn = connMap[r.kind] || st.connectors[0];
+      return `<article class="record-card" data-res-id="${r.id}">
+        <div class="record-top">
+          <div class="record-badges">
+            ${stateTag(ps.displayState, ps.masked?null:r.substate)}
+            <span class="tag ${isPriv?"t-teal":"t-info"}">${isPriv?"项目私有（仅本项目）":"跨项目共享池"}</span>
+            <span class="tag t-info mono">epoch=${r.epoch}</span>
+            <span class="tag t-gray">${r.state==="QUARANTINED"?"未入调度池":"已准入调度池"}</span>
+            ${r.iso_id ? `<span class="tag t-crit mono">隔离号：${esc(r.iso_id)}</span>` : ""}
+            ${!r.iso_id && r.reg_event_id ? `<span class="tag t-warn mono">新登记待首放：${esc(r.reg_event_id)}</span>` : ""}
+          </div>
+          <span class="mono" style="color:var(--subtle);">${esc(r.key)}${r.physical_key?" · "+esc(r.physical_key):""}</span>
+        </div>
+        <div class="record-title">${esc(r.name)}</div>
+        <div class="record-meta">
+          环境版本：<span class="mono">${esc(r.env_ver)}</span> · 初态哈希：<span class="mono">${esc(r.initial_state_hash)}</span><br/>
+          ${ps.masked ? "当前由其他项目独占使用（LEASED_OTHER · 已严格隐藏占用方项目与任务信息，本项目不可操作）" : (r.owner_task ? `当前占用任务：<span class="mono">${esc(r.owner_task)}</span>${r.substate==="PENDING_CLEANUP_T4" ? " · <strong>已进入 T4 停新待清理（固定截止不可转租）</strong>" : ""}` : "当前无占用任务")}
+        </div>
+        <details class="inline-detail" style="font-size:12px;color:var(--muted);background:#fff;border:1px solid var(--border);border-radius:8px;padding:7px 10px;">
+          <summary style="cursor:pointer;font-weight:600;color:var(--text);">展开租约投影与受控连接器详情（免切页签 · 零明文凭据）</summary>
+          <div style="margin-top:6px;line-height:1.65;">
+            <div><strong>租约投影：</strong>${r.state!=="LEASED" ? "无活跃租约" : (ps.masked ? "已按跨项目最小权限脱敏（隐藏对方项目名、任务号与持有人，零令牌）" : `持有人 <span class="mono">${esc(r.holder_kind)}:${esc(r.holder_id)}</span> · 代次 <span class="mono">${esc(r.generation)}</span> · 到期 <span class="mono">${esc(r.expires_at)}</span>`)}</div>
+            <div><strong>受控连接器：</strong><span class="mono">${esc(conn.id)}</span> · ${esc(conn.name)}（<span class="mono">${esc(conn.protocol)}</span> · <span class="mono">${esc(conn.destination)}</span> · ${esc(conn.readiness)} · ${esc(conn.note)}）</div>
+          </div>
+        </details>
+        <div class="record-actions">
+          ${canReset ? `<button type="button" class="btn btn-brand btn-sm" data-act="open-reset" data-id="${r.id}" title="op044 kind=RESET (T8)">${isPriv && st.role === "EVALUATOR" ? "自动脚本首放/复位" : "独立核验复位放行"} <span class="op-hint" style="color:#ccfbf1;">op044</span></button>` : ""}
+          ${canIsolate ? `<button type="button" class="btn btn-danger btn-sm" data-act="isolate-res" data-id="${r.id}" title="op044 kind=ISOLATE (T6/T7)">单台主动隔离 <span class="op-hint" style="color:#fecaca;">op044</span></button>` : ""}
+        </div>
+      </article>`;
+    }).join("")}</div>`;
+  }
+
+  function renderFe08(){
+    document.getElementById("curProjLabel").textContent = st.project === "PRJ-A" ? "项目甲（车载语音大模型评测）" : "项目乙（座舱视觉感知评测）";
+
+    const prof = st.taskProfile;
+    const hil03 = st.resources.find(r=>r.key==="HIL-03");
+    const web08 = st.resources.find(r=>r.key==="WEB-08");
+
+    let s1 = { ok: !st.budgetExhausted && prof !== "multi_dev", tag: "通过", msg: "权限校验通过；P14-1 预算预检正常" };
+    if(prof === "multi_dev") s1 = { ok: false, tag: "预检直阻", msg: "V1 方案 B 每次工作仅允许占 0 或 1 项独占资源，禁止同时锁多台设备或拆并行绕过" };
+    else if(st.budgetExhausted) s1 = { ok: false, tag: "预算受限", msg: "P14-1 强控模式余额耗尽（独立展示，不与设备隔离混淆）" };
+
+    let s2 = { ok: true, tag: "就绪", msg: "纯无状态任务，不建虚构租约" };
+    if(prof === "hil_auto"){
+      const ps = projectStateForResource(hil03);
+      if(hil03.state === "QUARANTINED") s2 = { ok: false, tag: "设备隔离", msg: "HIL-03 处于 QUARANTINED，请新标签打开资源台账完成复位后点重新校验" };
+      else if(hil03.state === "LEASED") s2 = { ok: true, tag: "入 P02 队列轮询", msg: `HIL-03 当前占用（${ps.displayState}）；自动化任务进入 P02 作业队列，Worker 调 op049 返 204 后退避轮询直至释放自动续跑` };
+      else s2 = { ok: true, tag: "空闲可领", msg: "HIL-03 空闲（AVAILABLE），物理硬互斥 ≤1，可原子授租（epoch+1）" };
+    } else if(prof === "hil_manual"){
+      const ps = projectStateForResource(hil03);
+      if(hil03.state === "QUARANTINED") s2 = { ok: false, tag: "设备隔离", msg: "HIL-03 处于 QUARANTINED，不可人工启动" };
+      else if(hil03.state === "LEASED") s2 = { ok: false, tag: "409 RESOURCE_BUSY", msg: `HIL-03 当前被占用（${ps.displayState}），人工 op085 返回 409 RESOURCE_BUSY，请按外部共享日历错峰重试` };
+      else s2 = { ok: true, tag: "空闲可领(2-4h)", msg: "HIL-03 空闲，人工 op085 可直接领 2–4h 单次租约" };
+    } else if(prof === "web_shared"){
+      s2 = web08.state === "AVAILABLE" ? { ok: true, tag: "空闲可领", msg: "共享独占网页 WEB-08 空闲（物理硬互斥 ≤1），可立即授租" } : { ok: false, tag: web08.state, msg: `WEB-08 当前为 ${web08.state}，不可直接领取` };
+    } else if(prof === "multi_dev"){
+      s2 = { ok: false, tag: "已阻断", msg: "步骤 ① 多设备预检未通过，未申请任何租约" };
+    }
+
+    const s3 = st.a807Paused
+      ? { ok: false, tag: "A8-07 暂停拦截", msg: "终检检测到 P02 dispatch_fence_version 已变更（任务暂停），安全中止派发" }
+      : { ok: s1.ok && s2.ok, tag: (s1.ok && s2.ok) ? "可派发" : "等待前序通过", msg: "校验 dispatch_fence_version 与最终权限一致后执行派发" };
+
+    document.getElementById("gateStepsWrap").innerHTML = `
+      <div class="step-box"><h4><span>步骤 ① 预算与权限预检</span><span class="tag ${s1.ok?"t-ok":"t-crit"}">${s1.tag}</span></h4><div class="record-meta">${esc(s1.msg)}</div></div>
+      <div class="step-box"><h4><span>步骤 ② 单资源互斥取租</span><span class="tag ${s2.ok?"t-ok":"t-warn"}">${s2.tag}</span></h4><div class="record-meta">${esc(s2.msg)}</div></div>
+      <div class="step-box"><h4><span>步骤 ③ A8-07 终检派发</span><span class="tag ${s3.ok?"t-ok":"t-crit"}">${s3.tag}</span></h4><div class="record-meta">${esc(s3.msg)}</div></div>
+    `;
+
+    document.getElementById("gateOutcomeWrap").innerHTML = st.gateResult || "";
+
+    const vis = visibleResources();
+    document.getElementById("crossProjWrap").innerHTML = `<div class="record-list">${vis.map(r=>{
+      const ps = projectStateForResource(r);
+      return `<div class="record-card">
+        <div class="record-top"><div class="record-badges">${stateTag(ps.displayState, ps.masked?null:r.substate)}<span class="tag t-gray mono">${esc(r.key)}</span></div><span class="mono">epoch=${r.epoch}</span></div>
+        <div class="record-meta">${ps.masked ? "对当前项目严格脱敏：仅知共享设备被他项目占用（LEASED_OTHER），零泄露占用方项目名、项目号或任务号且不可写。" : `本视角可见状态：${esc(ps.displayState)}${r.owner_task ? " · 任务 " + esc(r.owner_task) : ""}`}</div>
+      </div>`;
+    }).join("")}</div>`;
+  }
+
+  function renderCleanup(){
+    const projAttempts = st.formalAttempts.filter(a => a.project_id === st.project);
+    const wcVisible = st.webCleanup.project_id === st.project;
+    document.getElementById("cntClean").textContent = String(projAttempts.filter(a=>a.status==="PENDING").length + (wcVisible && st.webCleanup.status==="PENDING" ? 1 : 0));
+    document.getElementById("channelBActions").classList.remove("hidden");
+
+    // Formal Attempts (project isolated!)
+    const fWrap = document.getElementById("formalCleanupWrap");
+    if(!projAttempts.length){
+      fWrap.innerHTML = `<div class="empty-box"><h4>当前项目（${esc(st.project)}）暂无待核验的正式 Attempt</h4><p>他项目任务与清理核验记录已严格按 FORCE RLS 隔离，零信息暴露且不可跨项目调用 op108。</p></div>`;
+    } else {
+      fWrap.innerHTML = `<div class="record-list">${projAttempts.map(fa => {
+        const settled = fa.status !== "PENDING";
+        return `<div class="record-card" data-attempt-id="${esc(fa.id)}">
+          <div class="record-top">
+            <div class="record-badges">
+              <span class="tag t-info mono">${esc(fa.id)}</span>
+              <span class="tag ${fa.status==="CLEANED"?"t-ok":(fa.status==="FAILED_ISOLATED"?"t-crit":"t-warn")}">${esc(fa.status)}</span>
+              <span class="tag t-gray mono">rev=${fa.revision}</span>
+            </div>
+            <span class="mono">${esc(fa.resource_key)}</span>
+          </div>
+          <div class="record-meta">
+            原持有人：<span class="mono">${esc(fa.holder_role)}</span> · 提交者：<span class="mono">${esc(fa.submitter_role)}</span> · <strong>本次授权核验人：<span class="mono">${esc(fa.authorized_verifier_role)}</span></strong><br/>
+            ${esc(fa.note)}
+          </div>
+          <div class="record-actions">
+            <button type="button" class="btn btn-brand btn-sm" data-act="op108-clean" data-aid="${esc(fa.id)}" ${settled?"disabled":""} title="op108 CLEANED">通过独立清理核验${settled?"（已结算）":""}</button>
+            <button type="button" class="btn btn-sm" data-act="op108-na" data-aid="${esc(fa.id)}" ${settled?"disabled":""} title="op108 NOT_APPLICABLE">占环境申请免清理（应 409）</button>
+          </div>
+        </div>`;
+      }).join("")}</div>`;
+    }
+
+    // Web Dual-Side Cleanup (project isolated & bound to LEASED WEB-07!)
+    const wWrap = document.getElementById("webCleanupWrap");
+    if(!wcVisible){
+      wWrap.innerHTML = `<div class="empty-box"><h4>当前项目（${esc(st.project)}）暂无待双侧清理的网页沙箱</h4><p>他项目私有网页沙箱严格隔离不可见。</p></div>`;
+    } else {
+      const wc = st.webCleanup;
+      const webRes = st.resources.find(r=>r.id===wc.resource_id);
+      const settled = wc.status !== "PENDING";
+      wWrap.innerHTML = `
+        <div class="record-card">
+          <div class="record-top"><div class="record-badges"><span class="tag t-purple mono">${esc(wc.resource_key)}</span>${webRes?stateTag(webRes.state, webRes.substate):""}<span class="tag ${wc.status==="CLEANED"?"t-ok":(wc.status==="FAILED_ISOLATED"?"t-crit":"t-warn")}">${esc(wc.status)}</span></div><span class="tag t-gray">零 Cookie/口令采集</span></div>
+          <label class="check-row"><input type="checkbox" id="chkWebBrowser" ${wc.browser_cleared?"checked":""} ${settled?"disabled":""}/><span>侧 ① 浏览器上下文 / LocalStorage / 缓存已彻底清理（<span class="mono">browser_closed</span>）</span></label>
+          <label class="check-row"><input type="checkbox" id="chkWebServer" ${wc.server_logout?"checked":""} ${settled?"disabled":""}/><span>侧 ② 服务端租户会话注销回执已核验（<span class="mono">session_cleared</span>）</span></label>
+          <div class="record-actions">
+            <button type="button" class="btn btn-brand btn-sm" id="btnSubmitWebClean" ${settled?"disabled":""}>提交双侧清理核验${settled?"（已结算）":""}</button>
+          </div>
+        </div>
+      `;
+      const cb1 = document.getElementById("chkWebBrowser");
+      const cb2 = document.getElementById("chkWebServer");
+      if(cb1) cb1.onchange = e=>{ wc.browser_cleared = e.target.checked; };
+      if(cb2) cb2.onchange = e=>{ wc.server_logout = e.target.checked; };
+      const btnW = document.getElementById("btnSubmitWebClean");
+      if(btnW) btnW.onclick = ()=>{
+        if(!guardWrite()) return;
+        if(wc.status !== "PENDING"){ toast("409 ALREADY_SETTLED：该网页租约已完成单次结算", "err"); return; }
+        const web = st.resources.find(r=>r.id===wc.resource_id);
+        if(!web || web.state !== "LEASED"){ toast("409 INVALID_STATE：仅持租态（LEASED）网页沙箱允许执行持租双侧清理结算", "err"); return; }
+        if(!wc.browser_cleared || !wc.server_logout){
+          wc.status = "FAILED_ISOLATED";
+          web.state = "QUARANTINED"; web.substate = null; web.iso_id = `iso-web-${st.seq++}`; web.owner_project = null; web.owner_task = null;
+          st.usageLogs.unshift({ project_id: st.project, lease_id: `ls-web-${st.seq++}`, resource: web.key, started_at: "2026-12-29T01:40:00Z", ended_at: "null（双侧清理失败隔离）", duration: "null", last_obs: isoNow(), outcome: "双侧缺证隔离（T6 · 发 P15 告警）" });
+          toast("双侧清理缺一侧！WEB-07 已由 LEASED 经 T6 转 QUARANTINED（保原 epoch 不变）并触发一次 RESOURCE_RESET_FAILED 告警", "err");
+        } else {
+          wc.status = "CLEANED";
+          web.state = "AVAILABLE"; web.substate = null; web.iso_id = null; web.owner_project = null; web.owner_task = null;
+          st.usageLogs.unshift({ project_id: st.project, lease_id: `ls-web-${st.seq++}`, resource: web.key, started_at: "2026-12-29T01:40:00Z", ended_at: isoNow(), duration: "125s", last_obs: isoNow(), outcome: "网页双侧清理正常归还（T5）" });
+          toast("双侧清理均已核验通过！WEB-07 已由 LEASED 经 T5 放回 AVAILABLE（保原 epoch · 零 Cookie/口令落盘）", "ok");
+        }
+        renderAll();
+      };
+    }
+
+    const hil4 = st.resources.find(r=>r.key==="HIL-04");
+    document.getElementById("channelBWrap").innerHTML = `
+      <div class="record-meta">
+        共享验证资源 <span class="mono">HIL-04</span> 状态：${stateTag(hil4.state)}（epoch=${hil4.epoch}）。
+        ${st.alertResolvedButResourceIsolated ? `<div class="banner b-warn" style="margin-top:8px;"><strong>D1.2 / AC18 顺序核验生效</strong><span>① 缺本次 T8 复位证据时调 op144 已被拒绝（409）；② T8 放行（epoch+1）不改变告警态（未认领保 OPEN、已认领保 ACKNOWLEDGED 不退回 OPEN）；③ 另调 op144 结案后资源状态与 epoch 均不变。</span></div>` : ""}
+      </div>
+    `;
+  }
+
+  function renderManual(){
+    const projLogs = st.usageLogs.filter(u => u.project_id === st.project);
+    const projFencing = st.fencingLogs.filter(l => l.project_id === st.project);
+    document.getElementById("cntLog").textContent = String(projLogs.length);
+
+    const mWrap = document.getElementById("manualLeaseWrap");
+    if(st.manualLease.project_id !== st.project){
+      mWrap.innerHTML = `<div class="empty-box"><h4>当前项目（${esc(st.project)}）暂无人工受控租约</h4><p>他项目人工租约已严格按 FORCE RLS 项目隔离，本视角不可见且不可操作。</p></div>`;
+    } else {
+      const m = st.manualLease;
+      const locked = m.state !== "ACTIVE";
+      mWrap.innerHTML = `
+        <div class="record-card">
+          <div class="record-top">
+            <div class="record-badges">
+              <span class="tag t-info mono">${esc(m.manual_execution_id)}</span>
+              <span class="tag ${m.state==="ACTIVE"?"t-ok":(m.state==="RELEASED"?"t-teal":"t-crit")}">${esc(m.state)}</span>
+              <span class="tag t-teal mono">单次 TTL ${m.ttl_seconds/3600}h（上限 4h）</span>
+              ${m.state==="ACTIVE" && m.remaining_minutes <= 15 ? `<span class="tag t-warn">剩余 ${m.remaining_minutes} 分钟到期提醒</span>` : ""}
+            </div>
+            <span class="mono">${esc(m.resource_key)}</span>
+          </div>
+          <div class="record-meta">
+            指派操作员：<span class="mono">${esc(m.assignee_role)}</span> · 当前身份：<span class="mono">${esc(st.role)}</span> · 到期：<span class="mono">${esc(m.expires_at)}</span><br/>
+            4.30 取消 <span class="mono">op111</span> 延签与人工 <span class="mono">T4</span>：到期未归还、持有人失权或本人提前终止（<span class="mono">op087 CANCELLED/FAILED</span>）均<strong>直走 T6 隔离</strong>，待 <span class="mono">op044(RESET)</span> 复位放行。
+          </div>
+          <div class="record-actions">
+            <button type="button" class="btn btn-danger btn-sm" id="btnEarlyAbort" ${locked?"disabled":""} title="op087 CANCELLED -> 直走 T6 隔离">本人提前终止执行（op087 → T6 隔离）</button>
+          </div>
+        </div>
+      `;
+      const btnAbort = document.getElementById("btnEarlyAbort");
+      if(btnAbort) btnAbort.onclick = ()=>{
+        if(!guardWrite()) return;
+        if(m.state !== "ACTIVE"){ toast("409 ALREADY_TERMINATED：该人工租约已终结", "err"); return; }
+        if(st.role !== m.assignee_role){
+          toast("403 FORBIDDEN：提前终止仅当前指派操作员本人可触发（请切换为「人工指派操作员」）", "err");
+          return;
+        }
+        m.state = "QUARANTINED";
+        const sim = st.resources.find(r=>r.id===m.resource_id);
+        if(sim){ sim.state = "QUARANTINED"; sim.substate = null; sim.iso_id = `iso-abort-${st.seq++}`; sim.owner_project = null; sim.owner_task = null; }
+        st.usageLogs.unshift({ project_id: m.project_id, lease_id: `ls-abort-${st.seq++}`, resource: m.resource_key, started_at: "2026-12-29T02:00:00Z", ended_at: "null（提前终止直走 T6）", duration: "null", last_obs: isoNow(), outcome: "人工提前终止直隔（op087 → T6 · 无人工 T4）" });
+        toast("op087(CANCELLED) 已提交：跳过人工 T4 直走 T6 隔离（QUARANTINED），ended_at 留 null，待 op044(RESET) 放行", "warn");
+        renderAll();
+      };
+    }
+
+    document.getElementById("fencingLogWrap").innerHTML = projFencing.length ? `<div class="record-list">${projFencing.map(l=>`
+      <div class="record-card">
+        <div class="record-top"><div class="record-badges"><span class="tag t-crit">409 LEASE_FENCED</span><span class="tag t-gray mono">${esc(l.op)}</span></div><span class="mono">${esc(l.ts)}</span></div>
+        <div class="record-meta">${esc(l.worker)} · 携带 <span class="mono">${esc(l.sent)}</span> vs 现行 <span class="mono">${esc(l.current)}</span><br/>${esc(l.result)}</div>
+      </div>`).join("")}</div>` : `<div class="empty-box"><h4>当前项目暂无 Fencing 拦截记录</h4></div>`;
+
+    document.getElementById("usageLogWrap").innerHTML = projLogs.length ? `<div class="record-list">${projLogs.map(u=>`
+      <div class="record-card">
+        <div class="record-top"><div class="record-badges"><span class="tag t-teal mono">${esc(u.lease_id)}</span><span class="tag t-gray mono">${esc(u.resource)}</span><span class="tag ${u.ended_at.includes("null")?"t-warn":"t-ok"}">${esc(u.outcome)}</span></div><span class="mono">时长：${esc(u.duration)}</span></div>
+        <div class="record-meta">开始（UTC）：<span class="mono">${esc(u.started_at)}</span> · 结束（UTC）：<span class="mono">${esc(u.ended_at)}</span> · 末次观测：<span class="mono">${esc(u.last_obs)}</span></div>
+      </div>`).join("")}</div>` : `<div class="empty-box"><h4>当前项目暂无租约时段记录</h4></div>`;
+  }
+
+  function renderAll(){
+    renderBanners();
+    renderFe18();
+    renderFe08();
+    renderCleanup();
+    renderManual();
+  }
+
+  function switchTab(t){
+    st.activeTab = t;
+    document.querySelectorAll(".tab-btn").forEach(b=>{ const on = b.dataset.tab === t; b.classList.toggle("active", on); b.setAttribute("aria-selected", on?"true":"false"); });
+    document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active", v.id === "view-"+t));
+    renderAll();
+  }
+
+  function openRegisterModal(trig){
+    if(!guardWrite()) return;
+    const isEval = st.role === "EVALUATOR";
+    const defScope = isEval ? "PROJECT_PRIVATE" : "SHARED_POOL";
+    openModal("登记受控设备（op066 · 3 类设备）", `
+      <div class="record-meta">当前项目：<strong>${esc(st.project)}</strong> · <strong>PROJECT_PRIVATE</strong> 仅本项目可见可用；<strong>SHARED_POOL</strong> 仅技术运维可登记。所有物理台架不分归属均做<strong>全局物理规范键查重（冲突 409）</strong>，201 必落 <strong>QUARANTINED（epoch=1）</strong>且仅写登记事件。</div>
+      <div class="field"><label for="mRegScope">资源归属级别（ownership_scope · 合同增量 #1）</label>
+        <select id="mRegScope" class="select">
+          <option value="PROJECT_PRIVATE" ${defScope==="PROJECT_PRIVATE"?"selected":""}>PROJECT_PRIVATE（项目私有 / 自用设备，仅本项目可用）</option>
+          <option value="SHARED_POOL" ${defScope==="SHARED_POOL"?"selected":""} ${isEval?"disabled":""}>SHARED_POOL（跨项目共享池${isEval?" · 仅技术运维可选":""}）</option>
+        </select>
+      </div>
+      <div class="grid-2" style="margin-bottom:0;gap:8px;">
+        <div class="field"><label for="mRegKey">逻辑唯一标识（resource_key）</label><input id="mRegKey" class="input mono" value="HIL-05"/></div>
+        <div class="field" id="mRegPhysField"><label for="mRegPhysKey">物理规范键 / 序列号（全局查重）</label><input id="mRegPhysKey" class="input mono" value="SN-HIL-05" placeholder="如 SN-HIL-05（填 SN-HIL-03 可测冲突 409）"/></div>
+      </div>
+      <div class="field"><label for="mRegKind">受控设备/环境类型（4.30 收口为 3 类 · 快照重载并入宿主 reset_checks）</label>
+        <select id="mRegKind" class="select">
+          <option value="PHYSICAL_BENCH">① 物理硬件台架 / 真机（PHYSICAL_BENCH · 全局物理键查重）</option>
+          <option value="BROWSER_SANDBOX">② 独占网页账号 + 浏览器沙箱（BROWSER_SANDBOX · 双侧清理）</option>
+          <option value="SIMULATION_ENV">③ 单机独占仿真环境（SIMULATION_ENV · 快照重载与重建）</option>
+        </select>
+      </div>
+      <div class="field">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <label for="mRegEnv">固定环境版本引用（P01 已发布 environment · op003）</label>
+          <div class="record-actions">
+            <a class="btn btn-sm" id="linkGotoP01" href="../index.html#/assets" target="_blank" rel="noopener" style="text-decoration:none;">前往 P01 新建发布 ↗</a>
+            <button type="button" class="btn btn-sm" id="btnRefreshEnvList">刷新环境列表</button>
+          </div>
+        </div>
+        <select id="mRegEnv" class="select"></select>
+        <div id="mRegEnvMeta" class="record-meta" style="font-size:11.6px;"></div>
+      </div>
+      <div id="mRegEnvEmptyGuide" class="banner b-warn hidden" style="margin:2px 0;flex-direction:column;align-items:flex-start;gap:8px;">
+        <div><strong>当前设备类型暂无可用的已发布环境版本</strong><br/><span style="font-size:12px;">系统在 P01 资产库中未查到该类型已发布（PUBLISHED）的 <code>environment</code> 模板。4.30 不在 P14-2 抽屉内嵌写链路，请新标签页前往 P01 资产库新建并发布环境版本后，返回点击下方「刷新环境列表」（已填表单内容自动保留）。</span></div>
+        <div class="record-actions">
+          <a class="btn btn-brand btn-sm" id="btnGuideJumpP01" href="../index.html#/assets" target="_blank" rel="noopener" style="text-decoration:none;">新标签前往 P01 资产库新建发布 ↗</a>
+          <button type="button" class="btn btn-sm" id="btnGuideRefreshEnv">已发布，立即刷新下拉列表</button>
+        </div>
+      </div>
+      <div class="readonly-resolve">
+        <strong>服务端自动核验清单（禁前端自证，提交时由后端从受管库存与 P01 环境解析）：</strong><br/>
+        ① 校验 <code>environment_ref</code> 为 P01 <code>PUBLISHED</code> 精确版本；② 校验物理规范键全局唯一（私有+共享均查重）；③ 校验受管连接器、复位/双侧清理脚本与 <code>initial_state_hash</code>（零明文口令/Cookie）。
+      </div>
+      <div id="mRegErr" class="field-err" role="alert"></div>
+    `, `<button type="button" class="btn btn-sm" id="mCancel">取消</button><button type="button" class="btn btn-brand btn-sm" id="mOk">提交登记并落隔离（201）</button>`, trig);
+
+    const selKind = document.getElementById("mRegKind");
+    const selEnv = document.getElementById("mRegEnv");
+    const envMeta = document.getElementById("mRegEnvMeta");
+    const emptyGuide = document.getElementById("mRegEnvEmptyGuide");
+    const physField = document.getElementById("mRegPhysField");
+    const kindLabels = {
+      PHYSICAL_BENCH: "物理台架环境",
+      BROWSER_SANDBOX: "独占网页沙箱环境",
+      SIMULATION_ENV: "单机仿真容器环境"
+    };
+
+    function refreshEnvOptions(selectId){
+      const k = selKind.value;
+      physField.classList.toggle("hidden", k === "BROWSER_SANDBOX");
+      const list = st.envAssets.filter(a=>a.kind === k && a.status === "PUBLISHED" && !(st.emptySimEnv && k === "SIMULATION_ENV"));
+      if(!list.length){
+        selEnv.innerHTML = `<option value="">-- 暂无已发布的${esc(kindLabels[k])}版本，请前往 P01 新建发布后刷新 --</option>`;
+        selEnv.value = "";
+        envMeta.textContent = "未选中固定版本（op066 提交必绑已发布 environment VersionRef）";
+        emptyGuide.classList.remove("hidden");
+      } else {
+        selEnv.innerHTML = list.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} · ${esc(a.version)}（已发布 · ${esc(a.hash)}）</option>`).join("");
+        selEnv.value = (selectId && list.some(a=>a.id===selectId)) ? selectId : list[0].id;
+        emptyGuide.classList.add("hidden");
+        updateEnvMeta();
+      }
+      document.getElementById("mRegErr").textContent = "";
+    }
+
+    function updateEnvMeta(){
+      const found = st.envAssets.find(a=>a.id === selEnv.value);
+      envMeta.innerHTML = found
+        ? `自动携带 VersionRef：<span class="mono">${esc(found.id)} / ${esc(found.version)} / ${esc(found.hash)}</span> · 默认 TTL ${found.ttl}s · 复位：${esc(found.reset_summary)}`
+        : "未选中固定版本（请先在 P01 资产库创建并发布环境版本）";
+    }
+
+    function doRefreshEnv(){
+      if(st.emptySimEnv && selKind.value === "SIMULATION_ENV"){
+        st.emptySimEnv = false;
+        toast("已从 P01 刷新到最新已发布环境版本「车端闭环仿真容器环境 · v1.4」", "ok");
+      } else {
+        toast("已刷新 P01 已发布环境版本列表（op003）", "ok");
+      }
+      refreshEnvOptions();
+    }
+
+    selKind.onchange = ()=>{ refreshEnvOptions(); };
+    selEnv.onchange = updateEnvMeta;
+    document.getElementById("btnRefreshEnvList").onclick = doRefreshEnv;
+    document.getElementById("btnGuideRefreshEnv").onclick = doRefreshEnv;
+
+    refreshEnvOptions();
+
+    document.getElementById("mCancel").onclick = closeModal;
+    document.getElementById("mOk").onclick = ()=>{
+      if(!guardWrite()) return;
+      const scope = document.getElementById("mRegScope").value;
+      const key = document.getElementById("mRegKey").value.trim();
+      const physKey = document.getElementById("mRegPhysKey").value.trim();
+      const kind = selKind.value;
+      const envObj = st.envAssets.find(a=>a.id === selEnv.value && a.status === "PUBLISHED");
+      if(st.role === "EVALUATOR" && scope === "SHARED_POOL"){ document.getElementById("mRegErr").textContent = "403 FORBIDDEN：评测负责人仅可登记 PROJECT_PRIVATE，跨项目共享池须由技术运维登记。"; return; }
+      if(!key){ document.getElementById("mRegErr").textContent = "422 KEY_REQUIRED：请填写唯一逻辑标识 resource_key。"; return; }
+      if(!envObj){ document.getElementById("mRegErr").textContent = "422 VERSION_REF_REQUIRED：必须绑定已发布（PUBLISHED）的 P01 环境版本，草稿不可提交。"; return; }
+      if(kind === "PHYSICAL_BENCH" && !physKey){ document.getElementById("mRegErr").textContent = "422 PHYSICAL_KEY_REQUIRED：物理硬件台架必须解析全局唯一物理规范键。"; return; }
+      if(physKey && kind !== "BROWSER_SANDBOX" && st.resources.some(r=>r.physical_key && r.physical_key === physKey)){
+        document.getElementById("mRegErr").textContent = `409 RESOURCE_CONFLICT（reason=PHYSICAL_KEY_DUPLICATE）：物理规范键 ${physKey} 已存在（跨私有与共享池全局唯一校验），禁止重复登记同一物理设备！`;
+        return;
+      }
+      if(st.resources.some(r=>r.key===key && (r.ownership_scope==="SHARED_POOL" || r.project_id===st.project))){
+        document.getElementById("mRegErr").textContent = "409 RESOURCE_CONFLICT：该逻辑标识已登记且内容冲突。";
+        return;
+      }
+      const names = {
+        PHYSICAL_BENCH: `受控物理台架 ${key}`,
+        BROWSER_SANDBOX: `独占网页账号沙箱 ${key}`,
+        SIMULATION_ENV: `单机独占仿真环境 ${key}`
+      };
+      st.resources.unshift({
+        id: `res-${key.toLowerCase()}`,
+        key,
+        physical_key: kind==="BROWSER_SANDBOX" ? null : (physKey || null),
+        kind,
+        ownership_scope: scope,
+        project_id: scope === "PROJECT_PRIVATE" ? st.project : null,
+        name: `${names[kind]}（${scope==="PROJECT_PRIVATE"?"项目私有自用":"跨项目共享"} · 待首放）`,
+        env_ver: `${envObj.id}-${envObj.version} (${envObj.hash})`,
+        initial_state_hash: `sha256:init-${key.toLowerCase()}`,
+        scarce_booking: false,
+        state: "QUARANTINED",
+        substate: null,
+        epoch: 1,
+        iso_id: null,
+        reg_event_id: `reg-evt-${st.seq++}`,
+        owner_project: null,
+        owner_task: null,
+        capabilities: ["server_resolved_verified"]
+      });
+      closeModal();
+      toast(`201 已登记 ${key}（${scope}），强制落 QUARANTINED（epoch=1，仅写登记事件无 iso_id）`, "ok");
+      renderAll();
+    };
+  }
+
+  function openResetModal(resId, trig){
+    if(!guardWrite()) return;
+    const r = st.resources.find(x=>x.id===resId); if(!r) return;
+    const isPrivEval = r.ownership_scope === "PROJECT_PRIVATE" && st.role === "EVALUATOR";
+    const evTag = r.iso_id ? `隔离号 ${r.iso_id}` : `登记事件 ${r.reg_event_id || "reg-init"}`;
+    if(isPrivEval){
+      // REV-P142-15: Private device auto-script reset does NOT let user manually pick evidence (zero self-attestation); failure/stale injected via QA Panel!
+      openModal(`自动脚本首放/复位 ${r.key}（op044 RESET）`, `
+        <div class="record-meta">唯一绑定：<span class="mono">${esc(evTag)}</span> · 当前 epoch=<span class="mono">${r.epoch}</span></div>
+        <div class="readonly-resolve">
+          <strong>执行流程（无用户手选证据，严禁自证）：</strong><br/>
+          ① 提交 <span class="mono">POST /api/v1/operations (op044 kind=RESET)</span> → 服务端返回 <strong>202 Receipt</strong>；<br/>
+          ② <span class="mono">eval_control</span> 在事务外按已绑定的 P01 <span class="mono">environment</span> 与受控 <span class="mono">connector</span> 自动运行连通性与初态哈希复位脚本；<br/>
+          ③ 脚本自动落盘晚于本次事件的 <span class="mono">platform.reset</span> 证据并通过后，经 <span class="mono">CT28.2</span> 执行 <span class="mono">T8 (epoch+1)</span>。（可在底部演练台切换脚本失败/旧证拒绝分支）
+        </div>
+        <div id="mResetErr" class="field-err" role="alert"></div>
+      `, `<button type="button" class="btn btn-sm" id="mCancel">取消</button><button type="button" class="btn btn-brand btn-sm" id="mOk">触发自动脚本首放（202 → T8）</button>`, trig);
+      document.getElementById("mCancel").onclick = closeModal;
+      document.getElementById("mOk").onclick = ()=>{
+        if(!guardWrite()) return;
+        const receiptId = `req-srv-${st.seq++}`;
+        if(st.privResetMode === "STALE"){
+          document.getElementById("mResetErr").textContent = `202 Receipt(${receiptId}) → 脚本校验失败：409 STALE_RESET_EVIDENCE（证据早于本次事件，保持 QUARANTINED）。`;
+          return;
+        }
+        if(st.privResetMode === "FAIL"){
+          document.getElementById("mResetErr").textContent = `202 Receipt(${receiptId}) → 脚本探活/初态哈希校验失败，保持 QUARANTINED(epoch=${r.epoch})。`;
+          return;
+        }
+        r.state = "AVAILABLE"; r.epoch += 1; r.iso_id = null; r.reg_event_id = null;
+        closeModal();
+        toast(`202 Receipt(${receiptId}) → 自动脚本产出 platform.reset 校验通过！${r.key} 已 T8 放行（epoch=${r.epoch}）`, "ok");
+        renderAll();
+      };
+      return;
+    }
+    openModal(`独立核验复位放行 ${r.key}（op044 RESET）`, `
+      <div class="record-meta">唯一绑定：<span class="mono">${esc(evTag)}</span> · 当前 epoch=<span class="mono">${r.epoch}</span><br/>封闭请求体仅含 <span class="mono">kind/scope/reason/expected_version</span>（无 request_id，服务端返 202 Receipt）。</div>
+      <div class="field"><label for="mResetEv">选择独立复位与健康核验证据（platform.reset）</label>
+        <select id="mResetEv" class="select">
+          <option value="valid">ev-reset-fresh（晚于本次事件 · 初态哈希一致 · 合法）</option>
+          <option value="stale">ev-reset-old（早于本次事件的旧证据 → 应拒绝）</option>
+          <option value="empty">留空（缺独立复位证据 → 应拒绝）</option>
+        </select>
+      </div>
+      <div id="mResetErr" class="field-err" role="alert"></div>
+    `, `<button type="button" class="btn btn-sm" id="mCancel">取消</button><button type="button" class="btn btn-brand btn-sm" id="mOk">提交复位放行（T8）</button>`, trig);
+    document.getElementById("mCancel").onclick = closeModal;
+    document.getElementById("mOk").onclick = ()=>{
+      if(!guardWrite()) return;
+      const ev = document.getElementById("mResetEv").value;
+      if(ev !== "valid"){
+        document.getElementById("mResetErr").textContent = ev==="stale" ? "409 STALE_RESET_EVIDENCE：复位证据早于本次登记/隔离事件，拒绝放行并保持 QUARANTINED。" : "422 EVIDENCE_REQUIRED：缺少独立复位证据，禁止放行。";
+        return;
+      }
+      r.state = "AVAILABLE"; r.epoch += 1; r.iso_id = null; r.reg_event_id = null;
+      closeModal();
+      toast(`T8 放行成功！${r.key} 已转 AVAILABLE（epoch=${r.epoch}），原告警态保持不变`, "ok");
+      renderAll();
+    };
+  }
+
+  function handleOp108(aid, mode){
+    if(!guardWrite()) return;
+    const fa = st.formalAttempts.find(a=>a.id===aid && a.project_id===st.project);
+    if(!fa){ toast("404 NOT_FOUND：当前项目无此核验记录（越域隐藏）", "err"); return; }
+    if(fa.status !== "PENDING"){ toast("409 ALREADY_SETTLED：该租约已完成单次结算，严禁重复提交（至多结算一次）", "err"); return; }
+    // REV-P142-13: In-lock state check! Resource MUST still be LEASED (reject stale op108 after T6)!
+    const res = st.resources.find(r=>r.id===fa.resource_id);
+    if(!res || res.state !== "LEASED"){
+      toast("409 STALE_LEASE_SETTLEMENT：目标资源或租约已因 T6 隔离/终结，拒绝迟到 op108 结算（已入审计，绝不改写隔离事实或重复记时段）", "err");
+      renderAll();
+      return;
+    }
+    if(mode === "na"){
+      toast("409 RESOURCE_OCCUPIED：租约仍占用环境，禁止提交 NOT_APPLICABLE（须无租约且附 platform.vacant 证据）", "err");
+      return;
+    }
+    // REV-P142-04: Enforce submitter block, holder block, AND explicit per-attempt verifier authorization!
+    if(st.role === fa.holder_role){
+      toast("403 SELF_VERIFICATION_FORBIDDEN：严禁原执行持有人自验 op108！", "err");
+      return;
+    }
+    if(st.role === fa.submitter_role){
+      toast("403 SUBMITTER_FORBIDDEN：严禁任务提交者/派发主责自验 op108！", "err");
+      return;
+    }
+    if(st.role !== fa.authorized_verifier_role){
+      toast(`403 VERIFIER_GRANT_REQUIRED：角色名本身不足，当前身份 ${st.role} 未获本次独立核验授权（须切换为「独立核验人」）`, "err");
+      return;
+    }
+    fa.status = "CLEANED"; fa.revision += 1;
+    fa.note = `已由本次独立授权核验人（${st.role}）核验 platform.reset 与初态哈希一致，经统一 dispatch 结算 T5 释放 ${fa.resource_key}（D1.2 保原 epoch 不变）`;
+    res.state = "AVAILABLE"; res.substate = null; res.owner_project = null; res.owner_task = null;
+    if(fa.linked_manual_id && st.manualLease.manual_execution_id === fa.linked_manual_id){
+      st.manualLease.state = "RELEASED";
+    }
+    st.usageLogs.unshift({ project_id: st.project, lease_id: `ls-ok-${st.seq++}`, resource: fa.resource_key, started_at: "2026-12-29T01:50:00Z", ended_at: isoNow(), duration: "88s", last_obs: isoNow(), outcome: "独立核验正常归还（T5）" });
+    toast(`op108 独立清理核验通过！${fa.resource_key} 已 T5 释放回 AVAILABLE（保原 epoch · 单次结算完成）`, "ok");
+    renderAll();
+  }
+
+  function bind(){
+    document.getElementById("projSelect").onchange = e=>{ st.project = e.target.value; toast(`已切换项目视角：${st.project}`); renderAll(); };
+    document.getElementById("roleSelect").onchange = e=>{ st.role = e.target.value; toast(`已切换登录身份：${st.role}`); renderAll(); };
+    document.querySelectorAll(".tab-btn").forEach(b=>b.onclick = ()=>switchTab(b.dataset.tab));
+    document.getElementById("fResState").onchange = e=>{ st.fResState = e.target.value; renderFe18(); };
+    document.getElementById("fResScope").onchange = e=>{ st.fResScope = e.target.value; renderFe18(); };
+    document.getElementById("btnOpenReg").onclick = e=>openRegisterModal(e.currentTarget);
+
+    document.getElementById("taskProfileSel").onchange = e=>{ st.taskProfile = e.target.value; st.gateResult = null; renderFe08(); };
+    document.getElementById("btnSaveDraft").onclick = ()=>{
+      toast(`草稿已保存：「${document.getElementById("draftNoteInput").value.trim() || "默认草稿"}」`, "ok");
+    };
+    document.getElementById("btnRecheckGate").onclick = ()=>{
+      st.gateResult = null;
+      renderFe08();
+      toast("已重新校验预算、设备状态与 A8-07 栅栏版本", "ok");
+    };
+    document.getElementById("btnRunGate").onclick = ()=>{
+      if(!guardWrite()) return;
+      const p = st.taskProfile;
+      const hil03 = st.resources.find(r=>r.key==="HIL-03");
+      if(p === "multi_dev"){ st.gateResult = `<div class="banner b-err"><strong>派发被拦截（多设备阻断）</strong><span>V1 方案 B 仅支持 0/1 项独占资源，严禁拆分并行绕过。</span></div>`; renderFe08(); return; }
+      if(st.budgetExhausted){ st.gateResult = `<div class="banner b-err"><strong>派发被拦截（预算受限）</strong><span>P14-1 强控模式余额耗尽，未扣减或锁定任何台架。</span></div>`; renderFe08(); return; }
+      if(p === "hil_manual" && hil03.state === "LEASED"){ st.gateResult = `<div class="banner b-warn"><strong>409 RESOURCE_BUSY（人工启动冲突）</strong><span>HIL-03 当前已被占用，请按外部共享日历错峰重试。</span></div>`; renderFe08(); return; }
+      if(st.a807Paused){ st.gateResult = `<div class="banner b-err"><strong>派发被拦截（A8-07 暂停复检）</strong><span>终检发现 dispatch_fence_version 已失效，安全中止派发并保留草稿。</span></div>`; renderFe08(); return; }
+      if(p === "hil_auto" && hil03.state === "LEASED"){
+        st.gateResult = `<div class="banner b-warn"><strong>已进入 P02 作业队列排队等待（尚未开始执行）</strong><span>预算与终检已通过，当前台架 HIL-03 占用中；自动化任务已入 P02 作业队列，Worker 将按 op049 204 退避轮询直至台架空闲自动续跑。</span></div>`;
+      } else {
+        st.gateResult = `<div class="banner b-ok"><strong>三步门控全部通过</strong><span>${p==="stateless" ? "无状态任务已直接派发（未创建任何虚构设备租约）。" : "单资源租约已原子锁定（epoch+1），终检通过已派发。"}</span></div>`;
+      }
+      renderFe08();
+    };
+
+    document.getElementById("btnTestOp064Cross").onclick = ()=>{
+      if(!guardWrite()) return;
+      toast("op064 拒绝跨单证据洗白：已落 FAILED_ISOLATED 并将目标资源置 QUARANTINED（保原 epoch 不变）", "err");
+    };
+    document.getElementById("btnTestAlertCloseOnly").onclick = ()=>{
+      if(!guardWrite()) return;
+      st.alertResolvedButResourceIsolated = true;
+      const hil4 = st.resources.find(r=>r.key==="HIL-04");
+      if(hil4 && hil4.state === "QUARANTINED"){
+        toast("409 T8_EVIDENCE_REQUIRED：HIL-04 尚未完成本次 T8 独立复位放行，op144 拒绝结案告警！", "err");
+      } else {
+        toast("已附本次 T8 有效证据调 op144 结案为 RESOLVED，HIL-04 状态与 epoch 保持不变", "ok");
+      }
+      renderCleanup();
+    };
+    document.getElementById("btnSimStaleWorker").onclick = ()=>{
+      if(!guardWrite()) return;
+      st.fencingLogs.unshift({
+        project_id: st.project,
+        ts: isoNow(), worker: "Worker-A（已失联旧持有者）", op: "op088 /work/complete",
+        sent: "epoch=2, gen=old-gen-v1", current: "epoch=4, gen=gen-20261229-v2",
+        result: "409 LEASE_FENCED（已拒写并入只追加审计，新 Worker B 租约零受影响）"
+      });
+      toast("409 LEASE_FENCED：旧执行器携旧代次写请求已被拦截并入审计", "err");
+      renderManual();
+    };
+
+    // QA Panel
+    document.getElementById("qaToggleBudget").onclick = ()=>{ st.budgetExhausted = !st.budgetExhausted; toast(`P14-1 预算耗尽模拟：${st.budgetExhausted?"已开启":"关闭"}`); renderFe08(); };
+    document.getElementById("qaToggleA807").onclick = ()=>{ st.a807Paused = !st.a807Paused; toast(`A8-07 间隙暂停模拟：${st.a807Paused?"已开启":"关闭"}`); renderFe08(); };
+    // REV-P142-05 & REV-P142-13: Revocation IMMEDIATELY triggers T6, syncs FE18, AND closes any linked pending op108 attempt as FAILED_ISOLATED!
+    document.getElementById("qaToggleManualRevoke").onclick = ()=>{
+      st.manualRevoked = true;
+      const m = st.manualLease;
+      if(m.state === "ACTIVE"){
+        m.state = "QUARANTINED";
+        const sim = st.resources.find(r=>r.id===m.resource_id);
+        if(sim){ sim.state = "QUARANTINED"; sim.substate = null; sim.iso_id = `iso-revoke-${st.seq++}`; sim.owner_project = null; sim.owner_task = null; }
+        st.formalAttempts.forEach(a => {
+          if(a.linked_manual_id === m.manual_execution_id && a.status === "PENDING"){
+            a.status = "FAILED_ISOLATED";
+            a.revision += 1;
+            a.note = "原租约已因持有人撤权转入 T6 维护隔离（单次结算已终结，迟到 op108 一律返 409 拒写）";
+          }
+        });
+        st.usageLogs.unshift({ project_id: m.project_id, lease_id: `ls-rev-${st.seq++}`, resource: m.resource_key, started_at: "2026-12-29T01:50:00Z", ended_at: "null（持有人失权直走 T6）", duration: "null", last_obs: isoNow(), outcome: "人工失权直隔（T6 · 不走 T4）" });
+        toast(`系统已立即触发 T6 隔离：${m.manual_execution_id}、台账 ${m.resource_key} 及关联待核验项已同步闭环为隔离终态`, "err");
+      } else {
+        toast("当前人工租约已处于终态或隔离态", "warn");
+      }
+      renderAll();
+    };
+    document.getElementById("qaToggleEmptyP01").onclick = ()=>{ st.emptySimEnv = !st.emptySimEnv; toast(`模拟 P01 仿真环境版本为空：${st.emptySimEnv?"已开启":"关闭"}`); };
+    document.getElementById("qaUiState").onchange = e=>{ st.uiState = e.target.value; renderAll(); };
+    document.getElementById("qaPrivResetMode").onchange = e=>{ st.privResetMode = e.target.value; toast(`私有设备自动脚本模式：${st.privResetMode}`); };
+    document.getElementById("qaReset").onclick = ()=>{
+      st = initState();
+      document.getElementById("projSelect").value = st.project;
+      document.getElementById("roleSelect").value = st.role;
+      document.getElementById("qaUiState").value = st.uiState;
+      document.getElementById("qaPrivResetMode").value = st.privResetMode;
+      document.getElementById("fResState").value = "ALL";
+      document.getElementById("fResScope").value = "ALL";
+      toast("已重置 P14-2 演示数据");
+      renderAll();
+    };
+
+    document.querySelector(".wrap").addEventListener("click", e=>{
+      const btn = e.target.closest("[data-act]"); if(!btn) return;
+      const act = btn.dataset.act, id = btn.dataset.id, aid = btn.dataset.aid;
+      if(act==="clear-res-f"){ st.fResState="ALL"; st.fResScope="ALL"; document.getElementById("fResState").value="ALL"; document.getElementById("fResScope").value="ALL"; renderFe18(); }
+      else if(act==="open-reset") openResetModal(id, btn);
+      else if(act==="isolate-res"){
+        if(!guardWrite()) return;
+        const r = st.resources.find(x=>x.id===id); if(!r) return;
+        const ps = projectStateForResource(r);
+        if(ps.masked){ toast("403 FORBIDDEN：不可操作他项目占用资源（LEASED_OTHER）", "err"); return; }
+        r.state = "QUARANTINED"; r.substate = null; r.iso_id = `iso-ops-${st.seq++}`; r.owner_project = null; r.owner_task = null;
+        // REV-P142-13: Also close any pending op108 attempt on this resource when T6 isolated!
+        st.formalAttempts.forEach(a => {
+          if(a.resource_id === r.id && a.status === "PENDING"){
+            a.status = "FAILED_ISOLATED"; a.revision += 1;
+            a.note = "目标资源已主动隔离（T6），原待核验项已终结（迟到 op108 拒写）";
+          }
+        });
+        if(st.manualLease.resource_id === r.id && st.manualLease.state === "ACTIVE"){
+          st.manualLease.state = "QUARANTINED";
+        }
+        toast(`主动隔离成功：${r.key} 已转 QUARANTINED（保原 epoch=${r.epoch}，隔离号 ${r.iso_id}；计划隔离不发复位失败告警）`, "warn");
+        renderAll();
+      }
+      else if(act==="op108-clean") handleOp108(aid, "clean");
+      else if(act==="op108-na") handleOp108(aid, "na");
+    });
+
+    document.getElementById("modalCloseBtn").onclick = closeModal;
+    document.getElementById("modalBg").onclick = e=>{ if(e.target===e.currentTarget) closeModal(); };
+    document.addEventListener("keydown", e=>{
+      const bg = document.getElementById("modalBg");
+      if(!bg.classList.contains("open")) return;
+      if(e.key === "Escape"){ closeModal(); return; }
+      // REV-P142-11: Strict modal keyboard focus trap!
+      if(e.key === "Tab"){
+        const focusables = getModalFocusables();
+        if(!focusables.length){ e.preventDefault(); return; }
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if(e.shiftKey && (document.activeElement === first || !bg.contains(document.activeElement))){
+          e.preventDefault(); last.focus();
+        } else if(!e.shiftKey && (document.activeElement === last || !bg.contains(document.activeElement))){
+          e.preventDefault(); first.focus();
+        }
+      }
+    });
+  }
+
+  st = initState();
+  bind();
+  renderAll();
+})();
+</script>
+</body>
+</html>

@@ -2933,8 +2933,16 @@
         `);
       }
 
-      case "P15-UI-04":
+      case "P15-UI-04": {
+        const p142Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         return wrapSixState("P15-UI-04", "沙箱与租约", "B1/B2", "FR-P15-03 / AC-12", {}, `
+          <div class="alert alert-info" id="p14-2-v22-slim-banner" style="margin-bottom:12px;">
+            <div><strong>P14-2 受控设备与独占环境资源池（V2.2-slim · 4.30 减法终版）：</strong>3 类登记形态（物理台架 / 网页沙箱 / 仿真环境）、两级归属（项目私有 / 平台共享）、物理互斥硬门禁（≤1）、人工租约 2–4h（提前终止直走 T6）、统一资源台账与独立核验 <code>op108</code>；<code>op111</code> 续签、<code>DRAIN</code>、排期队列与独立 <code>AUDITOR</code> 均已延至 V1.1。</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <a class="btn btn-primary btn-sm" href="${p142Base}/p14-2-v2.2/index.html" target="_blank" rel="noopener">打开 P14-2 V2.2-slim 资源台账高保真原型 ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p142Base}/p14-2-v2.2/prd-v2.2.html" target="_blank" rel="noopener">阅读 P14-2 V2.2-slim 图文细化 PRD ↗</a>
+            </div>
+          </div>
           <div class="card">
             <div class="card-header"><div><h2 class="card-title">受控沙箱实例、短期凭证与 fencing_token 租约</h2><div class="muted">清理或隔离失败时停止释放资源，必须由运维／管理员核验初态</div></div></div>
             <div class="table-wrap"><table class="data-table">
@@ -2947,6 +2955,7 @@
             </table></div>
           </div>
         `);
+      }
 
       case "P15-UI-05":
         return wrapSixState("P15-UI-05", "监控与告警", "B1/B2", "FR-P15-04 / AC-15", {}, `
