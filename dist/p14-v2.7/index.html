@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>P14-1 预算与成本管理 · 高保真交互原型（V2.7-R2 · 三模式 + DEC-P14-04 多维定价）</title>
+<title>P14-1 预算与成本管理 · 高保真交互原型（V2.7-R3 · 三模式 + DEC-P14-04 多维定价）</title>
 <style>
 :root{--bg:#f4f7f9;--card:#fff;--text:#0f172a;--muted:#475569;--border:#e2e8f0;--brand:#0f766e;--brand-l:#f0fdfa;--ok:#059669;--warn:#d97706;--err:#dc2626;--info:#2563eb;}
 *{box-sizing:border-box;}
@@ -92,7 +92,7 @@ td{padding:8px 9px;border-bottom:1px solid #f1f5f9;vertical-align:top;overflow-w
   <div class="brand-row">
     <span class="brand-mark" aria-hidden="true">P14</span>
     <span class="brand-name">预算与成本管理</span>
-    <span class="pill pill-teal">V2.7-R2 · 三模式 + DEC-P14-04</span>
+    <span class="pill pill-teal">V2.7-R3 · 三模式 + DEC-P14-04</span>
     <span id="syncStatusPill" class="pill pill-sync">上次同步：<span id="lastSyncedAt">2026-12-29 20:00:00</span></span>
     <button id="btnManualRefresh" class="btn btn-sm" style="background:#1e293b;color:#e2e8f0;border-color:#475569;" onclick="manualRefresh()">刷新</button>
   </div>
@@ -110,7 +110,7 @@ td{padding:8px 9px;border-bottom:1px solid #f1f5f9;vertical-align:top;overflow-w
     <span id="badgeMemberRev" class="pill t-err hidden">已撤成员</span>
     <span id="badgeFinRev" class="pill t-warn hidden">已撤财务读权</span>
     <span id="badgeDispRev" class="pill t-err hidden">已撤派发权</span>
-    <a class="prd-nav-link" href="./prd-v2.7-r2.html">← 查看细化 PRD</a>
+    <a class="prd-nav-link" href="./prd-v2.7-r3.html">← 查看细化 PRD</a>
   </div>
 </header>
 
@@ -130,7 +130,7 @@ td{padding:8px 9px;border-bottom:1px solid #f1f5f9;vertical-align:top;overflow-w
   </div>
 
   <div class="zero-strip" id="schemeBStrip">
-    <strong>V2.7-R2 财务守恒与方案 B 实时核验：</strong>
+    <strong>V2.7-R3 财务守恒与方案 B 实时核验：</strong>
     <span>设备 EVT-01：<strong id="cntDevEvt01">0</strong></span> ｜
     <span>设备账单：<strong id="cntDevBill">0</strong></span> ｜
     <span>设备 EV13：<strong id="cntDevEv13">0</strong></span> ｜
@@ -364,7 +364,7 @@ td{padding:8px 9px;border-bottom:1px solid #f1f5f9;vertical-align:top;overflow-w
 </div>
 
 <script>
-const STORAGE_KEY = 'p14_1_v2_7_r2_multidim_proto_v1';
+const STORAGE_KEY = 'p14_1_v2_7_r3_multidim_proto_v1';
 const UUID_TOK_25 = '0194b8c0-7a10-7000-8000-000000000025';
 const UUID_EXP_01 = '0194b8c0-7a10-7000-8000-000000000031';
 
@@ -489,7 +489,7 @@ function defaultState(){
       { id:'ANM-01', kind:'PENDING_AUDIT', ref:'USG-P07-HOLD', projectId:'PRJ-CAR', version:1, ownerRole:'SECURITY_ADMIN', status:'PENDING', receiptId:'RCP-P07-01', detail:'P07 人工评测工时回执缺口（quantity=null，不按 0 结清、不发 EV13）' },
       { id:'CP-901', kind:'DELIVERY_EXHAUSTED', ref:'EV13/LED-2026-801', projectId:'PRJ-CAR', version:2, ownerRole:'SECURITY_ADMIN', status:'EXHAUSTED', receiptId:'RCP-EV13-901', detail:'Outbox 5 级退避失败（第 3 次已写 delivery_alert），待 SECURITY_ADMIN + BUDGET_REPLAY 授权单次重投' }
     ],
-    logs: [{ ts:'INIT', projectId:null, text:'[初始化] P14-1 V2.7-R2 原型就绪：三模式 + DEC-P14-04 多维分向定价（全局免项目头）+ 完整只追加记账规则 + 4.30 统一 6 角色。' }]
+    logs: [{ ts:'INIT', projectId:null, text:'[初始化] P14-1 V2.7-R3 原型就绪：三模式 + DEC-P14-04 多维分向定价（全局免项目头）+ 完整只追加记账规则 + 4.30 统一 6 角色。' }]
   };
 }
 
@@ -1709,13 +1709,13 @@ function renderV1(){
       const barCls = !p.refLimit ? 'var(--info)' : (p.C >= p.refLimit ? 'var(--err)' : (pct >= p.threshold ? 'var(--warn)' : 'var(--info)'));
       const warnTag = !p.refLimit ? '' : (p.C >= p.refLimit ? '<span class="tag t-err">超参考上限（不拦截）</span>' : (pct >= p.threshold ? '<span class="tag t-warn">达参考预警线 '+p.threshold+'%（不拦截）</span>' : ''));
       body = showFin
-        ? `<div class="muted">账户类型：<code>${p.accountKind}</code> ｜ 累计 C=<strong>¥${p.C}</strong> ｜ 参考上限：<strong>${p.refLimit?'¥'+p.refLimit:'未设'}</strong> ${warnTag}</div>
+        ? `<div class="muted">账户类型：<code>${p.accountKind}</code> ｜ 累计已确认 C=<strong>¥${p.C}</strong> ｜ 参考上限：<strong>${p.refLimit?'¥'+p.refLimit:'未设'}</strong> ${warnTag}</div>
            ${p.refLimit ? '<div class="bar-bg"><div class="bar-fg" style="width:'+pct+'%;background:'+barCls+';"></div></div>' : ''}`
         : `<div class="muted">已撤财务读权（保留模式名，金额已脱敏） ${warnTag}</div>`;
     } else {
       const pct = p.L > 0 ? Math.min(100, Math.round(((p.C+p.P+p.R)/p.L)*100)) : 100;
       body = showFin
-        ? `<div class="muted">L=¥${p.L} ｜ C=¥${p.C} ｜ P=¥${p.P} ｜ R=¥${p.R} ｜ <strong>A=¥${a}</strong> ${a<=0?'<span class="tag t-err">PAUSED_BUDGET</span>':''}</div>
+        ? `<div class="muted">总额 L=¥${p.L} ｜ 已确认 C=¥${p.C} ｜ 暂计 P=¥${p.P} ｜ 预留 R=¥${p.R} ｜ <strong>可用额 A=¥${a}</strong> ${a<=0?'<span class="tag t-err">PAUSED_BUDGET</span>':''}</div>
            <div class="bar-bg"><div class="bar-fg" style="width:${pct}%;background:${a<=0?'var(--err)':pct>=p.threshold?'var(--warn)':'var(--brand)'};"></div></div>`
         : `<div class="muted">已撤财务读权（保留模式名与状态 ${a<=0?'PAUSED_BUDGET':'正常'}，金额已脱敏）</div>`;
     }
