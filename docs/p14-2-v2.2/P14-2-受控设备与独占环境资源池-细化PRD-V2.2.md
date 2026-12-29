@@ -38,18 +38,18 @@ P14-2 位于评测平台的**「任务编排派发（P02）↔ 底层受控物�
 
 为避免“没有专职技术运维时评测人员连自用设备都无法登记”的僵化体验，同时守住多项目共享台架的安全底线，受控资源在 `op066` 登记时按归属分为两级（**待同步 OpenAPI 合同差异**：现行代码 `dispatch_routes.py:35` & `resources.py:150` 仅放行 `TECHNICAL`，4.30 扩展支持 `ownership_scope`）：
 
-| 归属级别 | 允许登记主体 | 可见与调度范围 | 首次放行与清理核验规则 |
+| 归属级别 | 允许登记主体 | 可见与调度范围 | 首次放行与隔离后复位可执行契约（唯一入口 `op044 RESET`） |
 |---|---|---|---|
-| **项目私有 / 自用设备**（`PROJECT_PRIVATE`） | **评测负责人 / 获项目授权的评测成员**、`TECHNICAL` | **严格限于本项目内部可见与使用**，绝不进入跨项目共享池，不会影响其他项目 | 登记后仍落 `QUARANTINED(epoch=1)`，经**自动连通性 + 初态复位/清理脚本校验**（或项目内另一成员核验）通过即 `T8` 放行；试评与内部自测可走自动独立脚本放行，**正式对外签认任务仍严禁原执行持有人手点自证清理** |
-| **跨项目共享设备**（`SHARED_POOL`） | **仅 `TECHNICAL`（技术运维 / 平台管理员）** | 经受管物理规范键映射，按授权别名跨项目互斥共享（他项目仅见 `LEASED_OTHER`） | 必须校验物理规范键与完整三证，经运维 `op044(RESET)` 独立核验复位才可 `T8` 放行；异常隔离只能由运维/平台管理员独立复位 |
+| **项目私有 / 自用设备**（`PROJECT_PRIVATE`） | **评测负责人 / 获项目授权的评测成员（`EVALUATOR`）**、`TECHNICAL` | **严格限于本项目内部可见与使用**，绝不进入跨项目共享池，不会影响其他项目（异项目列表不可见、直调返 `404`）；仍须做全局物理规范键唯一性查重防与共享池撞机 | 登记后落 `QUARANTINED(epoch=1)`。**首次放行（`T1→T8`）与隔离后复位（`T6/T7→T8`）唯一入口为 `op044(kind=RESET)`**（待同步合同差异：对本项目 `PROJECT_PRIVATE` 放开给 `EVALUATOR`，`TECHNICAL`/可选 `SECURITY_ADMIN` 亦可兜底）：服务端从已绑定的 P01 `environment` 与受控 `connector` 解析复位脚本与 `initial_state_hash`，由 `eval_control` 独立资源分支在事务外运行自动连通与初态核验脚本并写入 `platform.reset` 独立证据（`COMPLETE`）后执行 `CT28.2 T8(epoch+1)`。试评/内部自测任务清理可接受自动脚本产出的 `platform.reset`；**正式对外签认任务清理仍严格走 `op108` 严禁原执行持有人/提交者自验** |
+| **跨项目共享设备**（`SHARED_POOL`） | **仅 `TECHNICAL`（技术运维 / 平台管理员）** | 经受管物理规范键映射，按授权别名跨项目互斥共享（他项目仅见 `LEASED_OTHER` 且不可写） | 必须校验全局物理规范键与完整三证，首次放行与隔离后复位**仅允许 `TECHNICAL` / 可选兜底 `SECURITY_ADMIN` 调 `op044(kind=RESET)`** 并经独立复位证据 `CT28.2 T8(epoch+1)` 放行 |
 
 #### 2. 四类受控设备 / 独占环境详细登记要求与专属规则（逐类展开 6 维度规格）
 
 > **四类设备公共登记硬规则（`op066` 必检）**：
 > - 请求体 `environment_ref` 必须指向 P01 `registry.asset` 中状态为 **`PUBLISHED`** 且 `kind = "environment"` 的精确版本（`id + version + content_hash`），严禁引用草稿或“始终取最新”。
 > - **严禁在 `capabilities` 中塞入自证声明**（如自称 `"reset_verified": true`），亦**严禁提交明文密码、Token、私钥或 Cookie**；隔离能力、旧指令阻断与初态复位三证必须由服务端从受管库存、连接器配置与固定 `environment` 资产版本解析核验。
-> - `resource_key` 在项目内唯一，共享池设备另由服务端映射至受管物理规范键（防止两项目以不同别名重复接入同一物理设备）；同键同内容重放幂等返原资源，同键异内容返 `409 RESOURCE_CONFLICT`。
-> - 所有类型登记 `201` 后均强制落 **`QUARANTINED（epoch=1）`** 并记录登记事件，未经首次 `T8` 核验绝不可预约或领取。
+> - `resource_key` 在项目内唯一；**所有可识别物理身份的设备（至少 `PHYSICAL_BENCH`，不分 `PROJECT_PRIVATE` 或 `SHARED_POOL`）一律在服务端执行全局物理规范键唯一性校验**，严禁将同一台物理设备同时登记为项目私有与跨项目共享，或在两个项目分别私有登记（冲突返 `409 RESOURCE_CONFLICT`，守住「全平台同一物理设备活跃占用恒 ≤1」红线）；同键同内容重放幂等返原资源，同键异内容返 `409 RESOURCE_CONFLICT`。
+> - 所有类型登记 `201` 后均强制落 **`QUARANTINED（epoch=1）`** 并仅写入登记事件（不提前生成隔离号 `isolation_id`），未经首次 `op044(kind=RESET)` → `T8` 核验绝不可预约或领取。
 
 ##### ① 物理硬件台架 / 车机域控真机（`PHYSICAL_BENCH`）
 | 规格维度 | 详细登记要求与运行规则 |
@@ -101,7 +101,7 @@ P14-2 位于评测平台的**「任务编排派发（P02）↔ 底层受控物�
 |---|---|---|---|---|---|---|---|
 | **技术运维**（`TECHNICAL`） | **允许（共享池 `SHARED_POOL` 唯一允许** + 私有设备） | 允许（本授权项目脱敏视图；他项占显 `LEASED_OTHER`） | 允许（`op045` 仅仍具授权的原请求人可见，他人 `404`） | 仅在显式获本次独立核验授权且非原持有人/提交者/叠权审计时允许 | 禁止（仅签名 Worker） | 禁止（仅指派人本人） | 协助处置设备隔离 |
 | **安全管理员**（`SECURITY_ADMIN` · **可选平台兜底角色，非必配专岗**） | 禁止（`403`；兼任运维时按 `TECHNICAL` 执行） | 须显式评审只读授权与脱敏范围（现实现未开） | 允许兜底复位/隔离（且 `op045` 可见本项目他人作业） | 仅在显式获本次独立核验授权且非原持有人/提交者/叠权审计时允许（**勿默认放开全部**） | 禁止 | 禁止 | 查看隔离审计 |
-| **评测负责人 / 授权成员**（`EVALUATOR`） | **允许自助登记本项目私有设备 `PROJECT_PRIVATE`**（登记共享池 `SHARED_POOL` 返 `403`） | 允许（本授权项目脱敏视图；他项占显 `LEASED_OTHER`） | 共享池 `op044` 禁写 `403`、`op045` 不可见 `404`；私有设备支持触发自动连通/初态脚本首检 | 仅独立第三方且获本次核验授权者（**原持有人/人工受派人/提交者自验必 `403`**，勿默认放开全部） | 禁止 | 仅当前合格指派操作员本人允许 | **主责**三步门控派发与无损跳配 |
+| **评测负责人 / 授权成员**（`EVALUATOR`） | **允许自助登记本项目私有设备 `PROJECT_PRIVATE`**（登记共享池 `SHARED_POOL` 返 `403`） | 允许（本授权项目脱敏视图；他项占显 `LEASED_OTHER`；他项目私有设备不可见） | `SHARED_POOL` 调 `op044` 禁写 `403`；**待同步合同差异：仅对本项目 `PROJECT_PRIVATE` 允许调 `op044(kind=RESET)` 触发自动连通/初态脚本首放与隔离后复位（且 `op045` 仅可见本人发起的作业，他人作业与异项目返 `404`）** | 仅独立第三方且获本次核验授权者（**原持有人/人工受派人/提交者自验必 `403`**，勿默认放开全部） | 禁止 | 仅当前合格指派操作员本人允许 | **主责**三步门控派发与无损跳配 |
 | **只读审计员**（`AUDITOR` · D-02） | 禁止（`403`） | 须显式评审只读授权与脱敏范围；叠权一律优先拒写 `403` | `op044` 禁写 `403`；`op045` 不可见 `404` | **严格禁止（`403`，叠权兼任管理员亦拒）** | 禁止 | 禁止（`403`） | 禁止（`403`） |
 | **执行器 Worker**（签名 `X-Work-Grant`） | 禁止 | 禁止（走 `op049` 领取） | 禁止 | **严格禁止调用 `op108`（`403`）** | **允许**（验证/试评及达标正式签票兼容） | **严格禁止**（禁走 `op050` 代人工续租） | 无界面 |
 
@@ -193,14 +193,14 @@ P14-2 位于评测平台的**「任务编排派发（P02）↔ 底层受控物�
 
 | 迁移 | 来源 → 结果 | 物理 `epoch` 变化 | 触发入口与强制守卫 | 同事务原子生效 |
 |---|---|---|---|---|
-| `T1` | 未建 → **`QUARANTINED`** | 初值 **`1`** | `op066` 仅 `TECHNICAL`；受管库存解析物理规范键、固定 `environment` 版本与三证通过（禁自证） | 建物理映射/别名行、`epoch=1`、`row_version=1`、写登记事件与审计；不可预约不可领取 |
+| `T1` | 未建 → **`QUARANTINED`** | 初值 **`1`** | `op066`（待同步合同差异：`SHARED_POOL` 仅 `TECHNICAL`，`PROJECT_PRIVATE` 允许本项目 `EVALUATOR` 自助登记）；**跨私有/共享全局校验物理规范键唯一性（冲突 `409`）**、固定 `environment` 版本与服务端解析准入项（禁自证/禁明文口令） | 建物理映射/别名行、`epoch=1`、`row_version=1`、写登记事件与审计（不提前生成 `isolation_id`）；不可预约不可领取 |
 | `T2` | `AVAILABLE` → **`LEASED`** | **`epoch + 1`** | 自动 `op049` / 人工 `op085`，共用物理行锁、唯一活动占用、稀缺受管排期或持久队列 FIFO | 建租约、设 `PENDING` 首修订与下一次 CAS、开本地 `resource_usage_log`、写延签上限 |
 | `T3` | `LEASED` → `LEASED` | 不变 | 当前持有人到期前有界续期（`op050` 经绑定核物理代次 / `op111` 核本人现权与序号摘要） | 仅延 `expires_at`（不超过累计上限/授权截止/既定 `T4` 截止）并写审计；同序同体幂等、异体 `409` |
 | `T4` | `LEASED` → `LEASED` | 不变 | 任务完成、取消、A8-07 失配或**本人提前交权待审命令**（**明确排除人工现持有人失权与租约到期，后两者直走 `T6`**） | 立即收权停新（不等下次心跳），固定清理截止 `min(原到期, 停新+默认60s)` 且续期不后移；待验期间保持独占不可转租 |
 | `T5` | `LEASED` → **`AVAILABLE`** | **不变**（保授租代次） | 统一 `dispatch` 结算锁内验 7 项通过（`op108` 独立授权 / `op064` 验证或达标签票；网页持租双侧均清） | 追加 `CLEANED`、租约 `RELEASED`、清当前占用指针、`row_version+1`、按 UTC 闭合本地时段、通知复检 |
 | `T6` | `LEASED` → **`QUARANTINED`** | **不变**（`row_version+1`） | **人工现持有人失权、租约到期失联**、可信本轮清理/网页双侧失败、主动 `ISOLATE` 或灾备存疑（**错代/旧修订/代续/越权绝不触发**） | 撤权、清占用指针、追加 `FAILED_ISOLATED`、租约 `QUARANTINED`、落唯一 `isolation_id`、时段终点与时长留 `null`；仅实际复位/双侧失败按本次隔离编号去重发 `RESOURCE_RESET_FAILED` |
 | `T7` | `AVAILABLE` → **`QUARANTINED`** | **不变**（`row_version+1`） | 运维 `op044(ISOLATE)`（受理事务经 `CT34.2` 禁新）或周期自检失败 | 转 `QUARANTINED`、落唯一 `isolation_id` 与审计；计划隔离成功不发 `RESOURCE_RESET_FAILED` |
-| `T8` | `QUARANTINED` → **`AVAILABLE`** | **`epoch + 1`** | `op044(RESET)`（带租约或无租约 `T1/T7` 唯一绑定），双复核权/版本、旧控已阻断、无活动占用、晚于本次登记/隔离事件的独立复位与健康证据（网页含双侧）通过 | 经 `CT28.2` 单次 `T8` 转 `AVAILABLE`、`epoch+1`、写独立完成证据与审计；失败保持 `QUARANTINED` 与原代次且不重复结算旧租约或时段；**不改变告警态（OPEN/ACKNOWLEDGED 原样保持）、不回填旧时段** |
+| `T8` | `QUARANTINED` → **`AVAILABLE`** | **`epoch + 1`** | **唯一入口 `op044(kind=RESET)`**（`SHARED_POOL` 仅 `TECHNICAL`/可选 `SECURITY_ADMIN`；待同步合同差异：`PROJECT_PRIVATE` 同步放开本项目 `EVALUATOR` 触发 `eval_control` 自动脚本首放与隔离后复位）；带租约或无租约 `T1/T7` 唯一绑定；双复核权/版本、旧控已阻断、无活动占用、晚于本次登记/隔离事件的独立 `platform.reset` 与健康证据（网页含双侧）通过 | 经 `CT28.2` 单次 `T8` 转 `AVAILABLE`、`epoch+1`、写独立完成证据与审计；失败保持 `QUARANTINED` 与原代次且不重复结算旧租约或时段；**不改变告警态（OPEN/ACKNOWLEDGED 原样保持）、不回填旧时段** |
 
 ---
 
@@ -209,9 +209,9 @@ P14-2 位于评测平台的**「任务编排派发（P02）↔ 底层受控物�
 ### 4.1 R1～R2｜登记准入、四视图分页脱敏与三步门控
 
 1. **登记准入（`op066` `POST /api/v1/resources`）**：
-   - 保持封闭 4 字段请求体（`resource_key / kind / capabilities / environment_ref`）；从受管库存与固定 `environment` `VersionRef` 解析物理规范键与「隔离能力、旧指令阻断、初态复位」三证，**严禁在 `capabilities` 字段中塞入自证**。
-   - **前端选择与空态快速新建引导**：`FE18` 登记表单中 `environment_ref` 须渲染为**已发布环境版本下拉框**（调用 P01 `GET /api/v1/assets?kind=environment` · `op003` 按所选设备类型筛选 `PUBLISHED` 版本，展示名称、版本号与摘要缩略，绝不让用户手填 UUID/SHA-256）；**当所选设备类型下拉框无可选版本时，即时展示空态引导并支持保留已填表单内容、一键拉起/跳转 P01 快速新建草稿（`op002`）与发布不可变版本（`op005`），发布成功后自动回填选中**。
-   - `201` 仅返回 `resource_id / state`；`T1` 落 `QUARANTINED(epoch=1)` 并写登记事件，首次 `T8` 核验晚于该事件的独立复位与健康证据。
+   - **待同步 OpenAPI 合同差异**：在现行封闭 4 字段请求体（`resource_key / kind / capabilities / environment_ref`）基础上扩展 **`ownership_scope`（`PROJECT_PRIVATE | SHARED_POOL`）** 并放开 `PROJECT_PRIVATE` 给本项目 `EVALUATOR`；所有可识别物理身份设备（至少 `PHYSICAL_BENCH`）**不分私有或共享一律执行全局物理规范键唯一性校验**（防同一物理设备在私有与共享池或跨项目重复登记，冲突返 `409 RESOURCE_CONFLICT`）；服务端从受管库存、受控 `connector` 与固定 `environment` `VersionRef` 解析「隔离能力、旧指令阻断、初态复位」三证，**严禁在 `capabilities` 字段或前端勾选框中自证**。
+   - **前端选择与空态快速新建引导**：`FE18` 登记表单中 `environment_ref` 须渲染为**已发布环境版本下拉框**（调用 P01 `GET /api/v1/assets?kind=environment` · `op003` 按所选设备类型筛选 `PUBLISHED` 版本，展示名称、版本号与摘要缩略，绝不让用户手填 UUID/SHA-256）；**当所选设备类型下拉框无可选版本时，即时展示空态引导并支持保留已填表单内容、拉起行内快速新建**：具备 P01 发布权限者（如 `TECHNICAL` / 平台管理员）可直接完成 `op002 → op005` 发布并自动回填选中；**无 P01 发布权限的普通 `EVALUATOR` 降级为仅创建 P01 草稿（`op002`）并引导提交 P01 资产负责人审核发布，绝不绕过 P01 发布治理**。
+   - `201` 仅返回 `resource_id / state`；`T1` 落 `QUARANTINED(epoch=1)` 并仅写登记事件（不提前生成 `isolation_id`），首次 `T8` 须经 `op044(kind=RESET)` 核验晚于该登记事件的独立 `platform.reset` 与健康证据。
 2. **四视图脱敏查询（`op076` `GET /api/v1/resources`）**：
    - `view = resource | lease | connector | pool`；所有视图先鉴权、过滤再稳定排序，客户端传 `limit`（默认 `20`、上限 `100`）、服务端多取 1 条（`limit + 1`）判断是否有下一页，游标绑定 `project + 现权 + view + 筛选条件`（兼容旧偏移）；**待同步 OpenAPI 合同差异**：现行 `ResourceInstanceProjection` 为封闭模型不含 `epoch / isolation_id`，实施时同步扩展合同补齐物理 `epoch`、`isolation_id` 及池排队数与 `draining` 真实投影。
    - 跨项目占用仅通过受限 `dispatch` Port 对当前项目已授权别名投影 `LEASED_OTHER`，清空对方租约引用，**严禁把他项目占用误显为空闲**，响应零凭据/零令牌。
@@ -263,7 +263,7 @@ P14-2 位于评测平台的**「任务编排派发（P02）↔ 底层受控物�
 
 | 能力域 | 4.30 V1 必交付范围（方案 B + D1.1/D1.2） | `@2a6a8a7` 现行基线事实 | 4.30 必补开发缺口（父单 `P0-1～P0-4`） |
 |---|---|---|---|
-| **登记与四视图查询**（`F106 / R1`） | `op066` 封闭 4 字段经受管库存解析物理规范键与三证登记先落 `QUARANTINED(epoch=1)`；`op076` 四视图先鉴权过滤再 `limit+1` 游标分页、跨项目脱敏投影 `LEASED_OTHER` | 局部实现：`op066` 已校验 `TECHNICAL`、固定 `environment` 版本、查重并落隔离；`op076` 仅允 `TECHNICAL/EVALUATOR` 且缺 `epoch/isolation_id`、池排队与 `draining` 写死 `0/false` | 补受管物理规范键映射与三证完整核验（禁在 `capabilities` 塞自证）；补 `op076` 字段、游标分页与受限 `dispatch` Port `LEASED_OTHER` 脱敏；新增 `SECURITY_ADMIN/AUDITOR` 只读须显式评审 |
+| **登记与四视图查询**（`F106 / R1`） | `op066` 扩展 `ownership_scope`（待同步合同差异）并跨私有/共享全局校验物理规范键与服务端解析三证，登记先落 `QUARANTINED(epoch=1)`；`op076` 四视图先鉴权过滤再 `limit+1` 游标分页、跨项目脱敏投影 `LEASED_OTHER` 且私有设备不跨项目暴露 | 局部实现：`op066` 已校验 `TECHNICAL`、固定 `environment` 版本、查重并落隔离；`op076` 仅允 `TECHNICAL/EVALUATOR` 且缺 `epoch/isolation_id`、池排队与 `draining` 写死 `0/false` | 补两级归属（`ownership_scope`）、全局物理规范键跨私有/共享查重与三证完整解析（禁在 `capabilities` 塞自证）；补 `op076` 字段、游标分页与受限 `dispatch` Port `LEASED_OTHER` 脱敏；新增 `SECURITY_ADMIN/AUDITOR` 只读须显式评审 |
 | **物理互斥、续租与 Fencing**（`F107 / R2～R3`） | 跨项目单物理行锁+唯一活动占用+持久 FIFO 队首（自动/人工共享）；稀缺台架受管排期预约；`op049/050` 同事务有界续期与 `T4` 固定截止；`op085/111/087` + 本人提前交权待审命令；全写分码断言（`401/403/409/410`） | 局部实现：`SQL` 唯一键仅项目内；`R/M` 分锁自动与人工行；`op111` 合同存在但为 **`DISABLED`**；`O:204/1398`、`R:397` 锁序未统一 | ① 建受管物理规范行映射与全局统一锁序（父单 `P0-2`）；② 协同 `AIEV-36` 启用 `op111` 并补本人提前交权命令（父单 `P0-3`）；③ 补齐 `op049` 外层 `409`、工作/物理代次映射与 `A8-07` `dispatch_fence_version`（父单 `P0-4`） |
 | **双入口统一清理与运维处置**（`F108 / R4～R5`） | `op108` 与 `op064`（含验证/试评及正式签票兼容）共用唯一 `dispatch` 结算事务；堵住原持有人自验与旧失败误隔离；网页双侧清理（`browser_closed+session_cleared`）；`eval_control` 装配 `op044(RESET/ISOLATE/DRAIN)` 独立资源分支 | 局部实现：`O:1064–1098` 存在人工受派人兼 `EVALUATOR` 自验等口子；`O:1380–1538` 枚举历史租约可误隔离新持有人；`R:479–511` 成败均加 `epoch`；`op044` 仅有排队壳 | ① **堵父单 `P0-1`**：收紧 `op108` 独立授权，统一 `op108/064` 走单一 `dispatch` 结算事务并按 `C-02` 对齐 `D1.2` 代次；② 复用 `verified_reset` 补齐网页双侧核验；③ 装配 `op044` 独立分支（含无租约 `T1/T7 RESET` 与 `pool_id` 排空，父单 `P0-3`） |
 | **本地时段留痕**（`R6`） | 轻量 `dispatch.resource_usage_log`（`lease_id` 唯一、项目复合外键+RLS）；正常归还记 UTC 时段，失联隔离未知终点留 `null` 且 `T8` 不回填 | 尚未建表；`cleanup_record` 为只追加且 `attempt_id/work_attempt_id` 恰一 | 增量最小迁移建表并补齐 `T2/T5/T6` 写点；严格保障设备 `usage.recorded/EVT-01/账单/EV13` 恒为 `0` |
@@ -297,7 +297,7 @@ P14-2 位于评测平台的**「任务编排派发（P02）↔ 底层受控物�
   - **方案 B（V1 轻量互斥 · 零设备计费）**：V1 每次工作依赖 0 或 1 项独占环境；本地仅记原始时段，设备 `usage.recorded / EVT-01 / 账单 / EV13` 恒为 `0`。
   - **D-01（2026-12-26）**：沿用既有 `P14/dispatch` 对 `op066 / op076 / op106 / op111` 及 `resources.py / manual_leases.py` 的唯一底层写归属；资源状态只能由 `dispatch` 变更。
   - **D1.1 & D1.2**：登记先隔离（`op066` 必落 `QUARANTINED` 初值 `epoch=1`）；仅 `T2` 授租与 `T8` 放行递增 `epoch`，`T5/T6/T7` 保代次（`C-02`）；稀缺台架核受管排期预约、普通沙箱按持久队列 FIFO；`FE18` 归 `governance`（`/operations`），保留 `FE08⑤` 保存草稿后无损跳配返回。
-  - **2026-12-29 产品增补裁决（龙海燕批准）**：① `SECURITY_ADMIN` 明确为可选的平台兜底治理角色（早期可由平台/项目管理员兼任，非必配专岗，仅守住 `AUDITOR` 不可兼写权）；② 新增 `PROJECT_PRIVATE`（项目私有自用设备）归属分级，允许评测负责人/授权成员自助调 `op066` 登记并严格隔离于本项目内使用（自动脚本连通+初态核验放行），`SHARED_POOL` 跨项目共享设备仍由 `TECHNICAL` 统一登记放行。
+  - **2026-12-29 产品增补裁决（龙海燕批准）**：① `SECURITY_ADMIN` 明确为可选的平台兜底治理角色（早期可由平台/项目管理员兼任，非必配专岗，仅守住 `AUDITOR` 不可兼写权）；② 新增 `PROJECT_PRIVATE`（项目私有自用设备）归属分级，允许评测负责人/授权成员自助调 `op066` 登记并严格隔离于本项目内使用，并统一通过 `op044(kind=RESET)`（待同步合同差异）触发自动脚本连通+初态核验首放与隔离后复位；③ 所有可识别物理身份设备不分私有/共享一律执行全局物理规范键唯一性查重（冲突返 `409`）；④ `op066` 环境下拉空态快速新建按权限分级——具备 P01 发布权限者直走 `op002 → op005`，无发布权者降级建草稿（`op002`）引导 P01 负责人发布。
 - **沿用父单开发门槛与分期**：`P0-1～P0-3` 为 4.30 必堵门槛，`P0-4` 仅阻断 `P142-AC23`（父单 `AC25`）真实联调；`AIEV-36` 完整真机断网重连与切主换代联合取证按 12 月 23 日分期归 V2（`AC-N08b / AC-N10c / AC-FIX-B06a`），不阻断 V1。
 
 
@@ -305,9 +305,9 @@ P14-2 位于评测平台的**「任务编排派发（P02）↔ 底层受控物�
 
 | 动作 ID | 能力域 | 需求 | 入口 / 观察点 | 接口 / 契约 | 工单 | 批次 | 守卫与边界 | 实现现状 | 关联验收 |
 |---|---|---|---|---|---|---|---|---|---|
-| P142-ACT-01 | 登记准入 | F106/R1 | FE18 资源台账 (/operations) | POST /api/v1/resources (op066 · 头 X-Project-Id+Idempotency-Key · 按4类设备与归属级别校验) | AIEV-163 | 4.30底线 | 按 2026-12-29 裁决分两级归属（待同步合同差异）：SHARED_POOL 跨项目共享池仅 TECHNICAL 可登记；PROJECT_PRIVATE 项目私有自用设备允许评测负责人/授权成员自助登记且严格隔离不出本项目；按 4 类设备（物理台架/网页沙箱/仿真环境/快照库）校验固定 environment VersionRef 与对应准入项（禁在 capabilities 塞自证/禁明文口令 Cookie）；201 仅返 resource_id/state 并落 QUARANTINED(epoch=1) 与登记事件；同体幂等/异体 409 | 局部实现(待补两级归属、受管物理键与4类准入校验) | P142-AC01, P142-AC02 |
+| P142-ACT-01 | 登记准入 | F106/R1 | FE18 资源台账 (/operations) | POST /api/v1/resources (op066 · 头 X-Project-Id+Idempotency-Key · 待同步合同扩展 ownership_scope) | AIEV-163 | 4.30底线 | 按 2026-12-29 裁决分两级归属（待同步 OpenAPI 合同差异：在原封闭 4 字段基础上扩展 ownership_scope）：SHARED_POOL 跨项目共享池仅 TECHNICAL 可登记；PROJECT_PRIVATE 项目私有自用设备允许评测负责人/授权成员自助登记且严格隔离不出本项目；所有可识别物理身份设备（至少 PHYSICAL_BENCH）不分私有/共享一律做全局物理规范键唯一性校验（防同一物理台架既私有又共享重复登记，冲突返 409）；按 4 类设备校验固定 environment VersionRef 与服务端解析准入项（禁 capabilities 自证/禁明文口令 Cookie）；201 仅返 resource_id/state 并落 QUARANTINED(epoch=1) 与登记事件（不提前生成 isolation_id）；同体幂等/异体 409 | 局部实现(待补两级归属、全局物理键查重与4类准入校验) | P142-AC01, P142-AC02, P142-AC05 |
 | P142-ACT-02 | 资源查询 | F106/R1 | FE18 & FE08⑤ | GET /api/v1/resources (op076 · view=resource、lease、connector、pool · 头 X-Project-Id) | AIEV-163 | 4.30底线 | 现实现仅 TECHNICAL/EVALUATOR（新增 SECURITY_ADMIN/AUDITOR 只读须显式评审授权与脱敏范围）；四视图先鉴权过滤再稳定排序，客户端传 limit（默认20上限100）、服务端多取 1 条(limit+1)判下一页，游标绑定项目+现权+视图+筛选（兼容旧偏移）；待同步合同差异：封闭 ResourceInstanceProjection 增补物理 epoch/isolation_id 及池排队数/draining；跨项目占用仅返 LEASED_OTHER 禁误显空闲；零凭据不授租 | 局部实现(待同步合同差异与分页脱敏) | P142-AC03, P142-AC05, P142-AC22 |
-| P142-ACT-03 | 独立复位放行 | F108/R5 | FE18 隔离复位 | POST /api/v1/operations (op044 · kind=RESET · 头 X-Project-Id+Idempotency-Key · 封闭4字段 · 202 Receipt) | AIEV-163 | 4.30底线(父单P0-3) | 仅 TECHNICAL/SECURITY_ADMIN；沿用带租约 RESET 并增审 T1/T7 无租约分支（服务端按 resource_id+expected_version+证据唯一绑定登记/隔离事件与代次，歧义拒绝、禁造租约）；受理与执行双复核权限和版本；旧控已阻断、无活动占用、初态健康（网页含双侧）通过才经 CT28.2 单次 T8(QUARANTINED→AVAILABLE、epoch+1)，失败保持 QUARANTINED 与原代次且不重复结算旧租约或时段；eval_control 显式装配独立资源分支 | 合同存在 / 4.30必补独立资源分支与无租约核验 | P142-AC02, P142-AC14, P142-AC17, P142-AC18 |
+| P142-ACT-03 | 独立复位放行 | F108/R5 | FE18 隔离复位 | POST /api/v1/operations (op044 · kind=RESET · 头 X-Project-Id+Idempotency-Key · 封闭4字段 · 202 Receipt) | AIEV-163 | 4.30底线(父单P0-3) | SHARED_POOL 仅 TECHNICAL/SECURITY_ADMIN；待同步合同差异：PROJECT_PRIVATE 首放（T1→T8）与隔离后复位（T6/T7→T8）同步开放给本项目 EVALUATOR 调用 op044(kind=RESET)，由 eval_control 独立资源分支在事务外按已绑 P01 environment+connector 自动执行连通与复位脚本并产出 platform.reset 证据（异项目 404、AUDITOR 403）；沿用带租约 RESET 并增审 T1/T7 无租约分支（服务端按 resource_id+expected_version+证据唯一绑定登记/隔离事件与代次，歧义拒绝、禁造租约）；受理与执行双复核权限和版本；旧控已阻断、无活动占用、初态健康（网页含双侧）通过才经 CT28.2 单次 T8(QUARANTINED→AVAILABLE、epoch+1)，失败保持 QUARANTINED 与原代次且不重复结算旧租约或时段；正式对外签认任务清理仍走 op108 严禁自验 | 合同存在 / 4.30必补独立资源分支、无租约核验与私有自用 op044 放开 | P142-AC02, P142-AC14, P142-AC17, P142-AC18 |
 | P142-ACT-04 | 主动隔离排空 | F108/R5 | FE18 运维治理 | POST /api/v1/operations (op044 · kind=ISOLATE单资源、DRAIN按pool_id · 封闭4字段 · 202 Receipt) | AIEV-163 | 4.30底线(父单P0-3) | ISOLATE 在受理事务经 CT34.2 禁新撤权并落唯一 isolation_id（T6/T7 保原 epoch 不递增，row_version+1；计划隔离成功不发 RESOURCE_RESET_FAILED），后续失败仍保持隔离；DRAIN 按 pool_id 固定池映射、禁新生效点与解除条件，在途租约按原上限自然收口 | 合同存在 / 4.30必补独立资源分支与池排空 | P142-AC16, P142-AC17, P142-AC22 |
 | P142-ACT-05 | 操作状态查询 | F108/R5 | /operations 操作状态 | GET /api/v1/operations/{id} (op045 · 头 X-Project-Id) | AIEV-163 | 4.30底线 | 按 P15-ACT-04 仅仍具授权的原请求人或本项目 SECURITY_ADMIN 可见，其余统一 404；按原键恢复，仅独立完成证据落盘后报 SUCCEEDED | 局部实现(待联调验证) | P142-AC17 |
 | P142-ACT-06 | 三步派发门控 | F106/R2 | FE08⑤ 任务派发 | P14-1 API-04/05 预算预检 + 物理互斥取单租约 + P02 A8-07 终检(dispatch_fence_version) | AIEV-163 | 4.30底线(父单P0-4) | 单次工作仅占 0/1 项资源(多台在 FE08③/⑤ 直阻)；先权限与三模式预检（仅 STRICT 锁账户预留，503 均阻）→ 再取租但未授权执行 → 派发提交点重读暂停/取消/权/预算/租约/fence 原子确认 0→1（失配零派发，未提交回滚、已持租立即 T4）；FE08⑤ 预算与设备原因分列，保存草稿成功才跳 FE18 返回重验授权恢复原步 | 待开发实测(AC23/AC25单列联调) | P142-AC04, P142-AC06, P142-AC07, P142-AC23 |
@@ -326,11 +326,11 @@ P14-2 位于评测平台的**「任务编排派发（P02）↔ 底层受控物�
 
 | 验收 ID | 能力域 | 优先级 | 批次 | 来源 | 前置与操作步骤 | 通过条件与禁止副作用 | 执行状态 |
 |---|---|---|---|---|---|---|---|
-| P142-AC01 | 登记准入 | P0 | 4.30底线 | S1/D1.1/P0-3 | 在 FE18 调 op066 分别测试：① TECHNICAL 登记 SHARED_POOL 物理台架（缺证/capabilities 塞自证/环境版本不符/合法提交）；② 评测负责人登记 PROJECT_PRIVATE 自用设备与尝试登记 SHARED_POOL；③ 网页沙箱填明文口令/Cookie 拦截 | 共享设备缺证、自证注入或环境版本不符拒绝；评测负责人登记 PROJECT_PRIVATE 成功且严禁进入跨项目共享池，尝试登记 SHARED_POOL 返 403；网页沙箱禁明文口令/Cookie；合法提交 201 仅返 resource_id/state 并强制落 QUARANTINED(epoch=1) 与登记事件；同体幂等、同键异体 409 | 未运行实测 |
-| P142-AC02 | 独立复位放行 | P0 | 4.30底线 | S1/T8/P0-3 | 对新登记(T1)或已隔离(T6/T7)设备分别测试：① 无证/旧证/绑定歧义放行；② 共享池由运维携独立证据调 op044(RESET)；③ 项目私有自用设备经自动连通性+初态哈希脚本核验首放 | 无证、旧证或绑定歧义一律拒绝且保持 QUARANTINED（禁造虚构租约）；共享池受理与执行双复核通过后经 CT28.2 单次 T8 转 AVAILABLE 且 epoch+1（1→2 或 3→4）；自用设备经自动脚本连通+初态核验通过后 T8 放行（正式对外签认任务清理仍禁原执行人手点自证） | 未运行实测 |
+| P142-AC01 | 登记准入 | P0 | 4.30底线 | S1/D1.1/P0-3 | 在 FE18 调 op066 分别测试：① TECHNICAL 登记 SHARED_POOL 物理台架（缺证/capabilities 塞自证/环境版本不符/合法提交）；② 评测负责人登记 PROJECT_PRIVATE 自用设备与尝试登记 SHARED_POOL；③ 同一物理台架跨 PROJECT_PRIVATE 与 SHARED_POOL 或双项目私有重复登记；④ 网页沙箱填明文口令/Cookie 及快照库缺绑定主执行环境拦截 | 共享设备缺证、自证注入或环境版本不符拒绝；评测负责人登记 PROJECT_PRIVATE 成功且严禁进入跨项目共享池，尝试登记 SHARED_POOL 返 403；同一物理台架不论私有/共享全局物理规范键查重冲突返 409；网页沙箱禁明文口令/Cookie，快照库缺主执行环境绑定拒；合法提交 201 仅返 resource_id/state 并强制落 QUARANTINED(epoch=1) 与登记事件（不生成 isolation_id）；同体幂等、同键异体 409 | 未运行实测 |
+| P142-AC02 | 独立复位放行 | P0 | 4.30底线 | S1/T8/P0-3 | 经唯一入口 op044(kind=RESET)（对应 P142-ACT-03）对新登记(T1)或已隔离(T6/T7)设备分测：① 无证/旧证/绑定歧义放行；② SHARED_POOL 由运维携独立证据调 op044(RESET)；③ PROJECT_PRIVATE 由本项目 EVALUATOR 调 op044(RESET) 触发自动连通+复位脚本产出 platform.reset 证据首放与隔离后复位（他项目 404、AUDITOR 403） | 无证、旧证或绑定歧义一律拒绝且保持 QUARANTINED（禁造虚构租约）；SHARED_POOL 由运维/可选兜底安全管理员经 CT28.2 单次 T8 转 AVAILABLE(epoch+1)；PROJECT_PRIVATE 由本项目 EVALUATOR 经 op044(RESET) 触发 eval_control 自动脚本产出晚于登记/隔离事件的 platform.reset 证据并经 CT28.2 单次 T8 放行(epoch+1)；正式对外签认任务清理仍严格走 op108 禁原持有人/提交者自验 | 未运行实测 |
 | P142-AC03 | 四视图脱敏分页 | P0 | 4.30底线 | R1/op076/P1 | 以 TECHNICAL、EVALUATOR、越权角色（及评审确认后的只读角色）调 op076 查 resource/lease/connector/pool；构造 21 条记录测试客户端传 limit=20 服务端多取 1 条(limit+1)判下一页、恰满页无空页及换权旧游标失效 | 鉴权过滤后稳定排序分页准确（21 条拆 20+1、恰满无空页），响应零凭据/零令牌/零 Cookie，待同步合同差异补齐封闭 ResourceInstanceProjection 的物理 epoch/isolation_id 及池排队数/draining，跨项目占用绝不误显为空闲，查看不授租；换权后旧游标失效 | 未运行实测 |
 | P142-AC04 | 单资源与多台阻断 | P0 | 4.30底线 | 方案B/S3 | 分别提交无状态 API（0 资源）、单台架任务（1 资源）及需同时锁 2 台物理设备的任务 | 无状态任务不建虚构租约；单台架正常进入三步门控；需同时锁多台设备在 FE08③/⑤ 预检阶段直接阻断，禁止拆并行绕过 | 未运行实测 |
-| P142-AC05 | 跨项目物理互斥与隐私 | P0 | 4.30底线 | S2/P0-2 | 项目甲与项目乙通过不同项目别名映射同一受管物理台架 HIL-03，并发经自动 op049 与人工 op085 抢租；甲获租后乙查询 op076 与 FE08⑤ | 全平台物理活跃占用恒 ≤1；乙授权别名仅经受限 dispatch Port 投影 LEASED_OTHER 并清空对方租约引用，响应零泄露对方项目名、任务号、队位、主体、证据或计数；禁绕过 RLS 读他项目行 | 未运行实测 |
+| P142-AC05 | 跨项目物理互斥与隐私 | P0 | 4.30底线 | S2/P0-2 | ① 项目甲与项目乙通过不同项目别名映射同一受管物理台架 HIL-03，并发经自动 op049 与人工 op085 抢租；甲获租后乙查询 op076 与 FE08⑤；② 项目甲登记 PROJECT_PRIVATE 私有设备后切项目乙查询；③ 尝试将同一物理台架同时登记为私有和共享（或双项目私有） | ① 全平台物理活跃占用恒 ≤1，乙授权别名仅经受限 dispatch Port 投影 LEASED_OTHER 并清空对方租约引用，零泄露对方项目名/任务号/队位/主体/证据/计数且不可写；② PROJECT_PRIVATE 设备在项目乙严格不可见（零列表暴露、越域 404）；③ 同一物理台架跨私有/共享重复登记被全局物理规范键唯一性拦截返 409 | 未运行实测 |
 | P142-AC06 | 稀缺预约与普通FIFO | P0 | 4.30底线 | S2/D1.1/P0-2 | 对启用受管排期的稀缺台架 HIL-03 测无预约/过期预约/有效预约；对普通沙箱 WEB-07 连续提交 3 合格任务并测重试保位、撤权失效、恢复排尾与队首资格未知 | 稀缺台架无有效受管排期预约明确拒领（区分预算 reservation）；普通沙箱按首次合格 DB 时间+稳定 ID 持久 FIFO 排队，重试保位、撤权/暂停失效、恢复排尾；队首资格未知只暂停该设备不跳过 | 未运行实测 |
 | P142-AC07 | 三步门控与原因分列 | P0 | 4.30底线 | S3/P0-4 | 在 FE08⑤ 分别构造「预算充足但台架隔离」「STRICT 预算耗尽但台架空闲」「双方均阻断」「503 依赖异常」，并测试保存草稿成功跳 FE18 复位后返回 | 预算受限与设备隔离原因严格分列不混淆，503 不放行；仅在保存草稿成功后离页跳 FE18，返回时重验现权并无损恢复原任务、步骤与草稿 | 未运行实测 |
 | P142-AC08 | op049幂等领取与409分支 | P0 | 4.30底线 | T2/op049/P0-3 | Worker 调 op049 获租 HIL-03 后分别测试有效身份同 Idempotency-Key 重放、撤权后同键重放，以及无匹配资源与内部资源不可用冲突分支 | 首次 T2 转 LEASED 且物理 epoch+1（如 2→3）、grants 限 0/1；有效重放返回原租约不耗新台架；撤权后重放明确拒绝且不回显旧授权；无匹配返 204，内部资源不可用冲突返 409（不吞为 204） | 未运行实测 |

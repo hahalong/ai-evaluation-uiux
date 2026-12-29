@@ -47,7 +47,8 @@ test("AIEV-338 / AIEV-163：P14-2 受控设备与独占环境资源池（V2.2-co
   const protoHtml = read("dist/p14-2-v2.2/index.html");
   assert.ok(protoHtml.includes('href="./prd-v2.2.html"'), "index.html 应指向同目录 ./prd-v2.2.html 图文 PRD");
   assert.ok(protoHtml.includes("LEASED_OTHER"), "index.html 应展示跨项目 LEASED_OTHER 脱敏交互");
-  assert.ok(protoHtml.includes("btnOp108Clean") && protoHtml.includes("btnEarlyHandover"), "index.html 应包含 op108 独立核验与人工提前交权交互");
+  assert.ok(protoHtml.includes("op108-clean") && protoHtml.includes("btnEarlyHandover"), "index.html 应包含 op108 独立核验与人工提前交权交互");
+  assert.ok(protoHtml.includes("PHYSICAL_KEY_CONFLICT") && protoHtml.includes("VERIFIER_GRANT_REQUIRED"), "index.html 应包含全局物理规范键查重与显式核验授权门控");
 
   const changelog = read("CHANGELOG.md");
   assert.ok(changelog.includes("AIEV-338") && changelog.includes("p14-2-v2.2"), "CHANGELOG.md 缺少 AIEV-338 P14-2 V2.2 记录");
