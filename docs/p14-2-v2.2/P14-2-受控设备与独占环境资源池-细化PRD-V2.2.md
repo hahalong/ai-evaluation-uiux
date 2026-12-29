@@ -210,6 +210,7 @@ P14-2 位于评测平台的**「任务编排派发（P02）↔ 底层受控物�
 
 1. **登记准入（`op066` `POST /api/v1/resources`）**：
    - 保持封闭 4 字段请求体（`resource_key / kind / capabilities / environment_ref`）；从受管库存与固定 `environment` `VersionRef` 解析物理规范键与「隔离能力、旧指令阻断、初态复位」三证，**严禁在 `capabilities` 字段中塞入自证**。
+   - **前端选择与空态快速新建引导**：`FE18` 登记表单中 `environment_ref` 须渲染为**已发布环境版本下拉框**（调用 P01 `GET /api/v1/assets?kind=environment` · `op003` 按所选设备类型筛选 `PUBLISHED` 版本，展示名称、版本号与摘要缩略，绝不让用户手填 UUID/SHA-256）；**当所选设备类型下拉框无可选版本时，即时展示空态引导并支持保留已填表单内容、一键拉起/跳转 P01 快速新建草稿（`op002`）与发布不可变版本（`op005`），发布成功后自动回填选中**。
    - `201` 仅返回 `resource_id / state`；`T1` 落 `QUARANTINED(epoch=1)` 并写登记事件，首次 `T8` 核验晚于该事件的独立复位与健康证据。
 2. **四视图脱敏查询（`op076` `GET /api/v1/resources`）**：
    - `view = resource | lease | connector | pool`；所有视图先鉴权、过滤再稳定排序，客户端传 `limit`（默认 `20`、上限 `100`）、服务端多取 1 条（`limit + 1`）判断是否有下一页，游标绑定 `project + 现权 + view + 筛选条件`（兼容旧偏移）；**待同步 OpenAPI 合同差异**：现行 `ResourceInstanceProjection` 为封闭模型不含 `epoch / isolation_id`，实施时同步扩展合同补齐物理 `epoch`、`isolation_id` 及池排队数与 `draining` 真实投影。
