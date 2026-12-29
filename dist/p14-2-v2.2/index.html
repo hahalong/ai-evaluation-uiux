@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>P14-2 受控设备与独占环境资源池｜4.30 V1 轻量互斥版高保真 UI/UX 原型（V2.2-converged）</title>
+<title>P14-2 受控设备与独占环境资源池｜4.30 减法终版高保真 UI/UX 原型（V2.2-slim）</title>
 <style>
 :root{
   --bg:#f4f7f9;--card:#ffffff;--surface-2:#f8fafc;--text:#0f172a;--muted:#475569;--subtle:#64748b;
@@ -148,7 +148,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   <div class="brand-row">
     <span class="brand-mark" aria-hidden="true">R+</span>
     <span class="brand-name">AI 评测平台 · 受控设备与独占环境资源池</span>
-    <span class="pill pill-teal">P14-2 · AIEV-163 · V2.2</span>
+    <span class="pill pill-teal">P14-2 · AIEV-163 · V2.2-slim</span>
   </div>
   <div class="top-controls">
     <select id="projSelect" class="top-sel" aria-label="切换当前项目视角">
@@ -156,12 +156,11 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       <option value="PRJ-B">项目乙：座舱视觉感知评测（测跨项目隔离）</option>
     </select>
     <select id="roleSelect" class="top-sel" aria-label="切换登录身份">
-      <option value="TECHNICAL">技术运维（共享池+私有 · 具P01发布权）</option>
+      <option value="TECHNICAL">技术运维（共享池+私有）</option>
       <option value="EVALUATOR">评测负责人（可自登本项目私有设备）</option>
       <option value="SECURITY_ADMIN">安全管理员（可选平台兜底治理）</option>
       <option value="INDEPENDENT_VERIFIER">独立核验人（已获本次清理核验授权）</option>
       <option value="MANUAL_OPERATOR">人工指派操作员（当前受控租约持有人）</option>
-      <option value="AUDITOR">只读审计员（D-02 叠权禁写）</option>
     </select>
     <a class="prd-nav-link" href="./prd-v2.2.html">阅读 P14-2 图文 PRD ↗</a>
   </div>
@@ -169,7 +168,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
 
 <nav class="tabs" role="tablist" aria-label="P14-2 受控资源路由导航">
   <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="fe18">
-    <span>受控资源与隔离台账</span>
+    <span>统一受控资源台账</span>
     <span class="tab-cnt" id="cntRes">0</span>
   </button>
   <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="fe08">
@@ -181,7 +180,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     <span class="tab-cnt" id="cntClean">0</span>
   </button>
   <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="manual">
-    <span>人工延签、防脑裂与本地时段</span>
+    <span>人工 2-4h 租期、防脑裂与租约时段</span>
     <span class="tab-cnt" id="cntLog">0</span>
   </button>
 </nav>
@@ -204,8 +203,8 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     <div class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">受控资源池四视图</h2>
-          <p class="card-sub">接口 <span class="mono">GET /api/v1/resources (op076)</span> · 新登记设备（<span class="mono">op066</span>）必先落 <span class="mono">QUARANTINED</span>，经首次复位放行（<span class="mono">op044 RESET · T8</span>）才可入池；他项目私有设备完全不可见，共享占用脱敏为 <span class="mono">LEASED_OTHER</span></p>
+          <h2 class="card-title">统一受控资源台账（4.30 合并单视图 · 标准分页）</h2>
+          <p class="card-sub">接口 <span class="mono">GET /api/v1/resources (op076 · 后端保留 view 兼容)</span> · 支持按状态与归属筛选，行内展开查看当前租约与受控连接器详情；新登记（<span class="mono">op066</span>）必落 <span class="mono">QUARANTINED</span>，经 <span class="mono">op044 RESET</span> 放行；他项目占用脱敏为 <span class="mono">LEASED_OTHER</span></p>
         </div>
         <div class="record-actions">
           <button type="button" class="btn btn-brand btn-sm" id="btnOpenReg" title="POST /api/v1/resources (op066)">登记受控设备</button>
@@ -213,12 +212,6 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       </div>
 
       <div class="toolbar" style="justify-content:space-between;">
-        <div class="subtabs">
-          <button type="button" class="subtab-btn active" data-rview="resource">资源台账 (resource)</button>
-          <button type="button" class="subtab-btn" data-rview="pool">调度池 (pool · 排除隔离)</button>
-          <button type="button" class="subtab-btn" data-rview="lease">租约投影 (lease)</button>
-          <button type="button" class="subtab-btn" data-rview="connector">受控接入 (connector)</button>
-        </div>
         <div class="record-actions">
           <select id="fResState" class="select" aria-label="按资源状态筛选">
             <option value="ALL">全部状态</option>
@@ -226,7 +219,13 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
             <option value="LEASED">LEASED / LEASED_OTHER（占用中）</option>
             <option value="QUARANTINED">QUARANTINED（维护隔离）</option>
           </select>
+          <select id="fResScope" class="select" aria-label="按归属级别筛选">
+            <option value="ALL">全部归属（共享池 + 本项目私有）</option>
+            <option value="SHARED_POOL">跨项目共享池 (SHARED_POOL)</option>
+            <option value="PROJECT_PRIVATE">本项目私有 (PROJECT_PRIVATE)</option>
+          </select>
         </div>
+        <span class="tag t-gray">单项目 5–50 台 · 标准 limit/offset 分页 · 4.30 维护前群内通知后单台 ISOLATE（DRAIN 延 V1.1）</span>
       </div>
 
       <div id="fe18Content"></div>
@@ -238,11 +237,13 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     <div class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">任务派发三步门控（FE08⑤）</h2>
-          <p class="card-sub">严格遵循「① 预算与权限预检 → ② 单资源互斥取租 → ③ <span class="mono">dispatch_fence_version</span> 提交点终检」；支持保存草稿后无损跳至资源台账复位并返回</p>
+          <h2 class="card-title">任务派发三步门控（FE08⑤ · 4.30 精简版）</h2>
+          <p class="card-sub">严格遵循「① 预算与权限预检 → ② 物理硬互斥单资源取租 → ③ <span class="mono">dispatch_fence_version</span> 提交点终检」；砍跨页返回状态机，仅保留保存草稿、新标签打开资源台账与重新校验</p>
         </div>
         <div class="record-actions">
-          <button type="button" class="btn btn-sm" id="btnJumpFe18">暂存草稿去资源台账复位 →</button>
+          <button type="button" class="btn btn-sm" id="btnSaveDraft">保存草稿</button>
+          <a class="btn btn-sm" href="./index.html" target="_blank" rel="noopener" style="text-decoration:none;">新标签打开资源台账 ↗</a>
+          <button type="button" class="btn btn-sm" id="btnRecheckGate">重新校验</button>
           <button type="button" class="btn btn-brand btn-sm" id="btnRunGate">执行三步门控派发</button>
         </div>
       </div>
@@ -250,9 +251,9 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       <div class="toolbar">
         <label for="taskProfileSel" style="font-size:12px;font-weight:600;color:var(--muted);">待派发任务场景：</label>
         <select id="taskProfileSel" class="select">
-          <option value="hil_booked">单台架任务 · 稀缺台架 HIL-03（已持有效预约）</option>
-          <option value="hil_unbooked">单台架任务 · 稀缺台架 HIL-03（无有效预约 → 拒领）</option>
-          <option value="web_fifo">普通沙箱任务 · 共享独占网页 WEB-08（合格队列 FIFO）</option>
+          <option value="hil_auto">自动任务 · 共享物理台架 HIL-03（占用时 Worker 保留在 P02 队列 204 退避轮询）</option>
+          <option value="hil_manual">人工任务 · 共享物理台架 HIL-03（占用时 op085 明确返 409 按外部日历错峰）</option>
+          <option value="web_shared">自动任务 · 共享独占网页 WEB-08（空闲可立即授租）</option>
           <option value="stateless">纯无状态 API 任务（0 项独占资源 · 不建虚构租约）</option>
           <option value="multi_dev">双台架并行任务（需锁 2 台设备 → V1 预检直阻）</option>
         </select>
@@ -315,16 +316,16 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     </div>
   </section>
 
-  <!-- VIEW 4: 人工延签、Fencing 与本地时段留痕 -->
-  <section class="view" id="view-manual" role="tabpanel" aria-label="人工延签、防脑裂与本地时段">
+  <!-- VIEW 4: 人工 2-4h 租期、Fencing 与复用租约表时段 -->
+  <section class="view" id="view-manual" role="tabpanel" aria-label="人工 2-4h 租期、防脑裂与租约时段">
     <div class="grid-2">
       <div class="card" style="margin-bottom:0;">
         <div class="card-head">
           <div>
-            <h2 class="card-title">人工受控租约与有界延签</h2>
-            <p class="card-sub">接口 <span class="mono">op085 / op111 / op087</span> · 仅当前合格指派操作员本人可延签或提前交权（进入 <span class="mono">T4</span> 后锁定延签并在清理页生成待核验项）；达上限 <span class="mono">409</span> 拒写不改状态；撤权直接触发 <span class="mono">T6</span> 同步台账</p>
+            <h2 class="card-title">人工受控租约（2–4h TTL · 无 op111 延签）</h2>
+            <p class="card-sub">接口 <span class="mono">op085 / op087</span> · 按 4.30 减法裁决放宽单次 TTL 至 2–4h 并提供 15 分钟到期提醒；砍 <span class="mono">op111</span> 与人工 <span class="mono">T4</span>，提前终止直走 <span class="mono">op087(CANCELLED/FAILED) → T6</span> 隔离待复位</p>
           </div>
-          <span class="tag t-warn">op111 协同 AIEV-36 启用</span>
+          <span class="tag t-teal">op111 延至 V1.1</span>
         </div>
         <div id="manualLeaseWrap"></div>
       </div>
@@ -344,10 +345,10 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     <div class="card" style="margin-top:14px;">
       <div class="card-head">
         <div>
-          <h2 class="card-title">本地原始时段留痕表（方案 B 零设备计费）</h2>
-          <p class="card-sub">底层 <span class="mono">dispatch.resource_usage_log</span> · 按项目隔离，每份 <span class="mono">lease_id</span> 仅记 1 条 UTC 时段；失联隔离 <span class="mono">ended_at</span> 与时长严格保持 <span class="mono">null</span></p>
+          <h2 class="card-title">租约原始时段记录（直接复用 <span class="mono">dispatch.resource_lease</span> · 方案 B 零计费）</h2>
+          <p class="card-sub">4.30 砍独立新表 <span class="mono">resource_usage_log</span>（延至 V2），直接读取 <span class="mono">dispatch.resource_lease</span> 的 <span class="mono">started_at / ended_at / outcome</span>；失联或异常隔离 <span class="mono">ended_at</span> 严格保持 <span class="mono">null</span></p>
         </div>
-        <span class="tag t-teal">EVT-01 = 0 · 账单 = 0</span>
+        <span class="tag t-teal">EVT-01 = 0 · 账单 = 0 · 零新表</span>
       </div>
       <div id="usageLogWrap"></div>
     </div>
@@ -356,13 +357,14 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   <!-- Tucked-away QA Boundary Panel -->
   <details class="qa-panel" id="qaPanel">
     <summary>
-      <span>评审与验收边界演练台（点击展开：预算耗尽 / A8-07 间隙暂停 / 人工操作员撤权直走 T6 / 界面态 503 / 重置数据）</span>
+      <span>评审与验收边界演练台（点击展开：预算耗尽 / A8-07 间隙暂停 / 人工操作员撤权直走 T6 / 模拟 P01 空环境 / 界面态 503 / 重置数据）</span>
       <span class="tag t-gray">评审辅助 · 非生产控件</span>
     </summary>
     <div class="qa-grid">
       <button type="button" class="btn btn-sm" id="qaToggleBudget">切换 P14-1 强控预算耗尽</button>
       <button type="button" class="btn btn-sm" id="qaToggleA807">模拟 P02 A8-07 间隙暂停</button>
       <button type="button" class="btn btn-sm" id="qaToggleManualRevoke">触发人工操作员撤权（系统直走 T6）</button>
+      <button type="button" class="btn btn-sm" id="qaToggleEmptyP01">模拟 P01 仿真环境版本为空</button>
       <select id="qaUiState" class="select" aria-label="切换界面态">
         <option value="NORMAL">界面态：正常</option>
         <option value="LOADING">界面态：加载中</option>
@@ -376,7 +378,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       </select>
       <button type="button" class="btn btn-sm" id="qaReset">重置全部数据</button>
     </div>
-    <p class="qa-note">证据边界说明：本离线原型用于演示 P14-2 V2.2-converged 信息架构、跨项目隔离脱敏与核心状态机闭环，不替代真实 PostgreSQL/FORCE RLS、Worker 联调与 AIEV-36 启用验收。</p>
+    <p class="qa-note">证据边界说明：本离线原型对齐 P14-2 V2.2-slim（2026-12-29 4.30 减法裁决终版；独立 AUDITOR 角色、op111 人工延签、排期/独立 FIFO 队列、DRAIN 池排空、独立 resource_usage_log 均已延期），不替代真实 PostgreSQL/FORCE RLS 与 Worker 联调验收。</p>
   </details>
 </main>
 
@@ -404,15 +406,15 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       project: "PRJ-A",
       role: "TECHNICAL",
       activeTab: "fe18",
-      rview: "resource",
       fResState: "ALL",
+      fResScope: "ALL",
       uiState: "NORMAL",
       privResetMode: "PASS",
       budgetExhausted: false,
       a807Paused: false,
       manualRevoked: false,
-      savedDraftFromFe08: null,
-      taskProfile: "hil_booked",
+      emptySimEnv: false,
+      taskProfile: "hil_auto",
       gateResult: null,
       alertResolvedButResourceIsolated: false,
       envAssets: [
@@ -428,7 +430,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           key: "HIL-03",
           physical_key: "SN-HIL-03",
           kind: "PHYSICAL_BENCH",
-          name: "域控车机硬件台架 #03（稀缺排期）",
+          name: "域控车机硬件台架 #03（跨项目物理硬互斥）",
           env_ver: "env-8295-v3.2 (sha256:9f4a...11c0)",
           initial_state_hash: "sha256:init-hil03-clean",
           scarce_booking: true,
@@ -452,7 +454,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           key: "HIL-04",
           physical_key: "SN-HIL-04",
           kind: "PHYSICAL_BENCH",
-          name: "域控车机硬件台架 #04（稀缺排期 · 故障隔离待复位）",
+          name: "域控车机硬件台架 #04（故障隔离待复位）",
           env_ver: "env-8295-v3.2 (sha256:9f4a...11c0)",
           initial_state_hash: "sha256:init-hil04-clean",
           scarce_booking: true,
@@ -524,7 +526,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           key: "WEB-08",
           physical_key: null,
           kind: "BROWSER_SANDBOX",
-          name: "共享独占网页账号沙箱 #08（普通沙箱 FIFO 空闲）",
+          name: "共享独占网页账号沙箱 #08（空闲可领）",
           env_ver: "env-web-chrome-v1.8 (sha256:3c22...8a71)",
           initial_state_hash: "sha256:init-web08-clean",
           scarce_booking: false,
@@ -578,11 +580,9 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         assignee_role: "MANUAL_OPERATOR",
         resource_id: "res-sim-02",
         resource_key: "SIM-02",
-        sequence: 1,
-        max_renewals: 3,
-        ttl_seconds: 1800,
-        expires_at: "2026-12-29T02:20:00Z",
-        cleanup_deadline_at: null,
+        ttl_seconds: 7200,
+        remaining_minutes: 14,
+        expires_at: "2026-12-29T04:00:00Z",
         state: "ACTIVE"
       },
       fencingLogs: [
@@ -667,17 +667,9 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   function renderBanners(){
     const b = [];
     if(st.uiState === "FAULT_503"){
-      b.push(`<div class="banner b-err"><strong>503 底层依赖异常</strong><span>资源池/调度依赖暂不可用，已阻断全部登记、派发、延签、清理与复位写入。</span></div>`);
-    }
-    if(st.savedDraftFromFe08 && st.activeTab === "fe18"){
-      b.push(`<div class="banner b-info"><span><strong>已暂存来自派发页的草稿：</strong>${esc(st.savedDraftFromFe08)}（完成复位核验后可一键无损返回）</span><button type="button" class="btn btn-brand btn-sm" id="btnReturnFe08">← 无损返回派发页</button></div>`);
-    }
-    if(st.role === "AUDITOR"){
-      b.push(`<div class="banner b-info"><strong>只读审计员视角（AUDITOR · D-02）</strong><span>仅可只读查看本授权项目的脱敏资源台账与时段留痕；所有写入按钮均已隐藏，直调接口返回 403。</span></div>`);
+      b.push(`<div class="banner b-err"><strong>503 底层依赖异常</strong><span>资源池/调度依赖暂不可用，已阻断全部登记、派发、清理与复位写入。</span></div>`);
     }
     document.getElementById("globalBanners").innerHTML = b.join("");
-    const retBtn = document.getElementById("btnReturnFe08");
-    if(retBtn) retBtn.onclick = ()=>{ switchTab("fe08"); toast("已无损恢复任务场景与合法草稿", "ok"); };
   }
 
   function renderFe18(){
@@ -686,76 +678,39 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     const leasedN = vis.filter(r=>r.state==="LEASED").length;
     const quarN = vis.filter(r=>r.state==="QUARANTINED").length;
     document.getElementById("cntRes").textContent = String(vis.length);
-    const isAuditor = st.role === "AUDITOR";
-    document.getElementById("btnOpenReg").classList.toggle("hidden", isAuditor || (st.role !== "TECHNICAL" && st.role !== "EVALUATOR"));
+    document.getElementById("btnOpenReg").classList.toggle("hidden", st.role !== "TECHNICAL" && st.role !== "EVALUATOR");
 
     document.getElementById("resKpis").innerHTML = `
       <div class="kpi-card"><div class="kpi-lbl">本项目可见空闲（AVAILABLE）</div><div class="kpi-val" style="color:var(--ok);">${availN}</div><div class="kpi-foot">已通过初态哈希核验</div></div>
       <div class="kpi-card"><div class="kpi-lbl">独占占用（LEASED / 他项）</div><div class="kpi-val" style="color:var(--warn);">${leasedN}</div><div class="kpi-foot">全平台物理活跃租约恒 ≤ 1</div></div>
       <div class="kpi-card"><div class="kpi-lbl">维护隔离（QUARANTINED）</div><div class="kpi-val" style="color:var(--err);">${quarN}</div><div class="kpi-foot">含新登记待首放与故障隔离</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">设备计费账单（方案 B）</div><div class="kpi-val" style="color:var(--brand);">¥ 0</div><div class="kpi-foot">仅记本地时段，零设备计费</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">设备计费账单（方案 B）</div><div class="kpi-val" style="color:var(--brand);">¥ 0</div><div class="kpi-foot">复用租约表，零设备计费</div></div>
     `;
 
     const wrap = document.getElementById("fe18Content");
     if(st.uiState === "LOADING"){ wrap.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`; return; }
     if(st.uiState === "EMPTY_NO_DATA"){ wrap.innerHTML = `<div class="empty-box"><h4>尚未登记受控资源</h4><p>请由技术运维登记共享池设备，或由评测负责人登记本项目私有设备（登记后必先落 QUARANTINED 等待首次复位放行）。</p></div>`; return; }
 
-    if(st.rview === "connector"){
-      wrap.innerHTML = `<div class="record-list">${st.connectors.map(c=>`
-        <div class="record-card">
-          <div class="record-top"><div class="record-badges"><span class="tag t-teal mono">${esc(c.protocol)}</span><span class="tag t-ok">${esc(c.readiness)}</span></div><span class="mono">${esc(c.id)}</span></div>
-          <div class="record-title">${esc(c.name)}</div>
-          <div class="record-meta">目的地：<span class="mono">${esc(c.destination)}</span> · ${esc(c.note)}</div>
-        </div>`).join("")}</div>`;
-      return;
-    }
-
-    if(st.rview === "pool"){
-      const admitted = vis.filter(r=>r.state==="AVAILABLE" || r.state==="LEASED");
-      wrap.innerHTML = `<div class="record-list">${admitted.map(r=>{
-        const ps = projectStateForResource(r);
-        return `<div class="record-card">
-          <div class="record-top"><div class="record-badges"><span class="tag t-teal">调度池已准入</span>${stateTag(ps.displayState, ps.masked?null:r.substate)}<span class="tag t-gray">${r.scarce_booking?"稀缺台架 · 强制预约":"普通沙箱 · 合格FIFO"}</span></div><span class="mono">${esc(r.key)}</span></div>
-          <div class="record-title">${esc(r.name)}</div>
-          <div class="record-meta">环境版本：<span class="mono">${esc(r.env_ver)}</span> · 注意：QUARANTINED 节点自动排除出调度池</div>
-        </div>`;
-      }).join("")}</div>`;
-      return;
-    }
-
-    if(st.rview === "lease"){
-      const leased = vis.filter(r=>r.state==="LEASED");
-      wrap.innerHTML = leased.length ? `<div class="record-list">${leased.map(r=>{
-        const ps = projectStateForResource(r);
-        return `<div class="record-card">
-          <div class="record-top"><div class="record-badges">${stateTag(ps.displayState, ps.masked?null:r.substate)}<span class="tag t-info mono">epoch=${r.epoch}</span></div><span class="mono">${esc(r.key)}</span></div>
-          <div class="record-meta">${ps.masked
-            ? "占用信息已按跨项目最小权限脱敏（隐藏占用方项目名、任务号与持有人，零令牌返回）"
-            : `持有人：<span class="mono">${esc(r.holder_kind)}:${esc(r.holder_id)}</span> · 任务：<span class="mono">${esc(r.owner_task)}</span> · 代次：<span class="mono">${esc(r.generation)}</span> · 到期：<span class="mono">${esc(r.expires_at)}</span>`}</div>
-        </div>`;
-      }).join("")}</div>` : `<div class="empty-box"><h4>当前项目视角无活跃租约</h4><p>所有已准入资源均为空闲。</p></div>`;
-      return;
-    }
-
-    const rows = vis.filter(r => st.fResState === "ALL" || r.state === st.fResState);
+    const rows = vis.filter(r => (st.fResState === "ALL" || r.state === st.fResState) && (st.fResScope === "ALL" || r.ownership_scope === st.fResScope));
     if(!rows.length){
       wrap.innerHTML = `<div class="empty-box"><h4>当前筛选条件下无匹配资源</h4><button type="button" class="btn btn-brand btn-sm" data-act="clear-res-f">清空筛选</button></div>`;
       return;
     }
     const isOps = st.role === "TECHNICAL" || st.role === "SECURITY_ADMIN";
+    const connMap = { PHYSICAL_BENCH: st.connectors[0], BROWSER_SANDBOX: st.connectors[1], SIMULATION_ENV: st.connectors[2] };
     wrap.innerHTML = `<div class="record-list">${rows.map(r=>{
       const ps = projectStateForResource(r);
       const isPriv = r.ownership_scope === "PROJECT_PRIVATE";
-      const canReset = !isAuditor && r.state === "QUARANTINED" && (isOps || (isPriv && st.role === "EVALUATOR" && r.project_id === st.project));
-      // REV-P142-03: LEASED_OTHER NEVER renders write actions!
-      const canIsolate = !isAuditor && isOps && r.state !== "QUARANTINED" && !ps.masked;
+      const canReset = r.state === "QUARANTINED" && (isOps || (isPriv && st.role === "EVALUATOR" && r.project_id === st.project));
+      const canIsolate = isOps && r.state !== "QUARANTINED" && !ps.masked;
+      const conn = connMap[r.kind] || st.connectors[0];
       return `<article class="record-card" data-res-id="${r.id}">
         <div class="record-top">
           <div class="record-badges">
             ${stateTag(ps.displayState, ps.masked?null:r.substate)}
             <span class="tag ${isPriv?"t-teal":"t-info"}">${isPriv?"项目私有（仅本项目）":"跨项目共享池"}</span>
             <span class="tag t-info mono">epoch=${r.epoch}</span>
-            <span class="tag t-gray">${r.scarce_booking?"稀缺排期 · 强制预约":"普通沙箱 · FIFO"}</span>
+            <span class="tag t-gray">${r.state==="QUARANTINED"?"未入调度池":"已准入调度池"}</span>
             ${r.iso_id ? `<span class="tag t-crit mono">隔离号：${esc(r.iso_id)}</span>` : ""}
             ${!r.iso_id && r.reg_event_id ? `<span class="tag t-warn mono">新登记待首放：${esc(r.reg_event_id)}</span>` : ""}
           </div>
@@ -766,9 +721,16 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           环境版本：<span class="mono">${esc(r.env_ver)}</span> · 初态哈希：<span class="mono">${esc(r.initial_state_hash)}</span><br/>
           ${ps.masked ? "当前由其他项目独占使用（LEASED_OTHER · 已严格隐藏占用方项目与任务信息，本项目不可操作）" : (r.owner_task ? `当前占用任务：<span class="mono">${esc(r.owner_task)}</span>${r.substate==="PENDING_CLEANUP_T4" ? " · <strong>已进入 T4 停新待清理（固定截止不可转租）</strong>" : ""}` : "当前无占用任务")}
         </div>
+        <details class="inline-detail" style="font-size:12px;color:var(--muted);background:#fff;border:1px solid var(--border);border-radius:8px;padding:7px 10px;">
+          <summary style="cursor:pointer;font-weight:600;color:var(--text);">展开租约投影与受控连接器详情（免切页签 · 零明文凭据）</summary>
+          <div style="margin-top:6px;line-height:1.65;">
+            <div><strong>租约投影：</strong>${r.state!=="LEASED" ? "无活跃租约" : (ps.masked ? "已按跨项目最小权限脱敏（隐藏对方项目名、任务号与持有人，零令牌）" : `持有人 <span class="mono">${esc(r.holder_kind)}:${esc(r.holder_id)}</span> · 代次 <span class="mono">${esc(r.generation)}</span> · 到期 <span class="mono">${esc(r.expires_at)}</span>`)}</div>
+            <div><strong>受控连接器：</strong><span class="mono">${esc(conn.id)}</span> · ${esc(conn.name)}（<span class="mono">${esc(conn.protocol)}</span> · <span class="mono">${esc(conn.destination)}</span> · ${esc(conn.readiness)} · ${esc(conn.note)}）</div>
+          </div>
+        </details>
         <div class="record-actions">
           ${canReset ? `<button type="button" class="btn btn-brand btn-sm" data-act="open-reset" data-id="${r.id}" title="op044 kind=RESET (T8)">${isPriv && st.role === "EVALUATOR" ? "自动脚本首放/复位" : "独立核验复位放行"} <span class="op-hint" style="color:#ccfbf1;">op044</span></button>` : ""}
-          ${canIsolate ? `<button type="button" class="btn btn-danger btn-sm" data-act="isolate-res" data-id="${r.id}" title="op044 kind=ISOLATE (T6/T7)">主动隔离设备 <span class="op-hint" style="color:#fecaca;">op044</span></button>` : ""}
+          ${canIsolate ? `<button type="button" class="btn btn-danger btn-sm" data-act="isolate-res" data-id="${r.id}" title="op044 kind=ISOLATE (T6/T7)">单台主动隔离 <span class="op-hint" style="color:#fecaca;">op044</span></button>` : ""}
         </div>
       </article>`;
     }).join("")}</div>`;
@@ -776,7 +738,6 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
 
   function renderFe08(){
     document.getElementById("curProjLabel").textContent = st.project === "PRJ-A" ? "项目甲（车载语音大模型评测）" : "项目乙（座舱视觉感知评测）";
-    document.getElementById("btnRunGate").classList.toggle("hidden", st.role === "AUDITOR");
 
     const prof = st.taskProfile;
     const hil03 = st.resources.find(r=>r.key==="HIL-03");
@@ -787,15 +748,18 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     else if(st.budgetExhausted) s1 = { ok: false, tag: "预算受限", msg: "P14-1 强控模式余额耗尽（独立展示，不与设备隔离混淆）" };
 
     let s2 = { ok: true, tag: "就绪", msg: "纯无状态任务，不建虚构租约" };
-    if(prof === "hil_booked"){
+    if(prof === "hil_auto"){
       const ps = projectStateForResource(hil03);
-      if(hil03.state === "QUARANTINED") s2 = { ok: false, tag: "设备隔离", msg: "HIL-03 处于 QUARANTINED，需跳资源台账完成独立复位放行" };
-      else if(ps.displayState === "LEASED_OTHER") s2 = { ok: false, tag: "他项占用", msg: "HIL-03 显示 LEASED_OTHER（隐藏占用方），需排队等待释放" };
-      else s2 = { ok: true, tag: "预约有效", msg: "稀缺台架 HIL-03 预约有效，可原子授租（epoch+1）" };
-    } else if(prof === "hil_unbooked"){
-      s2 = { ok: false, tag: "缺少预约", msg: "启用排期的稀缺台架 HIL-03 强制校验有效预约，无预约拒领" };
-    } else if(prof === "web_fifo"){
-      s2 = web08.state === "AVAILABLE" ? { ok: true, tag: "FIFO 队首", msg: "共享普通沙箱 WEB-08 无需预约，按合格队列 FIFO 分配" } : { ok: false, tag: web08.state, msg: `WEB-08 当前为 ${web08.state}，不可领取` };
+      if(hil03.state === "QUARANTINED") s2 = { ok: false, tag: "设备隔离", msg: "HIL-03 处于 QUARANTINED，请新标签打开资源台账完成复位后点重新校验" };
+      else if(hil03.state === "LEASED") s2 = { ok: true, tag: "入 P02 队列轮询", msg: `HIL-03 当前占用（${ps.displayState}）；自动化任务进入 P02 作业队列，Worker 调 op049 返 204 后退避轮询直至释放自动续跑` };
+      else s2 = { ok: true, tag: "空闲可领", msg: "HIL-03 空闲（AVAILABLE），物理硬互斥 ≤1，可原子授租（epoch+1）" };
+    } else if(prof === "hil_manual"){
+      const ps = projectStateForResource(hil03);
+      if(hil03.state === "QUARANTINED") s2 = { ok: false, tag: "设备隔离", msg: "HIL-03 处于 QUARANTINED，不可人工启动" };
+      else if(hil03.state === "LEASED") s2 = { ok: false, tag: "409 RESOURCE_BUSY", msg: `HIL-03 当前被占用（${ps.displayState}），人工 op085 返回 409 RESOURCE_BUSY，请按外部共享日历错峰重试` };
+      else s2 = { ok: true, tag: "空闲可领(2-4h)", msg: "HIL-03 空闲，人工 op085 可直接领 2–4h 单次租约" };
+    } else if(prof === "web_shared"){
+      s2 = web08.state === "AVAILABLE" ? { ok: true, tag: "空闲可领", msg: "共享独占网页 WEB-08 空闲（物理硬互斥 ≤1），可立即授租" } : { ok: false, tag: web08.state, msg: `WEB-08 当前为 ${web08.state}，不可直接领取` };
     } else if(prof === "multi_dev"){
       s2 = { ok: false, tag: "已阻断", msg: "步骤 ① 多设备预检未通过，未申请任何租约" };
     }
@@ -912,11 +876,9 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   }
 
   function renderManual(){
-    const isAuditor = st.role === "AUDITOR";
     const projLogs = st.usageLogs.filter(u => u.project_id === st.project);
     const projFencing = st.fencingLogs.filter(l => l.project_id === st.project);
     document.getElementById("cntLog").textContent = String(projLogs.length);
-    document.getElementById("btnSimStaleWorker").classList.toggle("hidden", isAuditor);
 
     const mWrap = document.getElementById("manualLeaseWrap");
     if(st.manualLease.project_id !== st.project){
@@ -929,72 +891,36 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           <div class="record-top">
             <div class="record-badges">
               <span class="tag t-info mono">${esc(m.manual_execution_id)}</span>
-              <span class="tag ${m.state==="ACTIVE"?"t-ok":(m.state==="RELEASED"?"t-teal":(m.state==="PENDING_CLEANUP_T4"?"t-warn":"t-crit"))}">${esc(m.state)}</span>
-              <span class="tag t-gray mono">延签 ${m.sequence}/${m.max_renewals}</span>
+              <span class="tag ${m.state==="ACTIVE"?"t-ok":(m.state==="RELEASED"?"t-teal":"t-crit")}">${esc(m.state)}</span>
+              <span class="tag t-teal mono">单次 TTL ${m.ttl_seconds/3600}h（上限 4h）</span>
+              ${m.state==="ACTIVE" && m.remaining_minutes <= 15 ? `<span class="tag t-warn">剩余 ${m.remaining_minutes} 分钟到期提醒</span>` : ""}
             </div>
             <span class="mono">${esc(m.resource_key)}</span>
           </div>
           <div class="record-meta">
-            指派操作员：<span class="mono">${esc(m.assignee_role)}</span> · 当前身份：<span class="mono">${esc(st.role)}</span> · 单次 TTL：<span class="mono">${m.ttl_seconds}s</span> · 到期：<span class="mono">${esc(m.expires_at)}</span>
-            ${m.cleanup_deadline_at ? `<br/><strong>T4 固定清理截止（绝不后移）：</strong><span class="mono">${esc(m.cleanup_deadline_at)}</span>（已联动在「独立清理核验」页生成待核验项 <span class="mono">att-manual-909</span>）` : ""}
+            指派操作员：<span class="mono">${esc(m.assignee_role)}</span> · 当前身份：<span class="mono">${esc(st.role)}</span> · 到期：<span class="mono">${esc(m.expires_at)}</span><br/>
+            4.30 取消 <span class="mono">op111</span> 延签与人工 <span class="mono">T4</span>：到期未归还、持有人失权或本人提前终止（<span class="mono">op087 CANCELLED/FAILED</span>）均<strong>直走 T6 隔离</strong>，待 <span class="mono">op044(RESET)</span> 复位放行。
           </div>
-          ${isAuditor ? "" : `<div class="record-actions">
-            <button type="button" class="btn btn-brand btn-sm" id="btnOp111Renew" ${locked?"disabled":""} title="POST /api/v1/manual-executions/{id}/heartbeat (op111)">本人延签租约</button>
-            <button type="button" class="btn btn-sm" id="btnEarlyHandover" ${locked?"disabled":""} title="提前交权待审命令 (T4)">提前交权待清理</button>
-            ${m.state==="PENDING_CLEANUP_T4" ? `<button type="button" class="btn btn-info btn-sm" id="btnGoManualCleanup">前往独立清理核验 →</button>` : ""}
-          </div>`}
+          <div class="record-actions">
+            <button type="button" class="btn btn-danger btn-sm" id="btnEarlyAbort" ${locked?"disabled":""} title="op087 CANCELLED -> 直走 T6 隔离">本人提前终止执行（op087 → T6 隔离）</button>
+          </div>
         </div>
       `;
-      const btnRenew = document.getElementById("btnOp111Renew");
-      if(btnRenew) btnRenew.onclick = ()=>{
+      const btnAbort = document.getElementById("btnEarlyAbort");
+      if(btnAbort) btnAbort.onclick = ()=>{
         if(!guardWrite()) return;
-        if(m.state !== "ACTIVE"){ toast("409 LEASE_LOCKED：已进入 T4 或已终结，严禁继续延签（T4 清理截止绝不后移）", "err"); return; }
+        if(m.state !== "ACTIVE"){ toast("409 ALREADY_TERMINATED：该人工租约已终结", "err"); return; }
         if(st.role !== m.assignee_role){
-          toast("403 FORBIDDEN：仅当前合格指派操作员本人可延签（严禁他人代续，请切换为「人工指派操作员」）", "err");
+          toast("403 FORBIDDEN：提前终止仅当前指派操作员本人可触发（请切换为「人工指派操作员」）", "err");
           return;
         }
-        if(m.sequence >= m.max_renewals){
-          // REV-P142-05: 409 reject MUST NOT mutate lease state!
-          toast("409 RENEWAL_LIMIT_EXCEEDED：已达延签上限，拒绝本次延签（租约原状态保持 ACTIVE 不变，请到期前交权）", "err");
-          return;
-        }
-        m.sequence += 1;
-        m.expires_at = `2026-12-29T02:${20 + m.sequence*10}:00Z`;
-        toast(`延签成功（sequence=${m.sequence}/${m.max_renewals}，原开始时间与 epoch 保持不变）`, "ok");
-        renderManual();
-      };
-      const btnHandover = document.getElementById("btnEarlyHandover");
-      if(btnHandover) btnHandover.onclick = ()=>{
-        if(!guardWrite()) return;
-        if(m.state !== "ACTIVE"){ toast("409 ALREADY_HANDED_OVER：不可重复提前交权", "err"); return; }
-        if(st.role !== m.assignee_role){
-          toast("403 FORBIDDEN：提前交权仅当前指派操作员本人可触发", "err");
-          return;
-        }
-        m.state = "PENDING_CLEANUP_T4";
-        m.cleanup_deadline_at = "2026-12-29T02:21:00Z";
+        m.state = "QUARANTINED";
         const sim = st.resources.find(r=>r.id===m.resource_id);
-        if(sim){ sim.substate = "PENDING_CLEANUP_T4"; }
-        if(!st.formalAttempts.some(a=>a.id==="att-manual-909")){
-          st.formalAttempts.push({
-            id: "att-manual-909",
-            project_id: m.project_id,
-            resource_id: m.resource_id,
-            resource_key: m.resource_key,
-            submitter_role: "EVALUATOR",
-            holder_role: m.assignee_role,
-            authorized_verifier_role: "INDEPENDENT_VERIFIER",
-            revision: 0,
-            status: "PENDING",
-            linked_manual_id: m.manual_execution_id,
-            note: `来自人工租约 ${m.manual_execution_id} 提前交权（T4 固定截止 ${m.cleanup_deadline_at}）；待独立核验人调 op108 放行 T5，或到点转 T6`
-          });
-        }
-        toast("已进入 T4 停新待清理：延签与交权已锁定，资源台账已同步状态并在「独立清理核验」生成待核验项", "warn");
+        if(sim){ sim.state = "QUARANTINED"; sim.substate = null; sim.iso_id = `iso-abort-${st.seq++}`; sim.owner_project = null; sim.owner_task = null; }
+        st.usageLogs.unshift({ project_id: m.project_id, lease_id: `ls-abort-${st.seq++}`, resource: m.resource_key, started_at: "2026-12-29T02:00:00Z", ended_at: "null（提前终止直走 T6）", duration: "null", last_obs: isoNow(), outcome: "人工提前终止直隔（op087 → T6 · 无人工 T4）" });
+        toast("op087(CANCELLED) 已提交：跳过人工 T4 直走 T6 隔离（QUARANTINED），ended_at 留 null，待 op044(RESET) 放行", "warn");
         renderAll();
       };
-      const btnGo = document.getElementById("btnGoManualCleanup");
-      if(btnGo) btnGo.onclick = ()=>switchTab("cleanup");
     }
 
     document.getElementById("fencingLogWrap").innerHTML = projFencing.length ? `<div class="record-list">${projFencing.map(l=>`
@@ -1007,7 +933,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       <div class="record-card">
         <div class="record-top"><div class="record-badges"><span class="tag t-teal mono">${esc(u.lease_id)}</span><span class="tag t-gray mono">${esc(u.resource)}</span><span class="tag ${u.ended_at.includes("null")?"t-warn":"t-ok"}">${esc(u.outcome)}</span></div><span class="mono">时长：${esc(u.duration)}</span></div>
         <div class="record-meta">开始（UTC）：<span class="mono">${esc(u.started_at)}</span> · 结束（UTC）：<span class="mono">${esc(u.ended_at)}</span> · 末次观测：<span class="mono">${esc(u.last_obs)}</span></div>
-      </div>`).join("")}</div>` : `<div class="empty-box"><h4>当前项目暂无本地时段留痕</h4></div>`;
+      </div>`).join("")}</div>` : `<div class="empty-box"><h4>当前项目暂无租约时段记录</h4></div>`;
   }
 
   function renderAll(){
@@ -1028,11 +954,10 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   function openRegisterModal(trig){
     if(!guardWrite()) return;
     const isEval = st.role === "EVALUATOR";
-    const canPublishEnv = st.role === "TECHNICAL" || st.role === "SECURITY_ADMIN";
     const defScope = isEval ? "PROJECT_PRIVATE" : "SHARED_POOL";
-    openModal("登记受控设备（op066）", `
+    openModal("登记受控设备（op066 · 3 类设备）", `
       <div class="record-meta">当前项目：<strong>${esc(st.project)}</strong> · <strong>PROJECT_PRIVATE</strong> 仅本项目可见可用；<strong>SHARED_POOL</strong> 仅技术运维可登记。所有物理台架不分归属均做<strong>全局物理规范键查重（冲突 409）</strong>，201 必落 <strong>QUARANTINED（epoch=1）</strong>且仅写登记事件。</div>
-      <div class="field"><label for="mRegScope">资源归属级别（ownership_scope）</label>
+      <div class="field"><label for="mRegScope">资源归属级别（ownership_scope · 合同增量 #1）</label>
         <select id="mRegScope" class="select">
           <option value="PROJECT_PRIVATE" ${defScope==="PROJECT_PRIVATE"?"selected":""}>PROJECT_PRIVATE（项目私有 / 自用设备，仅本项目可用）</option>
           <option value="SHARED_POOL" ${defScope==="SHARED_POOL"?"selected":""} ${isEval?"disabled":""}>SHARED_POOL（跨项目共享池${isEval?" · 仅技术运维可选":""}）</option>
@@ -1042,49 +967,31 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         <div class="field"><label for="mRegKey">逻辑唯一标识（resource_key）</label><input id="mRegKey" class="input mono" value="HIL-05"/></div>
         <div class="field" id="mRegPhysField"><label for="mRegPhysKey">物理规范键 / 序列号（全局查重）</label><input id="mRegPhysKey" class="input mono" value="SN-HIL-05" placeholder="如 SN-HIL-05（填 SN-HIL-03 可测冲突 409）"/></div>
       </div>
-      <div class="field"><label for="mRegKind">受控设备/环境类型（4 类）</label>
+      <div class="field"><label for="mRegKind">受控设备/环境类型（4.30 收口为 3 类 · 快照重载并入宿主 reset_checks）</label>
         <select id="mRegKind" class="select">
           <option value="PHYSICAL_BENCH">① 物理硬件台架 / 真机（PHYSICAL_BENCH · 全局物理键查重）</option>
           <option value="BROWSER_SANDBOX">② 独占网页账号 + 浏览器沙箱（BROWSER_SANDBOX · 双侧清理）</option>
-          <option value="SIMULATION_ENV">③ 单机独占仿真环境（SIMULATION_ENV · 快照重建）</option>
-          <option value="SNAPSHOT_DATASTORE">④ 独占测试数据源/快照库（SNAPSHOT_DATASTORE · 须绑主执行环境）</option>
-        </select>
-      </div>
-      <div class="field hidden" id="mRegHostField">
-        <label for="mRegHostEnv">绑定主执行环境（单资源打包必选 · 禁单独拆锁）</label>
-        <select id="mRegHostEnv" class="select">
-          <option value="">-- 请选择要打包绑定的主执行环境 --</option>
-          <option value="host-sim-carla">主执行环境：车端闭环仿真容器（打包为单一独占实体）</option>
-          <option value="host-bench-8295">主执行环境：车机 8295 硬件台架（打包为单一独占实体）</option>
+          <option value="SIMULATION_ENV">③ 单机独占仿真环境（SIMULATION_ENV · 快照重载与重建）</option>
         </select>
       </div>
       <div class="field">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <label for="mRegEnv">固定环境版本引用（P01 已发布 environment · op003）</label>
-          <button type="button" class="btn btn-sm" id="btnToggleQuickEnv">+ 快速新建环境版本</button>
+          <div class="record-actions">
+            <a class="btn btn-sm" id="linkGotoP01" href="../index.html#/assets" target="_blank" rel="noopener" style="text-decoration:none;">前往 P01 新建发布 ↗</a>
+            <button type="button" class="btn btn-sm" id="btnRefreshEnvList">刷新环境列表</button>
+          </div>
         </div>
         <select id="mRegEnv" class="select"></select>
         <div id="mRegEnvMeta" class="record-meta" style="font-size:11.6px;"></div>
       </div>
       <div id="mRegEnvEmptyGuide" class="banner b-warn hidden" style="margin:2px 0;flex-direction:column;align-items:flex-start;gap:8px;">
-        <div><strong>当前设备类型暂无可用的已发布环境版本</strong><br/><span style="font-size:12px;">系统在 P01 资产库中未查到该类型已发布（PUBLISHED）的 <code>environment</code> 模板。${canPublishEnv ? "你具备 P01 发布权限，可在此直接新建并发布后自动回选。" : "当前身份无 P01 发布权，可在此快速新建草稿（op002）并引导 P01 负责人审核发布，已填表单内容将完整保留。"}</span></div>
-        <button type="button" class="btn btn-brand btn-sm" id="btnGuideCreateEnv">${canPublishEnv ? "快速新建并发布环境版本（op002 → op005）" : "快速新建 P01 环境草稿（op002 · 需负责人发布）"}</button>
-      </div>
-      <div id="mQuickEnvBox" class="step-box hidden" style="background:#f0fdfa;border-color:#5eead4;">
-        <h4 style="color:#115e59;"><span>${canPublishEnv ? "P01 环境资产快速新建并发布（op002 → op005）" : "P01 环境资产快速新建草稿（op002 · 无发布权降级）"}</span><span class="tag ${canPublishEnv?"t-teal":"t-warn"}">${canPublishEnv?"发布后自动回选":"待 P01 负责人发布"}</span></h4>
-        <div class="field"><label for="qEnvName">环境模板名称</label><input id="qEnvName" class="input" placeholder="如：基准测试快照库环境"/></div>
-        <div class="grid-2" style="margin-bottom:0;gap:8px;">
-          <div class="field"><label for="qEnvVer">不可变版本号</label><input id="qEnvVer" class="input mono" value="v1.0"/></div>
-          <div class="field"><label for="qEnvTtl">默认租期 ttl_seconds（1..86400）</label><input id="qEnvTtl" class="input mono" type="number" value="1800"/></div>
-        </div>
-        <div class="field"><label for="qEnvReset">复位与初态检查说明（reset_checks）</label><input id="qEnvReset" class="input" value="快照重载还原 + 基线摘要哈希核验"/></div>
-        <div id="qEnvErr" class="field-err" role="alert"></div>
+        <div><strong>当前设备类型暂无可用的已发布环境版本</strong><br/><span style="font-size:12px;">系统在 P01 资产库中未查到该类型已发布（PUBLISHED）的 <code>environment</code> 模板。4.30 不在 P14-2 抽屉内嵌写链路，请新标签页前往 P01 资产库新建并发布环境版本后，返回点击下方「刷新环境列表」（已填表单内容自动保留）。</span></div>
         <div class="record-actions">
-          <button type="button" class="btn btn-sm" id="btnCancelQuickEnv">收起</button>
-          <button type="button" class="btn btn-brand btn-sm" id="btnPublishQuickEnv">${canPublishEnv ? "创建并发布（自动回选）" : "保存为 P01 草稿并通知负责人发布"}</button>
+          <a class="btn btn-brand btn-sm" id="btnGuideJumpP01" href="../index.html#/assets" target="_blank" rel="noopener" style="text-decoration:none;">新标签前往 P01 资产库新建发布 ↗</a>
+          <button type="button" class="btn btn-sm" id="btnGuideRefreshEnv">已发布，立即刷新下拉列表</button>
         </div>
       </div>
-      <div id="mDraftNotice" class="banner b-info hidden" style="margin:0;"></div>
       <div class="readonly-resolve">
         <strong>服务端自动核验清单（禁前端自证，提交时由后端从受管库存与 P01 环境解析）：</strong><br/>
         ① 校验 <code>environment_ref</code> 为 P01 <code>PUBLISHED</code> 精确版本；② 校验物理规范键全局唯一（私有+共享均查重）；③ 校验受管连接器、复位/双侧清理脚本与 <code>initial_state_hash</code>（零明文口令/Cookie）。
@@ -1096,25 +1003,19 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     const selEnv = document.getElementById("mRegEnv");
     const envMeta = document.getElementById("mRegEnvMeta");
     const emptyGuide = document.getElementById("mRegEnvEmptyGuide");
-    const quickBox = document.getElementById("mQuickEnvBox");
-    const hostField = document.getElementById("mRegHostField");
     const physField = document.getElementById("mRegPhysField");
-    const draftNotice = document.getElementById("mDraftNotice");
-    const qName = document.getElementById("qEnvName");
     const kindLabels = {
       PHYSICAL_BENCH: "物理台架环境",
       BROWSER_SANDBOX: "独占网页沙箱环境",
-      SIMULATION_ENV: "单机仿真容器环境",
-      SNAPSHOT_DATASTORE: "基线快照库与主执行打包环境"
+      SIMULATION_ENV: "单机仿真容器环境"
     };
 
     function refreshEnvOptions(selectId){
       const k = selKind.value;
-      hostField.classList.toggle("hidden", k !== "SNAPSHOT_DATASTORE");
       physField.classList.toggle("hidden", k === "BROWSER_SANDBOX");
-      const list = st.envAssets.filter(a=>a.kind === k && a.status === "PUBLISHED");
+      const list = st.envAssets.filter(a=>a.kind === k && a.status === "PUBLISHED" && !(st.emptySimEnv && k === "SIMULATION_ENV"));
       if(!list.length){
-        selEnv.innerHTML = `<option value="">-- 暂无已发布的${esc(kindLabels[k])}版本，请点击下方快速新建 --</option>`;
+        selEnv.innerHTML = `<option value="">-- 暂无已发布的${esc(kindLabels[k])}版本，请前往 P01 新建发布后刷新 --</option>`;
         selEnv.value = "";
         envMeta.textContent = "未选中固定版本（op066 提交必绑已发布 environment VersionRef）";
         emptyGuide.classList.remove("hidden");
@@ -1131,52 +1032,23 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       const found = st.envAssets.find(a=>a.id === selEnv.value);
       envMeta.innerHTML = found
         ? `自动携带 VersionRef：<span class="mono">${esc(found.id)} / ${esc(found.version)} / ${esc(found.hash)}</span> · 默认 TTL ${found.ttl}s · 复位：${esc(found.reset_summary)}`
-        : "未选中固定版本（请先创建并发布 P01 环境资产）";
+        : "未选中固定版本（请先在 P01 资产库创建并发布环境版本）";
     }
 
-    function openQuickCreate(){
-      quickBox.classList.remove("hidden");
-      if(!qName.value.trim()) qName.value = `${kindLabels[selKind.value]}（项目自建）`;
-      qName.focus();
+    function doRefreshEnv(){
+      if(st.emptySimEnv && selKind.value === "SIMULATION_ENV"){
+        st.emptySimEnv = false;
+        toast("已从 P01 刷新到最新已发布环境版本「车端闭环仿真容器环境 · v1.4」", "ok");
+      } else {
+        toast("已刷新 P01 已发布环境版本列表（op003）", "ok");
+      }
+      refreshEnvOptions();
     }
 
-    selKind.onchange = ()=>{ quickBox.classList.add("hidden"); draftNotice.classList.add("hidden"); qName.value = ""; refreshEnvOptions(); };
+    selKind.onchange = ()=>{ refreshEnvOptions(); };
     selEnv.onchange = updateEnvMeta;
-    document.getElementById("btnToggleQuickEnv").onclick = ()=>{
-      if(quickBox.classList.contains("hidden")) openQuickCreate();
-      else quickBox.classList.add("hidden");
-    };
-    document.getElementById("btnGuideCreateEnv").onclick = openQuickCreate;
-    document.getElementById("btnCancelQuickEnv").onclick = ()=>{ quickBox.classList.add("hidden"); };
-    document.getElementById("btnPublishQuickEnv").onclick = ()=>{
-      const nm = qName.value.trim();
-      const ver = document.getElementById("qEnvVer").value.trim() || "v1.0";
-      const ttl = Number(document.getElementById("qEnvTtl").value);
-      const rst = document.getElementById("qEnvReset").value.trim();
-      const qErr = document.getElementById("qEnvErr");
-      if(!nm || !rst || !Number.isInteger(ttl) || ttl < 1 || ttl > 86400){
-        qErr.textContent = "请填写环境模板名称、复位检查说明及合法租期（1..86400 整数）。";
-        return;
-      }
-      qErr.textContent = "";
-      const newId = `env-custom-${st.seq++}`;
-      const newHash = `sha256:pub-${st.seq}f8e...9a2c`;
-      if(!canPublishEnv){
-        // REV-P142-09: EVALUATOR without P01 publish permission degrades to op002 draft!
-        st.draftEnvAssets.unshift({ id: newId, kind: selKind.value, name: nm, version: ver, ttl, reset_summary: rst, status: "DRAFT" });
-        quickBox.classList.add("hidden");
-        qName.value = "";
-        draftNotice.innerHTML = `<span>已创建 P01 环境草稿 <strong>${esc(nm)} · ${esc(ver)}</strong>（<span class="mono">${esc(newId)}</span> · op002）。因当前身份无 P01 发布权限，已自动引导提交 P01 负责人审核发布（op005）；草稿发布前不可用于 op066 正式登记。</span>`;
-        draftNotice.classList.remove("hidden");
-        toast(`已降级保存 P01 草稿 ${newId}（op002），待 P01 负责人发布后可选用`, "warn");
-        return;
-      }
-      st.envAssets.unshift({ id: newId, kind: selKind.value, name: nm, version: ver, hash: newHash, ttl, reset_summary: rst, status: "PUBLISHED" });
-      quickBox.classList.add("hidden");
-      qName.value = "";
-      refreshEnvOptions(newId);
-      toast(`已在 P01 新建并发布环境版本「${nm} · ${ver}」（op002→op005），并自动回填选中`, "ok");
-    };
+    document.getElementById("btnRefreshEnvList").onclick = doRefreshEnv;
+    document.getElementById("btnGuideRefreshEnv").onclick = doRefreshEnv;
 
     refreshEnvOptions();
 
@@ -1187,14 +1059,11 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       const key = document.getElementById("mRegKey").value.trim();
       const physKey = document.getElementById("mRegPhysKey").value.trim();
       const kind = selKind.value;
-      const hostEnv = document.getElementById("mRegHostEnv").value;
       const envObj = st.envAssets.find(a=>a.id === selEnv.value && a.status === "PUBLISHED");
       if(st.role === "EVALUATOR" && scope === "SHARED_POOL"){ document.getElementById("mRegErr").textContent = "403 FORBIDDEN：评测负责人仅可登记 PROJECT_PRIVATE，跨项目共享池须由技术运维登记。"; return; }
       if(!key){ document.getElementById("mRegErr").textContent = "422 KEY_REQUIRED：请填写唯一逻辑标识 resource_key。"; return; }
-      if(kind === "SNAPSHOT_DATASTORE" && !hostEnv){ document.getElementById("mRegErr").textContent = "422 HOST_BINDING_REQUIRED：快照库必须绑定主执行环境打包为单一资源，禁止单独登记拆锁。"; return; }
       if(!envObj){ document.getElementById("mRegErr").textContent = "422 VERSION_REF_REQUIRED：必须绑定已发布（PUBLISHED）的 P01 环境版本，草稿不可提交。"; return; }
       if(kind === "PHYSICAL_BENCH" && !physKey){ document.getElementById("mRegErr").textContent = "422 PHYSICAL_KEY_REQUIRED：物理硬件台架必须解析全局唯一物理规范键。"; return; }
-      // REV-P142-02 & REV-P142-14: Global physical canonical key uniqueness across BOTH PROJECT_PRIVATE & SHARED_POOL, unified error code RESOURCE_CONFLICT!
       if(physKey && kind !== "BROWSER_SANDBOX" && st.resources.some(r=>r.physical_key && r.physical_key === physKey)){
         document.getElementById("mRegErr").textContent = `409 RESOURCE_CONFLICT（reason=PHYSICAL_KEY_DUPLICATE）：物理规范键 ${physKey} 已存在（跨私有与共享池全局唯一校验），禁止重复登记同一物理设备！`;
         return;
@@ -1206,10 +1075,8 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       const names = {
         PHYSICAL_BENCH: `受控物理台架 ${key}`,
         BROWSER_SANDBOX: `独占网页账号沙箱 ${key}`,
-        SIMULATION_ENV: `单机独占仿真环境 ${key}`,
-        SNAPSHOT_DATASTORE: `独占基线快照库 ${key}（已绑定 ${hostEnv}）`
+        SIMULATION_ENV: `单机独占仿真环境 ${key}`
       };
-      // REV-P142-09: T1 writes registration event ONLY, iso_id remains null!
       st.resources.unshift({
         id: `res-${key.toLowerCase()}`,
         key,
@@ -1220,7 +1087,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         name: `${names[kind]}（${scope==="PROJECT_PRIVATE"?"项目私有自用":"跨项目共享"} · 待首放）`,
         env_ver: `${envObj.id}-${envObj.version} (${envObj.hash})`,
         initial_state_hash: `sha256:init-${key.toLowerCase()}`,
-        scarce_booking: kind==="PHYSICAL_BENCH" && scope==="SHARED_POOL",
+        scarce_booking: false,
         state: "QUARANTINED",
         substate: null,
         epoch: 1,
@@ -1354,28 +1221,28 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     document.getElementById("projSelect").onchange = e=>{ st.project = e.target.value; toast(`已切换项目视角：${st.project}`); renderAll(); };
     document.getElementById("roleSelect").onchange = e=>{ st.role = e.target.value; toast(`已切换登录身份：${st.role}`); renderAll(); };
     document.querySelectorAll(".tab-btn").forEach(b=>b.onclick = ()=>switchTab(b.dataset.tab));
-    document.querySelectorAll("[data-rview]").forEach(b=>b.onclick = ()=>{
-      st.rview = b.dataset.rview;
-      document.querySelectorAll("[data-rview]").forEach(x=>x.classList.toggle("active", x===b));
-      renderFe18();
-    });
     document.getElementById("fResState").onchange = e=>{ st.fResState = e.target.value; renderFe18(); };
+    document.getElementById("fResScope").onchange = e=>{ st.fResScope = e.target.value; renderFe18(); };
     document.getElementById("btnOpenReg").onclick = e=>openRegisterModal(e.currentTarget);
 
     document.getElementById("taskProfileSel").onchange = e=>{ st.taskProfile = e.target.value; st.gateResult = null; renderFe08(); };
-    document.getElementById("btnJumpFe18").onclick = ()=>{
-      st.savedDraftFromFe08 = document.getElementById("draftNoteInput").value.trim() || "默认草稿";
-      switchTab("fe18");
-      toast("草稿已暂存，跳转资源台账完成后可无损返回", "info");
+    document.getElementById("btnSaveDraft").onclick = ()=>{
+      toast(`草稿已保存：「${document.getElementById("draftNoteInput").value.trim() || "默认草稿"}」`, "ok");
+    };
+    document.getElementById("btnRecheckGate").onclick = ()=>{
+      st.gateResult = null;
+      renderFe08();
+      toast("已重新校验预算、设备状态与 A8-07 栅栏版本", "ok");
     };
     document.getElementById("btnRunGate").onclick = ()=>{
       if(!guardWrite()) return;
       const p = st.taskProfile;
+      const hil03 = st.resources.find(r=>r.key==="HIL-03");
       if(p === "multi_dev"){ st.gateResult = `<div class="banner b-err"><strong>派发被拦截（多设备阻断）</strong><span>V1 方案 B 仅支持 0/1 项独占资源，严禁拆分并行绕过。</span></div>`; renderFe08(); return; }
       if(st.budgetExhausted){ st.gateResult = `<div class="banner b-err"><strong>派发被拦截（预算受限）</strong><span>P14-1 强控模式余额耗尽，未扣减或锁定任何台架。</span></div>`; renderFe08(); return; }
-      if(p === "hil_unbooked"){ st.gateResult = `<div class="banner b-warn"><strong>派发被拦截（缺少有效预约）</strong><span>稀缺台架 HIL-03 启用了排期预约，请先预约后再派发。</span></div>`; renderFe08(); return; }
+      if(p === "hil_manual" && hil03.state === "LEASED"){ st.gateResult = `<div class="banner b-warn"><strong>409 RESOURCE_BUSY（人工启动冲突）</strong><span>HIL-03 当前已被占用，请按外部共享日历错峰重试。</span></div>`; renderFe08(); return; }
       if(st.a807Paused){ st.gateResult = `<div class="banner b-err"><strong>派发被拦截（A8-07 暂停复检）</strong><span>终检发现 dispatch_fence_version 已失效，安全中止派发并保留草稿。</span></div>`; renderFe08(); return; }
-      st.gateResult = `<div class="banner b-ok"><strong>三步门控全部通过</strong><span>${p==="stateless" ? "无状态任务已直接派发（未创建任何虚构设备租约）。" : "单资源租约已原子锁定（epoch+1），终检通过已派发。"}</span></div>`;
+      st.gateResult = `<div class="banner b-ok"><strong>三步门控全部通过</strong><span>${p==="stateless" ? "无状态任务已直接派发（未创建任何虚构设备租约）。" : (p==="hil_auto" && hil03.state==="LEASED" ? "自动化任务已入 P02 作业队列，Worker 将按 op049 204 退避轮询直至台架空闲自动续跑。" : "单资源租约已原子锁定（epoch+1），终检通过已派发。")}</span></div>`;
       renderFe08();
     };
 
@@ -1431,6 +1298,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       }
       renderAll();
     };
+    document.getElementById("qaToggleEmptyP01").onclick = ()=>{ st.emptySimEnv = !st.emptySimEnv; toast(`模拟 P01 仿真环境版本为空：${st.emptySimEnv?"已开启":"关闭"}`); };
     document.getElementById("qaUiState").onchange = e=>{ st.uiState = e.target.value; renderAll(); };
     document.getElementById("qaPrivResetMode").onchange = e=>{ st.privResetMode = e.target.value; toast(`私有设备自动脚本模式：${st.privResetMode}`); };
     document.getElementById("qaReset").onclick = ()=>{
@@ -1440,6 +1308,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       document.getElementById("qaUiState").value = st.uiState;
       document.getElementById("qaPrivResetMode").value = st.privResetMode;
       document.getElementById("fResState").value = "ALL";
+      document.getElementById("fResScope").value = "ALL";
       toast("已重置 P14-2 演示数据");
       renderAll();
     };
@@ -1447,7 +1316,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     document.querySelector(".wrap").addEventListener("click", e=>{
       const btn = e.target.closest("[data-act]"); if(!btn) return;
       const act = btn.dataset.act, id = btn.dataset.id, aid = btn.dataset.aid;
-      if(act==="clear-res-f"){ st.fResState="ALL"; document.getElementById("fResState").value="ALL"; renderFe18(); }
+      if(act==="clear-res-f"){ st.fResState="ALL"; st.fResScope="ALL"; document.getElementById("fResState").value="ALL"; document.getElementById("fResScope").value="ALL"; renderFe18(); }
       else if(act==="open-reset") openResetModal(id, btn);
       else if(act==="isolate-res"){
         if(!guardWrite()) return;
