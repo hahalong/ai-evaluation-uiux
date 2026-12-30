@@ -2732,10 +2732,10 @@
         const projHist = ext.p14ModeAuditLog.filter((h) => h.projectId === selPol.id);
         return wrapSixState("P14-UI-01", "预算总览", "B1/B2", "FR-P14-01/02", {}, `
           <div class="alert alert-info" id="p14-v27-upgrade-banner" style="margin-bottom:12px;">
-            <div><strong>P14-1 预算与成本管理（AIEV-350 · V2.7-R3 范围升级候选 · 待终审）：</strong>在三模式（<code>UNMANAGED / COST_TRACKING_ONLY / STRICT_BUDGET_CONTROL</code>）基线上正式纳入 <code>DEC-P14-04</code>（<code>provider + model_code + INPUT/OUTPUT</code> 多维定价、L1/L2/L3 查价与全局免 <code>X-Project-Id</code>），补齐完整只追加账本、取消核清 <code>700/820</code>、<code>cache_hit</code> 零扣费排除、5 级退避人工重投与 4.30 统一角色；<code>V2.7-R3</code> 新增 42 条可检索术语速查表、重写 §1.3 自然中文说明与中文金额标注（零规则变更）。</div>
+            <div><strong>P14-1 预算与成本管理（AIEV-353 / AIEV-350 · V2.7-R5 统一收口候选 · 待独立复验与终审）：</strong>在已合入 <code>main</code> 的 <code>V2.7-R3</code> 基线上逐条闭环 R2/R3 全部缺陷：覆盖三模式（<code>UNMANAGED / COST_TRACKING_ONLY / STRICT_BUDGET_CONTROL</code>）、<code>DEC-P14-04</code> 多维定价（正交 <code>pricing_type</code> 与 <code>price_match_level</code>、UTC 半开区间与 <code>DECIMAL(14,2)</code> 上界）、启动快照隔离、四类只追加账本分录与四类释放、实耗跨零停派事实、4.30 统一 6 角色逐动作鉴权与 46 条可检索术语速查表。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <a class="btn btn-primary btn-sm" href="${p14v27Base}/p14-v2.7/index.html" target="_blank" rel="noopener">打开 P14-1 V2.7-R4 独立高保真原型 ↗</a>
-              <a class="btn btn-secondary btn-sm" href="${p14v27Base}/p14-v2.7/prd-v2.7-r4.html" target="_blank" rel="noopener">阅读 P14-1 V2.7-R4 图文细化 PRD（含 46 条术语表）↗</a>
+              <a class="btn btn-primary btn-sm" href="${p14v27Base}/p14-v2.7/index.html" target="_blank" rel="noopener">打开 P14-1 V2.7-R5 独立高保真原型 ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p14v27Base}/p14-v2.7/prd-v2.7-r5.html" target="_blank" rel="noopener">阅读 P14-1 V2.7-R5 图文细化 PRD（含 46 条术语表）↗</a>
             </div>
           </div>
           <div class="card">
@@ -2823,10 +2823,10 @@
         const p14v27PriceBase = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         return wrapSixState("P14-UI-02", "价格规则", "B1", "FR-P14-01", {}, `
           <div class="alert alert-info" id="p14-v27-pricing-banner" style="margin-bottom:12px;">
-            <div><strong>DEC-P14-04 多维非设备单价升级（V2.7-R3 · 待终审）：</strong>模型 Token 拆分为 <code>provider + model_code + INPUT/OUTPUT</code> 独立计价（同维度 GiST 半开区间零重叠），由独立 <code>PRICE_APPROVER</code> 在平台全局作用域（<code>API-08 / API-08b</code> 免强制 <code>X-Project-Id</code>，不依赖项目总览 200）通过 P01 已发布资产目录与只读参考价目 JSON 预览导入审发；遵循 L1 精确 → L2 显式厂级 <code>*</code>（<code>PROVIDER_FALLBACK</code>）→ L3 缺失处置（强控硬拦 / 仅统计 <code>UNPRICED</code> 禁显 <code>¥0</code> 超 24h 告警待异步补计）。</div>
+            <div><strong>DEC-P14-04 多维非设备单价升级（V2.7-R5 · 待独立复验与终审）：</strong>模型 Token 拆分为 <code>provider + model_code + INPUT/OUTPUT</code> 独立计价（UTC 半开区间零重叠，<code>pricing_type</code> 与 <code>price_match_level</code> 正交分离），由独立 <code>PRICE_APPROVER</code> 在平台全局作用域（<code>API-08 / API-08b</code> 免强制 <code>X-Project-Id</code>，零业务项目号暴露）通过 P01 目录与 RFC-4180 CSV/JSON 原子审发；遵循 L1 精确 → L2 显式厂级 <code>*</code>（<code>PROVIDER_FALLBACK</code>）→ L3 缺失处置（强控硬拦 / 仅统计留存 <code>UNPRICED</code> 禁显 <code>¥0</code> 待 <code>API-11</code> 补计）。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <a class="btn btn-primary btn-sm" href="${p14v27PriceBase}/p14-v2.7/index.html#pricing" target="_blank" rel="noopener">打开 V2.7-R4 多维单价工作台原型 ↗</a>
-              <a class="btn btn-secondary btn-sm" href="${p14v27PriceBase}/p14-v2.7/prd-v2.7-r4.html#sec-3-1" target="_blank" rel="noopener">查看 DEC-P14-04 规格条款 ↗</a>
+              <a class="btn btn-primary btn-sm" href="${p14v27PriceBase}/p14-v2.7/index.html#pricing" target="_blank" rel="noopener">打开 V2.7-R5 多维单价工作台原型 ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p14v27PriceBase}/p14-v2.7/prd-v2.7-r5.html#sec-3-1" target="_blank" rel="noopener">查看 DEC-P14-04 规格条款 ↗</a>
             </div>
           </div>
           <div class="card">
