@@ -13,14 +13,17 @@
   - **P0-12**：`openReplayModal()` 与 `confirmReplay()` 强验 `replay_reason` 去空白 `>= 5` 字（空/纯空白/短因拒 `422 REPLAY_REASON_REQUIRED`，版本不变），并在 `REPLAY_QUEUED` 在途期间锁定拒 `409 REPLAY_IN_PROGRESS`（不递增版本，仅租约过期后允许合法接管）。
   - **P1-02**：PRD §4.5 / §5.3 完整对齐已 `done` 的 `AIEV-350 TD-V2.0`（`0028` 基线 + `0029 / TD-V2.1` 增量，物理复用 `dispatch.usage_entry`，正交 `pricing_type` 与 `price_match_level`，`E4` 降级后历史正式户只读且新仅统计固定入 `TRACKING_ACCOUNT`，`PRICE_APPROVER` 脱敏模型补计零 `project_id` 暴露 + `SECURITY_ADMIN` 视图 4 补计按钮 + 动态实版本 + 原时点无价 `422` 零建单，`API-12` 三路由与 `ACT-08/09` 对齐）。
   - **P1-03**：`simProvisionalDownwardRevision()` 同步核销 `RUN-201-01` 与账户预留 `R`（`600→570`）并追加 `PROVISION/PROVISION_REVERSAL/CONFIRM` 分录且重放幂等；启动与结算完整追加 `RESERVE/CONFIRM/RELEASE` 分录；新增 `R=120` 四类释放与超预占核验夹具；独立 `700`（取消）与 `820`（正常）终态互不覆写；自然键异值拒 `409 USAGE_CONFLICT`。
-  - **P1-06**：补计推进按项输出 `CONFIRMED / PARTIAL_UNRESOLVED / PARTIAL_FAILED / FAILED_AMOUNT_RANGE`，部分有价时绝不误报 `CONFIRMED`，并保留「重试未解决项」入口（重试绝不重复确认已确认项）。
+  - **P1-06 & P2-05**：补计推进统一收口为三可达态 `CONFIRMED / PARTIAL_UNRESOLVED / FAILED_AMOUNT_RANGE`（移除不可达的 `PARTIAL_FAILED` 口径，任一超限均按整批原子阻断 `FAILED_AMOUNT_RANGE` 零写入），部分缺价绝不误报 `CONFIRMED` 并保留「重试未解决项」入口；同时补齐 `confirmOpenAccount` / `confirmModeSwitch` / `applyCatalogImport` / `confirmTemplatePublish` / `confirmRepriceScope` / `confirmReplay` 提交重绘后调用 `restoreFocusAfterRender()` 稳定 ID 回焦原触发按钮（绝不落回 `BODY`）。
+  - **P1-10（R4 闭环）**：收紧跨项目全局补计与作用域隔离——全局/按模型脱敏补计（`global`/`model`）在打开与提交两端均强校验仅 `PRICE_APPROVER` 可调用，安全管理员直调一律拒 `403` 且零建作业零加锁；全局作业设置 `projectId: null, isGlobalJob: true`，对仅管部分项目的局部 `SECURITY_ADMIN` 经 `getScopedJobView()` 严格按授权项目过滤列表小计与回执项（零泄漏未授权项目号、用量号、金额与凭证），并经 `canOperateJob()` 隐藏且在 `retryRepriceJob()` 拒 `403` 禁止整单重试混合全局作业。
+  - **P2-03（R4 闭环）**：移除视图 4 生产单价工作台内嵌的 3 个「测 L1/L2/L3」业务账本写入按钮并统一收口至底部折叠 `<details id="qaPanel">` 演练台（标注 `[模拟网关事件]`），确保零业务项目权限的 `PRICE_APPROVER` 生产主工作台无任何跨项目业务写账入口。
+  - **P2-04（R4 闭环）**：升级视图 3 `R=120` 四类释放与超预占夹具为真实只追加分录流水（同步写入 `state.releaseDrill.entries` 与 `state.ledgerEntries`，展示 `#v3ReleaseLedgerTbl`），补齐 `hold=20` 二阶段清余 `release_seq=2`（`#simReleaseHold20Clear`）与 `intent_key` 幂等重放零新增分录核验。
   - **P1-09 & P2-02**：CSV 扩至 102 对 100% 双向对称（补挂 `AC-V2-10 ↔ P14-ACT-18` 与 `AC-V2-22 ↔ 全部 10 项写/门控/迁移动作`）；`openAppModal()` 记录稳定 `modalTriggerId`，确保被拒绝模式弹窗重绘后按 `Esc` 仍精确回焦 `#btnSubmitMode` 不落 `BODY`；同步修正 320/375 宽表滚容器访问、按主体草稿隔离与渲染零转义污染表述。
 
 ## 真实 Headless Chrome 自动化复验结果（证据：`walkthrough_report_v27_r5.json`）
 
 - **执行环境**：Playwright + Headless Chrome，2026-12-30；**Console Errors = 0，Page Errors = 0**。
 - **PRD HTML（`prd-v2.7-r5.html`）**：6 视口（`320×640`～`1440×900`）主区 `0px` 水平溢出、全表最小列宽 `>= 76px`、无残缺表头或字面管道分隔行、5 张矢量 SVG `getBBox()` 零越界且全部 5 图点击/Enter 放大与 `Esc` 回焦通过、46 条术语表与 20 操作 / 28 验收逐条检索全命中。
-- **高保真原型（`index.html`）**：30 组角色×视图×视口主区 `0px` 水平溢出、宽表控件在 `.table-scroll` 容器内横滚实点可达；全部 R3 **8 P0 + 5 P1 + 1 P2** 复现反例自动化脚本 100% 通过。
+- **高保真原型（`index.html`）**：30 组角色×视图×视口主区 `0px` 水平溢出、宽表控件在 `.table-scroll` 容器内横滚实点可达；全部 R3 **8 P0 + 5 P1 + 1 P2** 及 R4 **1 P1 + 3 P2** 复现反例自动化脚本 100% 通过。
 
 ## 三层证据边界声明（诚实区分界面模拟、静态核对与待联调）
 

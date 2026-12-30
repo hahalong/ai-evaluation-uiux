@@ -1,283 +1,55 @@
 {
-  "version": "V2.7-R5",
-  "executed_at_utc": "2026-12-30T01:47:07Z",
+  "date": "2026-12-30",
+  "version": "V2.7-R5 (R4 fixes verified)",
   "console_errors": [],
   "page_errors": [],
-  "prd_viewports": [
-    {
-      "viewport": "320x640",
-      "docOverflow": 0,
-      "bodyOverflow": 0,
-      "minThWidth": 84,
-      "svgCount": 5,
-      "rawPipeCount": 0,
-      "glossaryRows": 46,
-      "opRows": 20,
-      "tcRows": 28,
-      "zoom_esc_ok": "5/5",
-      "svg_oob": 0
+  "checks": {
+    "prd_html": {
+      "overflow": {
+        "320": 0,
+        "375": 0,
+        "768": 0,
+        "1024": 0,
+        "1280": 0,
+        "1440": 0
+      },
+      "svgs_5_ok": true,
+      "glossary": 46,
+      "ops": 20,
+      "acs": 28,
+      "partial_failed_absent": true
     },
-    {
-      "viewport": "375x812",
-      "docOverflow": 0,
-      "bodyOverflow": 0,
-      "minThWidth": 84,
-      "svgCount": 5,
-      "rawPipeCount": 0,
-      "glossaryRows": 46,
-      "opRows": 20,
-      "tcRows": 28,
-      "zoom_esc_ok": "5/5",
-      "svg_oob": 0
+    "P2_05_focus_and_states": {
+      "confirm_focus_id": "btnSubmitMode",
+      "esc_focus_id": "btnSubmitMode",
+      "partial_failed_absent": true
     },
-    {
-      "viewport": "768x1024",
-      "docOverflow": 0,
-      "bodyOverflow": 0,
-      "minThWidth": 84,
-      "svgCount": 5,
-      "rawPipeCount": 0,
-      "glossaryRows": 46,
-      "opRows": 20,
-      "tcRows": 28,
-      "zoom_esc_ok": "5/5",
-      "svg_oob": 0
+    "P2_03_sim_buttons_moved": {
+      "in_view_v4": 0,
+      "in_qa_panel": 3
     },
-    {
-      "viewport": "1024x768",
-      "docOverflow": 0,
-      "bodyOverflow": 0,
-      "minThWidth": 84,
-      "svgCount": 5,
-      "rawPipeCount": 0,
-      "glossaryRows": 46,
-      "opRows": 20,
-      "tcRows": 28,
-      "zoom_esc_ok": "5/5",
-      "svg_oob": 0
+    "P1_10_cross_project_reprice_isolation": {
+      "scoped_table_only_car_4_20": true,
+      "scoped_receipt_zero_exp_items_and_vouchers": true,
+      "scoped_retry_hidden_and_403": true,
+      "scoped_global_model_direct_403_zero_job": true,
+      "full_sec_admin_sees_8_40": true,
+      "price_approver_b_404": true
     },
-    {
-      "viewport": "1280x800",
-      "docOverflow": 0,
-      "bodyOverflow": 0,
-      "minThWidth": 84,
-      "svgCount": 5,
-      "rawPipeCount": 0,
-      "glossaryRows": 46,
-      "opRows": 20,
-      "tcRows": 28,
-      "zoom_esc_ok": "5/5",
-      "svg_oob": 0
+    "P2_04_release_append_only": {
+      "entries_count": 11,
+      "hold20_seq1_100_and_seq2_20": true,
+      "unknown_hold_zero_release": true,
+      "over150_zero_release_overflow_30": true,
+      "intent_key_dedup_zero_duplicates": true
     },
-    {
-      "viewport": "1440x900",
-      "docOverflow": 0,
-      "bodyOverflow": 0,
-      "minThWidth": 84,
-      "svgCount": 5,
-      "rawPipeCount": 0,
-      "glossaryRows": 46,
-      "opRows": 20,
-      "tcRows": 28,
-      "zoom_esc_ok": "5/5",
-      "svg_oob": 0
+    "proto_overflow": {
+      "320": 0,
+      "375": 0,
+      "768": 0,
+      "1024": 0,
+      "1280": 0,
+      "1440": 0
     }
-  ],
-  "proto_viewports": [
-    {
-      "viewport": "320x640",
-      "overflows": {
-        "v1": 0,
-        "v2": 0,
-        "v3": 0,
-        "v4": 0,
-        "v4_sec": 0
-      }
-    },
-    {
-      "viewport": "375x812",
-      "overflows": {
-        "v1": 0,
-        "v2": 0,
-        "v3": 0,
-        "v4": 0,
-        "v4_sec": 0
-      }
-    },
-    {
-      "viewport": "768x1024",
-      "overflows": {
-        "v1": 0,
-        "v2": 0,
-        "v3": 0,
-        "v4": 0,
-        "v4_sec": 0
-      }
-    },
-    {
-      "viewport": "1024x768",
-      "overflows": {
-        "v1": 0,
-        "v2": 0,
-        "v3": 0,
-        "v4": 0,
-        "v4_sec": 0
-      }
-    },
-    {
-      "viewport": "1280x800",
-      "overflows": {
-        "v1": 0,
-        "v2": 0,
-        "v3": 0,
-        "v4": 0,
-        "v4_sec": 0
-      }
-    },
-    {
-      "viewport": "1440x900",
-      "overflows": {
-        "v1": 0,
-        "v2": 0,
-        "v3": 0,
-        "v4": 0,
-        "v4_sec": 0
-      }
-    }
-  ],
-  "defects_verified": {
-    "P0-01": {
-      "status": "PASS",
-      "viewer_state": {
-        "C": 4000,
-        "P": 200,
-        "R": 600,
-        "runStatus": "RUNNING",
-        "excl": 0
-      },
-      "sec_excl": 0
-    },
-    "P0-02": {
-      "status": "PASS",
-      "technical_redacted": true,
-      "price_approver_b_toast": "当前主体权限范围内无可执行或可见的在途补计作业（他人作业已按主体隔离）。",
-      "hidden_job_a": "RPR-21"
-    },
-    "P0-04": {
-      "status": "PASS",
-      "cancelled_R": 600,
-      "reprice_503": {
-        "C": 6200,
-        "status": "REPRICING"
-      },
-      "replay_503": "REPLAY_QUEUED"
-    },
-    "P0-06": {
-      "status": "PASS",
-      "exact_0000004": 0.4,
-      "huge_reprice": {
-        "C": 6200,
-        "status": "FAILED_AMOUNT_RANGE"
-      },
-      "decimal_14_2_cap_verified": true
-    },
-    "P0-09": {
-      "status": "PASS",
-      "before": {
-        "facts": 6,
-        "ledger": 4,
-        "unp": 2
-      },
-      "after": {
-        "facts": 8,
-        "ledger": 4,
-        "unp": 4
-      }
-    },
-    "P0-10": {
-      "status": "PASS",
-      "avail": -120,
-      "stopped": true,
-      "ver": 2,
-      "crossings": 1,
-      "evt03a": 1,
-      "firstCrossing": {
-        "crossingId": "CRS-1",
-        "projectId": "PRJ-ENT",
-        "accountId": "ACC-ENT-F1",
-        "accountVersion": 2,
-        "usageId": "USG-ST-51",
-        "workId": "TASK-201",
-        "beforeAvail": 200,
-        "afterAvail": -120,
-        "occurredAt": "2026-12-29"
-      }
-    },
-    "P0-11": {
-      "status": "PASS",
-      "expTrackC": 0,
-      "expLedger": 0,
-      "p08": 2,
-      "run11Facts": [
-        {
-          "mode": "UNMANAGED",
-          "acc": null
-        },
-        {
-          "mode": "UNMANAGED",
-          "acc": null
-        }
-      ],
-      "new_tracking_run_C": 14.04
-    },
-    "P1-04": {
-      "status": "PASS",
-      "after_2_launch_in": 25000,
-      "after_complete_in": 325000,
-      "ref_7790_no_warn": true,
-      "ref_7750_warn": true
-    },
-    "P0-12": {
-      "status": "PASS",
-      "version_locked_at": 3
-    },
-    "P1-02": {
-      "status": "PASS",
-      "sec_reprice_btn": true,
-      "zero_price_422_blocked": true
-    },
-    "P1-06": {
-      "status": "PASS",
-      "partial_status": "PARTIAL_UNRESOLVED",
-      "delta_after_retry": 8.6
-    },
-    "P1-03": {
-      "status": "PASS",
-      "prov_rev": {
-        "C": 4030,
-        "P": 200,
-        "R": 570,
-        "remR": 570,
-        "kinds": [
-          "CONFIRM",
-          "PROVISION_REVERSAL",
-          "PROVISION",
-          "RESERVE"
-        ]
-      },
-      "term_700_820": {
-        "c700": 700,
-        "c700St": "SETTLED_700",
-        "n820": 820,
-        "n820St": "SETTLED_820"
-      },
-      "natural_key_conflict": "USAGE_CONFLICT"
-    },
-    "P2-02": {
-      "status": "PASS",
-      "rejected_esc_focus": "btnSubmitMode",
-      "allowed_esc_focus": "btnSubmitMode"
-    }
-  },
-  "browser_version": "159.0.8154.113"
+  }
 }

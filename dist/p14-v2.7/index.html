@@ -186,7 +186,8 @@ td{padding:8px 9px;border-bottom:1px solid #f1f5f9;vertical-align:top;overflow-w
         <button id="simProvDownRev" class="btn btn-sm" onclick="simProvisionalDownwardRevision()">演练 P1-03：暂估 45.25 → 实耗 30.00 + 核销预留 + 重放</button>
         <button id="simReleaseZero" class="btn btn-sm" onclick="simReleaseScenario('zero_fail')">四类释放①：120零调用全释120</button>
         <button id="simReleaseSpent12" class="btn btn-sm" onclick="simReleaseScenario('spent_12')">四类释放②：120耗12释108</button>
-        <button id="simReleaseHold20" class="btn btn-sm" onclick="simReleaseScenario('hold_20')">四类释放③：120留hold20先释100</button>
+        <button id="simReleaseHold20" class="btn btn-sm" onclick="simReleaseScenario('hold_20')">四类释放③-1：120留hold20先释100(seq1)</button>
+        <button id="simReleaseHold20Clear" class="btn btn-sm" onclick="simReleaseScenario('hold_20_clear')">四类释放③-2：hold20二阶段清余20(seq2)</button>
         <button id="simReleaseUnknown" class="btn btn-sm" onclick="simReleaseScenario('unknown_hold')">四类释放④：未决不明释0</button>
         <button id="simReleaseOver150" class="btn btn-sm" onclick="simReleaseScenario('over_150')">超预占：120实耗150溢扣30</button>
       </div>
@@ -196,6 +197,9 @@ td{padding:8px 9px;border-bottom:1px solid #f1f5f9;vertical-align:top;overflow-w
       <div class="qa-group-title">2. 单侧缺价、分向入账、80%/100% 参考预警、物理台架 HIL-03 与取消核清（P0-08 / P0-09 / P1-04）</div>
       <div class="qa-row">
         <button id="simSingleSideMissing" class="btn btn-sm" onclick="simSingleSideMissingCase()">演练 P0-09：输入有价(8元)输出缺价(500k/200k)</button>
+        <button id="btnSimL1Hit" class="btn btn-sm" onclick="ingestMultiDimUsage('PRJ-CAR','openai','gpt-4o',100000,20000)">[模拟网关事件] L1 精确入账</button>
+        <button id="btnSimL2Fallback" class="btn btn-sm" onclick="ingestMultiDimUsage('PRJ-CAR','deepseek','deepseek-r1',100000,20000)">[模拟网关事件] L2 兜底(*)</button>
+        <button id="btnSimL3Missing" class="btn btn-sm" onclick="ingestMultiDimUsage('PRJ-CAR','anthropic','claude-3-7-sonnet',50000,10000)">[模拟网关事件] L3 缺价落 UNPRICED</button>
         <button id="simExpUsage" class="btn btn-sm" onclick="simExpUsage()">PRJ-EXP 上报 40k Token（不管控零凭证）</button>
         <button id="simTokenOk" class="btn btn-sm" onclick="simTokenOutbox()">PRJ-CAR USG-TOK-25 入账 ¥250 → 80.6% 一级预警</button>
         <button id="simCarExceedRef" class="btn btn-sm" onclick="simCarExceedReference()">推高 PRJ-CAR 超参考上限 ¥8,000（二级告警不拦）</button>
@@ -566,8 +570,9 @@ function defaultState(){
       note:'独立正常结束场景：L=1000、R=600；正常实耗 ¥180 释余 ¥420 → 终态 SETTLED_820（确180/预0/可820），与取消场景完全隔离。'
     },
     releaseDrill: {
-      scenario: 'IDLE', initialR:120, confirmed:0, held:0, released:0, overflowA:0, remainingR:120, releaseSeq:0,
-      note:'四类释放与超预占独立验证夹具（R=120）：支持零调用全释 120、耗 12 释 108、明确 hold 20 先释 100、未决不明释 0 与超预占实耗 150 溢扣 30。'
+      scenario: 'IDLE', reservationId: null, initialR:120, confirmed:0, held:0, released:0, overflowA:0, remainingR:120, releaseSeq:0,
+      reservations: {}, intentKeys: [], entries: [],
+      note:'四类释放与超预占真实预留/分录演练（R=120）：每步写入只追加 RESERVE/CONFIRM/RELEASE 分录与 release_seq，支持 hold 20 二阶段清余与重复点击幂等防重。'
     },
     prices: [
       { id:'PRC-01', chargeItem:'model.tokens.input',  provider:'openai',   modelCode:'gpt-4o',      pricingType:'PAID', discountRate:1, freeReason:'', ver:1, unitPrice:18.00, perUnits:1000000, unit:'元/1M Token', validFrom:'2026-12-01', validTo:null },
@@ -897,20 +902,95 @@ document.addEventListener('keydown', function(e){
   }
 });
 
-// P0-02 FIX: Subject-level authz for jobs & receipts (same-role different principal strictly isolated!)
+function restoreFocusAfterRender(targetId, fallbackSelector){
+  let el = targetId ? document.getElementById(targetId) : null;
+  if(!el || el.disabled){
+    el = fallbackSelector ? document.querySelector(fallbackSelector) : null;
+  }
+  if(el && typeof el.focus === 'function') el.focus();
+}
+
+// P0-02 + P1-10 FIX: Subject + Project scope authz for jobs & receipts (global mixed jobs NEVER leak unauthorized projects!)
+function getAuthorizedJobItems(job){
+  if(state.memberRevoked || !job) return [];
+  const r = curRole();
+  const items = job.frozenItems || [];
+  if(r.canPrice){
+    return job.ownerPrincipalId === r.principalId ? items : [];
+  }
+  if(!r.canViewAudit) return [];
+  if(job.isGlobalJob){
+    return items.filter(fi => r.projects.includes(fi.projectId));
+  }
+  return r.projects.includes(job.projectId) ? items : [];
+}
+
+function jobHasUnauthorizedItems(job){
+  if(!job) return true;
+  const r = curRole();
+  if(r.canPrice){
+    return job.ownerPrincipalId !== r.principalId;
+  }
+  if(!r.canViewAudit) return true;
+  if(job.isGlobalJob){
+    return (job.frozenItems || []).some(fi => !r.projects.includes(fi.projectId));
+  }
+  return !r.projects.includes(job.projectId);
+}
+
+function canOperateJob(job){
+  return canViewJobRow(job) && !jobHasUnauthorizedItems(job);
+}
+
 function canViewJobRow(job){
-  if(state.memberRevoked) return false;
+  if(state.memberRevoked || !job) return false;
   const r = curRole();
   if(r.canPrice){
     if(job.kind !== 'UNPRICED_JOB' && job.kind !== 'PRICE_OVERLAP_409') return false;
     return job.ownerPrincipalId === r.principalId;
   }
   if(!r.canViewAudit) return false;
-  if(!r.projects.includes(job.projectId)) return false;
   if(job.kind === 'UNPRICED_JOB'){
-    return job.ownerPrincipalId === r.principalId || r.projects.includes(job.projectId);
+    if(job.isGlobalJob){
+      return getAuthorizedJobItems(job).length > 0;
+    }
+    return r.projects.includes(job.projectId);
   }
-  return true;
+  if(!job.projectId) return false;
+  return r.projects.includes(job.projectId);
+}
+
+function getScopedJobView(job){
+  const r = curRole();
+  const showFin = canSeeFinance();
+  if(r.canPrice || !job.isGlobalJob){
+    return {
+      ref: job.ref,
+      detail: showFin ? job.detail : redactMoney(job.detail),
+      results: job.itemResults || [],
+      partialScopeFiltered: false
+    };
+  }
+  // SECURITY_ADMIN viewing a cross-project global reprice job: strictly project-filtered items & subtotal ONLY!
+  const authItems = getAuthorizedJobItems(job);
+  const authIds = new Set(authItems.map(x => x.usageId));
+  const authResults = (job.itemResults || []).filter(ir => (ir.projectId ? r.projects.includes(ir.projectId) : authIds.has(ir.usageId)));
+  const confRes = authResults.filter(ir => ir.outcome === 'CONFIRMED' || ir.outcome === 'ALREADY_CONFIRMED');
+  const unresCount = authResults.filter(ir => ir.outcome === 'UNRESOLVED_PRICE_MISSING').length;
+  const failCount = authResults.filter(ir => ir.outcome === 'FAILED_AMOUNT_RANGE').length;
+  const subAmt = confRes.reduce((s, x) => Number((s + (x.amount || 0)).toFixed(2)), 0);
+  const authProjs = Array.from(new Set(authItems.map(x => x.projectId))).join(',');
+  const hasUnauth = jobHasUnauthorizedItems(job);
+  const amtStr = showFin ? ('¥' + subAmt.toFixed(2)) : '¥[已脱敏]';
+  const detail = authResults.length
+    ? '授权项目（'+authProjs+'）投影：已确认 '+confRes.length+' 条（授权小计 '+amtStr+'），未解决 '+unresCount+' 条'+(failCount?'，超限 '+failCount+' 条':'')+(hasUnauth?'；含未授权项目明细已隔离隐藏且禁止整单重试':'')
+    : '授权项目（'+authProjs+'）可见待补 '+authItems.length+' 条'+(hasUnauth?'（其他未授权项目项已按权限隔离隐藏）':'');
+  return {
+    ref: '授权投影('+authProjs+' · '+authItems.length+'条)',
+    detail,
+    results: authResults,
+    partialScopeFiltered: hasUnauth
+  };
 }
 
 function canViewReceipt(job){
@@ -1132,11 +1212,13 @@ function confirmOpenAccount(){
   p.modeVersion += 1;
   p.loadedVersion = p.modeVersion;
   const effSt = accountEffectiveStatus(newAcc);
+  const restoreId = modalTriggerId;
   recordModeAudit(pid, r.label, 'API-01a 正式开户', newAcc.accountId+' ('+effSt+')', 'v'+p.modeVersion, '总额 ¥'+lim+' 周期 ['+cs+','+ce+')', '开户成功');
   addLog('API-01a 开立正式户 '+newAcc.accountId+'（状态 '+effSt+'，独立初始化 A=¥'+lim+'，不冲减旧追踪户）', pid);
-  closeAppModal(false);
+  closeAppModal(true);
   showToast('已开立正式预算户 '+newAcc.accountId+'（当前状态：'+effSt+'，独立可用额 ¥'+lim+'）。', 'banner-ok');
   saveState(); render();
+  restoreFocusAfterRender(restoreId, '#btnOpenAccount');
 }
 
 // ============================================================
@@ -1341,11 +1423,13 @@ function confirmModeSwitch(){
   state.draftMode = null;
   pendingModalConfig = null;
 
+  const restoreId = modalTriggerId;
   recordModeAudit(pid, r.label, oldLabel, newLabel, 'v'+p.modeVersion, reason || '按项目阶段调整管控模式', '切换成功（已写审计）');
   addLog('API-10 切换成功：'+pid+' '+oldLabel+' → '+newLabel+'（v'+p.modeVersion+'）', pid);
-  closeAppModal(false);
+  closeAppModal(true);
   showToast('已成功将 '+p.name+'（'+pid+'）切换为「'+newLabel+'」（v'+p.modeVersion+'）。', 'banner-ok');
   saveState(); render();
+  restoreFocusAfterRender(restoreId, '#btnSubmitMode');
 }
 
 function refreshSettingsVersion(){
@@ -1642,11 +1726,13 @@ function applyCatalogImport(){
     const ver = state.prices.filter(x => priceDimKey(x.chargeItem, x.provider, x.modelCode) === dimKey).length + 1;
     state.prices.unshift({ id:'PRC-IMP-'+(state.prices.length+1), ver, ...n });
   });
+  const restoreId = modalTriggerId;
   state.catalogImportVersion += 1;
   addLog('API-08 批量导入成功（v'+state.catalogImportVersion+'）：原子发布 '+accepted.length+' 条单价', null);
-  closeAppModal(false);
+  closeAppModal(true);
   showToast('批量原子发布成功：新增 '+accepted.length+' 条单价（目录版本 v'+state.catalogImportVersion+'）。', 'banner-ok');
   saveState(); render();
+  restoreFocusAfterRender(restoreId, '#btnOpenCatalogImport');
 }
 
 // Template Publish Modal (P1-05: preserves checkboxes, lists conflicts, refuses 0-change fake publish!)
@@ -1715,10 +1801,12 @@ function confirmTemplatePublish(){
     const ver = state.prices.filter(x => priceDimKey(x.chargeItem, x.provider, x.modelCode) === dimKey).length + 1;
     state.prices.unshift({ id:'PRC-TPL-'+(state.prices.length+1), ver, ...n });
   });
+  const restoreId = modalTriggerId;
   state.catalogImportVersion += 1;
-  closeAppModal(false);
+  closeAppModal(true);
   showToast('模板发布成功：实际新增 '+toPublish.length+' 条单价（目录版本升至 v'+state.catalogImportVersion+'）。', 'banner-ok');
   saveState(); render();
+  restoreFocusAfterRender(restoreId, '#btnOpenTemplateModal');
 }
 
 // ============================================================
@@ -1883,6 +1971,9 @@ function openRepriceScopeModal(scopeType, scopeVal, triggerBtn){
   if(state.memberRevoked || (!r.canPrice && !r.canReplay)){
     showToast('403 PERMISSION_DENIED：无权发起缺价补计。', 'banner-err'); return;
   }
+  if((scopeType === 'global' || scopeType === 'model') && !r.canPrice){
+    showToast('403 PERMISSION_DENIED：全局/按模型脱敏补计仅独立单价管理员可发起，安全管理员请使用授权项目或单条 usage_id 入口。', 'banner-err'); return;
+  }
   if(r.canPrice && (scopeType === 'project' || scopeType === 'usage')){
     showToast('403 PERMISSION_DENIED：独立单价管理员仅可按脱敏模型范围触发补计，无业务项目视图权限。', 'banner-err'); return;
   }
@@ -1903,7 +1994,7 @@ function openRepriceScopeModal(scopeType, scopeVal, triggerBtn){
     : (scopeType === 'usage' ? '单条用量：'+scopeVal+'（项目 '+pendingFacts[0].projectId+'）' : '授权项目：'+scopeVal);
   const body = `
     <p>补计范围：<code>${escHtml(displayScope)}</code> ｜ 当前可冻结待补价事实：<strong>${pendingFacts.length} 条</strong></p>
-    <div class="banner banner-info"><span><strong>受理前单价预检与冻结快照：</strong>若所选范围内<strong>0 条</strong>存在覆盖原发生日的有效单价，立即返 <code>422 PRICE_MISSING</code> 且零建作业；通过后 <code>202</code> 冻结原户/原模式/原时间快照，推进时逐项反馈（全成 / 部分未解决 / 超上限 <code>409 AMOUNT_RANGE</code>），绝不改旧事实行或重复确认。</span></div>
+    <div class="banner banner-info"><span><strong>受理前单价预检与冻结快照：</strong>若所选范围内<strong>0 条</strong>存在覆盖原发生日的有效单价，立即返 <code>422 PRICE_MISSING</code> 且零建作业；通过后 <code>202</code> 冻结原户/原模式/原时间快照，推进时逐项反馈（全成 <code>CONFIRMED</code> / 部分缺价 <code>PARTIAL_UNRESOLVED</code> / 超上限原子阻断 <code>FAILED_AMOUNT_RANGE</code>），绝不改旧事实行或重复确认。</span></div>
     <div class="field-row">
       <div class="field-group" style="max-width:170px;"><label for="inpRepriceVer">预期版本 (expected_version)</label><input id="inpRepriceVer" type="text" value="${curVer}"/></div>
     </div>
@@ -1918,12 +2009,28 @@ function openRepriceScopeModal(scopeType, scopeVal, triggerBtn){
 function confirmRepriceScope(scopeType, scopeVal){
   if(!guardWriteAction(scopeType === 'project' ? scopeVal : null)) return;
   const r = curRole();
+  if(state.memberRevoked || (!r.canPrice && !r.canReplay)){
+    showToast('403 PERMISSION_DENIED：无权发起缺价补计。', 'banner-err'); closeAppModal(false); return;
+  }
+  if((scopeType === 'global' || scopeType === 'model') && !r.canPrice){
+    showToast('403 PERMISSION_DENIED：全局/按模型脱敏补计仅独立单价管理员可发起，禁止跨项目建作业或加锁。', 'banner-err'); closeAppModal(false); return;
+  }
+  if(r.canPrice && (scopeType === 'project' || scopeType === 'usage')){
+    showToast('403 PERMISSION_DENIED：独立单价管理员无项目/单条补计权限。', 'banner-err'); closeAppModal(false); return;
+  }
+  if(!r.canPrice && scopeType === 'project' && !r.projects.includes(scopeVal)){
+    showToast('403 PERMISSION_DENIED：无权对未授权项目发起补计。', 'banner-err'); closeAppModal(false); return;
+  }
   const facts = getUnpricedFactsForScope(scopeType, scopeVal);
   if(!facts.length){ showToast('无待补价事实。', 'banner-warn'); closeAppModal(false); return; }
+  if(!r.canPrice && scopeType === 'usage' && !r.projects.includes(facts[0].projectId)){
+    showToast('404 NOT_FOUND：无权访问该用量事实。', 'banner-err'); closeAppModal(false); return;
+  }
 
   const scopeKey = 'REPRICE:' + scopeType.toUpperCase() + ':' + (scopeVal || 'ALL');
   const actualVer = scopeType === 'usage' ? (facts[0].rowVersion || 1) : getRepriceScopeVersion(scopeKey);
-  const verRaw = document.getElementById('inpRepriceVer').value;
+  const verEl = document.getElementById('inpRepriceVer');
+  const verRaw = verEl ? verEl.value : String(actualVer);
   const vchk = validateExpectedVersion(verRaw, actualVer);
   if(!vchk.ok){ showToast(vchk.msg, 'banner-err'); return; }
 
@@ -1960,26 +2067,31 @@ function confirmRepriceScope(scopeType, scopeVal){
   else state.repriceScopeVersions[scopeKey] = actualVer + 1;
 
   const jid = 'RPR-' + (++state.jobSeq);
+  const isGlobal = !!r.canPrice;
+  const projectIds = Array.from(new Set(frozenItems.map(x => x.projectId)));
   const modelsText = Array.from(new Set(frozenItems.map(x => x.provider + '/' + x.modelCode))).join(', ');
-  const safeRef = r.canPrice
+  const safeRef = isGlobal
     ? (modelsText + ' (' + frozenItems.length + '条脱敏快照)')
-    : ((scopeType === 'usage' ? scopeVal : scopeVal) + ' (' + frozenItems.length + '条冻结快照)');
-  const safeDetail = r.canPrice
+    : (scopeVal + ' (' + frozenItems.length + '条冻结快照)');
+  const safeDetail = isGlobal
     ? '脱敏冻结快照 '+frozenItems.length+' 条（模型：'+modelsText+'；受理后新增绝不混入；零项目号透出）'
     : '冻结快照 '+frozenItems.length+' 条（原户='+Array.from(new Set(frozenItems.map(x=>x.accountId))).join(',')+'；受理后新增事实绝不混入）';
 
+  const restoreId = modalTriggerId;
   state.jobs.unshift({
     id: jid, kind: 'UNPRICED_JOB', ref: safeRef,
-    projectId: frozenItems[0].projectId, anonymized: !!r.canPrice,
+    projectId: isGlobal ? null : frozenItems[0].projectId,
+    isGlobalJob: isGlobal, projectIds, anonymized: isGlobal,
     scopeKey, version: actualVer + 1, ownerPrincipalId: r.principalId,
     status: 'REPRICING', queryState: 'OK', execState: 'QUEUED',
     receiptId: 'RCP-' + jid, frozenItems, itemResults: [],
     detail: safeDetail
   });
-  addLog('API-11 返 202 REPRICING：'+jid+' 已冻结 '+frozenItems.length+' 条快照（'+pricedCount+' 条当前有价）并启动轮询', r.canPrice ? null : frozenItems[0].projectId);
-  closeAppModal(false);
+  addLog('API-11 返 202 REPRICING：'+jid+' 已冻结 '+frozenItems.length+' 条快照（'+pricedCount+' 条当前有价）并启动轮询', isGlobal ? null : frozenItems[0].projectId);
+  closeAppModal(true);
   showToast('202 REPRICING：作业 '+jid+' 已冻结 '+frozenItems.length+' 条快照进入琥珀中间态并启动轮询。', 'banner-warn');
   saveState(); render();
+  restoreFocusAfterRender(restoreId, isGlobal ? '#btnTriggerRepriceAll' : '#v4AnomalyTbl');
 }
 
 function simAdvanceReprice(outcome, specificJobId){
@@ -1988,12 +2100,12 @@ function simAdvanceReprice(outcome, specificJobId){
     showToast('503 BUDGET_SERVICE_UNAVAILABLE：故障期间保留最后可验证状态，无法确认或推进异步补计结果（请恢复服务后重查）。', 'banner-err');
     saveState(); render(); return;
   }
-  // P0-02 FIX: Strictly filter by current principal/authorization — NEVER pick or leak another principal's job!
+  // P0-02 + P1-10 FIX: Strictly require full operation scope (canOperateJob) — NEVER let scoped admin advance/resume a mixed global job!
   const job = specificJobId
-    ? state.jobs.find(j => j.id === specificJobId && canViewJobRow(j))
-    : state.jobs.find(j => j.kind === 'UNPRICED_JOB' && (j.execState === 'QUEUED' || j.execState === 'RUNNING' || j.execState === 'PARTIAL') && canViewJobRow(j));
+    ? state.jobs.find(j => j.id === specificJobId && canOperateJob(j))
+    : state.jobs.find(j => j.kind === 'UNPRICED_JOB' && (j.execState === 'QUEUED' || j.execState === 'RUNNING' || j.execState === 'PARTIAL') && canOperateJob(j));
   if(!job){
-    showToast('当前主体权限范围内无可执行或可见的在途补计作业（他人作业已按主体隔离）。', 'banner-warn');
+    showToast('当前主体权限范围内无可执行或全权操作的在途补计作业（他人作业或含未授权项目的全局作业已隔离）。', 'banner-warn');
     return;
   }
   if(outcome === 'unknown'){
@@ -2010,7 +2122,7 @@ function simAdvanceReprice(outcome, specificJobId){
     saveState(); render(); return;
   }
 
-  // P0-06 + P1-06 FIX: Exact BigInt cents cumulative DECIMAL(14,2) check + honest per-item status (CONFIRMED vs PARTIAL_UNRESOLVED vs PARTIAL_FAILED / FAILED_AMOUNT_RANGE)!
+  // P0-06 + P1-06 + P2-05 FIX: Exact BigInt cents cumulative DECIMAL(14,2) check; 3 reachable terminal/partial states (CONFIRMED | PARTIAL_UNRESOLVED | FAILED_AMOUNT_RANGE)!
   let settledCount = 0, alreadyCount = 0, stillMissing = 0, failedRange = 0;
   let addedTotalCents = 0n;
   const accDeltaCents = {};
@@ -2021,19 +2133,19 @@ function simAdvanceReprice(outcome, specificJobId){
     const existingPost = getConfirmedPosting(item.usageId);
     if(existingPost){
       alreadyCount++;
-      itemResults.push({ usageId:item.usageId, outcome:'ALREADY_CONFIRMED', amount:existingPost.amount, entryId:existingPost.entryId, errorCode:null });
+      itemResults.push({ usageId:item.usageId, projectId:item.projectId, outcome:'ALREADY_CONFIRMED', amount:existingPost.amount, entryId:existingPost.entryId, errorCode:null });
       continue;
     }
     const look = lookupPrice(item.chargeItem, item.provider, item.modelCode, item.occurredAt);
     if(!look.price){
       stillMissing++;
-      itemResults.push({ usageId:item.usageId, outcome:'UNRESOLVED_PRICE_MISSING', amount:null, entryId:null, errorCode:'PRICE_MISSING' });
+      itemResults.push({ usageId:item.usageId, projectId:item.projectId, outcome:'UNRESOLVED_PRICE_MISSING', amount:null, entryId:null, errorCode:'PRICE_MISSING' });
       continue;
     }
     const cRes = calcItemCost(look.price, item.qtyNum);
     if(!cRes.ok){
       failedRange++;
-      itemResults.push({ usageId:item.usageId, outcome:'FAILED_AMOUNT_RANGE', amount:null, entryId:null, errorCode:'AMOUNT_RANGE' });
+      itemResults.push({ usageId:item.usageId, projectId:item.projectId, outcome:'FAILED_AMOUNT_RANGE', amount:null, entryId:null, errorCode:'AMOUNT_RANGE' });
       continue;
     }
     const origAcc = state.accounts.find(a => a.accountId === item.accountId);
@@ -2042,7 +2154,7 @@ function simAdvanceReprice(outcome, specificJobId){
     const prevDelta = accDeltaCents[accKey] || 0n;
     if((addedTotalCents + cRes.cents) > MAX_AMOUNT_CENTS || (baseCents + prevDelta + cRes.cents) > MAX_AMOUNT_CENTS){
       failedRange++;
-      itemResults.push({ usageId:item.usageId, outcome:'FAILED_AMOUNT_RANGE', amount:null, entryId:null, errorCode:'AMOUNT_RANGE' });
+      itemResults.push({ usageId:item.usageId, projectId:item.projectId, outcome:'FAILED_AMOUNT_RANGE', amount:null, entryId:null, errorCode:'AMOUNT_RANGE' });
       continue;
     }
     accDeltaCents[accKey] = prevDelta + cRes.cents;
@@ -2050,7 +2162,7 @@ function simAdvanceReprice(outcome, specificJobId){
     toPost.push({ item, look, cRes, origAcc });
   }
 
-  // If ANY item or cumulative group total exceeds DECIMAL(14,2) (999,999,999,999.99), atomically abort posting with 409 AMOUNT_RANGE!
+  // If ANY item or cumulative group total exceeds DECIMAL(14,2) (999,999,999,999.99), atomically abort posting with FAILED_AMOUNT_RANGE!
   if(failedRange > 0){
     job.itemResults = itemResults;
     job.queryState = 'OK';
@@ -2079,7 +2191,7 @@ function simAdvanceReprice(outcome, specificJobId){
       matchLevel: p.look.level, pricingType: p.look.pricingType, occurredAt: p.item.occurredAt, repriceJobId: job.id
     });
     settledCount++;
-    itemResults.push({ usageId:p.item.usageId, outcome:'CONFIRMED', amount:p.cRes.amount, entryId:eid, errorCode:null });
+    itemResults.push({ usageId:p.item.usageId, projectId:p.item.projectId, outcome:'CONFIRMED', amount:p.cRes.amount, entryId:eid, errorCode:null });
   });
 
   const addedTotal = centsToNumber(addedTotalCents);
@@ -2087,7 +2199,7 @@ function simAdvanceReprice(outcome, specificJobId){
   job.queryState = 'OK';
   job.version += 1;
 
-  if(stillMissing === 0 && failedRange === 0){
+  if(stillMissing === 0){
     job.execState = 'DONE';
     job.status = 'CONFIRMED';
     job.detail = '全部确认完成：本次追加 '+settledCount+' 条（已确认 '+alreadyCount+' 条），共 ¥'+addedTotal.toFixed(2)+'，原事实零改写，Token 恒等。';
@@ -2095,16 +2207,10 @@ function simAdvanceReprice(outcome, specificJobId){
     showToast('补计终态 CONFIRMED：全部 '+(settledCount+alreadyCount)+' 条已确认（本次追加 ¥'+addedTotal.toFixed(2)+'，原事实零修改，Token 恒等）。', 'banner-ok');
   } else if(settledCount > 0 || alreadyCount > 0){
     job.execState = 'PARTIAL';
-    job.status = failedRange > 0 ? 'PARTIAL_FAILED' : 'PARTIAL_UNRESOLVED';
-    job.detail = '部分完成：本次确认 '+settledCount+' 条（历史已确认 '+alreadyCount+' 条，本次 +¥'+addedTotal.toFixed(2)+'）；未解决缺价 '+stillMissing+' 条'+(failedRange ? '；超上限失败 '+failedRange+' 条(409 AMOUNT_RANGE)' : '')+'。可补价后点击「重试未解决项」（绝不重复确认已入账项）。';
-    addLog('API-11 补计部分完成 '+job.status+'：'+job.id+' 确认='+settledCount+' 缺价='+stillMissing+' 超限='+failedRange, job.anonymized ? null : job.projectId);
-    showToast(job.status+'：仅确认 '+settledCount+' 条（+¥'+addedTotal.toFixed(2)+'），尚有 '+stillMissing+' 条缺价、'+failedRange+' 条超上限（非全量 CONFIRMED，可针对未解决项重试且不重复扣已确认项）。', 'banner-warn');
-  } else if(failedRange > 0){
-    job.execState = 'FAILED';
-    job.status = 'FAILED_AMOUNT_RANGE';
-    job.detail = '409 AMOUNT_RANGE 失败：'+failedRange+' 条计算或累计金额超过 DECIMAL(14,2) 最大值 999999999999.99，零写入。';
-    addLog('API-11 补计 409 AMOUNT_RANGE 失败：'+job.id, job.anonymized ? null : job.projectId);
-    showToast('409 AMOUNT_RANGE：补计金额或累计结果超 DECIMAL(14,2) 最大值 999999999999.99，拒绝写入（非 CONFIRMED）。', 'banner-err');
+    job.status = 'PARTIAL_UNRESOLVED';
+    job.detail = '部分完成：本次确认 '+settledCount+' 条（历史已确认 '+alreadyCount+' 条，本次 +¥'+addedTotal.toFixed(2)+'）；未解决缺价 '+stillMissing+' 条。可补价后点击「重试未解决项」（绝不重复确认已入账项）。';
+    addLog('API-11 补计部分完成 PARTIAL_UNRESOLVED：'+job.id+' 确认='+settledCount+' 缺价='+stillMissing, job.anonymized ? null : job.projectId);
+    showToast('PARTIAL_UNRESOLVED：仅确认 '+settledCount+' 条（+¥'+addedTotal.toFixed(2)+'），尚有 '+stillMissing+' 条缺价（非全量 CONFIRMED，可针对未解决项重试且不重复扣已确认项）。', 'banner-warn');
   } else {
     job.execState = 'PARTIAL';
     job.status = 'PARTIAL_UNRESOLVED';
@@ -2118,8 +2224,12 @@ function retryRepriceJob(jobId){
   if(state.uiState === '503'){
     showToast('503 BUDGET_SERVICE_UNAVAILABLE：无法重试未解决补计项。', 'banner-err'); return;
   }
-  const job = state.jobs.find(j => j.id === jobId && canViewJobRow(j));
-  if(!job){ showToast('404 NOT_FOUND：无权操作该补计作业。', 'banner-err'); return; }
+  const job = state.jobs.find(j => j.id === jobId);
+  if(!job || !canViewJobRow(job)){ showToast('404 NOT_FOUND：无权操作该补计作业。', 'banner-err'); return; }
+  if(jobHasUnauthorizedItems(job)){
+    showToast('403 PERMISSION_DENIED：该全局补计作业包含未授权项目项，禁止整单重试，请改用上方本授权项目或单条补计入口。', 'banner-err');
+    return;
+  }
   if(job.execState === 'DONE'){ showToast('该作业已全部确认，禁止重复提交。', 'banner-warn'); return; }
   // Check at least one remaining unconfirmed item now has price
   const remaining = job.frozenItems.filter(fi => !getConfirmedPosting(fi.usageId));
@@ -2136,7 +2246,7 @@ function retryRepriceJob(jobId){
 }
 
 // ============================================================
-// API-12 Receipt & Replay (P0-02 / P0-04 / P0-12 / P1-06)
+// API-12 Receipt & Replay (P0-02 / P0-04 / P0-12 / P1-06 / P1-10)
 // ============================================================
 function openReceiptModal(jobId, triggerBtn){
   const job = state.jobs.find(j => j.id === jobId);
@@ -2145,18 +2255,23 @@ function openReceiptModal(jobId, triggerBtn){
     return;
   }
   const showFin = canSeeFinance();
-  const itemsHtml = (job.itemResults && job.itemResults.length)
+  const view = getScopedJobView(job);
+  const scopeNotice = view.partialScopeFiltered
+    ? '<div class="banner banner-info"><span><strong>项目范围隔离：</strong>该全局补计作业包含其他未授权项目项，此处仅展示当前身份授权项目子集明细与小计，未授权项目号、用量号与凭证已完全过滤隐藏。</span></div>'
+    : '';
+  const itemsHtml = (view.results && view.results.length)
     ? '<div class="table-scroll" style="margin-top:8px;"><table><thead><tr><th>用量 ID</th><th>单项状态</th><th>金额</th><th>凭证/错误</th></tr></thead><tbody>' +
-      job.itemResults.map(ir => `<tr><td><code>${escHtml(ir.usageId)}</code></td><td><span class="tag ${ir.outcome.includes('CONFIRMED')?'t-ok':ir.outcome.includes('FAILED')?'t-err':'t-warn'}">${escHtml(ir.outcome)}</span></td><td>${ir.amount!==null?(showFin?'¥'+ir.amount.toFixed(2):'¥[已脱敏]'):'—'}</td><td><code>${escHtml(ir.entryId||ir.errorCode||'—')}</code></td></tr>`).join('') +
+      view.results.map(ir => `<tr><td><code>${escHtml(ir.usageId)}</code></td><td><span class="tag ${ir.outcome.includes('CONFIRMED')?'t-ok':ir.outcome.includes('FAILED')?'t-err':'t-warn'}">${escHtml(ir.outcome)}</span></td><td>${ir.amount!==null?(showFin?'¥'+ir.amount.toFixed(2):'¥[已脱敏]'):'—'}</td><td><code>${escHtml(ir.entryId||ir.errorCode||'—')}</code></td></tr>`).join('') +
       '</tbody></table></div>'
     : '';
   const body = `
-    <p>作业编号：<code>${escHtml(job.id)}</code> ｜ 关联：<code>${escHtml(job.ref)}</code> ｜ 回执号：<code>${escHtml(job.receiptId)}</code></p>
+    <p>作业编号：<code>${escHtml(job.id)}</code> ｜ 关联：<code>${escHtml(view.ref)}</code> ｜ 回执号：<code>${escHtml(job.receiptId)}</code></p>
     <p>所属主体：<code>${escHtml(job.ownerPrincipalId)}</code> ｜ 状态：<span class="tag ${job.status==='DONE'||job.status==='CONFIRMED'?'t-ok':(job.status.includes('FAILED')?'t-err':'t-warn')}">${escHtml(job.status)}</span> ｜ 查询态：<code>${escHtml(job.queryState)}</code> ｜ 版本：<code>v${job.version}</code></p>
-    <p class="muted">${escHtml(showFin ? job.detail : redactMoney(job.detail))}</p>
+    ${scopeNotice}
+    <p class="muted">${escHtml(view.detail)}</p>
     ${itemsHtml}
   `;
-  openAppModal('回执与审计详情（按主体同源鉴权通过）', body, '<button class="btn" onclick="closeAppModal(false)">关闭</button>', triggerBtn);
+  openAppModal('回执与审计详情（按主体与项目范围同源鉴权通过）', body, '<button class="btn" onclick="closeAppModal(false)">关闭</button>', triggerBtn);
 }
 
 function openReplayModal(jobId, triggerBtn){
@@ -2218,6 +2333,7 @@ function confirmReplay(jobId){
     return;
   }
 
+  const restoreId = modalTriggerId;
   job.status = 'REPLAY_QUEUED';
   job.execState = 'QUEUED';
   job.queryState = 'OK';
@@ -2225,10 +2341,11 @@ function confirmReplay(jobId){
   job.replayReason = reason;
   job.ownerPrincipalId = r.principalId;
   job.version += 1;
-  closeAppModal(false);
+  closeAppModal(true);
   addLog('API-12 受理单次人工重投 '+job.id+'（v'+job.version+'，原因：'+reason+'）', job.projectId);
   showToast('202 REPLAY_QUEUED：已受理授权单次重投（v'+job.version+'），排队期间锁定禁止重复受理。', 'banner-warn');
   saveState(); render();
+  restoreFocusAfterRender(restoreId, '#v4AnomalyTbl');
 }
 
 function simExpireReplayLease(){
@@ -2642,28 +2759,98 @@ function simProvisionalDownwardRevision(){
   saveState(); render();
 }
 
-// P1-03 FIX: 4-category release + over-reservation verification fixture (R=120)
+// P1-03 + P2-04 FIX: 4-category release + over-reservation with REAL append-only RESERVE/CONFIRM/RELEASE entries, release_seq=1/2 & intent_key dedup!
+function appendReleaseDrillEntry(entry){
+  const rd = state.releaseDrill;
+  if(!rd.entries) rd.entries = [];
+  if(!rd.intentKeys) rd.intentKeys = [];
+  if(rd.intentKeys.includes(entry.intentKey)) return false;
+  rd.intentKeys.push(entry.intentKey);
+  const full = {
+    entryId: 'LED-REL-DRILL-' + (rd.entries.length + 1),
+    usageId: null, projectId: 'PRJ-ENT', accountId: 'ACC-ENT-F1',
+    runId: entry.runId || entry.reservationId,
+    reservationId: entry.reservationId,
+    kind: entry.kind, amount: entry.amount,
+    releaseSeq: entry.releaseSeq !== undefined ? entry.releaseSeq : null,
+    intentKey: entry.intentKey,
+    matchLevel: entry.kind === 'CONFIRM' ? 'EXACT' : null,
+    pricingType: entry.kind === 'CONFIRM' ? 'PAID' : null,
+    occurredAt: state.simDate, repriceJobId: null
+  };
+  rd.entries.unshift(full);
+  state.ledgerEntries.unshift(full);
+  return true;
+}
+
 function simReleaseScenario(kind){
   if(!guardWriteAction(null)) return;
   const rd = state.releaseDrill;
+  if(!rd.reservations) rd.reservations = {};
+  if(!rd.entries) rd.entries = [];
+  if(!rd.intentKeys) rd.intentKeys = [];
+  let dedupHit = false;
+
   if(kind === 'zero_fail'){
-    Object.assign(rd, { scenario:'ZERO_CALL_FAIL', initialR:120, confirmed:0, held:0, released:120, overflowA:0, remainingR:0, releaseSeq:1,
-      note:'场景① 零调用失败全释：R=120 → 确认 0 / 释放 120（release_seq=1）/ 剩余 R=0。' });
+    const resId = 'RES-DRILL-ZERO';
+    appendReleaseDrillEntry({ reservationId:resId, kind:'RESERVE', amount:120, releaseSeq:null, intentKey:'DRILL:ZERO:RES' });
+    const added = appendReleaseDrillEntry({ reservationId:resId, kind:'RELEASE', amount:120, releaseSeq:1, intentKey:'DRILL:ZERO:REL:1' });
+    dedupHit = !added;
+    rd.reservations[resId] = { initialR:120, confirmed:0, held:0, released:120, overflowA:0, remainingR:0, releaseSeq:1 };
+    Object.assign(rd, { scenario:'ZERO_CALL_FAIL', reservationId:resId, ...rd.reservations[resId],
+      note: (dedupHit ? '[intent_key 幂等重放命中·零新增分录] ' : '') + '场景① 零调用失败全释：已追加 RESERVE ¥120 + RELEASE ¥120（release_seq=1），剩余 R=¥0。' });
   } else if(kind === 'spent_12'){
-    Object.assign(rd, { scenario:'SPENT_12_RELEASE_108', initialR:120, confirmed:12, held:0, released:108, overflowA:0, remainingR:0, releaseSeq:1,
-      note:'场景② 正常/取消已耗 12 释余 108：R=120 → 确认 12（核销 12）/ 释放 108（release_seq=1）/ 剩余 R=0。' });
+    const resId = 'RES-DRILL-SPENT12';
+    appendReleaseDrillEntry({ reservationId:resId, kind:'RESERVE', amount:120, releaseSeq:null, intentKey:'DRILL:SPENT12:RES' });
+    appendReleaseDrillEntry({ reservationId:resId, kind:'CONFIRM', amount:12, releaseSeq:null, intentKey:'DRILL:SPENT12:CFM' });
+    const added = appendReleaseDrillEntry({ reservationId:resId, kind:'RELEASE', amount:108, releaseSeq:1, intentKey:'DRILL:SPENT12:REL:1' });
+    dedupHit = !added;
+    rd.reservations[resId] = { initialR:120, confirmed:12, held:0, released:108, overflowA:0, remainingR:0, releaseSeq:1 };
+    Object.assign(rd, { scenario:'SPENT_12_RELEASE_108', reservationId:resId, ...rd.reservations[resId],
+      note: (dedupHit ? '[intent_key 幂等重放命中·零新增分录] ' : '') + '场景② 已耗 12 释余 108：已追加 RESERVE ¥120 + CONFIRM ¥12 + RELEASE ¥108（release_seq=1），剩余 R=¥0。' });
   } else if(kind === 'hold_20'){
-    Object.assign(rd, { scenario:'HOLD_20_PARTIAL_RELEASE_100', initialR:120, confirmed:0, held:20, released:100, overflowA:0, remainingR:20, releaseSeq:1,
-      note:'场景③ 待核明确 hold=20 分阶段释放：R=120 → 先释 100（release_seq=1），保留 R=20 待核清后走 release_seq=2 清余。' });
+    const resId = 'RES-DRILL-HOLD20';
+    appendReleaseDrillEntry({ reservationId:resId, kind:'RESERVE', amount:120, releaseSeq:null, intentKey:'DRILL:HOLD20:RES' });
+    const added = appendReleaseDrillEntry({ reservationId:resId, kind:'RELEASE', amount:100, releaseSeq:1, intentKey:'DRILL:HOLD20:REL:1' });
+    dedupHit = !added;
+    const prev = rd.reservations[resId];
+    if(prev && prev.releaseSeq >= 2){
+      Object.assign(rd, { scenario:'HOLD_20_CLEARED_SEQ2', reservationId:resId, ...prev,
+        note: '[intent_key 幂等重放命中·零新增分录] 场景③ 已完成二阶段清余（release_seq=1 释100 + release_seq=2 释20，剩余 R=¥0）。' });
+    } else {
+      rd.reservations[resId] = { initialR:120, confirmed:0, held:20, released:100, overflowA:0, remainingR:20, releaseSeq:1 };
+      Object.assign(rd, { scenario:'HOLD_20_PARTIAL_RELEASE_100', reservationId:resId, ...rd.reservations[resId],
+        note: (dedupHit ? '[intent_key 幂等重放命中·零新增分录] ' : '') + '场景③-1 待核 hold=20 一阶段：已追加 RESERVE ¥120 + RELEASE ¥100（release_seq=1），留存 R=¥20 待二阶段 seq=2 清余。' });
+    }
+  } else if(kind === 'hold_20_clear'){
+    const resId = 'RES-DRILL-HOLD20';
+    if(!rd.reservations[resId]){
+      showToast('请先执行「四类释放③-1：hold=20 先释100(seq1)」，再执行二阶段 seq=2 清余 20。', 'banner-warn');
+      return;
+    }
+    const added = appendReleaseDrillEntry({ reservationId:resId, kind:'RELEASE', amount:20, releaseSeq:2, intentKey:'DRILL:HOLD20:REL:2' });
+    dedupHit = !added;
+    rd.reservations[resId] = { initialR:120, confirmed:0, held:0, released:120, overflowA:0, remainingR:0, releaseSeq:2 };
+    Object.assign(rd, { scenario:'HOLD_20_CLEARED_SEQ2', reservationId:resId, ...rd.reservations[resId],
+      note: (dedupHit ? '[intent_key 幂等重放命中·零新增分录] ' : '') + '场景③-2 待核清余：已追加 RELEASE ¥20（release_seq=2，累计释 ¥120），剩余 R=¥0。' });
   } else if(kind === 'unknown_hold'){
-    Object.assign(rd, { scenario:'UNKNOWN_HOLD_ZERO_RELEASE', initialR:120, confirmed:0, held:120, released:0, overflowA:0, remainingR:120, releaseSeq:0,
-      note:'场景④ 未决不明（hold IS NULL / outstanding>0 / pending_meter）：释放 0，完整保留 R=120 绝不误释！' });
+    const resId = 'RES-DRILL-UNKNOWN';
+    const added = appendReleaseDrillEntry({ reservationId:resId, kind:'RESERVE', amount:120, releaseSeq:null, intentKey:'DRILL:UNKNOWN:RES' });
+    dedupHit = !added;
+    rd.reservations[resId] = { initialR:120, confirmed:0, held:120, released:0, overflowA:0, remainingR:120, releaseSeq:0 };
+    Object.assign(rd, { scenario:'UNKNOWN_HOLD_ZERO_RELEASE', reservationId:resId, ...rd.reservations[resId],
+      note: (dedupHit ? '[intent_key 幂等重放命中·零新增分录] ' : '') + '场景④ 未决不明（hold IS NULL / pending_meter）：仅留 RESERVE ¥120，写 0 条 RELEASE，完整保留 R=¥120 绝不误释！' });
   } else if(kind === 'over_150'){
-    Object.assign(rd, { scenario:'OVER_RESERVATION_150', initialR:120, confirmed:150, held:0, released:0, overflowA:30, remainingR:0, releaseSeq:0,
-      note:'超预占场景：R=120 实耗 150 → 核销全部 R=120，溢出 30 自然扣减可用额 A，释放 0，照实确认 150。' });
+    const resId = 'RES-DRILL-OVER150';
+    appendReleaseDrillEntry({ reservationId:resId, kind:'RESERVE', amount:120, releaseSeq:null, intentKey:'DRILL:OVER150:RES' });
+    const added = appendReleaseDrillEntry({ reservationId:resId, kind:'CONFIRM', amount:150, releaseSeq:null, intentKey:'DRILL:OVER150:CFM' });
+    dedupHit = !added;
+    rd.reservations[resId] = { initialR:120, confirmed:150, held:0, released:0, overflowA:30, remainingR:0, releaseSeq:0 };
+    Object.assign(rd, { scenario:'OVER_RESERVATION_150', reservationId:resId, ...rd.reservations[resId],
+      note: (dedupHit ? '[intent_key 幂等重放命中·零新增分录] ' : '') + '超预占场景：已追加 RESERVE ¥120 + CONFIRM ¥150（写 0 条 RELEASE），溢扣可用额 A ¥30，剩余 R=¥0。' });
   }
-  showToast(rd.note, 'banner-info');
-  addLog('P1-03 释放模型夹具 ['+rd.scenario+']：'+rd.note, null);
+  showToast(rd.note, dedupHit ? 'banner-ok' : 'banner-info');
+  addLog('P1-03/P2-04 释放台账 ['+rd.scenario+']：'+rd.note, null);
   saveState(); render();
 }
 
@@ -3374,9 +3561,10 @@ function renderV3(){
         </div>
       </div>
       <div style="margin-top:8px;padding:8px 10px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;font-size:12.2px;">
-        <strong>四类释放与超预占核验夹具（<code>R=120</code> · 当前：<code>${escHtml(rd.scenario)}</code>）：</strong>
+        <strong>四类释放与超预占只追加台账（<code>R=120</code> · 当前：<code>${escHtml(rd.scenario)}</code> · <code>${escHtml(rd.reservationId||'NONE')}</code>）：</strong>
         ${showFin && !r.hideBalanceInFe08 ? `初预留 ¥${rd.initialR} ｜ 已确认 ¥${rd.confirmed} ｜ 待核暂留 ¥${rd.held} ｜ 已释放 ¥${rd.released} (seq=${rd.releaseSeq}) ｜ 溢扣 A ¥${rd.overflowA} ｜ 剩余 R ¥${rd.remainingR}` : '金额已脱敏'}
         <div class="muted">${escHtml(showFin && !r.hideBalanceInFe08 ? rd.note : redactMoney(rd.note))}</div>
+        ${(rd.entries && rd.entries.length) ? `<div class="table-scroll" style="margin-top:6px;"><table id="v3ReleaseLedgerTbl"><thead><tr><th>分录号</th><th>预留号</th><th>类型</th><th>金额</th><th>release_seq</th><th>幂等键 (intent_key)</th></tr></thead><tbody>${rd.entries.map(e => `<tr><td><code>${escHtml(e.entryId)}</code></td><td><code>${escHtml(e.reservationId)}</code></td><td><span class="tag ${e.kind==='RELEASE'?'t-ok':e.kind==='CONFIRM'?'t-info':'t-gray'}">${escHtml(e.kind)}</span></td><td>${showFin && !r.hideBalanceInFe08 ? '¥'+Number(e.amount).toFixed(2) : '¥[已脱敏]'}</td><td>${e.releaseSeq!==null?e.releaseSeq:'—'}</td><td><code>${escHtml(e.intentKey)}</code></td></tr>`).join('')}</tbody></table></div>` : ''}
       </div>
     </div>
   `;
@@ -3468,9 +3656,6 @@ function renderV4(){
         <div class="qa-row">
           ${allUnp.length ? `<button id="btnTriggerRepriceAll" class="btn btn-brand btn-sm" onclick="openRepriceScopeModal('global', '', this)">发起全量脱敏补计（待补 ${allUnp.length} 条）</button>` : ''}
           ${unpModels.length ? unpModels.map((mk, idx) => `<button id="btnTriggerRepriceModel_${idx}" class="btn btn-sm" onclick="openRepriceScopeModal('model', '${escHtml(mk)}', this)">按模型补计 ${escHtml(mk)}（${getUnpricedFactsForScope('model', mk).length} 条）</button>`).join('') : '<span class="muted">当前无待补价事实。</span>'}
-          <button id="btnSimL1Hit" class="btn btn-sm" onclick="ingestMultiDimUsage('PRJ-CAR','openai','gpt-4o',100000,20000)">测 L1 精确</button>
-          <button id="btnSimL2Fallback" class="btn btn-sm" onclick="ingestMultiDimUsage('PRJ-CAR','deepseek','deepseek-r1',100000,20000)">测 L2 兜底(*)</button>
-          <button id="btnSimL3Missing" class="btn btn-sm" onclick="ingestMultiDimUsage('PRJ-CAR','anthropic','claude-3-7-sonnet',50000,10000)">测 L3 缺价落 UNPRICED</button>
         </div>
       </div>
     </div>`;
@@ -3491,19 +3676,25 @@ function renderV4(){
   const jobTblHtml = visJobs.length
     ? `<thead><tr><th class="nowrap-col">编号</th><th class="nowrap-col">类型</th><th>关联对象</th><th class="nowrap-col">主体</th><th>详情</th><th class="nowrap-col">状态 / 版本</th><th class="nowrap-col">操作</th></tr></thead><tbody>` +
       visJobs.map(j => {
+        const view = getScopedJobView(j);
+        const canOp = canOperateJob(j);
         const stCls = (j.status==='DONE'||j.status==='CONFIRMED')?'t-ok':((j.status==='REPLAY_QUEUED'||j.status==='REPRICING'||j.status==='PARTIAL_UNRESOLVED')?'t-warn':'t-err');
         let acts = `<button class="btn btn-sm" onclick="openReceiptModal('${escHtml(j.id)}', this)">查看回执</button>`;
-        if(j.kind === 'UNPRICED_JOB' && j.queryState === 'UNKNOWN'){
+        if(j.kind === 'UNPRICED_JOB' && j.queryState === 'UNKNOWN' && canOp){
           acts += ` <button id="btnResume_${escHtml(j.id)}" class="btn btn-sm" onclick="simAdvanceReprice('resume','${escHtml(j.id)}')">恢复重查</button>`;
         }
         if(j.kind === 'UNPRICED_JOB' && (j.execState === 'PARTIAL' || j.execState === 'FAILED')){
-          acts += ` <button id="btnRetryReprice_${escHtml(j.id)}" class="btn btn-brand btn-sm" onclick="retryRepriceJob('${escHtml(j.id)}')">重试未解决项</button>`;
+          if(canOp){
+            acts += ` <button id="btnRetryReprice_${escHtml(j.id)}" class="btn btn-brand btn-sm" onclick="retryRepriceJob('${escHtml(j.id)}')">重试未解决项</button>`;
+          } else {
+            acts += ` <span class="tag t-gray" title="该全局补计作业包含未授权项目项，禁止整单重试，请改用上方授权项目或单条补计入口">含他项·禁整单重试</span>`;
+          }
         }
         if(j.kind === 'DELIVERY_EXHAUSTED' && r.canReplay){
           const replayLocked = j.execState === 'DONE' || ((j.execState === 'QUEUED' || j.execState === 'RUNNING') && !j.requestExpired);
           acts += ` <button id="btnOpenReplay_${escHtml(j.id)}" class="btn btn-brand btn-sm" ${replayLocked?'disabled':''} onclick="openReplayModal('${escHtml(j.id)}', this)">人工重投 (API-12)</button>`;
         }
-        return `<tr><td class="nowrap-col"><code>${escHtml(j.id)}</code></td><td class="nowrap-col"><span class="tag t-warn">${escHtml(j.kind)}</span></td><td><code>${escHtml(j.ref)}</code></td><td class="nowrap-col"><code>${escHtml(j.ownerPrincipalId)}</code></td><td>${escHtml(showFin ? j.detail : redactMoney(j.detail))}</td><td class="nowrap-col"><span class="tag ${stCls}">${escHtml(j.status)}</span> <code>v${j.version}</code></td><td class="nowrap-col">${acts}</td></tr>`;
+        return `<tr><td class="nowrap-col"><code>${escHtml(j.id)}</code></td><td class="nowrap-col"><span class="tag t-warn">${escHtml(j.kind)}</span></td><td><code>${escHtml(view.ref)}</code></td><td class="nowrap-col"><code>${escHtml(j.ownerPrincipalId)}</code></td><td>${escHtml(view.detail)}</td><td class="nowrap-col"><span class="tag ${stCls}">${escHtml(j.status)}</span> <code>v${j.version}</code></td><td class="nowrap-col">${acts}</td></tr>`;
       }).join('') + '</tbody>'
     : '<tbody><tr><td style="text-align:center;color:var(--muted);padding:18px;">当前主体权限范围内暂无作业或异常记录（他人作业与他项目记录已按主体同源隔离隐藏）。</td></tr></tbody>';
 

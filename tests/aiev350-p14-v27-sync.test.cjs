@@ -41,6 +41,7 @@ test("AIEV-353 / AIEV-350 / AIEV-254：P14-1 预算与成本（V2.7-R5 · 闭环
   assert.ok(prdHtml.includes('href="./index.html"'), "prd-v2.7-r5.html 应双向链接至 ./index.html");
   assert.equal((prdHtml.match(/<svg\b/g) || []).length, 5, "prd-v2.7-r5.html 应内嵌 5 张矢量 SVG");
   assert.ok(!prdHtml.includes("|---|"), "prd-v2.7-r5.html 不得残留原始 Markdown 表格分隔符");
+  assert.ok(!prdHtml.includes("PARTIAL_FAILED"), "prd-v2.7-r5.html 不得残留不可达状态 PARTIAL_FAILED");
   assert.ok(prdHtml.includes("术语、公式代号与平台简称速查表") && prdHtml.includes("46 条"), "prd-v2.7-r5.html 应包含 46 条术语速查表");
   assert.ok(prdHtml.includes("A = L - C - P - R") && prdHtml.includes("核定预算总额"), "prd-v2.7-r5.html 应解释唯一可用额公式各代号");
   for (let i = 1; i <= 20; i++) {
@@ -79,12 +80,17 @@ test("AIEV-353 / AIEV-350 / AIEV-254：P14-1 预算与成本（V2.7-R5 · 闭环
   const protoHtml = read("dist/p14-v2.7/index.html");
   assert.ok(protoHtml.includes('href="./prd-v2.7-r5.html"'), "index.html 应双向链接至 ./prd-v2.7-r5.html");
   assert.ok(!protoHtml.includes("AUDITOR"), "原型不得包含已延期的独立 AUDITOR 角色");
+  assert.ok(!protoHtml.includes("PARTIAL_FAILED"), "原型不得残留不可达状态 PARTIAL_FAILED");
   assert.ok(protoHtml.includes("总额") && protoHtml.includes("已确认") && protoHtml.includes("可用"), "index.html 应补充中文金额标注");
   for (const kw of [
     "validateExpectedVersion",
     "clearTransientUi",
     "canViewReceipt",
     "canOperateRun",
+    "canOperateJob",
+    "getScopedJobView",
+    "restoreFocusAfterRender",
+    "simReleaseHold20Clear",
     "recordCrossingIfNeeded",
     "guardWriteAction",
     "parseExactDecimal",
