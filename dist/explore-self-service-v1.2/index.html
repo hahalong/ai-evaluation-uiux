@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 评测平台 · 「3 分钟自助开测」全链路极简交互原型（V1.2 · AIEV-429 / AIEV-432）</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Global Bar (AIEV-423 / AIEV-424 Scope + DevLogin Role Persistence) -->
+    <header class="topbar" role="banner">
+      <div class="topbar-left">
+        <button type="button" id="btn-mobile-nav" class="icon-btn mobile-only" aria-label="展开或收起主导航" title="导航菜单">☰</button>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">AI</span>
+          <div class="brand-text">
+            <strong>AI 评测平台</strong>
+            <span class="brand-sub">3 分钟自助开测 · V1.2 交互原型（左栏 4+3 / 89 页骨架不变）</span>
+          </div>
+        </div>
+        <span class="topbar-sep" aria-hidden="true"></span>
+        <div id="scope-box" class="scope-box">
+          <label for="global-project-select" class="scope-label">项目作用域</label>
+          <select id="global-project-select" class="topbar-select" aria-label="切换全局项目作用域">
+            <option value="ALL">全部项目（含未归属项目）</option>
+            <option value="UNASSIGNED">未归属项目（本人个人隔离槽位）</option>
+            <option value="PRJ-CS-01">智能客服平台（PRJ-CS-01）</option>
+            <option value="PRJ-CAR">车载语音大模型评测（PRJ-CAR）</option>
+            <option value="PRJ-EMPTY-01">新立项空项目（PRJ-EMPTY-01 · 0 资产）</option>
+          </select>
+          <button type="button" id="btn-clear-scope" class="scope-clear hidden" aria-label="退回全部项目视图" title="退回全部项目">✕</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="role-box">
+          <label for="global-role-select" class="role-label">当前身份</label>
+          <select id="global-role-select" class="topbar-select" aria-label="切换演示身份（仅非敏感身份存入 sessionStorage）">
+            <option value="TECH_EVAL">研发/测试成员（TECHNICAL + EVALUATOR）</option>
+            <option value="SECURITY_ADMIN">安全管理员（SECURITY_ADMIN）</option>
+            <option value="READONLY_VIEWER">协看同事（AIEV-424 只读协看人）</option>
+            <option value="UNAUTHORIZED">无权第三人（验证 404 隔离）</option>
+          </select>
+        </div>
+        <a class="topbar-link" href="../aiev94-v1.4/index.html#/overview">V1.4-R1 89 页总览 ↗</a>
+        <a class="topbar-link" href="../auth-scope-v1.0/index.html">飞书登录与作用域 ↗</a>
+      </div>
+    </header>
+
+    <div class="body-shell">
+      <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+      <!-- Strict V1.8 Left Navigation: 4 Workspace + 3 Platform Management (4+3) -->
+      <aside id="sidebar" class="sidebar" role="navigation" aria-label="主导航（严格 4+3 结构）" data-nav-structure="4+3">
+        <div class="nav-list">
+          <div class="nav-section-label">
+            <span>工作空间</span>
+            <span class="muted">4 项</span>
+          </div>
+          <button type="button" class="nav-item" data-nav-group="workspace" data-nav-key="workbench" data-route="#/workbench">
+            <span class="nav-icon" aria-hidden="true">台</span>
+            <span>工作台</span>
+          </button>
+          <button type="button" class="nav-item" data-nav-group="workspace" data-nav-key="eval" data-route="#/tasks">
+            <span class="nav-icon" aria-hidden="true">测</span>
+            <span>评测中心</span>
+            <span class="nav-badge">探索</span>
+          </button>
+          <button type="button" class="nav-item active" data-nav-group="workspace" data-nav-key="assets" data-route="#/objects/connect">
+            <span class="nav-icon" aria-hidden="true">资</span>
+            <span>资产与对象</span>
+            <span class="nav-badge">左配右测</span>
+          </button>
+          <button type="button" class="nav-item" data-nav-group="workspace" data-nav-key="quality" data-route="#/quality">
+            <span class="nav-icon" aria-hidden="true">质</span>
+            <span>质量运营</span>
+          </button>
+
+          <button type="button" id="btn-toggle-admin-nav" class="nav-group-toggle" aria-expanded="true" aria-controls="admin-nav-group">
+            <span>平台管理（3 项）</span>
+            <span id="admin-nav-arrow" aria-hidden="true">▾</span>
+          </button>
+          <div id="admin-nav-group">
+            <button type="button" class="nav-item" data-nav-group="admin" data-nav-key="permissions" data-route="#/permissions">
+              <span class="nav-icon" aria-hidden="true">权</span>
+              <span>权限与业务隔离</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-group="admin" data-nav-key="budget" data-route="#/budget">
+              <span class="nav-icon" aria-hidden="true">算</span>
+              <span>预算与用量</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-group="admin" data-nav-key="operations" data-route="#/operations">
+              <span class="nav-icon" aria-hidden="true">运</span>
+              <span>运行保障与审计</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="env-pill">左栏 4+3 · 89 页骨架不变</div>
+          <div class="ver-meta">AIEV-429 V1.2 · 仅限合成材料</div>
+        </div>
+      </aside>
+
+      <!-- Route Content Container (Top-Level PageHeader rendered on every route) -->
+      <main id="main-content" class="main-content" role="main" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- Modal Container (cleared when closed to keep DOM clean) -->
+  <div id="modal-root" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true"></div>
+
+  <!-- Slide-Over Drawer Container (cleared when closed) -->
+  <div id="drawer-root" class="drawer-backdrop" role="dialog" aria-modal="true" aria-hidden="true"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-wrap" class="toast-wrap" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

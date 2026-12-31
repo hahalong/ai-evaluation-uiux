@@ -8,6 +8,14 @@
   3. **拖拽调宽与状态记忆**：在 `#ai-sidebar` 左边缘新增 `#ai-sidebar-resizer`（`role="separator"`，支持鼠标拖拽、方向键微调及双击复位），宽度范围 `320px–480px`（默认 `360px`），按视口动态保证主内容区最小可读宽度 `>= 560px`，并通过 `localStorage`（私密模式容错）记忆宽度；支持面板内焦点按 `Esc` 收起并回焦至开关按钮。
   4. **自动化校验**：新增 `tests/aiev464-copilot-docked.test.cjs` 与多视口浏览器校验 `tests/aiev464-copilot-browser.py`（覆盖 `1440×900`、`1280×800`、`1024×768`、`900×700`）。
 
+## 2026-12-31 · AIEV-432 / AIEV-429 · 「3 分钟自助开测」主 UI/UX 融合版高保真交互原型与主 PRD 增量差异草案（V1.2-fused，待预览与终审）
+
+- 依据人类负责人对 PR #37 的 3 项融合与交互反馈，在当前独立 `feature/*` 分支将「3 分钟自助开测」核心交互**直接融合进原主 UI/UX（`dist/aiev94-v1.4/` 与 `dist/index.html`）**，严格保留 89 页骨架、左栏 `4+3`、P01 5 大资产目录与右侧 340px `✦ AI 助手`（`#ai-sidebar`）停靠位（未合入 `main`）：
+  1. **主 UI/UX 融合模块（`dist/aiev94-v1.4/explore-self-service.{css,js}` + `app.js` + 双入口 `index.html`）**：① **资产与对象 → 被测对象（`#/assets/objects/connect`）**保留原对象台账并新增页内「快速接入被测对象（左配右测）」；② **资产与对象 → 数据与参考 → 数据集与列映射（`#/assets/data/datasets`）**保留原正式列表与双签流，新增「+ 1 分钟快捷建集（`EXPLORE_READY`）」居中模态框与「送审转正式」动作；③ **`PlanSources` 可视化资产搜索选择器**归位至**评测中心 → 任务创建向导 第②步**，不再混入 P01 评测资产页；④ **评测中心 → 评测任务（`#/eval/tasks` 与 `#/eval/explore-runs/FLOW-EXP-001`）**新增「2 步极简探索」居中模态框与页内探索结果直显视图（单条样本详情采用**主工作区行内展开 + 居中弹窗**）；⑤ **平台管理 → 运行保障与审计 → 安全出口策略（`#/admin/ops/egress`）**仅 `SECURITY_ADMIN`（平台管理员）可见/可配并支持 0ms 切角清理。
+  2. **全面消除与右侧 `#ai-sidebar` 冲突的右侧抽屉**：将「1 分钟快捷建集」「2 步极简探索」「样本受控证据」全部改为居中模态框（`#modal-root`）或主工作区行内展开，并在开启 `#ai-sidebar` 时桌面端模态框自动居中于 AI 侧栏左侧（`right: 340px`），同步改造独立聚焦参照页 `dist/explore-self-service-v1.2/`；归档主 PRD 4 项差异草案（`DIFF-429-01`～`04`，飞书主 PRD 只读）与规格说明。
+  3. **R3 入口减法与防选择瘫痪收口（`REV-432-07`～`11`）**：`#/eval/tasks` 删顶卡与第 3 按钮并合一为单张任务台账（`#btn-new-explore` 与工作台 `#ov-go-explore` 直绑 2 步探索弹窗）；`#/assets/objects` 收口为唯一主按钮并折叠低频行内项；`#/assets/data/datasets` 移除横幅重复按钮仅留 1 主 1 次线框；向导第②步就地融合为单一数据集选源区并删 `#editData`；探索结果页每行仅留 1 按钮并将视角模拟收纳至底部折叠演练面板；修复 `#/eval/tasks` 在 `320px` 下 `5px` 横向溢出。
+  4. **自动化回归与 AI 侧栏并排实测**：`node --test tests/*.test.cjs` 全量通过；Playwright Headless Chrome 实测主 UI/UX 在 `1440px` 与 `1280px` **同时展开右侧 `✦ AI 助手`（`#ai-sidebar`）** 操作全部 3 场景 **0px 遮挡、0px 横向溢出、0 console/page error**，且覆盖 6 视口（`320px–1440px`）与 `REV-432-01`～`11` 全部回归。
+
 ## 2026-12-31 · AIEV-423 / AIEV-424 · 飞书登录页、工作台全项目/单项目视图与未归属项目探索只读协看（V1.0 原型与规格，待批准合并）
 
 - 依据人类负责人确认口径，在独立分支/PR 新增登录与全局作用域交互原型与脱敏规格（保留 `dist/aiev94-v1.4/` 定稿基线完整不动，未合入 `main`）：
