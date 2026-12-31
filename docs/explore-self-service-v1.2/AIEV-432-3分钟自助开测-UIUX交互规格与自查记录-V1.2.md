@@ -41,6 +41,18 @@
 
 ---
 
+## 二（续）、R3 入口减法与防选择瘫痪专项收口台账（`REV-432-07`～`11` 全量闭环）
+
+| 问题单 | 级别 | 闭环改动摘要 | 对应回归断言 |
+|---|---|---|---|
+| **`REV-432-07`** | P1 | 删去 `#/eval/tasks` 上方独立 `#ss-explore-runs-card` 与第 3 按钮；`#btn-new-explore`（及工作台 `#ov-go-explore`）直绑 2 步极简探索居中弹窗（弹窗内保留低打扰「切换完整向导」退路），首屏严格仅留 **1 探索 + 1 正式** 按钮；探索运行记录并入下方同一张「评测任务台账」表并支持全量筛选与正文结果直达 | `aiev432-explore-self-service-browser.py` R4-07 |
+| **`REV-432-08`** | P1 | `#/assets/objects` 外层台账页头收口为**唯一主按钮** `[+ 接入被测对象]`（`#btn-v14-open-quick-connect`，默认直进探索档）；原完整建档表单 `#btn-add-object` 降级收纳进正式档内部辅助入口；每行仅保留 2 个高频操作，低频 3 项折叠入 `更多 ▾`（`details.ss-row-more`） | `aiev432-explore-self-service-browser.py` R4-08 |
+| **`REV-432-09`** | P1 | `#/assets/data/datasets` 移除紫色 `.ai-card` 横幅内重复按钮 `#btn-open-ds-import`；页头严格收口为 **1 主（`+ 快捷建集（探索即用）`）+ 1 次线框（`导入正式数据集`）**，彻底消除 3 彩色按钮堆叠 | `aiev432-explore-self-service-browser.py` R4-09 |
+| **`REV-432-10`** | P1 | 任务向导第②步删除 `#editData`，将 `PlanSources` 搜索选源器就地融合为**单一数据集选择区**（内置「不使用数据集」选项并双向同步 `.sr-only` `#wiz-dataset` 兼容钩子）；探索结果页每行仅留 1 个 `[查看证据 ▾]`（`↗ 弹窗放大` 收进展开区），原型视角下拉 `#ss-run-persona` 移出业务 `PageHeader` 收纳进底部折叠走查面板 | `aiev432-explore-self-service-browser.py` R4-10 |
+| **`REV-432-11`** | P2 | 移除超宽不换行徽章与顶卡并在 `explore-self-service.css` 补齐小屏按钮/徽章换行约束，实测 `320px/375px/768px` 全路由（含 `#/eval/tasks`）横向溢出 **0px** | `aiev432-explore-self-service-browser.py` R4-11 |
+
+---
+
 ## 三、6 视口与自动化自查验证清单
 
 - **静态与合规测试**：`tests/aiev432-explore-self-service-sync.test.cjs`（验证脱敏洁净度、左栏 `4+3`、顶层 `<PageHeader>`、零 `#hex` 硬编码、无 OpenAPI URL 拉取、全部关键契约状态与 `CHANGELOG.md` 同步）。

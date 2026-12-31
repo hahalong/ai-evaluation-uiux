@@ -438,7 +438,10 @@
                   <div style="width:100%;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
                       <strong>正式认证准入材料（FORMAL 门禁零放宽）</strong>
-                      <button type="button" class="btn btn-secondary btn-sm" id="ss-btn-formal-check">校验正式准入</button>
+                      <div class="tools" style="margin:0;">
+                        <button type="button" class="btn btn-secondary btn-sm" id="ss-btn-formal-check">校验正式准入</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-add-object">切换完整正式建档表单</button>
+                      </div>
                     </div>
                     <input id="ss-build-sha" class="mono" type="text" placeholder="自研对象须填 64 位 build_sha256，留空拦截 409 FORMAL_ADMISSION_REQUIRED" value="${esc(c.buildSha256)}" />
                   </div>
@@ -731,6 +734,9 @@
       } else {
         host.toast("正式认证材料校验通过。");
       }
+    });
+    on("btn-add-object", "click", () => {
+      if (typeof host.openObjectForm === "function") host.openObjectForm();
     });
 
     on("ss-btn-transfer-proj", "click", () => {
@@ -1118,32 +1124,35 @@
     const q = ss.planSourceQuery.trim().toLowerCase();
     const list = filteredDatasets.filter((d) => !q || `${d.name} ${d.id} ${d.status} ${d.govTag || ""}`.toLowerCase().includes(q));
     return `
-      <div class="card" id="ss-plan-sources-card" style="background:var(--surface-subtle);margin-bottom:12px;box-shadow:none;">
-        <div class="card-header" style="margin-bottom:8px;">
-          <div>
-            <h3 class="card-title" style="font-size:14px;">PlanSources 可视化资产搜索选择器（替代手填 36 位 UUID）</h3>
-            <div class="muted">按名称/编号/状态检索并点选即绑定精确版本；正式/专项任务自动屏蔽 <span class="mono">EXPLORE_READY</span> 单人探索集。</div>
-          </div>
-          ${canEditTask && task.tier === "explore" ? `<button type="button" class="btn ss-btn-explore btn-sm" id="ss-wiz-quick-ds">+ 1 分钟快捷建集</button>` : ""}
+      <div class="ss-picker-box" id="ss-plan-sources-card" style="margin-bottom:4px;">
+        <div class="ss-picker-head">
+          <input type="search" id="ss-plan-source-search" class="ss-picker-search" placeholder="按名称 / 编号 / 状态搜索数据集（免填 36 位 UUID）..." value="${esc(ss.planSourceQuery)}" ${canEditTask ? "" : "disabled"} />
+          ${canEditTask && task.tier === "explore" ? `<button type="button" class="btn ss-btn-explore btn-sm" id="ss-wiz-quick-ds">+ 快捷建集</button>` : ""}
         </div>
-        <div class="ss-picker-box">
-          <input type="search" id="ss-plan-source-search" class="ss-picker-search" placeholder="搜索数据集名称、ID 或状态（EXPLORE_READY / 已发布）..." value="${esc(ss.planSourceQuery)}" ${canEditTask ? "" : "disabled"} />
-          <div class="ss-picker-list">
-            ${list.length ? list.map((d) => {
-              const isExploreOnly = Boolean(d.exploreTierOnly || String(d.status).includes("EXPLORE_READY"));
-              const blockedInFormal = task.tier !== "explore" && (isExploreOnly || d.status !== "已发布");
-              const selected = task.datasetId === d.id;
-              return `
-                <button type="button" class="ss-picker-opt ${selected ? "selected" : ""}" data-ss-pick-ds="${esc(d.id)}" ${!canEditTask || blockedInFormal ? "disabled" : ""}>
-                  <div>
-                    <strong>${esc(d.name)}</strong>
-                    <div class="muted mono">${esc(d.id)} · ${d.samples || (d.rows || []).length} 条 · ${d.hasGroundTruth === false ? "无真值" : "含真值"}</div>
-                  </div>
-                  <span class="${isExploreOnly ? "ss-badge-explore" : "ss-badge-formal"}">${isExploreOnly ? "EXPLORE_READY" : esc(d.status)}</span>
-                </button>
-              `;
-            }).join("") : `<div class="muted" style="padding:10px;">无匹配数据集</div>`}
-          </div>
+        <div class="ss-picker-list" role="listbox" aria-label="输入数据集可视化选源器">
+          <button type="button" class="ss-picker-opt ${!task.datasetId ? "selected" : ""}" data-ss-pick-ds="" ${!canEditTask ? "disabled" : ""}>
+            <div>
+              <strong>不使用数据集（仅评另一项用例集）</strong>
+              <div class="muted">不绑定输入数据集，单独按右侧用例集执行</div>
+            </div>
+            <span class="badge badge-neutral">留空</span>
+          </button>
+          ${list.length ? list.map((d) => {
+            const isExploreOnly = Boolean(d.exploreTierOnly || String(d.status).includes("EXPLORE_READY"));
+            const isRetired = d.availability === "RETIRED";
+            const ncBlocked = d.commercialAllowed === false;
+            const blockedInFormal = (task.tier !== "explore" && (isExploreOnly || d.status !== "已发布")) || isRetired || ncBlocked;
+            const selected = task.datasetId === d.id;
+            return `
+              <button type="button" class="ss-picker-opt ${selected ? "selected" : ""}" data-ss-pick-ds="${esc(d.id)}" ${!canEditTask || blockedInFormal ? "disabled" : ""}>
+                <div>
+                  <strong>${esc(d.name)}</strong>
+                  <div class="muted mono">${esc(d.id)} · ${d.samples || (d.rows || []).length} 条 · ${d.hasGroundTruth === false ? "无真值" : "含真值"}${ncBlocked ? " · 非商用禁选" : isRetired ? " · 已停用新引用" : ""}</div>
+                </div>
+                <span class="${isExploreOnly ? "ss-badge-explore" : "ss-badge-formal"}">${isExploreOnly ? "EXPLORE_READY" : esc(d.status)}</span>
+              </button>
+            `;
+          }).join("") : `<div class="muted" style="padding:10px;">无匹配数据集</div>`}
         </div>
       </div>
     `;
@@ -1164,10 +1173,14 @@
     }
     document.querySelectorAll("[data-ss-pick-ds]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        task.datasetId = btn.getAttribute("data-ss-pick-ds");
+        const picked = btn.getAttribute("data-ss-pick-ds") || "";
+        task.datasetId = picked;
         task.step2Confirmed = true;
+        const hiddenSel = document.getElementById("wiz-dataset");
+        if (hiddenSel) hiddenSel.value = picked;
+        if (typeof host.syncSuiteInheritance === "function") host.syncSuiteInheritance(task);
         host.render();
-        host.toast("已通过可视化选源器绑定数据集精确版本。");
+        host.toast(picked ? "已通过可视化选源器绑定数据集精确版本。" : "已设为不使用数据集（仅评另一项用例集）。");
       });
     });
     const qBtn = document.getElementById("ss-wiz-quick-ds");
@@ -1176,6 +1189,7 @@
         openQuickDatasetModal(host, (newDs) => {
           task.datasetId = newDs.id;
           task.step2Confirmed = true;
+          if (typeof host.syncSuiteInheritance === "function") host.syncSuiteInheritance(task);
           host.render();
         });
       });
@@ -1266,14 +1280,24 @@
           <span>${ss.connect.prodRestricted ? "生产受限模式" : "通用探索模式"}</span>
         </div>
 
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" id="m-cancel">取消</button>
-          <button type="button" class="btn ss-btn-explore" id="ss-exp-submit" ${ready.blocker ? "disabled" : ""}>立即开始探索评测（EXPLORE + AUTO）</button>
+        <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;">
+          <button type="button" class="text-btn" id="ss-exp-fallback-wizard">需要复杂多套件编排？切换完整向导 →</button>
+          <div class="tools" style="margin:0;">
+            <button type="button" class="btn btn-secondary" id="m-cancel">取消</button>
+            <button type="button" class="btn ss-btn-explore" id="ss-exp-submit" ${ready.blocker ? "disabled" : ""}>立即开始探索评测（EXPLORE + AUTO）</button>
+          </div>
         </div>
       `);
 
       document.getElementById("m-close").onclick = host.closeModal;
       document.getElementById("m-cancel").onclick = host.closeModal;
+      const fbWiz = document.getElementById("ss-exp-fallback-wizard");
+      if (fbWiz) {
+        fbWiz.onclick = () => {
+          host.closeModal();
+          if (typeof host.startNewTask === "function") host.startNewTask("explore");
+        };
+      }
       document.getElementById("ss-exp-name").oninput = (e) => { taskName = e.target.value; };
       const goConn = document.getElementById("ss-exp-go-connect");
       if (goConn) {
@@ -1362,38 +1386,6 @@
     paint();
   }
 
-  function renderExploreRunsStrip() {
-    return `
-      <div class="card" id="ss-explore-runs-card" style="margin-bottom:14px;border-left:4px solid var(--ss-explore);">
-        <div class="card-header" style="margin-bottom:8px;">
-          <div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <h2 class="card-title">探索快轨运行直达（/tasks/:taskId/explore-runs/:flowId）</h2>
-              <span class="ss-badge-explore">永久非正式 · 正文直显 · 样本行内展开不遮挡 AI 助手</span>
-            </div>
-            <div class="muted">告别结果页仅看 UUID：点击右侧直接进入探索结果页，支持受控轮询 502/503 暂停三态、主工作区行内展开证据及 AIEV-424 只读协看。</div>
-          </div>
-          <button type="button" class="btn ss-btn-explore btn-sm" id="ss-btn-open-2step-from-tasks">⚡ 2 步极简发起探索</button>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr><th>探索任务与编号</th><th>被测对象 / 测试集</th><th>样本与终态</th><th>操作</th></tr></thead>
-            <tbody>
-              ${ss.exploreRuns.map((r) => `
-                <tr>
-                  <td><strong>${esc(r.taskName)}</strong><div class="muted mono">${esc(r.taskId)} / ${esc(r.flowId)}</div></td>
-                  <td>${esc(r.objectName)} <span class="mono muted">${esc(r.objectVersion)}</span><div class="muted">${esc(r.datasetName)}</div></td>
-                  <td class="col-nowrap"><span class="badge ${r.terminalStatus === "COMPLETED" ? "badge-success" : "badge-info"}">${esc(r.terminalStatus)}</span> <span class="mono muted">${r.sampleTotal} 条</span></td>
-                  <td class="col-actions"><button type="button" class="btn btn-primary btn-sm" data-ss-open-run="${esc(r.flowId)}">查看正文结果 ↗</button></td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
   function renderExploreRunResultPage(host) {
     const run = ss.exploreRuns.find((r) => r.flowId === ss.activeExploreRunId) || ss.exploreRuns[0];
     const persona = ss.exploreViewPersona;
@@ -1409,24 +1401,37 @@
             <span class="ss-badge-explore">探索评测 · 永久非正式 · 不生成正式快照</span>
             ${isReadOnly ? `<span class="badge badge-warning">AIEV-424 只读协看（隐藏写操作与凭据句柄）</span>` : ""}
           </div>
-          <p class="page-desc">路由 <span class="mono">/tasks/${esc(run.taskId)}/explore-runs/${esc(run.flowId)}</span> · 样本详情采用<strong>主工作区行内展开 / 居中弹窗</strong>，与右侧「✦ AI 助手」并排协作零冲突。</p>
+          <p class="page-desc">路由 <span class="mono">/tasks/${esc(run.taskId)}/explore-runs/${esc(run.flowId)}</span> · 样本详情采用<strong>主工作区行内展开</strong>，与右侧「✦ AI 助手」并排协作零冲突。</p>
         </div>
         <div class="header-actions">
-          <select id="ss-run-persona" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12.5px;" aria-label="切换协看视角">
-            <option value="OWNER" ${persona === "OWNER" ? "selected" : ""}>视角：创建人（完整探索视图）</option>
-            <option value="READONLY_VIEWER" ${persona === "READONLY_VIEWER" ? "selected" : ""}>视角：AIEV-424 只读协看人</option>
-            <option value="UNAUTHORIZED" ${persona === "UNAUTHORIZED" ? "selected" : ""}>视角：无权第三人（404）</option>
-          </select>
           <button type="button" class="btn btn-secondary btn-sm" id="ss-btn-back-eval">← 返回评测任务</button>
         </div>
       </div>
     `;
 
+    const demoDrawer = `
+      <details class="advanced-box" id="ss-run-demo-tools" style="margin-top:10px;">
+        <summary>🧪 走查演练与视角模拟（502/503 同步暂停 / 急停 202 / AIEV-424 协看与 404）</summary>
+        <div class="tools" style="margin:8px 0 0;align-items:center;">
+          <label class="muted" for="ss-run-persona">视角模拟：</label>
+          <select id="ss-run-persona" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;font-size:12.5px;" aria-label="切换协看视角">
+            <option value="OWNER" ${persona === "OWNER" ? "selected" : ""}>创建人（完整探索视图）</option>
+            <option value="READONLY_VIEWER" ${persona === "READONLY_VIEWER" ? "selected" : ""}>AIEV-424 只读协看人</option>
+            <option value="UNAUTHORIZED" ${persona === "UNAUTHORIZED" ? "selected" : ""}>无权第三人（404）</option>
+          </select>
+          ${!isUnauth && !(isReadOnly && !run.shareActive) ? `
+            <button type="button" class="btn btn-secondary btn-sm" id="ss-sim-run-503">模拟 502/503 同步暂停</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="ss-sim-run-active">切回 RUNNING 活跃轮询</button>
+          ` : ""}
+        </div>
+      </details>
+    `;
+
     if (isUnauth) {
-      return `${headerToolbar}<div class="alert alert-danger" id="ss-run-404"><div><strong>404 NOT_FOUND：</strong>您无权访问该探索运行与受控证据摘要，页面零敏感数据泄露。</div></div>`;
+      return `${headerToolbar}<div class="alert alert-danger" id="ss-run-404"><div><strong>404 NOT_FOUND：</strong>您无权访问该探索运行与受控证据摘要，页面零敏感数据泄露。</div></div>${demoDrawer}`;
     }
     if (isReadOnly && !run.shareActive) {
-      return `${headerToolbar}<div class="alert alert-danger" id="ss-run-403"><div><strong>403 PERMISSION_DENIED：</strong>该探索报告的站内只读协看分享已被创建人撤销，页面数据已清空。</div></div>`;
+      return `${headerToolbar}<div class="alert alert-danger" id="ss-run-403"><div><strong>403 PERMISSION_DENIED：</strong>该探索报告的站内只读协看分享已被创建人撤销，页面数据已清空。</div></div>${demoDrawer}`;
     }
 
     const doneCount = run.terminalStatus === "RUNNING" || run.terminalStatus === "CANCEL_REQUESTED"
@@ -1480,7 +1485,7 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">问答与脱敏回复正文直显台账（共 ${run.records.length} 条 · 点击行内展开不遮挡 AI 助手）</h2>
-            <div class="muted">受控只读证据摘要投影：严禁返回盲评隐藏列与密封参考答案；单条详情支持主工作区行内展开或居中弹窗。</div>
+            <div class="muted">受控只读证据摘要投影：严禁返回盲评隐藏列与密封参考答案；单条详情支持主工作区行内展开，展开后可按需弹窗放大。</div>
           </div>
           ${run.records.length > 10 ? `<button type="button" class="btn btn-secondary btn-sm" id="ss-btn-toggle-rows">${run.showAllRecords ? "收起至前 10 条" : `展开全部 ${run.records.length} 条`}</button>` : ""}
         </div>
@@ -1497,8 +1502,7 @@
                     <td>${esc(rec.reply)}</td>
                     <td class="col-nowrap"><span class="badge badge-success">${esc(rec.status)} · ${rec.httpStatus}</span><div class="muted mono">${(rec.latencyMs / 1000).toFixed(2)}s · attempt ${rec.attemptNo}/1</div></td>
                     <td class="col-actions col-nowrap">
-                      <button type="button" class="btn btn-secondary btn-sm" data-ss-expand-seq="${rec.seq}">${expanded ? "收起行内证据 ▴" : "行内展开证据 ▾"}</button>
-                      <button type="button" class="btn btn-secondary btn-sm" data-ss-modal-seq="${rec.seq}">居中弹窗</button>
+                      <button type="button" class="btn btn-secondary btn-sm" data-ss-expand-seq="${rec.seq}">${expanded ? "收起证据 ▴" : "查看证据 ▾"}</button>
                     </td>
                   </tr>
                   ${expanded ? `
@@ -1507,10 +1511,13 @@
                         <div class="ss-inline-detail-box">
                           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                             <strong>样本 #${rec.seq} 受控证据摘要（主工作区行内展开 · 与右侧 AI 助手零冲突）</strong>
-                            <div class="ss-tab-strip" style="margin:0;border:none;">
-                              <button type="button" class="ss-tab-btn ${ss.expandedSampleTab === "text" ? "active" : ""}" data-ss-ev-tab="text">完整问答正文</button>
-                              <button type="button" class="ss-tab-btn ${ss.expandedSampleTab === "score" ? "active" : ""}" data-ss-ev-tab="score">评分明细</button>
-                              <button type="button" class="ss-tab-btn ${ss.expandedSampleTab === "tech" ? "active" : ""}" data-ss-ev-tab="tech">技术证据</button>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                              <div class="ss-tab-strip" style="margin:0;border:none;">
+                                <button type="button" class="ss-tab-btn ${ss.expandedSampleTab === "text" ? "active" : ""}" data-ss-ev-tab="text">完整问答正文</button>
+                                <button type="button" class="ss-tab-btn ${ss.expandedSampleTab === "score" ? "active" : ""}" data-ss-ev-tab="score">评分明细</button>
+                                <button type="button" class="ss-tab-btn ${ss.expandedSampleTab === "tech" ? "active" : ""}" data-ss-ev-tab="tech">技术证据</button>
+                              </div>
+                              <button type="button" class="btn btn-secondary btn-sm" data-ss-modal-seq="${rec.seq}">↗ 弹窗放大</button>
                             </div>
                           </div>
                           ${ss.expandedSampleTab === "text" ? `
@@ -1541,13 +1548,7 @@
           </table>
         </div>
 
-        <details class="advanced-box" style="margin-top:10px;">
-          <summary>🧪 走查演练（502/503 同步暂停 / 恢复推进 / 急停 202 中间态）</summary>
-          <div class="tools" style="margin:8px 0 0;">
-            <button type="button" class="btn btn-secondary btn-sm" id="ss-sim-run-503">模拟 502/503 同步暂停</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="ss-sim-run-active">切回 RUNNING 活跃轮询</button>
-          </div>
-        </details>
+        ${demoDrawer}
       </div>
     `;
   }
@@ -1769,7 +1770,8 @@
   window.AI_EVAL_SELF_SERVICE = {
     reset() { ss = createModuleState(); },
     isQuickConnectOpen() { return ss.objectQuickConnectOpen; },
-    setQuickConnectOpen(v) { ss.objectQuickConnectOpen = Boolean(v); },
+    setQuickConnectOpen(v, tier) { ss.objectQuickConnectOpen = Boolean(v); if (tier) ss.connect.tier = tier; },
+    getExploreRuns() { return ss.exploreRuns; },
     getActiveExploreRunId() { return ss.activeExploreRunId; },
     setActiveExploreRunId(id) { ss.activeExploreRunId = id || null; if (id) ss.expandedSampleSeq = 1; },
     setOpsForbiddenNotice(msg) { ss.opsForbiddenNotice = msg || ""; },
@@ -1780,7 +1782,6 @@
     renderPlanSourcesPicker,
     bindPlanSourcesEvents,
     openTwoStepExploreModal,
-    renderExploreRunsStrip,
     renderExploreRunResultPage,
     bindExploreRunEvents,
     renderAdminEgressTab,

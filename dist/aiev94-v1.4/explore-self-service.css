@@ -423,6 +423,78 @@
   border-radius: 5px 5px 0 0;
 }
 
+/* Row secondary action folding (REV-432-08: keep <= 2 visible row actions) */
+.ss-row-more {
+  position: relative;
+  display: inline-block;
+}
+.ss-row-more > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.ss-row-more > summary::-webkit-details-marker {
+  display: none;
+}
+.ss-row-more-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 148px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ss-row-more-menu .btn {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* Compact inline PlanSources search header inside Task Wizard Step 2 */
+.form-field {
+  min-width: 0;
+}
+.form-field select.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  pointer-events: none;
+}
+.ss-picker-box {
+  max-width: 100%;
+  min-width: 0;
+}
+.ss-picker-opt > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ss-picker-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+  padding: 4px 6px;
+}
+.ss-picker-head .ss-picker-search {
+  border-bottom: none;
+  padding: 5px 6px;
+  min-width: 0;
+  flex: 1;
+}
+
 @media (max-width: 1024px) {
   .ss-stage-bar {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -434,5 +506,31 @@
   }
   .ss-stage-bar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ss-badge-explore,
+  .ss-badge-formal {
+    white-space: normal;
+    line-height: 1.35;
+  }
+  .form-field label {
+    white-space: normal;
+  }
+  .page-header,
+  .page-header > div,
+  .header-actions,
+  .card,
+  .card-header,
+  .card-header > div,
+  .asset-filter-bar,
+  .af-item,
+  .tools {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .header-actions .btn,
+  .tools .btn {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
   }
 }

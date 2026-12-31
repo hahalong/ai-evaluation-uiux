@@ -341,6 +341,10 @@ with sync_playwright() as pw:
         # Verify P01 keeps 5 categories and ZERO PlanSources inside P01 Datasets
         assert page.locator('[data-asset-cat]').count() == 5, "P01 must retain 5 asset categories"
         assert page.locator("#ss-plan-sources-card").count() == 0, "PlanSources must NOT appear inside P01 Assets"
+        # REV-432-09: No duplicate purple banner button; strictly 1 primary + 1 secondary outline in Datasets header
+        assert page.locator("#btn-open-ds-import").count() == 0, "REV-432-09: purple banner #btn-open-ds-import must be removed"
+        assert page.locator(".card-header .header-actions button").count() == 2, "REV-432-09: Datasets header must have strictly 2 buttons"
+        assert "btn-secondary" in (page.locator("#btn-open-ds-import-2").get_attribute("class") or ""), "REV-432-09: #btn-open-ds-import-2 must be secondary outline"
         assert_no_overflow(page, f"V14-Datasets-AI-Open", vp)
 
         # Scenario 1: 1-Minute Quick Dataset Centered Modal (#modal-root) with #ai-sidebar open
@@ -351,9 +355,21 @@ with sync_playwright() as pw:
         page.click("#ss-qd-save")
         assert "EXPLORE_READY" in page.locator("#main-content").inner_text()
 
-        # Scenario 2: P02 Quick Connect inside 资产 -> 被测对象 + 2-Step Explore Centered Modal with #ai-sidebar open
-        page.goto(V14_URL + "#/assets/objects/connect", wait_until="load")
+        # REV-432-08: Assets -> Objects outer ledger has strictly 1 primary create button & <=2 visible row buttons
+        page.goto(V14_URL + "#/assets/objects", wait_until="load")
+        assert page.locator(".card-header .header-actions button").count() == 1, "REV-432-08: Objects ledger must have strictly 1 create button"
+        assert page.locator("#btn-add-object").count() == 0, "REV-432-08: #btn-add-object must NOT sit in outer Objects ledger header"
+        first_row_direct_btns = page.locator("table.data-table tbody tr").first.locator("td.col-actions > .tools > button").count()
+        assert first_row_direct_btns == 2, f"REV-432-08: Expected 2 visible row buttons, got {first_row_direct_btns}"
+        assert page.locator("table.data-table tbody tr").first.locator("details.ss-row-more").count() == 1, "REV-432-08: Low-frequency row actions must fold into details.ss-row-more"
+        page.click("#btn-v14-open-quick-connect")
         page.wait_for_selector("#ss-quick-connect-root", timeout=3000)
+        assert "active-explore" in (page.locator("#ss-tier-explore").get_attribute("class") or ""), "REV-432-08: Quick connect must default to EXPLORE tier"
+        page.click("#ss-tier-formal")
+        assert page.locator("#btn-add-object").is_visible(), "REV-432-08: #btn-add-object must live inside FORMAL tier panel"
+        page.click("#ss-tier-explore")
+
+        # Scenario 2: P02 Quick Connect inside 资产 -> 被测对象 + 2-Step Explore Centered Modal with #ai-sidebar open
         assert_no_ai_overlap("#ss-quick-connect-root", "V14-QuickConnect", vp)
         assert_no_overflow(page, f"V14-QuickConnect-AI-Open", vp)
         page.click("#ss-btn-run-probe")
@@ -368,18 +384,62 @@ with sync_playwright() as pw:
         # Scenario 3: Explore Result Page Inline Evidence Expansion & Centered Evidence Modal with #ai-sidebar open
         page.wait_for_selector("#ss-result-table-card", timeout=3000)
         page.wait_for_selector("#ss-inline-evidence-row", timeout=3000)
+        # REV-432-10: Single button per sample row; modal amplify only inside expanded row; #ss-run-persona moved out of PageHeader into bottom <details>
+        assert page.locator(".page-header #ss-run-persona").count() == 0, "REV-432-10: #ss-run-persona must NOT be in business PageHeader"
+        assert page.locator("#ss-run-demo-tools #ss-run-persona").count() == 1, "REV-432-10: #ss-run-persona must reside inside collapsed bottom details"
+        assert page.locator("#ss-result-table-card td.col-actions button").first.inner_text().strip() in ("查看证据 ▾", "收起证据 ▴")
+        assert page.locator("#ss-result-table-card td.col-actions [data-ss-modal-seq]").count() == 0, "REV-432-10: Row actions must NOT have duplicate modal button"
         assert_no_ai_overlap("#ss-result-table-card", "V14-ExploreResultInline", vp)
         assert_no_overflow(page, f"V14-ExploreResult-AI-Open", vp)
-        page.locator('[data-ss-modal-seq="1"]').click()
+        page.locator('#ss-inline-evidence-row [data-ss-modal-seq="1"]').click()
         page.wait_for_selector("#modal-card", timeout=3000)
         assert_no_ai_overlap("#modal-card", "V14-ExploreEvidenceModal", vp)
         page.click("#m-ok")
 
-        # Scenario 4: PlanSources properly placed inside Task Wizard Step 2
+        # REV-432-07: Unified Tasks Ledger (0 extra top card, strictly 2 header buttons, #btn-new-explore & #ov-go-explore open 2-step modal!)
+        page.goto(V14_URL + "#/eval/tasks", wait_until="load")
+        assert page.locator("#ss-explore-runs-card").count() == 0, "REV-432-07: Extra top explore runs card must be removed"
+        assert page.locator("#ss-btn-open-2step-from-tasks").count() == 0, "REV-432-07: 3rd explore button must be removed"
+        assert page.locator(".page-header .header-actions button").count() == 2, "REV-432-07: Tasks header must have strictly 2 buttons (1 explore + 1 formal)"
+        assert page.locator('table.data-table tr[data-ss-unified-run="FLOW-EXP-001"]').count() == 1, "REV-432-07: Explore runs must be merged into unified task ledger"
+        page.click("#btn-new-explore")
+        page.wait_for_selector("#ss-exp-submit", timeout=3000)
+        assert_no_ai_overlap("#modal-card", "V14-Tasks-ExploreBtn-Modal", vp)
+        page.click("#m-cancel")
+
+        page.goto(V14_URL + "#/overview", wait_until="load")
+        page.click("#ov-go-explore")
+        page.wait_for_selector("#ss-exp-submit", timeout=3000)
+        assert_no_ai_overlap("#modal-card", "V14-Overview-ExploreBtn-Modal", vp)
+        page.click("#m-cancel")
+
+        # Scenario 4 & REV-432-10: PlanSources fused in-place inside Task Wizard Step 2, zero #editData, hidden synced #wiz-dataset
         page.goto(V14_URL + "#/eval/tasks/TASK-2026-002/step/2", wait_until="load")
         page.wait_for_selector("#ss-plan-sources-card", timeout=5000)
+        assert page.locator("#editData").count() == 0, "REV-432-10: Redundant #editData button must be removed"
+        assert "sr-only" in (page.locator("#wiz-dataset").get_attribute("class") or ""), "REV-432-10: Legacy #wiz-dataset must be sr-only synced hook"
+        assert page.locator('#ss-plan-sources-card [data-ss-pick-ds=""]').count() == 1, "REV-432-10: PlanSources picker must include '不使用数据集' option"
+        page.click('#ss-plan-sources-card [data-ss-pick-ds=""]')
+        assert page.locator("#wiz-dataset").input_value() == "", "REV-432-10: Picking empty must sync #wiz-dataset to ''"
         assert_no_ai_overlap("#ss-plan-sources-card", "V14-TaskWizardStep2-PlanSources", vp)
         assert_no_overflow(page, f"V14-TaskWizardStep2-AI-Open", vp)
+
+    # REV-432-11: Verify 0px horizontal overflow at 320px (and 375px) across all fused V1.4-R1 routes (with AI sidebar closed on narrow mobile)
+    if page.locator("#ai-sidebar:not(.hidden)").count() > 0:
+        page.click("#btn-ai-toggle")
+    for vp in [320, 375, 768]:
+        page.set_viewport_size({"width": vp, "height": 900})
+        for fused_route in [
+            "#/overview",
+            "#/eval/tasks",
+            "#/assets/objects",
+            "#/assets/objects/connect",
+            "#/assets/data/datasets",
+            "#/eval/tasks/TASK-2026-002/step/2",
+            "#/eval/explore-runs/FLOW-EXP-001",
+        ]:
+            page.goto(V14_URL + fused_route, wait_until="load")
+            assert_no_overflow(page, f"V14-{fused_route}", vp)
 
     # Scenario 5: P15 Security Egress exclusive to admin (SECURITY_ADMIN) inside V1.4 Admin -> Ops
     page.set_viewport_size({"width": 1280, "height": 900})

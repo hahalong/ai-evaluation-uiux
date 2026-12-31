@@ -7082,7 +7082,6 @@
         <div class="ai-card">
           <div class="ai-card-header">
             <span class="ai-badge">✦ 智能列映射与防泄漏提示</span>
-            <button class="btn btn-ai btn-sm" id="btn-open-ds-import">演练数据集批量列映射（含金标防泄漏检查）</button>
           </div>
           <div class="muted">导入表格或定义文件时，自动识别列用途并推荐将 <span class="mono">gold / 参考答案</span> 列映射至「独立封存参考」；若误映射到执行输入，规则检查将整批阻断。</div>
         </div>
@@ -7094,8 +7093,8 @@
             <div class="muted">新建数据集支持去强绑定与高频合规属性默认折叠；草稿须经双人确认发布后才可被正式与专项任务绑定。</div>
           </div>
           <div class="header-actions">
-            ${writer() ? `<button type="button" class="btn ss-btn-explore btn-sm" id="btn-v14-quick-dataset">+ 1 分钟快捷建集（EXPLORE_READY）</button>` : ""}
-            ${button("+ 批量导入／映射数据集","btn-open-ds-import-2",writer()?"":"需写权限",true)}
+            ${writer() ? `<button type="button" class="btn ss-btn-explore btn-sm" id="btn-v14-quick-dataset">+ 快捷建集（探索即用）</button>` : ""}
+            ${button("导入正式数据集","btn-open-ds-import-2",writer()?"":"需写权限",false)}
           </div>
         </div>
         <div class="table-wrap">
@@ -8082,7 +8081,10 @@
       openModal,
       closeModal,
       render,
-      toast
+      toast,
+      startNewTask,
+      openObjectForm: () => objectForm(),
+      syncSuiteInheritance
     };
   }
   function renderObjectsInner(){
@@ -8103,8 +8105,7 @@
             <div class="muted">前台统一收口为「模型评测 / Agent 评测（工作流型 · 自主规划型 · 混合应用）」，底层保持既有分类与专业指标口径不变。</div>
           </div>
           <div class="header-actions">
-            <button type="button" class="btn ss-btn-explore btn-sm" id="btn-v14-open-quick-connect">⚡ 快速接入被测对象（左配右测）</button>
-            ${button("+ 登记新被测对象","btn-add-object",writer()||roleIs("sys_tech")?"":"需登记职责",true)}
+            <button type="button" class="btn btn-primary btn-sm" id="btn-v14-open-quick-connect" ${writer()||roleIs("sys_tech")?"":'disabled title="需登记职责"'}>+ 接入被测对象</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -8126,11 +8127,16 @@
                   <td class="col-nowrap">${badgeHtml(x.status,statusTone(x.status))}</td>
                   <td class="col-actions">
                     <div class="tools" style="margin:0;">
-                      ${button("接入配置与验证","verify"+x.id)}
-                      <button type="button" class="btn btn-secondary btn-sm" data-verify-obj="${esc(x.id)}">接入诊断</button>
-                      <button type="button" class="btn btn-secondary btn-sm" data-obj-versions="${esc(x.id)}">版本与停用（${(x.versions || []).length || 1}）</button>
-                      ${button("新增版本","version"+x.id)}
+                      ${button("接入与验证","verify"+x.id)}
                       ${button("创建任务","task"+x.id,"",true)}
+                      <details class="ss-row-more">
+                        <summary class="btn btn-secondary btn-sm">更多 ▾</summary>
+                        <div class="ss-row-more-menu">
+                          <button type="button" class="btn btn-secondary btn-sm" data-verify-obj="${esc(x.id)}">接入诊断</button>
+                          <button type="button" class="btn btn-secondary btn-sm" data-obj-versions="${esc(x.id)}">版本与停用（${(x.versions || []).length || 1}）</button>
+                          ${button("新增版本","version"+x.id)}
+                        </div>
+                      </details>
                     </div>
                   </td>
                 </tr>
@@ -10310,7 +10316,7 @@
         </div>
         <div class="header-actions">
           ${state.evalTab === "tasks" ? `
-            <button class="btn btn-secondary" id="btn-new-explore" ${role.id === "reviewer" || role.id === "reviewer2" ? 'disabled title="独立评审员仅负责盲评，无法发起评测任务"' : ""}>发起探索快跑</button>
+            <button class="btn ss-btn-explore" id="btn-new-explore" ${role.id === "reviewer" || role.id === "reviewer2" ? 'disabled title="独立评审员仅负责盲评，无法发起评测任务"' : ""}>⚡ 发起探索快跑</button>
             <button class="btn btn-primary" id="btn-new-formal" ${role.id !== "eval_owner" ? 'disabled title="仅评测负责人（林工）可新建正式评测任务"' : ""}>+ 新建评测任务</button>
           ` : state.evalTab === "runs" ? `
             <button class="btn btn-primary" id="btn-sim-import" ${!state.tasks.some(x=>x.tier!=="explore" && canImportFor(x)) ? 'disabled title="仅绑定的评测负责人可上传离线结果包"' : ""}>+ 上传离线结果包</button>
@@ -10356,22 +10362,37 @@
       if (tf.q && !`${t.id} ${t.name} ${t.reqCode || ""} ${getObject(t.objectId)?.name || ""}`.toLowerCase().includes(tf.q.toLowerCase())) return false;
       return true;
     });
+    const ssAllRuns = window.AI_EVAL_SELF_SERVICE ? window.AI_EVAL_SELF_SERVICE.getExploreRuns() : [];
+    const visExploreRuns = ssAllRuns.filter((r) => {
+      if (tf.tier && tf.tier !== "ALL" && tf.tier !== "explore") return false;
+      if (tf.objType && tf.objType !== "ALL" && tf.objType !== "AGENT" && tf.objType !== "AUTONOMOUS_AGENT") return false;
+      if (tf.exec && tf.exec !== "ALL" && tf.exec !== "online") return false;
+      if (tf.planStatus && tf.planStatus !== "ALL" && tf.planStatus !== "探索免冻结") return false;
+      if (tf.verdict && tf.verdict !== "ALL" && tf.verdict !== "非正式研发参考") return false;
+      if (tf.status && tf.status !== "ALL" && tf.status !== "探索免冻结" && tf.status !== "非正式研发参考") return false;
+      if (tf.q && !`${r.taskId} ${r.flowId} ${r.taskName} ${r.objectName} ${r.datasetName}`.toLowerCase().includes(tf.q.toLowerCase())) return false;
+      return true;
+    });
+    const combinedRows = [
+      ...visExploreRuns.map((run) => ({ kind: "explore_run", run })),
+      ...visTasks.map((task) => ({ kind: "task", task }))
+    ];
+    const totalAllAuthorized = totalAuthorized.length + ssAllRuns.length;
     const hasActiveFilter = Boolean((tf.tier && tf.tier !== "ALL") || (tf.objType && tf.objType !== "ALL") || (tf.exec && tf.exec !== "ALL") || (tf.planStatus && tf.planStatus !== "ALL") || (tf.verdict && tf.verdict !== "ALL") || (tf.status && tf.status !== "ALL") || (tf.q || "").trim());
     const pageSize = 10;
-    const totalPages = Math.max(1, Math.ceil(visTasks.length / pageSize));
+    const totalPages = Math.max(1, Math.ceil(combinedRows.length / pageSize));
     const curPage = Math.min(Math.max(1, Number(tf.page || 1)), totalPages);
     tf.page = curPage;
-    const pageTasks = visTasks.slice((curPage - 1) * pageSize, curPage * pageSize);
+    const pageRows = combinedRows.slice((curPage - 1) * pageSize, curPage * pageSize);
     const hiddenByRevoke = state.tasks.filter((t) => isTaskRevoked(t.id)).length;
-    const emptyKind = state.tasks.length === 0 ? "zero_assets" : (totalAuthorized.length === 0 ? "no_permission" : "no_match");
+    const emptyKind = state.tasks.length === 0 && ssAllRuns.length === 0 ? "zero_assets" : (totalAllAuthorized === 0 ? "no_permission" : "no_match");
     return `
       ${hiddenByRevoke ? `<div class="alert alert-info"><div><strong>可见范围说明：</strong>有 ${hiddenByRevoke} 项任务的访问权限已撤销，已按最小可见原则从当前列表中隐藏。</div></div>` : ""}
-      ${window.AI_EVAL_SELF_SERVICE ? window.AI_EVAL_SELF_SERVICE.renderExploreRunsStrip() : ""}
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">评测任务台账（<span id="task-filter-count">${visTasks.length} / ${totalAuthorized.length}</span>）</h2>
-            <div class="muted">统一“Agent 评测（自主 Agent／工作流 Agent）”与“模型评测”入口；方案、运行、清理与质量结论四态分离。</div>
+            <h2 class="card-title">评测任务台账（<span id="task-filter-count">${combinedRows.length} / ${totalAllAuthorized}</span>）</h2>
+            <div class="muted">统一收敛探索快跑（2 步发起 · 正文直显）与正式／专项评测任务；方案、运行、清理与质量结论四态分离。</div>
           </div>
         </div>
         <div class="asset-filter-bar task-filter-bar" role="search" aria-label="评测任务筛选栏">
@@ -10422,7 +10443,7 @@
             <input type="text" id="task-filter-q" value="${esc(tf.q || "")}" placeholder="搜索任务编号 / 名称 / 需求号 / 对象" />
           </label>
           <button type="button" class="btn btn-secondary btn-sm af-reset" id="btn-task-filter-reset" ${hasActiveFilter ? "" : "disabled"}>清空</button>
-          <span class="muted af-count" id="task-page-info">第 ${curPage}/${totalPages} 页 · 共 ${visTasks.length} 条</span>
+          <span class="muted af-count" id="task-page-info">第 ${curPage}/${totalPages} 页 · 共 ${combinedRows.length} 条</span>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -10430,7 +10451,39 @@
               <tr><th>任务与被测对象</th><th>档位 / 需求号</th><th>方案态</th><th>运行态</th><th>质量结论</th><th>业务验收</th><th>操作</th></tr>
             </thead>
             <tbody>
-              ${pageTasks.length ? pageTasks.map((t) => {
+              ${pageRows.length ? pageRows.map((row) => {
+                if (row.kind === "explore_run") {
+                  const r = row.run;
+                  const runLabel = r.terminalStatus === "COMPLETED" ? "已完成" : r.terminalStatus === "CANCELLED" ? "已中止" : r.terminalStatus === "CANCEL_REQUESTED" ? "停止中 (202)" : "运行中";
+                  const runTone = r.terminalStatus === "COMPLETED" ? "success" : r.terminalStatus === "CANCELLED" ? "warning" : "info";
+                  return `
+                    <tr data-ss-unified-run="${esc(r.flowId)}">
+                      <td>
+                        <strong style="cursor:pointer;" data-ss-open-run="${esc(r.flowId)}">${esc(r.taskName)}</strong>
+                        <div class="muted mono">${esc(r.taskId)} · ${esc(r.flowId)} · ${esc(r.objectName)} (${esc(r.objectVersion)})</div>
+                        <div class="badge-group" style="margin-top:4px;">
+                          ${badgeHtml("Agent 评测", "primary")}
+                          ${badgeHtml("在线评测", "info")}
+                          ${badgeHtml(`正文直显 · ${r.sampleTotal} 条`, "neutral")}
+                        </div>
+                      </td>
+                      <td class="col-nowrap">
+                        <span class="ss-badge-explore">探索快跑 · EXPLORE_ONLY</span>
+                        <div class="muted" style="margin-top:2px;">${esc(r.datasetName)}</div>
+                      </td>
+                      <td class="col-nowrap">${badgeHtml("探索免冻结", "info")}</td>
+                      <td class="col-nowrap">${badgeHtml(runLabel, runTone)}</td>
+                      <td class="col-nowrap">${badgeHtml("非正式研发参考", "neutral")}</td>
+                      <td class="col-nowrap"><span class="muted">免验收</span></td>
+                      <td class="col-actions col-nowrap">
+                        <div class="tools" style="margin:0;">
+                          <button type="button" class="btn btn-primary btn-sm" data-ss-open-run="${esc(r.flowId)}">查看正文结果 ↗</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }
+                const t = row.task;
                 const o = getObject(t.objectId);
                 const grp = objectFrontGroup(o);
                 const exInfo = execModeSimple(t);
@@ -10471,7 +10524,7 @@
                   ? `<h4>尚无评测任务（零预置资产冷启动）</h4><p>当前项目尚未创建任何评测任务。您可以直接发起首次评测任务，系统将在向导中按步骤引导补齐被测对象、数据/用例与标准。</p><div class="empty-guide-actions"><button type="button" class="btn btn-primary btn-sm" id="empty-new-formal" ${role.id !== "eval_owner" ? "disabled" : ""}>+ 新建首次正式评测</button><button type="button" class="btn btn-secondary btn-sm" id="empty-new-explore">发起首次探索快跑</button></div>`
                   : emptyKind === "no_permission"
                     ? `<h4>当前身份无可见评测任务（权限范围隔离）</h4><p>您当前身份「${esc(role.name)}（${esc(role.title)}）」暂无获授权查看的评测任务，受限任务已隐藏。如需访问请向平台管理员申请授权。</p>`
-                    : `<h4>筛选条件下无匹配任务</h4><p>当前档位、方案状态、质量结论或关键词组合未匹配到任务（总计 ${totalAuthorized.length} 条有权查看任务）。</p><button type="button" class="btn btn-secondary btn-sm" id="empty-reset-task-filter">清空筛选条件</button>`}
+                    : `<h4>筛选条件下无匹配任务</h4><p>当前档位、方案状态、质量结论或关键词组合未匹配到任务（总计 ${totalAllAuthorized} 条有权查看任务）。</p><button type="button" class="btn btn-secondary btn-sm" id="empty-reset-task-filter">清空筛选条件</button>`}
               </div></td></tr>`}
             </tbody>
           </table>
@@ -11070,11 +11123,11 @@
             </div>
             ${askAiBtn("数据集与用例集如何组合")}
           </div>
-          ${window.AI_EVAL_SELF_SERVICE ? window.AI_EVAL_SELF_SERVICE.renderPlanSourcesPicker(t, filteredDatasets, canEditTask) : ""}
           <div class="form-grid">
             <div class="form-field">
-              <label for="wiz-dataset">1. 输入数据集（可单选或选「不使用」）</label>
-              <select id="wiz-dataset" aria-invalid="${!t.datasetId && !t.caseSetId}" ${!canEditTask ? "disabled" : ""}>
+              <label for="ss-plan-source-search">1. 输入数据集（可视化搜索选源 · 可选「不使用」）</label>
+              ${window.AI_EVAL_SELF_SERVICE ? window.AI_EVAL_SELF_SERVICE.renderPlanSourcesPicker(t, filteredDatasets, canEditTask) : ""}
+              <select id="wiz-dataset" class="${window.AI_EVAL_SELF_SERVICE ? "sr-only" : ""}" ${window.AI_EVAL_SELF_SERVICE ? 'tabindex="-1" aria-hidden="true"' : ""} aria-invalid="${!t.datasetId && !t.caseSetId}" ${!canEditTask ? "disabled" : ""}>
                 <option value="" ${!t.datasetId ? "selected" : ""}>不使用（仅评另一项）</option>
                 ${filteredDatasets.map((d) => datasetOption(d, t.datasetId)).join("")}
               </select>
@@ -11116,7 +11169,6 @@
               </div>
             ` : ""}
             ${gateForm(t)}
-            ${!isFrozen ? button("补齐数据集", "editData") : ""}
             <div class="form-field" style="margin-bottom:0;">
               <label for="wiz-rule">业务验收条件摘要（修改将触发业务负责人重新确认）</label>
               <input type="text" id="wiz-rule" value="${esc(t.acceptanceRule)}" ${!canEditTask ? "disabled" : ""} />
@@ -13204,8 +13256,17 @@
       toast(`已无损返回任务第${targetStep === 1 ? "①" : "②"}步（${id}），原草稿与手填值已完整保留。`);
     };
     // Overview
+    const openExploreEntry = () => {
+      const role = getRoleObj();
+      if (role.id === "reviewer" || role.id === "reviewer2") {
+        audit(`越权新建探索快跑任务（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
+        return toast("独立评审员仅负责盲评工作，无法发起评测任务。");
+      }
+      if (window.AI_EVAL_SELF_SERVICE) return window.AI_EVAL_SELF_SERVICE.openTwoStepExploreModal(selfServiceHost());
+      return startNewTask("explore");
+    };
     const ovNew = document.getElementById("ov-new-task"); if (ovNew) ovNew.onclick = () => startNewTask("formal");
-    const ovExp = document.getElementById("ov-go-explore"); if (ovExp) ovExp.onclick = () => startNewTask("explore");
+    const ovExp = document.getElementById("ov-go-explore"); if (ovExp) ovExp.onclick = openExploreEntry;
     const ovAll = document.getElementById("ov-all-tasks") || document.getElementById("ov-jump-tasks");
     if (ovAll) ovAll.onclick = () => { state.topModule = "eval"; state.evalTab = "tasks"; render(); };
     const ovSwBiz = document.getElementById("ov-switch-biz"); if (ovSwBiz) ovSwBiz.onclick = () => { state.currentRole = "biz_owner"; render(); };
@@ -13275,7 +13336,7 @@
     main.querySelectorAll("[data-use-suite]").forEach((b) => { b.onclick = () => startNewTask("formal", b.dataset.useSuite); });
     // Eval Center Actions & Task list filters/clone/delete
     const btnNF = document.getElementById("btn-new-formal"); if (btnNF) btnNF.onclick = () => startNewTask("formal");
-    const btnNE = document.getElementById("btn-new-explore"); if (btnNE) btnNE.onclick = () => startNewTask("explore");
+    const btnNE = document.getElementById("btn-new-explore"); if (btnNE) btnNE.onclick = openExploreEntry;
     const tfObjType = document.getElementById("task-filter-objtype"); if (tfObjType) tfObjType.onchange = (e) => { state.taskFilters.objType = e.target.value; state.taskFilters.page = 1; render(); };
     const tfExec = document.getElementById("task-filter-exec"); if (tfExec) tfExec.onchange = (e) => { state.taskFilters.exec = e.target.value; state.taskFilters.page = 1; render(); };
     const tfTier = document.getElementById("task-filter-tier"); if (tfTier) tfTier.onchange = (e) => { state.taskFilters.tier = e.target.value; state.taskFilters.page = 1; render(); };
@@ -13287,7 +13348,7 @@
     const tfReset = document.getElementById("btn-task-filter-reset"); if (tfReset) tfReset.onclick = resetTaskFilters;
     const emptyReset = document.getElementById("empty-reset-task-filter"); if (emptyReset) emptyReset.onclick = resetTaskFilters;
     const emptyFormal = document.getElementById("empty-new-formal"); if (emptyFormal) emptyFormal.onclick = () => startNewTask("formal");
-    const emptyExplore = document.getElementById("empty-new-explore"); if (emptyExplore) emptyExplore.onclick = () => startNewTask("explore");
+    const emptyExplore = document.getElementById("empty-new-explore"); if (emptyExplore) emptyExplore.onclick = openExploreEntry;
     const pagePrev = document.getElementById("task-page-prev"); if (pagePrev) pagePrev.onclick = () => { state.taskFilters.page = Math.max(1, (state.taskFilters.page || 1) - 1); render(); };
     const pageNext = document.getElementById("task-page-next"); if (pageNext) pageNext.onclick = () => { state.taskFilters.page = (state.taskFilters.page || 1) + 1; render(); };
     main.querySelectorAll("[data-delete-task]").forEach((b) => {
@@ -14504,7 +14565,7 @@
     if (window.AI_EVAL_SELF_SERVICE) {
       const ssHost = selfServiceHost();
       const btnQC = document.getElementById("btn-v14-open-quick-connect");
-      if (btnQC) btnQC.onclick = () => { window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(true); render(); };
+      if (btnQC) btnQC.onclick = () => { window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(true, "EXPLORE"); render(); };
       if (state.topModule === "assets" && state.assetCat === "objects" && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
         window.AI_EVAL_SELF_SERVICE.bindQuickConnectEvents(ssHost);
       }
@@ -14513,8 +14574,6 @@
       main.querySelectorAll("[data-v14-promote-ds]").forEach((b) => {
         b.onclick = () => toast("送审发布为正式版（PUBLISHED）须进入双人确认流程，不绕过双签门禁。");
       });
-      const btn2Step = document.getElementById("ss-btn-open-2step-from-tasks");
-      if (btn2Step) btn2Step.onclick = () => window.AI_EVAL_SELF_SERVICE.openTwoStepExploreModal(ssHost);
       main.querySelectorAll("[data-ss-open-run]").forEach((b) => {
         b.onclick = () => {
           window.AI_EVAL_SELF_SERVICE.setActiveExploreRunId(b.getAttribute("data-ss-open-run"));
