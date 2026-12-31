@@ -8,6 +8,8 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 test("AIEV-432 / AIEV-429 V1.2：全链路「3 分钟自助开测」原型、主 PRD 差异草案与规格完整且洁净", () => {
   const files = [
+    "dist/aiev94-v1.4/explore-self-service.css",
+    "dist/aiev94-v1.4/explore-self-service.js",
     "dist/explore-self-service-v1.2/tokens.css",
     "dist/explore-self-service-v1.2/app.css",
     "dist/explore-self-service-v1.2/index.html",
@@ -26,17 +28,29 @@ test("AIEV-432 / AIEV-429 V1.2：全链路「3 分钟自助开测」原型、主
     assert.ok(!text.includes("&amp;amp;"), `${rel} 不得包含重复转义 &amp;amp;`);
   }
 
-  // 严格零 #hex 硬编码门禁（仅 tokens.css :root 允许定义基础色值）
+  // 严格零 #hex 硬编码门禁（仅 tokens.css 与 explore-self-service.css 的 :root 允许定义基础色值）
   const hexColorRe = /#[0-9a-fA-F]{3,8}\b/g;
   for (const rel of [
     "dist/explore-self-service-v1.2/app.css",
     "dist/explore-self-service-v1.2/index.html",
     "dist/explore-self-service-v1.2/app.js",
+    "dist/aiev94-v1.4/explore-self-service.js",
   ]) {
     const src = read(rel);
     const matches = src.match(hexColorRe);
     assert.equal(matches, null, `${rel} 不得包含字面量 #hex 硬编码：${matches}`);
   }
+  const fusedCssNoRoot = read("dist/aiev94-v1.4/explore-self-service.css").replace(/:root\s*\{[\s\S]*?\}/, "");
+  assert.equal(fusedCssNoRoot.match(hexColorRe), null, "explore-self-service.css 组件规则不得包含 #hex 硬编码");
+
+  // 主 UI/UX 双入口融合校验（保留右侧 #ai-sidebar 与居中 #modal-root，无右侧滑出抽屉打架）
+  assert.ok(read("dist/aiev94-v1.4/index.html").includes("./explore-self-service.js"), "dist/aiev94-v1.4/index.html 须加载 explore-self-service.js");
+  assert.ok(read("dist/index.html").includes("./aiev94-v1.4/explore-self-service.js"), "dist/index.html 须加载 explore-self-service.js");
+  const v14App = read("dist/aiev94-v1.4/app.js");
+  assert.ok(v14App.includes("btn-v14-open-quick-connect"), "资产 -> 被测对象缺少快速接入入口");
+  assert.ok(v14App.includes("btn-v14-quick-dataset"), "资产 -> 数据集缺少 1 分钟快捷建集入口");
+  assert.ok(v14App.includes("renderPlanSourcesPicker"), "任务向导第②步缺少 PlanSources 可视化选源器");
+  assert.ok(v14App.includes("P15-EGRESS"), "平台管理 -> 运行保障与审计缺少 SECURITY_ADMIN 安全出口策略子页签");
 
   // 严格 V1.8 左栏 4+3 结构
   const html = read("dist/explore-self-service-v1.2/index.html");

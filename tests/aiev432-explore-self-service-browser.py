@@ -316,22 +316,83 @@ with sync_playwright() as pw:
             page.set_viewport_size({"width": vp, "height": 900})
             assert_no_overflow(page, f"{route}({role})", vp)
 
-    # 12. Verify non-invasive entry in V1.4-R1 P15-UI-01
+    # 12. Verify FUSED V1.4-R1 main UI/UX integration + AI Sidebar (#ai-sidebar) coexistence at 1440px & 1280px!
+    def assert_no_ai_overlap(selector, label, vp):
+        res = page.evaluate("""(sel) => {
+          const ai = document.getElementById('ai-sidebar');
+          const el = document.querySelector(sel);
+          if (!ai || ai.classList.contains('hidden')) return { ok: false, reason: 'ai-sidebar not visible' };
+          if (!el) return { ok: false, reason: sel + ' not found' };
+          const ar = ai.getBoundingClientRect();
+          const er = el.getBoundingClientRect();
+          const overlap = er.right > ar.left + 1;
+          return { ok: !overlap, aiLeft: ar.left, elRight: er.right, width: er.width };
+        }""", selector)
+        assert res["ok"], f"AI sidebar overlap on {label} at {vp}px: {res}"
+
+    for vp in [1440, 1280]:
+        page.set_viewport_size({"width": vp, "height": 900})
+        page.goto(V14_URL + "#/assets/data/datasets", wait_until="load")
+        # Open right-side ✦ AI 助手 (#ai-sidebar)
+        if page.locator("#ai-sidebar.hidden").count() > 0:
+            page.click("#btn-ai-toggle")
+        page.wait_for_selector("#ai-sidebar:not(.hidden)", timeout=3000)
+
+        # Verify P01 keeps 5 categories and ZERO PlanSources inside P01 Datasets
+        assert page.locator('[data-asset-cat]').count() == 5, "P01 must retain 5 asset categories"
+        assert page.locator("#ss-plan-sources-card").count() == 0, "PlanSources must NOT appear inside P01 Assets"
+        assert_no_overflow(page, f"V14-Datasets-AI-Open", vp)
+
+        # Scenario 1: 1-Minute Quick Dataset Centered Modal (#modal-root) with #ai-sidebar open
+        page.click("#btn-v14-quick-dataset")
+        page.wait_for_selector("#ss-qd-save", timeout=3000)
+        assert_no_ai_overlap("#modal-card", "V14-QuickDatasetModal", vp)
+        assert_no_overflow(page, f"V14-QuickDatasetModal-AI-Open", vp)
+        page.click("#ss-qd-save")
+        assert "EXPLORE_READY" in page.locator("#main-content").inner_text()
+
+        # Scenario 2: P02 Quick Connect inside 资产 -> 被测对象 + 2-Step Explore Centered Modal with #ai-sidebar open
+        page.goto(V14_URL + "#/assets/objects/connect", wait_until="load")
+        page.wait_for_selector("#ss-quick-connect-root", timeout=3000)
+        assert_no_ai_overlap("#ss-quick-connect-root", "V14-QuickConnect", vp)
+        assert_no_overflow(page, f"V14-QuickConnect-AI-Open", vp)
+        page.click("#ss-btn-run-probe")
+        page.wait_for_function("() => !document.getElementById('ss-btn-launch-explore').disabled", timeout=3000)
+        page.click("#ss-btn-launch-explore")
+        page.wait_for_selector("#ss-exp-submit", timeout=3000)
+        assert_no_ai_overlap("#modal-card", "V14-TwoStepExploreModal", vp)
+        assert_no_overflow(page, f"V14-TwoStepExploreModal-AI-Open", vp)
+        page.click('[data-ss-exp-ds="DS-EXP-LONG-68"]')
+        page.click("#ss-exp-submit")
+
+        # Scenario 3: Explore Result Page Inline Evidence Expansion & Centered Evidence Modal with #ai-sidebar open
+        page.wait_for_selector("#ss-result-table-card", timeout=3000)
+        page.wait_for_selector("#ss-inline-evidence-row", timeout=3000)
+        assert_no_ai_overlap("#ss-result-table-card", "V14-ExploreResultInline", vp)
+        assert_no_overflow(page, f"V14-ExploreResult-AI-Open", vp)
+        page.locator('[data-ss-modal-seq="1"]').click()
+        page.wait_for_selector("#modal-card", timeout=3000)
+        assert_no_ai_overlap("#modal-card", "V14-ExploreEvidenceModal", vp)
+        page.click("#m-ok")
+
+        # Scenario 4: PlanSources properly placed inside Task Wizard Step 2
+        page.goto(V14_URL + "#/eval/tasks/TASK-2026-002/step/2", wait_until="load")
+        page.wait_for_selector("#ss-plan-sources-card", timeout=5000)
+        assert_no_ai_overlap("#ss-plan-sources-card", "V14-TaskWizardStep2-PlanSources", vp)
+        assert_no_overflow(page, f"V14-TaskWizardStep2-AI-Open", vp)
+
+    # Scenario 5: P15 Security Egress exclusive to admin (SECURITY_ADMIN) inside V1.4 Admin -> Ops
     page.set_viewport_size({"width": 1280, "height": 900})
-    page.goto(V14_URL, wait_until="load")
-    page.evaluate("""() => {
-      const findBtn = (txt) => Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes(txt));
-      const b1 = findBtn('平台管理'); if (b1) b1.click();
-    }""")
-    page.evaluate("""() => {
-      const findBtn = (txt) => Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes(txt));
-      const b2 = findBtn('运行保障与审计'); if (b2) b2.click();
-    }""")
-    page.evaluate("""() => {
-      const findBtn = (txt) => Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === txt);
-      const b3 = findBtn('资源与接入总览'); if (b3) b3.click();
-    }""")
+    page.goto(V14_URL + "#/admin/ops/P15-UI-01", wait_until="load")
     page.wait_for_selector("#aiev432-explore-v12-banner", timeout=5000)
+    assert page.locator('[data-admin-sub="P15-EGRESS"]').count() == 0, "Non-admin must NOT see P15-EGRESS pill"
+    page.select_option("#role-select", "admin")
+    assert page.locator('[data-admin-sub="P15-EGRESS"]').count() == 1, "Admin MUST see P15-EGRESS pill"
+    page.click('[data-admin-sub="P15-EGRESS"]')
+    page.wait_for_selector("#ss-btn-add-wl", timeout=3000)
+    page.select_option("#role-select", "eval_owner")
+    assert page.locator('[data-admin-sub="P15-EGRESS"]').count() == 0, "0ms downgrade must hide P15-EGRESS pill"
+    assert page.locator("#v14-ops-egress-403").is_visible(), "0ms downgrade must show 403 notice"
 
     browser.close()
 
@@ -339,6 +400,7 @@ assert len(console_errors) == 0, f"Console errors: {console_errors}"
 assert len(page_errors) == 0, f"Page errors: {page_errors}"
 print(json.dumps({
     "status": "PASS",
+    "fused_v14_ai_sidebar_verified": [1440, 1280],
     "r2_defects_verified": ["REV-432-01", "REV-432-02", "REV-432-03", "REV-432-04", "REV-432-05", "REV-432-06"],
     "viewports_verified": VIEWPORTS,
     "routes_verified": len(routes),

@@ -2919,11 +2919,12 @@
         const expBase = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         return wrapSixState("P15-UI-01", "资源与接入总览", "B1/B2", "FR-P15-02/03 / AC-11", {}, `
           <div class="alert alert-info" id="aiev432-explore-v12-banner" style="margin-bottom:12px;">
-            <div><strong>AIEV-429 / AIEV-432「3 分钟自助开测」V1.2 增量交互原型（待复验与终审）：</strong>严格保持左栏 <code>4+3</code> 与 89 页骨架不变，增量覆盖 P02 单页左配右测、P01 1 分钟快捷建集（<code>EXPLORE_READY</code>）、P04/P08 探索结果直显页及本模块 <code>SECURITY_ADMIN</code> 专属安全出口策略与一键补齐默认底座子 Tab。</div>
+            <div><strong>AIEV-429 / AIEV-432「3 分钟自助开测」V1.2 已融合进主 UI/UX：</strong>严格保持左栏 <code>4+3</code>、89 页骨架、P01 5 大资产目录与右侧 340px <code>✦ AI 助手</code> 零冲突（全部创建/发起改用居中模态框、探索样本证据支持主工作区行内展开）。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <a class="btn btn-primary btn-sm" href="${expBase}/explore-self-service-v1.2/index.html#/objects/connect" target="_blank" rel="noopener">打开 P02 单页左配右测原型 ↗</a>
-              <a class="btn btn-secondary btn-sm" href="${expBase}/explore-self-service-v1.2/index.html#/operations?tab=egress" target="_blank" rel="noopener">打开 P15 安全出口策略子 Tab 原型 ↗</a>
-              <a class="btn btn-secondary btn-sm" href="${expBase}/explore-self-service-v1.2/index.html#/tasks/TASK-EXP-2026-01/explore-runs/FLOW-EXP-001" target="_blank" rel="noopener">打开 P04/P08 探索结果直显页 ↗</a>
+              <a class="btn btn-primary btn-sm" href="#/assets/objects/connect">主界面打开：P02 左配右测接入 →</a>
+              <a class="btn btn-secondary btn-sm" href="#/eval/explore-runs/FLOW-EXP-001">主界面打开：探索结果直显页 →</a>
+              <a class="btn btn-secondary btn-sm" href="#/admin/ops/egress">主界面打开：安全出口策略（管理员）→</a>
+              <a class="btn btn-secondary btn-sm" href="${expBase}/explore-self-service-v1.2/index.html#/objects/connect" target="_blank" rel="noopener">独立聚焦参照页 ↗</a>
             </div>
           </div>
           <div class="card">

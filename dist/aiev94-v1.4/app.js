@@ -4979,6 +4979,7 @@
   function renderAiSidebar() {
     const sb = document.getElementById("ai-sidebar");
     sb.classList.toggle("hidden", !state.aiSidebarOpen);
+    document.body.classList.toggle("ai-sidebar-open", Boolean(state.aiSidebarOpen));
     const body = document.getElementById("ai-sidebar-body");
     if (!state.aiEnabled) {
       body.innerHTML = `
@@ -7093,6 +7094,7 @@
             <div class="muted">新建数据集支持去强绑定与高频合规属性默认折叠；草稿须经双人确认发布后才可被正式与专项任务绑定。</div>
           </div>
           <div class="header-actions">
+            ${writer() ? `<button type="button" class="btn ss-btn-explore btn-sm" id="btn-v14-quick-dataset">+ 1 分钟快捷建集（EXPLORE_READY）</button>` : ""}
             ${button("+ 批量导入／映射数据集","btn-open-ds-import-2",writer()?"":"需写权限",true)}
           </div>
         </div>
@@ -7119,13 +7121,13 @@
                       </div>
                     </td>
                     <td class="mono col-nowrap">${esc(x.hash)} <button class="text-btn" data-copy="${esc(x.hash)}">复制</button></td>
-                    <td class="col-nowrap">${badgeHtml(x.status,statusTone(x.status))}</td>
+                    <td class="col-nowrap">${x.exploreTierOnly ? `<span class="ss-badge-explore">EXPLORE_READY · 探索非正式</span>` : badgeHtml(x.status === "已发布" ? "PUBLISHED · 双签正式" : x.status,statusTone(x.status))}</td>
                     <td class="col-actions">
                       <div class="tools" style="margin:0;">
                         ${button("查看详情","dataset"+i)}
                         ${versionButton(x)}
                         ${historyBtn(x)}
-                        ${!published(x)?button("双人确认与发布","dsSign"+i,"",true):""}
+                        ${x.exploreTierOnly ? `<button type="button" class="btn btn-secondary btn-sm" data-v14-promote-ds="${esc(x.id)}">送审转正式</button>` : (!published(x)?button("双人确认与发布","dsSign"+i,"",true):"")}
                       </div>
                     </td>
                   </tr>
@@ -8073,7 +8075,20 @@
     }
   }
   // A-04 & A-09 & B-04 & R-01: Restore cd06fa0 Objects page (domain isolation alert, colored badges, enterprise Agent count excluding RAG) + <=3 required registration form with collapsible access config!
+  function selfServiceHost() {
+    return {
+      getState: () => state,
+      getRole: getRoleObj,
+      openModal,
+      closeModal,
+      render,
+      toast
+    };
+  }
   function renderObjectsInner(){
+    if (window.AI_EVAL_SELF_SERVICE && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
+      return window.AI_EVAL_SELF_SERVICE.renderQuickConnectWorkbench(selfServiceHost());
+    }
     const role=getRoleObj(), visible=getVisibleObjects(), hiddenCount=state.objects.length-visible.length;
     return `
       ${hiddenCount>0 ? `
@@ -8087,7 +8102,10 @@
             <h2 class="card-title">已登记被测对象（${visible.length}）</h2>
             <div class="muted">前台统一收口为「模型评测 / Agent 评测（工作流型 · 自主规划型 · 混合应用）」，底层保持既有分类与专业指标口径不变。</div>
           </div>
-          ${button("+ 登记新被测对象","btn-add-object",writer()||roleIs("sys_tech")?"":"需登记职责",true)}
+          <div class="header-actions">
+            <button type="button" class="btn ss-btn-explore btn-sm" id="btn-v14-open-quick-connect">⚡ 快速接入被测对象（左配右测）</button>
+            ${button("+ 登记新被测对象","btn-add-object",writer()||roleIs("sys_tech")?"":"需登记职责",true)}
+          </div>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -8591,7 +8609,13 @@
       leave(()=>{
         closeModal();
         const hadDeepLinkErr = Boolean(state.deepLinkError);
-        state.currentRole=id;state.savedImportDraft=null;state.aiSidebarOpen=false;state.filters={};by("toast-root").replaceChildren();by("notif-panel").classList.add("hidden");
+        state.currentRole=id;state.savedImportDraft=null;state.aiSidebarOpen=false;state.filters={};closeModal();by("toast-root").replaceChildren();by("notif-panel").classList.add("hidden");
+        if (window.AI_EVAL_SELF_SERVICE && state.adminSub && state.adminSub.ops === "P15-EGRESS" && id !== "admin") {
+          state.adminSub.ops = "P15-UI-06";
+          window.AI_EVAL_SELF_SERVICE.setOpsForbiddenNotice("0ms 切角安全清理：已从平台管理员（SECURITY_ADMIN）切至低权限角色，立即隐藏「安全出口策略」子页签并回退无敏视图。");
+        } else if (window.AI_EVAL_SELF_SERVICE) {
+          window.AI_EVAL_SELF_SERVICE.setOpsForbiddenNotice("");
+        }
         if (hadDeepLinkErr && location.hash) applyRouteFromHash(location.hash);
         render();
       });
@@ -10342,6 +10366,7 @@
     const emptyKind = state.tasks.length === 0 ? "zero_assets" : (totalAuthorized.length === 0 ? "no_permission" : "no_match");
     return `
       ${hiddenByRevoke ? `<div class="alert alert-info"><div><strong>可见范围说明：</strong>有 ${hiddenByRevoke} 项任务的访问权限已撤销，已按最小可见原则从当前列表中隐藏。</div></div>` : ""}
+      ${window.AI_EVAL_SELF_SERVICE ? window.AI_EVAL_SELF_SERVICE.renderExploreRunsStrip() : ""}
       <div class="card">
         <div class="card-header">
           <div>
@@ -11045,6 +11070,7 @@
             </div>
             ${askAiBtn("数据集与用例集如何组合")}
           </div>
+          ${window.AI_EVAL_SELF_SERVICE ? window.AI_EVAL_SELF_SERVICE.renderPlanSourcesPicker(t, filteredDatasets, canEditTask) : ""}
           <div class="form-grid">
             <div class="form-field">
               <label for="wiz-dataset">1. 输入数据集（可单选或选「不使用」）</label>
@@ -12116,9 +12142,17 @@
         { k: "P15-UI-04", label: "沙箱与租约" },
         { k: "P15-UI-05", label: "监控与告警" },
         { k: "P15-UI-07", label: "备份恢复演练" },
+        ...(role.id === "admin" ? [{ k: "P15-EGRESS", label: "安全出口策略（SECURITY_ADMIN）" }] : []),
       ],
     };
-    const curSub = (state.adminSub && state.adminSub[state.adminTab]) || subPages[state.adminTab][0].k;
+    let curSub = (state.adminSub && state.adminSub[state.adminTab]) || subPages[state.adminTab][0].k;
+    if (state.adminTab === "ops" && curSub === "P15-EGRESS" && role.id !== "admin") {
+      curSub = "P15-UI-06";
+      if (state.adminSub) state.adminSub.ops = "P15-UI-06";
+      if (window.AI_EVAL_SELF_SERVICE) {
+        window.AI_EVAL_SELF_SERVICE.setOpsForbiddenNotice("403 PERMISSION_DENIED：安全出口策略（SECURITY_ADMIN 专属）对当前角色已隐藏并回退至无敏视图。");
+      }
+    }
     let inner = "";
     if (state.adminTab === "permissions" && curSub === "P13-UI-04") {
       const migMsg = window.AI_EVAL_EXT_MODULE?.getState()?.p13MigPreview;
@@ -12404,13 +12438,17 @@
           </div>
         </div>
       `;
+    } else if (state.adminTab === "ops" && curSub === "P15-EGRESS" && window.AI_EVAL_SELF_SERVICE) {
+      inner = window.AI_EVAL_SELF_SERVICE.renderAdminEgressTab(selfServiceHost());
     } else {
       inner = window.AI_EVAL_EXT_MODULE.renderPage(curSub, extCtx());
     }
+    const opsNotice = state.adminTab === "ops" && window.AI_EVAL_SELF_SERVICE ? window.AI_EVAL_SELF_SERVICE.getOpsForbiddenNotice() : "";
     return `
       <div class="page-header"><div><div class="breadcrumb">平台管理</div><h1 class="page-title">平台管理</h1></div></div>
       <div class="module-tabs">${tabs.map((t) => `<button class="module-tab ${state.adminTab === t.k ? "active" : ""}" data-admin-tab="${t.k}">${esc(t.label)}</button>`).join("")}</div>
       <div class="sub-pills">${subPages[state.adminTab].map((p) => `<button class="sub-pill ${curSub === p.k ? "active" : ""}" data-admin-sub="${p.k}">${esc(p.label)}</button>`).join("")}</div>
+      ${opsNotice ? `<div class="alert alert-danger" id="v14-ops-egress-403" style="margin-bottom:10px;"><div><strong>${esc(opsNotice)}</strong></div></div>` : ""}
       ${inner}
     `;
   }
@@ -14229,6 +14267,9 @@
   let _suppressHashSync = false;
   let _lastValidHash = "";
   function buildCurrentHash() {
+    if (state.topModule === "eval" && state.evalTab === "tasks" && window.AI_EVAL_SELF_SERVICE && window.AI_EVAL_SELF_SERVICE.getActiveExploreRunId()) {
+      return `#/eval/explore-runs/${encodeURIComponent(window.AI_EVAL_SELF_SERVICE.getActiveExploreRunId())}`;
+    }
     if (state.topModule === "eval" && state.evalTab === "tasks" && state.isCreatingDraft && state.draftForm) {
       return `#/eval/tasks/new/step/${state.wizardStep || 1}`;
     }
@@ -14243,12 +14284,20 @@
       if (state.evalTab === "runs") return `#/eval/runs/${state.runsSub || "global"}`;
       return `#/eval/${state.evalTab || "tasks"}`;
     }
-    if (state.topModule === "assets") return `#/assets/${state.assetCat || "cases"}/${state.assetSub || "casesets"}`;
+    if (state.topModule === "assets") {
+      if (state.assetCat === "objects" && window.AI_EVAL_SELF_SERVICE && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
+        return "#/assets/objects/connect";
+      }
+      return `#/assets/${state.assetCat || "cases"}/${state.assetSub || "casesets"}`;
+    }
     if (state.topModule === "quality") {
       if (state.qualityTab === "specialists") return `#/quality/specialists/${state.specSub || "P03-UI-01"}`;
       return `#/quality/${state.qualityTab || "compare"}/${state.qualitySub?.[state.qualityTab || "compare"] || ""}`;
     }
-    if (state.topModule === "admin") return `#/admin/${state.adminTab || "permissions"}/${state.adminSub?.[state.adminTab || "permissions"] || ""}`;
+    if (state.topModule === "admin") {
+      if (state.adminTab === "ops" && state.adminSub && state.adminSub.ops === "P15-EGRESS") return "#/admin/ops/egress";
+      return `#/admin/${state.adminTab || "permissions"}/${state.adminSub?.[state.adminTab || "permissions"] || ""}`;
+    }
     if (state.topModule === "roadmap") return "#/roadmap";
     return state.overviewTab === "collab" ? "#/overview/collab" : "#/overview";
   }
@@ -14287,6 +14336,14 @@
     }
     if (parts[0] === "eval") {
       state.topModule = "eval";
+      if (parts[1] === "explore-runs" && parts[2] && window.AI_EVAL_SELF_SERVICE) {
+        state.evalTab = "tasks";
+        state.activeTaskId = null;
+        state.isCreatingDraft = false;
+        window.AI_EVAL_SELF_SERVICE.setActiveExploreRunId(parts[2]);
+        return true;
+      }
+      if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.setActiveExploreRunId(null);
       if (parts[1] === "tasks" && parts[2]) {
         const tid = parts[2];
         if (tid === "new") {
@@ -14358,7 +14415,12 @@
     if (parts[0] === "assets") {
       state.topModule = "assets";
       if (parts[1]) state.assetCat = parts[1];
-      if (parts[2]) state.assetSub = parts[2];
+      if (parts[1] === "objects" && parts[2] === "connect" && window.AI_EVAL_SELF_SERVICE) {
+        window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(true);
+      } else {
+        if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(false);
+        if (parts[2]) state.assetSub = parts[2];
+      }
       return true;
     }
     if (parts[0] === "quality") {
@@ -14376,7 +14438,11 @@
       state.topModule = "admin";
       state.adminOpen = true;
       if (parts[1]) state.adminTab = parts[1];
-      if (parts[2] && state.adminSub) state.adminSub[state.adminTab] = parts[2];
+      if (parts[1] === "ops" && (parts[2] === "egress" || parts[2] === "P15-EGRESS")) {
+        if (state.adminSub) state.adminSub.ops = "P15-EGRESS";
+      } else if (parts[2] && state.adminSub) {
+        state.adminSub[state.adminTab] = parts[2];
+      }
       return true;
     }
     state.deepLinkError = { code: "INVALID_ROUTE", title: "深链地址无效", detail: `无法识别路径 #/${clean}，请返回工作台或任务台账。` };
@@ -14416,7 +14482,13 @@
     }
     switch (state.topModule) {
       case "overview": main.innerHTML = coldBanner + renderOverview(); break;
-      case "eval": main.innerHTML = coldBanner + renderEvalModule(); break;
+      case "eval":
+        main.innerHTML = coldBanner + (
+          state.evalTab === "tasks" && window.AI_EVAL_SELF_SERVICE && window.AI_EVAL_SELF_SERVICE.getActiveExploreRunId()
+            ? window.AI_EVAL_SELF_SERVICE.renderExploreRunResultPage(selfServiceHost())
+            : renderEvalModule()
+        );
+        break;
       case "assets": main.innerHTML = coldBanner + renderAssetsModule(); break;
       case "quality": main.innerHTML = coldBanner + renderQualityModule(); break;
       case "admin": main.innerHTML = coldBanner + draftReturnBanner() + renderAdminModule(); break;
@@ -14429,6 +14501,37 @@
     }
     on("btn-banner-exit-cold", () => { backup = null; materials.clear(); closeModal(); state = createInitialState(); if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset(); render(); toast("已恢复默认演示数据。"); });
     bindViewEvents();bindWorkspace();
+    if (window.AI_EVAL_SELF_SERVICE) {
+      const ssHost = selfServiceHost();
+      const btnQC = document.getElementById("btn-v14-open-quick-connect");
+      if (btnQC) btnQC.onclick = () => { window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(true); render(); };
+      if (state.topModule === "assets" && state.assetCat === "objects" && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
+        window.AI_EVAL_SELF_SERVICE.bindQuickConnectEvents(ssHost);
+      }
+      const btnQD = document.getElementById("btn-v14-quick-dataset");
+      if (btnQD) btnQD.onclick = () => window.AI_EVAL_SELF_SERVICE.openQuickDatasetModal(ssHost);
+      main.querySelectorAll("[data-v14-promote-ds]").forEach((b) => {
+        b.onclick = () => toast("送审发布为正式版（PUBLISHED）须进入双人确认流程，不绕过双签门禁。");
+      });
+      const btn2Step = document.getElementById("ss-btn-open-2step-from-tasks");
+      if (btn2Step) btn2Step.onclick = () => window.AI_EVAL_SELF_SERVICE.openTwoStepExploreModal(ssHost);
+      main.querySelectorAll("[data-ss-open-run]").forEach((b) => {
+        b.onclick = () => {
+          window.AI_EVAL_SELF_SERVICE.setActiveExploreRunId(b.getAttribute("data-ss-open-run"));
+          render();
+        };
+      });
+      if (state.topModule === "eval" && state.evalTab === "tasks" && window.AI_EVAL_SELF_SERVICE.getActiveExploreRunId()) {
+        window.AI_EVAL_SELF_SERVICE.bindExploreRunEvents(ssHost);
+      }
+      if (state.topModule === "eval" && state.evalTab === "tasks" && (state.isCreatingDraft || state.activeTaskId) && state.wizardStep === 2) {
+        const activeT = getActiveTaskObj();
+        if (activeT) window.AI_EVAL_SELF_SERVICE.bindPlanSourcesEvents(ssHost, activeT);
+      }
+      if (state.topModule === "admin" && state.adminTab === "ops" && state.adminSub && state.adminSub.ops === "P15-EGRESS") {
+        window.AI_EVAL_SELF_SERVICE.bindAdminEgressEvents(ssHost);
+      }
+    }
     main.querySelectorAll("[data-impact]").forEach(btn => {
       btn.onclick = event => { event.stopPropagation(); showImpact(btn.dataset.impact); };
     });

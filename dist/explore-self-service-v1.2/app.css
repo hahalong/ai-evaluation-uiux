@@ -1316,13 +1316,16 @@ table.data-table tr:last-child td {
   box-shadow: var(--shadow-lg);
 }
 
+/* Centered Modal Container (replaces right-side slide-over drawer to avoid #ai-sidebar conflict) */
 .drawer-backdrop {
   position: fixed;
   inset: 0;
   z-index: 75;
   background: var(--overlay);
   display: none;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
 }
 
 .drawer-backdrop.open {
@@ -1331,10 +1334,11 @@ table.data-table tr:last-child td {
 
 .drawer-panel {
   width: 100%;
-  max-width: 620px;
-  height: 100%;
+  max-width: 720px;
+  max-height: 90vh;
   background: var(--surface);
-  border-left: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-lg);

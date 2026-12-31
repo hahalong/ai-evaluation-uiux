@@ -1,12 +1,18 @@
 # AI 评测平台｜「3 分钟自助开测」高保真 UI/UX 交互规格与自查记录（V1.2 · AIEV-432）
 
 - **关联议题**：`AIEV-429`（V1.2 批准方案）、`AIEV-432`（原型增量同步 PR）、`AIEV-423 / AIEV-424`（飞书登录、全局项目作用域与只读协看）
-- **在线交互原型**：`dist/explore-self-service-v1.2/index.html`（语义令牌 `tokens.css` + 零 `#hex` 样式 `app.css` + 交互逻辑 `app.js`）
+- **主 UI/UX 融合原型入口（首选预览）**：`dist/aiev94-v1.4/index.html`（及根目录 `dist/index.html`），融合增量模块 `dist/aiev94-v1.4/explore-self-service.{css,js}`：
+  - `资产与对象 → 被测对象`（`#/assets/objects/connect`）：保留原对象台账，新增「⚡ 快速接入被测对象（左配右测）」页内工作台；
+  - `资产与对象 → 数据与参考 → 数据集与列映射`（`#/assets/data/datasets`）：保留原正式数据集列表与双签发布流，新增「+ 1 分钟快捷建集（`EXPLORE_READY`）」**居中模态框（`#modal-root`）**与「送审转正式」动作；
+  - `评测中心 → 任务创建向导 第②步`（`#/eval/tasks/.../step/2`）：归位 **`PlanSources` 可视化资产搜索选择器（替代 36 位 UUID 手填）**，不再塞入 P01 评测资产页；
+  - `评测中心 → 评测任务`（`#/eval/tasks` 与 `#/eval/explore-runs/FLOW-EXP-001`）：新增「⚡ 2 步极简发起探索」**居中模态框（`#modal-root`）**及页内探索结果直显视图（单条样本完整输入/回复与受控证据采用**主工作区行内展开 + 居中弹窗**，彻底取消与右侧 `340px` `✦ AI 助手`（`#ai-sidebar`）冲突的右侧滑出抽屉）；
+  - `平台管理 → 运行保障与审计 → 安全出口策略（SECURITY_ADMIN）`（`#/admin/ops/egress`）：仅平台管理员可见/可配，非管理员隐藏入口并支持 0ms 切角清理回退。
+- **独立聚焦参照页（已同步改为居中弹窗，零右侧抽屉）**：`dist/explore-self-service-v1.2/index.html`（`tokens.css` + 零 `#hex` `app.css` + `app.js`）
 - **主 PRD 增量差异草案**：`docs/explore-self-service-v1.2/主PRD-V1.4-R1-AIEV-429-V1.2增量差异草案.md`（飞书主 PRD 保持只读）
-- **质量门禁合规声明**：
-  1. 严格维持 V1.8 左栏 `4+3` 一级导航结构（工作空间：工作台 / 评测中心 / 资产与对象 / 质量运营；平台管理：权限与业务隔离 / 预算与用量 / 运行保障与审计），不破坏既有 `dist/aiev94-v1.4/` 89 页骨架；
-  2. 所有路由页面顶层均直出 `<header class="page-header" data-component="PageHeader">`，满足 `visualGate` 顶层 `<PageHeader>` 约束；
-  3. 全部色值统一沉淀至 `tokens.css` 的 `:root` 语义变量，`app.css`、`index.html`、`app.js` 严格实现 **0 处 `#hex` 字面量硬编码**；
+- **质量门禁与右侧 AI 助手共存合规声明**：
+  1. 严格维持 V1.8 左栏 `4+3` 一级导航、P01 5 大资产目录与既有 `dist/aiev94-v1.4/` 89 页骨架不变；
+  2. 右侧 `340px` 专属分配给可停靠的 `✦ 评测 AI 助手`（`#ai-sidebar`），桌面端（`>=1121px`）开启 `#ai-sidebar` 时居中模态框自动在 `#ai-sidebar` 左侧居中（`right: 340px`），实测 `1440px` 与 `1280px` 下「1 分钟快捷建集」「2 步极简探索」「样本行内展开/居中证据弹窗」与 `#ai-sidebar` **0px 遮挡、0px 横向溢出、可并行操作**；
+  3. 组件样式严守语义变量与零 `#hex` 硬编码约束；
   4. 公开副本严格脱敏：零机构名称、零个人姓名、零真实内网测试 IP（示例地址统一中性化为 `http://10.0.10.25:8080/v1/chat/stream`）。
 
 ---
