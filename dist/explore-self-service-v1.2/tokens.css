@@ -1,0 +1,83 @@
+/* AI 评测平台 · 语义设计令牌（Semantic Design Tokens · V1.8 visualGate 合规）
+ * 仅本文件 :root 定义基础色值；业务样式表 app.css、index.html 与 app.js 严禁出现任何字面量 #hex 硬编码。
+ */
+:root {
+  /* Surface & Canvas */
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-subtle: #f8fafc;
+  --surface-muted: #f1f5f9;
+  --surface-dark: #0f172a;
+  --surface-dark-2: #1e293b;
+  --overlay: rgba(15, 23, 42, 0.52);
+  --overlay-subtle: rgba(15, 23, 42, 0.06);
+
+  /* Border */
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-dark: #334155;
+
+  /* Text */
+  --text: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-on-primary: #ffffff;
+  --text-on-dark: #f8fafc;
+  --text-on-dark-muted: #cbd5e1;
+
+  /* Primary / Brand */
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-soft: #eff6ff;
+  --primary-border: #bfdbfe;
+  --primary-text-strong: #1e3a8a;
+  --brand-gradient-start: #1d4ed8;
+  --brand-gradient-end: #2563eb;
+
+  /* Explore Track Semantic (Distinct from Formal) */
+  --explore: #0f766e;
+  --explore-hover: #115e59;
+  --explore-soft: #f0fdfa;
+  --explore-border: #99f6e4;
+  --explore-text-strong: #115e59;
+
+  /* Formal Track / Governance Semantic */
+  --formal: #6d28d9;
+  --formal-soft: #f5f3ff;
+  --formal-border: #ddd6fe;
+  --formal-text-strong: #5b21b6;
+
+  /* Status Semantics */
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --success-border: #86efac;
+  --success-text-strong: #166534;
+
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --warning-border: #fde68a;
+  --warning-text-strong: #92400e;
+
+  --danger: #b91c1c;
+  --danger-hover: #991b1b;
+  --danger-soft: #fef2f2;
+  --danger-border: #fecaca;
+  --danger-text-strong: #991b1b;
+
+  --info: #0369a1;
+  --info-soft: #e0f2fe;
+  --info-border: #bae6fd;
+  --info-text-strong: #075985;
+
+  /* Focus, Elevation, Radii & Layout */
+  --focus-ring: #2563eb;
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 30px rgba(15, 23, 42, 0.14);
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-pill: 999px;
+  --topbar-h: 56px;
+  --sidebar-w: 224px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}

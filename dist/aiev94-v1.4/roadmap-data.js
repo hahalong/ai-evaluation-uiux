@@ -2915,8 +2915,18 @@
       }
 
       // ---------- P15 运行保障与审计 (5 扩展页) ----------
-      case "P15-UI-01":
+      case "P15-UI-01": {
+        const expBase = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         return wrapSixState("P15-UI-01", "资源与接入总览", "B1/B2", "FR-P15-02/03 / AC-11", {}, `
+          <div class="alert alert-info" id="aiev432-explore-v12-banner" style="margin-bottom:12px;">
+            <div><strong>AIEV-429 / AIEV-432「3 分钟自助开测」V1.2 已融合进主 UI/UX：</strong>严格保持左栏 <code>4+3</code>、89 页骨架、P01 5 大资产目录与右侧 340px <code>✦ AI 助手</code> 零冲突（全部创建/发起改用居中模态框、探索样本证据支持主工作区行内展开）。</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <a class="btn btn-primary btn-sm" href="#/assets/objects/connect">主界面打开：P02 左配右测接入 →</a>
+              <a class="btn btn-secondary btn-sm" href="#/eval/explore-runs/FLOW-EXP-001">主界面打开：探索结果直显页 →</a>
+              <a class="btn btn-secondary btn-sm" href="#/admin/ops/egress">主界面打开：安全出口策略（管理员）→</a>
+              <a class="btn btn-secondary btn-sm" href="${expBase}/explore-self-service-v1.2/index.html#/objects/connect" target="_blank" rel="noopener">独立聚焦参照页 ↗</a>
+            </div>
+          </div>
           <div class="card">
             <div class="card-header">
               <div><h2 class="card-title">内网服务目的地登记与出口策略总览</h2><div class="muted">每次调用前检查身份、用途与目的地；边界未核实严禁接真实业务数据</div></div>
@@ -2932,6 +2942,7 @@
             </table></div>
           </div>
         `);
+      }
 
       case "P15-UI-02": {
         const p15Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
