@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 评测平台 · 飞书登录与全局项目视图交互原型（V1.0 · AIEV-423 / AIEV-424）</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --feishu: #3370ff;
+      --feishu-hover: #245bdb;
+      --feishu-soft: #eef4ff;
+      --ai: #6d28d9;
+      --ai-soft: #f5f3ff;
+      --ai-border: #ddd6fe;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #0369a1;
+      --info-soft: #e0f2fe;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 12px 30px rgba(15, 23, 42, 0.14);
+      --topbar-h: 56px;
+      --sidebar-w: 220px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+      color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: var(--font-mono); font-size: 12px; }
+    .muted { color: var(--text-muted); font-size: 12.5px; }
+
+    /* Prototype Switcher Bar */
+    .proto-bar {
+      position: sticky; top: 0; z-index: 1000; min-height: 46px;
+      background: #0f172a; color: #f8fafc;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 6px 16px; border-bottom: 1px solid rgba(255,255,255,0.12);
+      flex-wrap: wrap;
+    }
+    .proto-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .proto-btn {
+      border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06);
+      color: #e2e8f0; padding: 4px 10px; border-radius: 6px;
+      font-size: 12px; font-family: inherit; cursor: pointer; white-space: nowrap;
+    }
+    .proto-btn:hover { background: rgba(255,255,255,0.14); }
+    .proto-btn.active { background: var(--primary); border-color: #3b82f6; color: #fff; font-weight: 600; }
+    .proto-link { color: #93c5fd; font-size: 12px; text-decoration: none; white-space: nowrap; }
+    .proto-link:hover { text-decoration: underline; }
+
+    /* Shared */
+    .brand-mark {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      color: #fff; font-weight: 700; font-size: 13px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .brand-mark-lg { width: 38px; height: 38px; font-size: 14.5px; border-radius: 9px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 14px; border-radius: var(--radius-sm);
+      border: 1px solid transparent; font-family: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: all 0.15s;
+    }
+    .btn-lg { height: 44px; padding: 0 18px; font-size: 14px; border-radius: 8px; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; font-weight: 500; }
+    .btn-block { width: 100%; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-feishu { background: var(--feishu); color: #fff; }
+    .btn-feishu:hover { background: var(--feishu-hover); }
+    .btn-secondary { background: var(--surface); border-color: var(--border-strong); color: var(--text); font-weight: 500; }
+    .btn-secondary:hover { background: var(--surface-subtle); }
+    .btn-danger-outline { background: #fff; border-color: #fca5a5; color: var(--danger); font-weight: 500; }
+    .text-btn { background: none; border: none; color: var(--primary); font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    }
+    .badge-primary { background: var(--primary-soft); color: var(--primary); }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-info { background: var(--info-soft); color: var(--info); }
+    .badge-neutral { background: #f1f5f9; color: var(--text-secondary); }
+    .badge-ai { background: var(--ai-soft); color: var(--ai); border: 1px solid var(--ai-border); }
+    .badge-feishu { background: var(--feishu-soft); color: #1e4ed8; border: 1px solid #c7d9ff; }
+    .badge-proj {
+      background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe;
+      border-radius: 5px; padding: 1px 7px; font-size: 11px; font-weight: 600;
+      cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 3px;
+    }
+    .badge-proj.unassigned { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
+
+    .callout {
+      position: relative; overflow: hidden; border-radius: 8px; border: 1px solid var(--border);
+      padding: 11px 14px 11px 16px; display: flex; align-items: flex-start; gap: 10px; font-size: 12.5px;
+    }
+    .callout::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3.5px; background: var(--primary); }
+    .callout-warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .callout-warning::before { background: #d97706; }
+    .callout-info { background: var(--primary-soft); border-color: var(--primary-border); color: #1e3a8a; }
+    .callout-info::before { background: var(--primary); }
+
+    /* ================= LOGIN SHELL ================= */
+    .login-shell {
+      display: grid; grid-template-columns: minmax(400px, 1.15fr) minmax(380px, 1fr);
+      min-height: calc(100vh - 46px);
+    }
+    .brand-panel {
+      position: relative; overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(51, 112, 255, 0.24) 0%, transparent 46%),
+        radial-gradient(circle at 86% 85%, rgba(109, 40, 217, 0.16) 0%, transparent 42%),
+        linear-gradient(155deg, #0f172a 0%, #172554 52%, #1e3a8a 100%);
+      color: #f8fafc; padding: 36px 48px 32px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
+    }
+    .brand-panel::before {
+      content: ""; position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px);
+      background-size: 36px 36px; pointer-events: none;
+    }
+    .brand-panel > * { position: relative; z-index: 1; }
+    .hero-copy { width: 100%; max-width: 556px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+    .hero-title { font-size: 29px; font-weight: 700; line-height: 1.32; }
+    .hero-title span { color: #93c5fd; }
+    .trust-board {
+      background: rgba(15, 23, 42, 0.48); border: 1px solid rgba(148,163,184,0.22);
+      border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .pillar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pillar { background: rgba(255,255,255,0.045); border: 1px solid rgba(148,163,184,0.14); border-radius: 8px; padding: 10px 12px; }
+
+    .auth-panel {
+      background: var(--bg); padding: 30px 40px;
+      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    }
+    .auth-card {
+      width: 100%; max-width: 420px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 28px 28px 24px; box-shadow: var(--shadow-lg);
+      display: flex; flex-direction: column; gap: 18px;
+    }
+    .feishu-box {
+      display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+      background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);
+      border: 1px solid #dbe6ff; border-radius: 10px; padding: 22px 18px 18px;
+    }
+    .qr-frame {
+      position: relative; width: 164px; height: 164px; background: #fff;
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .qr-center-logo {
+      position: absolute; width: 32px; height: 32px; border-radius: 8px; background: #fff;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.14); display: flex; align-items: center; justify-content: center;
+    }
+    .dev-user-card {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px;
+      border: 1.5px solid var(--border); background: #fff; cursor: pointer; text-align: left; width: 100%; font-family: inherit;
+    }
+    .dev-user-card.selected { border-color: var(--primary); background: var(--primary-soft); }
+
+    /* ================= WORKSPACE (1:1 V1.4-R1) ================= */
+    .app-shell { min-height: calc(100vh - 46px); display: flex; flex-direction: column; }
+    .topbar {
+      height: var(--topbar-h); background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .topbar-sep { width: 1px; height: 22px; background: var(--border); }
+    .topbar-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border); background: #fff;
+      color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit;
+    }
+    .topbar-btn-ai { border-color: var(--ai-border); background: var(--ai-soft); color: var(--ai); font-weight: 600; }
+
+    .scope-wrap { position: relative; }
+    .scope-trigger {
+      display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface-subtle);
+      color: var(--text); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; max-width: 340px;
+    }
+    .scope-trigger.single { background: var(--primary-soft); border-color: #93c5fd; color: #1e3a8a; }
+    .scope-chip {
+      font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 99px;
+      background: rgba(15,23,42,0.07); color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;
+    }
+    .scope-trigger.single .scope-chip { background: #dbeafe; color: #1d4ed8; }
+    .scope-clear {
+      width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+      background: rgba(29,78,216,0.14); color: var(--primary);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
+    }
+    .scope-popover {
+      position: absolute; top: calc(100% + 6px); left: 0; width: 370px;
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
+      box-shadow: var(--shadow-lg); padding: 10px; z-index: 120; display: flex; flex-direction: column; gap: 5px;
+    }
+    .scope-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 7px; border: 1px solid transparent; background: transparent;
+      cursor: pointer; text-align: left; width: 100%; font-family: inherit;
+    }
+    .scope-item:hover { background: var(--surface-subtle); }
+    .scope-item.active { background: var(--primary-soft); border-color: var(--primary-border); }
+
+    .body-shell { display: flex; flex: 1; }
+    .sidebar {
+      width: var(--sidebar-w); flex-shrink: 0; background: #fff; border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: space-between; padding: 12px 10px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px;
+      border-radius: 7px; border: 1px solid transparent; background: transparent;
+      color: var(--text-secondary); font-size: 13.5px; cursor: pointer; text-align: left; font-family: inherit; margin-bottom: 3px;
+    }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; font-weight: 600; }
+    .nav-icon {
+      width: 24px; height: 24px; border-radius: 6px; background: #f1f5f9; color: var(--text-secondary);
+      font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .nav-item.active .nav-icon { background: var(--primary); color: #fff; }
+    .main-content { flex: 1; min-width: 0; padding: 18px 24px 28px; }
+
+    .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+    .title-inline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .page-title { font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .inline-proj-picker {
+      display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 10px;
+      background: #eff6ff; border: 1.5px solid #3b82f6; border-radius: 8px;
+    }
+    .inline-proj-picker.warn { background: #fffbeb; border-color: #d97706; }
+    .inline-proj-select {
+      height: 28px; padding: 0 24px 0 9px; border: 1px solid #bfdbfe; border-radius: 6px;
+      background: #fff; font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--text);
+    }
+
+    .module-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .module-tab {
+      padding: 8px 14px; font-size: 13.5px; font-weight: 600; border: none;
+      border-bottom: 2.5px solid transparent; background: transparent; color: var(--text-secondary); cursor: pointer; font-family: inherit;
+    }
+    .module-tab.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--primary-soft); border-radius: 6px 6px 0 0; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 14px; }
+    .kpi-card, .card {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 15px 16px; box-shadow: var(--shadow);
+    }
+    .kpi-value { font-size: 24px; font-weight: 700; margin: 4px 0 2px; }
+
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.data-table th {
+      text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted);
+      background: var(--surface-subtle); padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    table.data-table td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    table.data-table td:last-child, table.data-table th:last-child { white-space: nowrap; text-align: right; }
+
+    /* Wizard */
+    .usage { background: #eaf3fc; border-left: 3px solid var(--primary); color: #22466d; padding: 8px 12px; font-size: 12.5px; border-radius: 0 6px 6px 0; margin-bottom: 11px; }
+    .state-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 11px; }
+    .state-cell { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; display: flex; flex-direction: column; gap: 4px; }
+    .stepper { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
+    .step-item { background: #fff; border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; }
+    .step-item.active { border-color: var(--primary); background: var(--primary-soft); }
+    .step-item.exempt { border-style: dashed; border-color: #bae6fd; background: #f0f9ff; }
+    .step-item.pending { border-color: #f59e0b; background: #fffbeb; }
+    .step-item.locked { border-style: dashed; opacity: 0.72; }
+    .opt-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .opt-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .opt-card { border: 1.5px solid var(--border); border-radius: 8px; padding: 11px 13px; cursor: pointer; background: #fff; text-align: left; font-family: inherit; display: flex; flex-direction: column; gap: 4px; }
+    .opt-card.selected { border-color: var(--primary); background: var(--primary-soft); }
+
+    /* Share Modal */
+    .modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,0.42); z-index: 500; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .modal-card { width: 100%; max-width: 520px; background: #fff; border-radius: 12px; box-shadow: var(--shadow-lg); overflow: hidden; }
+    .modal-head { padding: 15px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-subtle); display: flex; justify-content: space-between; align-items: center; }
+    .share-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-subtle); }
+
+    @media (max-width: 900px) {
+      .login-shell { grid-template-columns: 1fr; }
+      .brand-panel { display: none; }
+      .grid-4, .grid-2, .state-strip, .stepper, .opt-grid-2, .opt-grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <div class="proto-tabs">
+      <button class="proto-btn active" data-view="login-sso">① 飞书一键登录（首版 OIDC）</button>
+      <button class="proto-btn" data-view="login-qr">② 飞书扫码（二期扩展位）</button>
+      <button class="proto-btn" data-view="login-error">③ 连接异常态</button>
+      <button class="proto-btn" data-view="login-dev">④ 非生产测试登录</button>
+      <button class="proto-btn" data-view="ws-all">⑤ 工作台·全项目/单项目（对齐 V1.4-R1）</button>
+      <button class="proto-btn" data-view="wizard">⑥ 新建任务·页头零占位归属项目</button>
+      <button class="proto-btn" data-view="share-report">⑦ 探索报告·只读协看（方案 B）</button>
+    </div>
+    <a class="proto-link" href="../aiev94-v1.4/index.html#/overview">← 返回 V1.4-R1 整体原型</a>
+  </div>
+  <div id="root"></div>
+
+  <script>
+    const st = {
+      view: "login-sso",
+      scope: "all",
+      ddOpen: false,
+      wizardProject: "unassigned",
+      wizardTier: "explore",
+      shareModalOpen: true,
+      viewerMode: "owner", // "owner" | "shared-readonly"
+      sharedUsers: [
+        { id: "u1", name: "赵经理（业务负责人）", email: "zhao@example.internal", grantedAt: "2026-12-31 14:20" },
+        { id: "u2", name: "周经理（质量审核人）", email: "zhou@example.internal", grantedAt: "2026-12-31 14:22" },
+      ],
+    };
+
+    const projects = [
+      { id: "p1", name: "OfficeAgent 协同办公评测项目", space: "企业 AI 域", role: "评测负责人", canCreate: true },
+      { id: "p2", name: "企业制度 RAG 知识问答项目", space: "企业 AI 域", role: "业务评审", canCreate: false },
+      { id: "p3", name: "基础大模型安全与合规基准", space: "企业评测中心", role: "项目管理员", canCreate: true },
+    ];
+
+    const tasks = [
+      { id: "TASK-2026-001", name: "OfficeAgent PDF 问答 正式门禁评测", projectId: "p1", plan: "已冻结", run: "已完成", tier: "正式评测", verdict: "暂不能判定", acc: "待业务验收" },
+      { id: "TASK-2026-002", name: "企业制度 RAG 问答 Prompt 调优快跑", projectId: "p2", plan: "探索免冻结", run: "已完成", tier: "探索评测", verdict: "非正式研发参考", acc: "非正式" },
+      { id: "TASK-2026-009", name: "新推理模型底座 POC 摸底快跑", projectId: "unassigned", plan: "探索免冻结", run: "已完成", tier: "探索评测", verdict: "非正式研发参考", acc: "未归属项目 · 已分享 2 人协看" },
+    ];
+
+    const feishuSvg = (size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"><path d="M4.2 5.2L12.6 9.8L9.6 13.8L4.2 10.6V5.2Z" fill="#00D6B9"/><path d="M12.6 9.8L19.8 6.4L14.2 15.6L9.6 13.8L12.6 9.8Z" fill="#3370FF"/><path d="M4.2 10.6L14.2 15.6L11.4 19.6L4.2 15.8V10.6Z" fill="#1456F0"/></svg>`;
+    const qrSvg = `<svg width="140" height="140" viewBox="0 0 29 29" fill="#0f172a" shape-rendering="crispEdges"><path d="M0,0 h7v7h-7z M1,1 v5h5v-5z M2,2 h3v3h-3z M22,0 h7v7h-7z M23,1 v5h5v-5z M24,2 h3v3h-3z M0,22 h7v7h-7z M1,23 v5h5v-5z M2,24 h3v3h-3z"/><path d="M9,0 h2v2h-2z M13,0 h1v3h-1z M16,0 h3v1h-3z M9,4 h4v1h-4z M15,3 h2v3h-2z M8,6 h2v2h-2z M17,6 h3v2h-3z"/><path d="M0,9 h2v2h-2z M4,9 h3v1h-3z M9,9 h2v3h-2z M18,9 h3v2h-3z M23,9 h2v3h-2z M27,9 h2v2h-2z"/><path d="M1,12 h3v2h-3z M6,11 h2v4h-2z M21,12 h2v2h-2z M25,13 h4v2h-4z"/><path d="M0,16 h3v2h-3z M5,17 h3v2h-3z M9,18 h3v2h-3z M18,17 h2v3h-2z M22,16 h3v2h-3z M26,17 h3v3h-3z"/><path d="M9,22 h2v3h-2z M13,21 h3v2h-3z M17,22 h2v2h-2z M21,20 h3v3h-3z M9,26 h3v3h-3z M18,26 h3v3h-3z M27,25 h2v4h-2z"/></svg>`;
+
+    function renderBrandPanel() {
+      return `
+        <section class="brand-panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <div style="display:flex;align-items:center;gap:11px;">
+              <span class="brand-mark brand-mark-lg">AI</span>
+              <div><div style="font-size:16px;font-weight:700;">AI 评测平台</div><div style="font-size:11px;color:#93c5fd;">AI EVALUATION PLATFORM</div></div>
+            </div>
+            <span class="badge" style="background:rgba(255,255,255,0.1);color:#dbeafe;border:1px solid rgba(255,255,255,0.18);">● 内网受控 · 禁止未批准外发</span>
+          </div>
+          <div class="hero-copy">
+            <div>
+              <h2 class="hero-title">用可追溯的材料与共同评审，<br/>形成<span>可信的质量结论</span>。</h2>
+              <p style="font-size:14px;color:#cbd5e1;margin-top:12px;">通过飞书统一身份认证后直达工作台，默认进入全项目视图，支持无项目快速探索与单项目严格门禁治理。</p>
+            </div>
+            <div class="trust-board">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,0.16);">
+                <span>端到端可信评测闭环</span><span class="mono" style="color:#bfdbfe;">FEISHU SSO · RBAC</span>
+              </div>
+              <div class="pillar-grid">
+                <div class="pillar"><div class="mono" style="color:#93c5fd;">01 · 版本封存</div><div style="font-weight:600;margin:2px 0;">评测资产基线</div><div style="font-size:11.5px;color:#94a3b8;">数据集、用例与指标受控沉淀</div></div>
+                <div class="pillar"><div class="mono" style="color:#93c5fd;">02 · 环境隔离</div><div style="font-weight:600;margin:2px 0;">受控任务执行</div><div style="font-size:11.5px;color:#94a3b8;">在线/离线与自有模型凭据隔离</div></div>
+                <div class="pillar"><div class="mono" style="color:#93c5fd;">03 · 独立签批</div><div style="font-weight:600;margin:2px 0;">多角色共同评审</div><div style="font-size:11.5px;color:#94a3b8;">业务与技术双盲校准与独立验收</div></div>
+                <div class="pillar"><div class="mono" style="color:#93c5fd;">04 · 审计留痕</div><div style="font-weight:600;margin:2px 0;">可信结论与治理</div><div style="font-size:11.5px;color:#94a3b8;">按用户与项目双维强隔离分账</div></div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;padding-top:12px;border-top:1px solid rgba(148,163,184,0.16);">
+            <span>飞书登录后直进工作台 · 全项目与单项目自由切换</span><span class="mono" style="color:#93c5fd;">V1.4-R1</span>
+          </div>
+        </section>`;
+    }
+
+    function renderLogin() {
+      let badge = `<span class="badge badge-feishu">${feishuSvg(14)} 飞书企业认证</span>`;
+      let body = "";
+      if (st.view === "login-sso") {
+        body = `
+          <div><h1 style="font-size:21px;font-weight:700;">飞书登录</h1><p class="muted" style="margin-top:4px;">使用企业飞书账号授权登录，认证通过后直接进入工作台。</p></div>
+          <div class="feishu-box">
+            <div style="width:52px;height:52px;border-radius:14px;background:#fff;border:1px solid #dbe6ff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(51,112,255,0.12);">${feishuSvg(30)}</div>
+            <div><div style="font-weight:700;font-size:15px;">企业飞书统一身份认证</div><div class="muted" style="font-size:12px;margin-top:2px;">首版复用标准 OIDC 授权码 + PKCE 跳转 · 预留网页内嵌扫码位</div></div>
+            <button class="btn btn-feishu btn-lg btn-block" onclick="setView('ws-all')">使用飞书登录</button>
+          </div>
+          <div class="muted" style="background:var(--surface-subtle);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;">
+            <div>✓ 认证通过后直接进入工作台（全项目视图），无需先选项目</div>
+            <div style="margin-top:4px;">🔒 平台不保存个人密码，会话凭据仅驻留当前浏览器内存</div>
+          </div>`;
+      } else if (st.view === "login-qr") {
+        body = `
+          <div><h1 style="font-size:21px;font-weight:700;">飞书登录</h1><p class="muted" style="margin-top:4px;">使用飞书 App 扫码认证，登录成功后直接进入工作台。</p></div>
+          <div class="feishu-box">
+            <div class="qr-frame">${qrSvg}<div class="qr-center-logo">${feishuSvg(20)}</div></div>
+            <div style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;">${feishuSvg(15)}打开飞书手机端「扫一扫」登录</div>
+            <div class="muted" style="font-size:12px;">二期接入飞书网页扫码 SDK 扩展形态</div>
+          </div>
+          <button class="btn btn-secondary btn-lg btn-block" onclick="setView('ws-all')">${feishuSvg(16)}跳转飞书网页一键授权登录</button>`;
+      } else if (st.view === "login-error") {
+        badge = `<span class="badge badge-warning">● 飞书认证连接异常</span>`;
+        body = `
+          <div><h1 style="font-size:21px;font-weight:700;">飞书登录</h1><p class="muted" style="margin-top:4px;">使用企业飞书账号授权登录，认证通过后直接进入工作台。</p></div>
+          <div class="callout callout-warning" role="alert">
+            <div>
+              <div style="font-weight:700;margin-bottom:3px;">无法连接飞书登录服务</div>
+              <div>当前未能访问企业飞书身份认证服务，请稍后重试。</div>
+              <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(180,83,9,0.25);font-size:12px;">
+                <div>• 请确认当前网络处于公司内网或 VPN 连通状态</div>
+                <div>• 若持续失败，请联系平台管理员核查 OIDC 配置与站点证书</div>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-feishu btn-lg btn-block" onclick="setView('ws-all')">重新连接飞书登录</button>`;
+      } else {
+        badge = `<span class="badge badge-warning">● 非生产测试环境 · DEV</span>`;
+        body = `
+          <div><h1 style="font-size:21px;font-weight:700;">测试身份登录</h1><p class="muted" style="margin-top:4px;">仅用于开发与 Staging 联调，登录后直进工作台并在顶栏切换项目。</p></div>
+          <div class="callout callout-warning"><div><strong>非生产受控模式（EVAL_AUTH_MODE=dev）</strong><br/>生产环境硬性禁用；进入后每位测试账号拥有独立的用户维度「未归属项目」隔离槽。</div></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button class="dev-user-card selected"><strong>林工（评测负责人）</strong><span class="muted" style="margin-left:auto;">dev_eval_01</span></button>
+            <button class="dev-user-card"><strong>赵经理（业务负责人）</strong><span class="muted" style="margin-left:auto;">dev_biz_01</span></button>
+            <button class="dev-user-card"><strong>周经理（质量审核人）</strong><span class="muted" style="margin-left:auto;">dev_qa_01</span></button>
+          </div>
+          <button class="btn btn-primary btn-lg btn-block" onclick="setView('ws-all')">进入工作台（全项目视图） →</button>`;
+      }
+      return `
+        <main class="login-shell">
+          ${renderBrandPanel()}
+          <section class="auth-panel">
+            <div style="width:100%;max-width:420px;display:flex;justify-content:flex-end;">${badge}</div>
+            <div class="auth-card">${body}</div>
+            <div style="width:100%;max-width:420px;display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);">
+              <span>内网受控访问 · 禁止未批准外发</span><span>遇到问题？联系平台管理员</span>
+            </div>
+          </section>
+        </main>`;
+    }
+
+    function renderTopbar() {
+      const isAll = st.scope === "all";
+      const cur = projects.find(p => p.id === st.scope);
+      const trigger = isAll
+        ? `<button class="scope-trigger" onclick="st.ddOpen=!st.ddOpen;render();">🌐 <span>全部项目</span> <span class="scope-chip">3 个项目 + 未归属</span> <span class="muted">▾</span></button>`
+        : `<div class="scope-trigger single" onclick="st.ddOpen=!st.ddOpen;render();">📁 <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${cur.name}</span> <span class="scope-chip">${cur.role}</span><span class="scope-clear" title="回到全部项目" onclick="event.stopPropagation();st.scope='all';st.ddOpen=false;render();">✕</span></div>`;
+
+      const dd = st.ddOpen ? `
+        <div class="scope-popover">
+          <button class="scope-item ${isAll?'active':''}" onclick="st.scope='all';st.ddOpen=false;render();">
+            <div><div style="font-weight:600;font-size:13px;">🌐 全部项目（跨项目汇总视图）</div><div class="muted" style="font-size:11.5px;">聚合已授权项目 + 本人专属「未归属项目」</div></div>
+            ${isAll?'<strong style="color:var(--primary);">✓</strong>':''}
+          </button>
+          <div style="height:1px;background:var(--border);margin:2px 0;"></div>
+          ${projects.map(p => `
+            <button class="scope-item ${st.scope===p.id?'active':''}" onclick="st.scope='${p.id}';st.ddOpen=false;render();">
+              <div><div style="font-weight:600;font-size:13px;">📁 ${p.name}</div><div class="muted" style="font-size:11.5px;">${p.space} · ${p.role}</div></div>
+              ${st.scope===p.id?'<strong style="color:var(--primary);">✓</strong>':''}
+            </button>`).join("")}
+        </div>` : "";
+
+      return `
+        <header class="topbar">
+          <div class="topbar-left">
+            <span class="brand-mark">AI</span>
+            <div style="display:flex;flex-direction:column;line-height:1.2;"><strong style="font-size:14.5px;">AI 评测平台</strong><span style="font-size:10.5px;color:var(--text-muted);">内网受控</span></div>
+            <span class="topbar-sep"></span>
+            <div class="scope-wrap">${trigger}${dd}</div>
+          </div>
+          <div class="topbar-right">
+            <button class="topbar-btn">职责速查</button>
+            <button class="topbar-btn">帮助与示例</button>
+            <button class="topbar-btn">待办通知 <span class="badge badge-danger">2</span></button>
+            <button class="topbar-btn topbar-btn-ai">✦ AI 助手</button>
+            <span class="topbar-sep"></span>
+            <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;">${feishuSvg(15)} 林工</span>
+          </div>
+        </header>`;
+    }
+
+    function renderSidebar(active) {
+      return `
+        <aside class="sidebar">
+          <div>
+            <div class="muted" style="padding:4px 10px 6px;font-weight:600;">工作空间</div>
+            <button class="nav-item ${active==='overview'?'active':''}" onclick="setView('ws-all')"><span class="nav-icon">台</span>工作台</button>
+            <button class="nav-item ${active==='eval'?'active':''}" onclick="setView('wizard')"><span class="nav-icon">评</span>评测中心</button>
+            <button class="nav-item"><span class="nav-icon">资</span>资产与对象</button>
+            <button class="nav-item"><span class="nav-icon">质</span>质量运营</button>
+            <div class="muted" style="padding:12px 10px 6px;font-weight:600;">▸ 平台管理 (3)</div>
+          </div>
+          <div style="font-size:11px;color:var(--success);background:var(--success-soft);padding:5px 8px;border-radius:6px;text-align:center;font-weight:600;">内网受控 · 禁止未批准外发</div>
+        </aside>`;
+    }
+
+    function renderWorkspace() {
+      const isAll = st.scope === "all";
+      const cur = projects.find(p => p.id === st.scope);
+      const visTasks = isAll ? tasks : tasks.filter(t => t.projectId === st.scope);
+      return `
+        <div class="app-shell">
+          ${renderTopbar()}
+          <div class="body-shell">
+            ${renderSidebar('overview')}
+            <main class="main-content">
+              <div class="page-header">
+                <div>
+                  <div class="muted">工作台${!isAll ? ' / ' + cur.name : ''}</div>
+                  <h1 class="page-title">工作台 · 林工（评测负责人） ${isAll ? '<span class="badge badge-neutral">🌐 全项目视图</span>' : `<span class="badge badge-feishu">📁 ${cur.name}</span>`}</h1>
+                  <p class="muted" style="margin-top:3px;">1:1 沿用 V1.4-R1 双栏工作台密度（无多余顶部堆叠）；0 项目时「发起探索快跑」「+ 新建评测任务」同样可直接开测。</p>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-secondary" onclick="st.wizardProject=st.scope==='all'?'unassigned':st.scope;st.wizardTier='explore';setView('wizard')">发起探索快跑</button>
+                  <button class="btn btn-primary" onclick="st.wizardProject=st.scope==='all'?'unassigned':st.scope;st.wizardTier='explore';setView('wizard')">+ 新建评测任务</button>
+                </div>
+              </div>
+              <div class="module-tabs">
+                <button class="module-tab active">我的待办与动态</button>
+                <button class="module-tab">协作与待办</button>
+              </div>
+              <div class="grid-4">
+                <div class="kpi-card"><div class="muted">本人当前待办</div><div class="kpi-value">${isAll?2:1}</div><div class="muted">${isAll?'跨已授权项目汇总':'当前项目实时过滤'}</div></div>
+                <div class="kpi-card"><div class="muted">评测任务</div><div class="kpi-value">${visTasks.length}</div><div class="muted">含正式门禁＋探索快跑＋未归属</div></div>
+                <div class="kpi-card"><div class="muted">可见被测对象</div><div class="kpi-value">${isAll?'9 / 10':'4 / 5'}</div><div class="muted">按用户与项目严格隔离</div></div>
+                <div class="kpi-card"><div class="muted">资产 AI 辅助</div><div class="kpi-value" style="font-size:16px;color:var(--ai);margin-top:8px;">已启用（仅出草稿）</div><div class="muted">发布前强制人工确认</div></div>
+              </div>
+              <div class="grid-2">
+                <div class="card">
+                  <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><h2 style="font-size:15px;">待我处理的交接与协看（${isAll?2:1}）</h2><span class="muted">按当前作用域过滤</span></div>
+                  <div style="border:1px solid var(--border);border-radius:8px;padding:11px 12px;background:var(--surface-subtle);margin-bottom:9px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                      <div style="display:flex;gap:6px;"><span class="badge badge-primary">异常对账</span>${isAll?'<button class="badge-proj" onclick="st.scope=\'p1\';render();">📁 OfficeAgent 协同办公评测项目</button>':''}</div>
+                      <button class="btn btn-primary btn-sm">去对账</button>
+                    </div>
+                    <strong style="font-size:13.5px;">运行 RUN-20261213-09 存在未决外部动作待核实</strong>
+                  </div>
+                  ${isAll ? `
+                  <div style="border:1px solid var(--border);border-radius:8px;padding:11px 12px;background:var(--surface-subtle);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                      <div style="display:flex;gap:6px;"><span class="badge badge-info">只读协看</span><span class="badge-proj unassigned">未归属项目 · 同事分享</span></div>
+                      <button class="btn btn-secondary btn-sm" onclick="st.viewerMode='shared-readonly';st.shareModalOpen=false;setView('share-report')">查看报告</button>
+                    </div>
+                    <strong style="font-size:13.5px;">新推理模型底座 POC 摸底快跑（仅只读协看）</strong>
+                  </div>` : ''}
+                </div>
+                <div class="card">
+                  <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><h2 style="font-size:15px;">近期评测任务</h2><span class="muted">点击项目标签一键聚焦</span></div>
+                  <table class="data-table">
+                    <thead><tr><th>任务与状态</th><th>档位</th><th>质量结论</th><th>操作</th></tr></thead>
+                    <tbody>
+                      ${visTasks.map(t => {
+                        const tp = projects.find(p => p.id === t.projectId);
+                        return `
+                          <tr>
+                            <td>
+                              <strong>${t.name}</strong>
+                              <div class="muted mono" style="display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:wrap;">
+                                <span>${t.id}</span>
+                                ${isAll ? (tp ? `<button class="badge-proj" onclick="st.scope='${tp.id}';render();">📁 ${tp.name}</button>` : `<span class="badge-proj unassigned">未归属项目</span>`) : ''}
+                              </div>
+                            </td>
+                            <td><span class="badge ${t.tier==='正式评测'?'badge-primary':'badge-info'}">${t.tier}</span></td>
+                            <td><span class="badge ${t.verdict==='非正式研发参考'?'badge-info':'badge-warning'}">${t.verdict}</span><div class="muted" style="font-size:11px;margin-top:2px;">${t.acc}</div></td>
+                            <td><button class="text-btn" onclick="if('${t.projectId}'==='unassigned'){st.viewerMode='owner';st.shareModalOpen=true;setView('share-report');}">打开</button></td>
+                          </tr>`;
+                      }).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>`;
+    }
+
+    function renderWizard() {
+      const isUnassigned = st.wizardProject === "unassigned";
+      const needsProjectWarn = isUnassigned && st.wizardTier !== "explore";
+      const isExplore = st.wizardTier === "explore";
+      return `
+        <div class="app-shell">
+          ${renderTopbar()}
+          <div class="body-shell">
+            ${renderSidebar('eval')}
+            <main class="main-content">
+              <div class="page-header">
+                <div>
+                  <div class="muted">评测中心 / 评测任务 / 新建任务 (r1)</div>
+                  <div class="title-inline">
+                    <h1 class="page-title">新建评测任务</h1>
+                    <div class="inline-proj-picker ${needsProjectWarn?'warn':''}">
+                      <span style="font-size:12px;font-weight:700;color:${needsProjectWarn?'#b45309':'#1e40af'};">归属项目</span>
+                      <select class="inline-proj-select" onchange="st.wizardProject=this.value;render();">
+                        <option value="unassigned" ${isUnassigned?'selected':''}>未归属项目（仅本人可见）</option>
+                        ${projects.filter(p=>p.canCreate).map(p=>`<option value="${p.id}" ${st.wizardProject===p.id?'selected':''}>📁 ${p.name}</option>`).join("")}
+                      </select>
+                    </div>
+                    ${needsProjectWarn ? `<span class="badge badge-warning">正式/专项门禁须选定具体项目</span>` : `<span class="muted">0px 新增垂直高度 · DB 按用户维度强隔离</span>`}
+                  </div>
+                </div>
+                <button class="btn btn-secondary" onclick="setView('ws-all')">← 返回工作台</button>
+              </div>
+              <div class="usage"><strong>预估</strong> · 数据条目 120 条 ｜ 用例数 2 条 ｜ 预计执行 122 次 · 当前执行路径：<span class="badge badge-primary">在线评测 · 混合评分</span> · 本期不设额度拦截（支持自有模型凭据）</div>
+              <div class="state-strip">
+                <div class="state-cell"><span class="muted">方案状态</span><span class="badge ${isExplore?'badge-info':'badge-neutral'}" style="align-self:flex-start;">${isExplore?'探索免冻结':'草稿'}</span></div>
+                <div class="state-cell"><span class="muted">运行状态</span><span class="badge badge-neutral" style="align-self:flex-start;">未开始</span></div>
+                <div class="state-cell"><span class="muted">环境清理</span><span class="badge badge-neutral" style="align-self:flex-start;">待清理</span></div>
+                <div class="state-cell"><span class="muted">质量结论</span><span class="badge badge-neutral" style="align-self:flex-start;">待运行</span></div>
+              </div>
+              <div class="stepper">
+                <div class="step-item active"><span class="muted" style="color:var(--primary);font-weight:700;">第 1 步</span><strong>需求与对象</strong></div>
+                <div class="step-item pending"><span class="muted" style="color:#b45309;font-weight:700;">待确认 · 第 2 步</span><strong>数据与评价方式</strong></div>
+                <div class="step-item ${isExplore?'exempt':'locked'}"><span class="muted">${isExplore?'免 · 第 3 步（探索免）':'🔒 第 3 步'}</span><strong>检查与试评</strong></div>
+                <div class="step-item ${isExplore?'exempt':'locked'}"><span class="muted">${isExplore?'免 · 第 4 步（探索免）':'🔒 第 4 步'}</span><strong>确认冻结</strong></div>
+                <div class="step-item locked"><span class="muted">🔒 第 5 步</span><strong>运行与评分</strong></div>
+                <div class="step-item locked"><span class="muted">🔒 第 6 步</span><strong>复核、报告与验收</strong></div>
+              </div>
+              <div class="card">
+                <div style="font-weight:700;margin-bottom:10px;">① 需求与对象</div>
+                <div style="font-size:12.5px;font-weight:700;color:var(--primary);margin-bottom:8px;">1. 评测方式（在线 / 离线全支持）</div>
+                <div class="opt-grid-2">
+                  <div class="opt-card selected"><div style="display:flex;justify-content:space-between;"><strong>在线评测</strong><span class="badge badge-primary">支持自有模型凭据</span></div><span class="muted">在线调用被测接口跑出结果，第②步支持自动、人工或混合评分。</span></div>
+                  <div class="opt-card"><div style="display:flex;justify-content:space-between;"><strong>离线评测</strong><span class="badge badge-neutral">上传结果评测</span></div><span class="muted">上传已有结果包或线下录入结果，支持自动、人工或混合评分。</span></div>
+                </div>
+                <div style="font-size:12.5px;font-weight:700;color:var(--primary);margin-bottom:8px;">2. 评测档位（点击切换体验联动校验）</div>
+                <div class="opt-grid-3">
+                  <button class="opt-card ${st.wizardTier==='explore'?'selected':''}" onclick="st.wizardTier='explore';render();">
+                    <strong>探索评测（研发快跑）</strong>
+                    <span class="muted">支持未归属项目；免第③④步试评冻结；自动/人工/混合评分全支持。</span>
+                  </button>
+                  <button class="opt-card ${st.wizardTier==='formal'?'selected':''}" onclick="st.wizardTier='formal';render();">
+                    <strong>正式评测（发版门禁）</strong>
+                    <span class="muted">须归属具体项目；已发布资产 + 试评 + 业务/技术双签冻结。</span>
+                  </button>
+                  <button class="opt-card ${st.wizardTier==='special'?'selected':''}" onclick="st.wizardTier='special';render();">
+                    <strong>专项验证（高风险红线）</strong>
+                    <span class="muted">须归属具体项目；正式门禁 + 质量审核人强制复核与利益回避。</span>
+                  </button>
+                </div>
+                ${needsProjectWarn ? `<div class="callout callout-warning" style="margin-bottom:12px;"><div><strong>当前为「未归属项目」</strong>：正式评测与专项验证涉及项目级双角色签批与正式验收，请在页头「归属项目」中选择具体项目，或切回「探索评测」。</div></div>` : ''}
+                <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);">
+                  <button class="btn btn-secondary" disabled>← 上一步</button>
+                  <div style="display:flex;gap:8px;">
+                    <button class="btn btn-secondary">💾 保存草稿</button>
+                    <button class="btn btn-primary" ${needsProjectWarn?'disabled style="opacity:0.5;cursor:not-allowed;"':''}>下一步：数据与评价方式 →</button>
+                  </div>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>`;
+    }
+
+    function renderShareReport() {
+      const isReadonly = st.viewerMode === "shared-readonly";
+      return `
+        <div class="app-shell">
+          ${renderTopbar()}
+          <div class="body-shell">
+            ${renderSidebar('eval')}
+            <main class="main-content">
+              <div class="page-header">
+                <div>
+                  <div class="muted">评测中心 / 探索报告 / TASK-2026-009</div>
+                  <div class="title-inline">
+                    <h1 class="page-title">新推理模型底座 POC 摸底快跑</h1>
+                    <span class="badge badge-info">非正式探索参考</span>
+                    <span class="badge-proj unassigned">未归属项目</span>
+                    ${isReadonly ? '<span class="badge badge-warning">仅只读协看 · 由 林工 分享</span>' : ''}
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-secondary" onclick="st.viewerMode=st.viewerMode==='owner'?'shared-readonly':'owner';st.shareModalOpen=false;render();">切换视角：${isReadonly?'切回创建人':'预览被分享人只读态'}</button>
+                  ${!isReadonly ? `
+                    <button class="btn btn-secondary" onclick="st.shareModalOpen=true;render();">分享协看（${st.sharedUsers.length}）</button>
+                    <button class="btn btn-primary">归属到项目 →</button>
+                  ` : `<button class="btn btn-secondary" onclick="setView('ws-all')">← 返回工作台</button>`}
+                </div>
+              </div>
+              ${isReadonly ? `
+                <div class="callout callout-info" style="margin-bottom:12px;">
+                  <div><strong>只读协看模式</strong>：你正在查看林工分享的无项目探索报告，不可修改、不可重跑、不可代为归属项目；创建人的自有模型 API Key 与个人测试凭据已严格隐藏，绝不透出。</div>
+                </div>` : ''}
+              <div class="grid-4">
+                <div class="kpi-card"><div class="muted">综合通过率</div><div class="kpi-value" style="color:var(--success);">92.5%</div><div class="muted">自动评分 90 题 + 单人快评 10 题</div></div>
+                <div class="kpi-card"><div class="muted">评测结论</div><div class="kpi-value" style="font-size:17px;color:var(--info);margin-top:8px;">非正式研发参考</div><div class="muted">不可直接作为发版放行依据</div></div>
+                <div class="kpi-card"><div class="muted">凭据隔离状态</div><div class="kpi-value" style="font-size:16px;color:var(--success);margin-top:8px;">已脱敏保护</div><div class="muted">协看与移交均不暴露个人 Key</div></div>
+                <div class="kpi-card"><div class="muted">协看授权</div><div class="kpi-value">${st.sharedUsers.length} 人</div><div class="muted">仅指定飞书同事 · 支持即时撤销</div></div>
+              </div>
+              <div class="card">
+                <h3 style="font-size:15px;margin-bottom:10px;">样本明细与评分依据（只读快照）</h3>
+                <table class="data-table">
+                  <thead><tr><th>样本编号</th><th>评测项</th><th>评分方式</th><th>结果</th><th>依据摘要</th></tr></thead>
+                  <tbody>
+                    <tr><td class="mono">POC-001</td><td>复杂多步工具调用准确性</td><td>自动校验器</td><td><span class="badge badge-success">通过</span></td><td class="muted">JSON 参数 Schema 与预期输出 100% 一致</td></tr>
+                    <tr><td class="mono">POC-014</td><td>超长文档忠实度与引用准确度</td><td>LLM 裁判 + 单人快评</td><td><span class="badge badge-success">通过</span></td><td class="muted">无幻觉编造，页码引用核验通过</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </main>
+          </div>
+          ${st.shareModalOpen && !isReadonly ? `
+            <div class="modal-mask" onclick="st.shareModalOpen=false;render();">
+              <div class="modal-card" onclick="event.stopPropagation();">
+                <div class="modal-head">
+                  <strong>分享只读协看（方案 B · 仅指定飞书同事）</strong>
+                  <button class="text-btn" onclick="st.shareModalOpen=false;render();">关闭</button>
+                </div>
+                <div class="modal-body">
+                  <div class="callout callout-info"><div>仅开放评测配置摘要、指标、样本明细与报告只读查看；<strong>不开放协同打分，严禁透出个人模型 API Key / 测试凭据</strong>；不提供全员公开链接，撤销后即时 403。</div></div>
+                  <div style="display:flex;gap:8px;">
+                    <input style="flex:1;height:34px;padding:0 10px;border:1px solid var(--border-strong);border-radius:6px;font-family:inherit;" placeholder="输入飞书同事姓名或企业邮箱添加协看人…" />
+                    <button class="btn btn-primary btn-sm">添加协看</button>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:7px;">
+                    <div class="muted" style="font-weight:600;">已授权只读协看人（${st.sharedUsers.length}）</div>
+                    ${st.sharedUsers.map(u => `
+                      <div class="share-row">
+                        <div><div style="font-weight:600;font-size:13px;">${u.name}</div><div class="muted" style="font-size:11.5px;">${u.email} · 授权于 ${u.grantedAt}</div></div>
+                        <button class="btn btn-danger-outline btn-sm" onclick="st.sharedUsers=st.sharedUsers.filter(x=>x.id!=='${u.id}');render();">撤销协看</button>
+                      </div>`).join("")}
+                  </div>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn btn-secondary btn-sm">🔗 复制受控站内深链</button>
+                  <button class="btn btn-primary btn-sm" onclick="st.shareModalOpen=false;render();">完成</button>
+                </div>
+              </div>
+            </div>` : ''}
+        </div>`;
+    }
+
+    function setView(v) { st.view = v; st.ddOpen = false; render(); }
+    window.setView = setView;
+
+    function render() {
+      const root = document.getElementById("root");
+      if (st.view.startsWith("login-")) root.innerHTML = renderLogin();
+      else if (st.view === "ws-all") root.innerHTML = renderWorkspace();
+      else if (st.view === "wizard") root.innerHTML = renderWizard();
+      else root.innerHTML = renderShareReport();
+      document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === st.view));
+    }
+    document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+    render();
+  </script>
+</body>
+</html>
