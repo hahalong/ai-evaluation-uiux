@@ -2915,8 +2915,17 @@
       }
 
       // ---------- P15 运行保障与审计 (5 扩展页) ----------
-      case "P15-UI-01":
+      case "P15-UI-01": {
+        const expBase = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         return wrapSixState("P15-UI-01", "资源与接入总览", "B1/B2", "FR-P15-02/03 / AC-11", {}, `
+          <div class="alert alert-info" id="aiev432-explore-v12-banner" style="margin-bottom:12px;">
+            <div><strong>AIEV-429 / AIEV-432「3 分钟自助开测」V1.2 增量交互原型（待复验与终审）：</strong>严格保持左栏 <code>4+3</code> 与 89 页骨架不变，增量覆盖 P02 单页左配右测、P01 1 分钟快捷建集（<code>EXPLORE_READY</code>）、P04/P08 探索结果直显页及本模块 <code>SECURITY_ADMIN</code> 专属安全出口策略与一键补齐默认底座子 Tab。</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <a class="btn btn-primary btn-sm" href="${expBase}/explore-self-service-v1.2/index.html#/objects/connect" target="_blank" rel="noopener">打开 P02 单页左配右测原型 ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${expBase}/explore-self-service-v1.2/index.html#/operations?tab=egress" target="_blank" rel="noopener">打开 P15 安全出口策略子 Tab 原型 ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${expBase}/explore-self-service-v1.2/index.html#/tasks/TASK-EXP-2026-01/explore-runs/FLOW-EXP-001" target="_blank" rel="noopener">打开 P04/P08 探索结果直显页 ↗</a>
+            </div>
+          </div>
           <div class="card">
             <div class="card-header">
               <div><h2 class="card-title">内网服务目的地登记与出口策略总览</h2><div class="muted">每次调用前检查身份、用途与目的地；边界未核实严禁接真实业务数据</div></div>
@@ -2932,6 +2941,7 @@
             </table></div>
           </div>
         `);
+      }
 
       case "P15-UI-02": {
         const p15Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";

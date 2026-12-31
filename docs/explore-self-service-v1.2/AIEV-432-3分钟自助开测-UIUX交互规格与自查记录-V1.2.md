@@ -1,0 +1,28 @@
+# AI 评测平台｜「3 分钟自助开测」高保真 UI/UX 交互规格与自查记录（V1.2 · AIEV-432）
+
+- **关联议题**：`AIEV-429`（V1.2 批准方案）、`AIEV-432`（原型增量同步 PR）、`AIEV-423 / AIEV-424`（飞书登录、全局项目作用域与只读协看）
+- **在线交互原型**：`dist/explore-self-service-v1.2/index.html`（语义令牌 `tokens.css` + 零 `#hex` 样式 `app.css` + 交互逻辑 `app.js`）
+- **主 PRD 增量差异草案**：`docs/explore-self-service-v1.2/主PRD-V1.4-R1-AIEV-429-V1.2增量差异草案.md`（飞书主 PRD 保持只读）
+- **质量门禁合规声明**：
+  1. 严格维持 V1.8 左栏 `4+3` 一级导航结构（工作空间：工作台 / 评测中心 / 资产与对象 / 质量运营；平台管理：权限与业务隔离 / 预算与用量 / 运行保障与审计），不破坏既有 `dist/aiev94-v1.4/` 89 页骨架；
+  2. 所有路由页面顶层均直出 `<header class="page-header" data-component="PageHeader">`，满足 `visualGate` 顶层 `<PageHeader>` 约束；
+  3. 全部色值统一沉淀至 `tokens.css` 的 `:root` 语义变量，`app.css`、`index.html`、`app.js` 严格实现 **0 处 `#hex` 字面量硬编码**；
+  4. 公开副本严格脱敏：零机构名称、零个人姓名、零真实内网测试 IP（示例地址统一中性化为 `http://10.0.10.25:8080/v1/chat/stream`）。
+
+---
+
+## 一、端到端追溯矩阵（详细方案 V1.2 → 主 PRD 差异 → 整体 UI/UX 原型 → 验收标准）
+
+| 需求环节 | AIEV-429 V1.2 条款 | 主 PRD 差异编号 | 原型路由与交互控件 | 对应 QA 验收项 |
+|---|---|---|---|---|
+| **P02 被测对象单页左配右测** | §3.2、§4 `AR-02`/`AR-03`/`AR-05`、`REV-429-03/05` | `DIFF-429-01`、`DIFF-429-02`、`DIFF-429-03` | `#/objects/connect`：4 类声明式模板、纯本地 `curl` 解析弹窗（含 `@file`/非法参数黄框告警，无 OpenAPI URL 拉取）、受限静态 JSONPath 校验、折叠 5 组 `VersionRef`、非对称密文框（仅句柄/时间/`sha256` 前 8 位，零末 4 位明文）、替换派生新版与吊销二次确认（`403 CREDENTIAL_REVOKED`）、右侧硬锁零重试试问台（`202` 清旧错）、左改右脏降级置灰 CTA、探索/正式两档切换（`409 FORMAL_ADMISSION_REQUIRED`） | `AC-CS-01b`、`AC-SEC-01`、`AC-SEC-02`、`AC-SEC-03`、`AC-GOV-01` |
+| **P01 1 分钟快捷建集抽屉与可视化选源** | §3.3.C/D、`REV-429-01` | `DIFF-429-01` | `#/assets` + 全局上下文抽屉：3 Tab（粘贴多行问题 15s / 极简行内表格 30s / 拖入 GBK CSV 自动转码与 `protectedColumn` 一键移槽 45s）、一键落 `EXPLORE_READY`（区分 `PUBLISHED`、`has_ground_truth=false` 防呆）、可视化搜索资产选择器（替代 36 位 UUID）、`422 SCHEMA_INVALID` 字段级人话报错定位 | `AC-CS-01c`、`AC-GOV-01`、`AC-UX-01` |
+| **P04 / P08 2 步探索与正文直显结果页** | §3.4.A/C/E、`REV-429-03/04/05` | `DIFF-429-01`、`DIFF-429-04` | `#/tasks` 双轨入口卡 + 存量结果直达 + 2 步极简探索抽屉（超限按固定序号升序确定性抽样与 `422 EXPLORE_SCOPE_LIMIT_EXCEEDED` 拦截）；`#/tasks/:taskId/explore-runs/:flowId`（永久非正式徽章、6 阶段进度条、`useControlledPolling` 含 `502/503` 同步暂停冻结刷新时间三态、问答脱敏正文直显、受控证据抽屉禁盲评/密封参考、`AIEV-424` 只读协看隐藏写按钮与凭据句柄/指纹、撤销即 `403`、无权统一 `404`） | `AC-CS-01c`、`AC-SEC-04`、`AC-GOV-01`、`AC-UX-01` |
+| **P15 安全出口策略与一键补齐默认底座** | §3.2.2、§3.3.A、`AR-01`/`AR-04`、`REV-429-02` | `DIFF-429-01`、`DIFF-429-02` | `#/operations?tab=egress`（挂入左栏「平台管理 → 运行保障与审计」子 Tab）：严格锁定 `SECURITY_ADMIN` 专属渲染与操作，低权隐藏、越权深链拦截回退 `403`、`DevLogin` 0ms 切低权清理残影；白名单新增/逻辑吊销（禁 `DELETE`）实时联动 `/objects/connect`；「一键补齐默认底座」幂等注入 7 类 `SYSTEM_BUILTIN` 底座 | `AC-CS-01a`、`AC-SEC-01`、`AC-UX-02` |
+
+---
+
+## 二、6 视口与自动化自查验证清单
+
+- **静态与合规测试**：`tests/aiev432-explore-self-service-sync.test.cjs`（验证脱敏洁净度、左栏 `4+3`、顶层 `<PageHeader>`、零 `#hex` 硬编码、无 OpenAPI URL 拉取、全部关键契约状态与 `CHANGELOG.md` 同步）。
+- **无头浏览器 6 视口与交互走查**：`tests/aiev432-explore-self-service-browser.py`（Headless Chrome + Playwright 覆盖 `320px / 375px / 768px / 1024px / 1280px / 1440px` 全 6 视口 `0px` 横向溢出、0 console error、0 page error，并实机演练纯本地 `curl` 解析与 `@file` 告警、非法 JSONPath 拦截、试问通过与左改右脏降级、凭据吊销 `403` 与替换派生新版、1 分钟快捷建集 GBK/参考列修复、2 步探索确定性抽样与 `422` 拦截、探索结果页 `502/503` 冻结刷新时间、`AIEV-424` 只读协看隐藏写按钮与凭据句柄/撤销 `403`/无权 `404`、`SECURITY_ADMIN` 专属子 Tab 与 0ms 切低权清理回退）。
