@@ -69,6 +69,11 @@ test("AIEV-432 / AIEV-429 V1.2：全链路「3 分钟自助开测」原型、主
     "SYSTEM_BUILTIN",
     "AIEV-424 只读协看",
     "零末 4 位明文",
+    "409 BASEPLATE_NOT_READY",
+    "422 CREDENTIAL_REQUIRED",
+    "409 ACCESS_PROBE_REQUIRED",
+    "CANCEL_REQUESTED",
+    "7 大类 / 9 项 SYSTEM_BUILTIN",
   ]) {
     assert.ok(js.includes(kw), `app.js 缺少关键交互契约内容：${kw}`);
   }

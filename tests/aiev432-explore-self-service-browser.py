@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Playwright Headless Chrome 6-viewport & interactive walkthrough for AIEV-432 (AIEV-429 V1.2)."""
+"""Playwright Headless Chrome 6-viewport & interactive walkthrough for AIEV-432 (AIEV-429 V1.2 R2)."""
 import json
 import pathlib
 from playwright.sync_api import sync_playwright
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     assert page.locator('[data-nav-group="admin"]').count() == 3, "Admin nav must have 3 items"
     assert_top_page_header(page, "/objects/connect")
 
-    # 2. P02 Local curl parser: warning on @file / unsupported flags + valid parse
+    # 2. REV-432-04: Local curl parser (-u Basic + @file warning + Bearer) & required fields guard
     page.click("#btn-open-curl-modal")
     page.click("#btn-curl-fill-warn")
     page.click("#btn-curl-parse-apply")
@@ -49,10 +49,24 @@ with sync_playwright() as pw:
     page.click("#btn-curl-cancel")
 
     page.click("#btn-open-curl-modal")
+    page.click("#btn-curl-fill-basic")
+    page.click("#btn-curl-parse-apply")
+    cred_basic = page.locator("#cred-status-box").inner_text()
+    assert "sha256:" in cred_basic and "5566" not in cred_basic, f"Basic -u must strip secret without last-4: {cred_basic}"
+
+    page.click("#btn-open-curl-modal")
     page.click("#btn-curl-fill-valid")
     page.click("#btn-curl-parse-apply")
     cred_text = page.locator("#cred-status-box").inner_text()
     assert "sha256:" in cred_text and "9981" not in cred_text, f"Credential echo must hide last-4 plaintext: {cred_text}"
+
+    # Required fields empty disables probe
+    page.fill("#inp-obj-name", "")
+    assert page.locator("#btn-run-probe").is_disabled(), "Empty object name must disable probe"
+    page.fill("#inp-obj-name", "示例智能体（内网后端 API）")
+    page.fill("#inp-obj-ver", "")
+    assert page.locator("#btn-run-probe").is_disabled(), "Empty version must disable probe"
+    page.fill("#inp-obj-ver", "v2026.12.31-r1")
 
     # 3. Invalid static JSONPath blocks probe
     page.fill("#inp-jsonpath", "$..content")
@@ -61,33 +75,87 @@ with sync_playwright() as pw:
     page.fill("#inp-jsonpath", "$.delta.content")
     assert not page.locator("#btn-run-probe").is_disabled(), "Probe button should be enabled after restoring valid JSONPath"
 
-    # 4. Run probe -> PASSED -> edit left field -> DIRTY degradation disables launch CTA
+    # 4. REV-432-05: Typing new whitelisted URL WITHOUT prior blur -> first click on #btn-run-probe fires immediately!
+    page.fill("#inp-endpoint-url", "https://llm-gateway.internal.example/v1/chat/completions")
     page.click("#btn-run-probe")
     page.wait_for_function("() => !document.getElementById('btn-launch-explore-from-connect').disabled", timeout=3000)
-    assert "你好！我是" in page.locator("#probe-receipt").inner_text(), "Probe reply text missing"
-
-    page.fill("#inp-obj-name", "示例智能体（改名触发左改右脏）")
-    assert page.locator("#probe-dirty-banner").is_visible(), "Dirty banner should appear after left edit"
+    assert "你好！我是" in page.locator("#probe-receipt").inner_text(), "First click after URL edit must trigger probe without being swallowed"
+    page.fill("#inp-endpoint-url", "http://10.0.10.25:8080/v1/chat/stream")
+    assert page.locator("#probe-dirty-banner").is_visible(), "Dirty banner should appear immediately after left edit"
     assert page.locator("#btn-launch-explore-from-connect").is_disabled(), "Launch CTA must be disabled when config is dirty"
 
-    # Re-probe to restore clean PASSED state
+    # 5. REV-432-03: POLL_503 has NO empty red danger card, AND editing URL to 169.254.169.254 during SYNC_PAUSED degrades to DIRTY on recover!
+    page.locator("details.qa-sim-panel summary").click()
+    page.click('[data-probe-sim="POLL_503"]')
+    page.click("#btn-run-probe")
+    page.wait_for_selector("#probe-sync-paused-banner", timeout=3000)
+    assert page.locator("#probe-receipt .callout-danger").count() == 0, "SYNC_PAUSED must NOT render empty red danger card"
+    assert page.locator("#probe-receipt-sync-paused").is_visible(), "SYNC_PAUSED should render calm paused card"
+
+    page.fill("#inp-endpoint-url", "http://169.254.169.254/latest/meta-data/")
+    page.click("#btn-probe-recover-sync")
+    assert page.locator("#probe-dirty-banner").is_visible(), "Recovering after editing URL to blacklist MUST degrade to DIRTY"
+    assert page.locator("#btn-launch-explore-from-connect").is_disabled(), "Launch CTA must stay disabled after recovering diverged config"
+
+    # Restore valid URL & normal outcome
+    page.fill("#inp-endpoint-url", "http://10.0.10.25:8080/v1/chat/stream")
+    page.locator("details.qa-sim-panel summary").click()
+    page.click('[data-probe-sim="SUCCESS"]')
     page.click("#btn-run-probe")
     page.wait_for_function("() => !document.getElementById('btn-launch-explore-from-connect').disabled", timeout=3000)
 
-    # 5. Revoke credential -> 403 CREDENTIAL_REVOKED -> Replace derives new immutable access_profile
+    # 6. REV-432-02: Pre-condition gates (0-baseplate PRJ-EMPTY-01, stripped cred NONE, and #/tasks drawer blocking revoked/unprobed)
+    # Path B: 0-baseplate empty project blocks probe
+    page.select_option("#connect-proj-select", "PRJ-EMPTY-01")
+    assert page.locator("#connect-baseplate-missing-banner").is_visible()
+    assert page.locator("#btn-run-probe").is_disabled(), "0-baseplate project must disable probe"
+
+    # Path A: Transfer from UNASSIGNED strips credential (NONE) -> blocks probe!
+    page.select_option("#connect-proj-select", "UNASSIGNED")
+    page.click("#btn-transfer-project-demo")
+    page.click("#btn-tr-confirm")
+    assert "422 CREDENTIAL_REQUIRED" in page.locator("#cred-status-box").inner_text()
+    assert page.locator("#btn-run-probe").is_disabled(), "Stripped credential (NONE) must disable probe"
+
+    # Restore credential via replace modal -> re-probe
+    page.click("#btn-replace-cred")
+    page.fill("#inp-modal-new-secret", "proj-secret-token-abc")
+    page.click("#btn-rep-confirm")
+    page.click("#btn-run-probe")
+    page.wait_for_function("() => !document.getElementById('btn-launch-explore-from-connect').disabled", timeout=3000)
+
+    # Path C: Revoke credential -> probe shows 403 CREDENTIAL_REVOKED AND #/tasks drawer blocks launch!
     page.click("#btn-revoke-cred")
     page.click("#btn-rev-confirm")
     page.click("#btn-run-probe")
-    assert "403 CREDENTIAL_REVOKED" in page.locator("#probe-receipt").inner_text(), "Expected 403 CREDENTIAL_REVOKED after revoke"
-    page.click("#btn-err-replace-cred")
+    assert "403 CREDENTIAL_REVOKED" in page.locator("#probe-receipt").inner_text()
+    page.goto(PROTO_URL + "#/tasks", wait_until="load")
+    page.click("#btn-tasks-open-explore")
+    assert page.locator("#err-explore-precondition").is_visible(), "#/tasks explore drawer must block revoked credential"
+    assert page.locator("#btn-exp-submit").is_disabled(), "Explore submit must be disabled when precondition fails"
+    page.click("#btn-exp-goto-connect")
+
+    # Replace credential & pass probe cleanly
+    page.click("#btn-replace-cred")
     page.fill("#inp-modal-new-secret", "new-secret-token-xyz")
     page.click("#btn-rep-confirm")
-    assert "ap-v" in page.locator("section[aria-label='左侧被测对象接入配置']").inner_text()
     page.click("#btn-run-probe")
     page.wait_for_function("() => !document.getElementById('btn-launch-explore-from-connect').disabled", timeout=3000)
 
-    # 6. P01 1-Minute Quick Dataset Drawer (GBK CSV + protectedColumn fix -> EXPLORE_READY)
+    # 7. REV-432-04: P01 Quick Dataset Drawer table tab (0-row blocked + delete-all then add-row recovers cleanly + GBK CSV)
     page.click("#btn-open-quick-ds-from-connect")
+    page.click('[data-qd-tab="table"]')
+    page.locator('[data-qd-del="0"]').click()
+    page.locator('[data-qd-del="0"]').click()
+    assert page.locator("#btn-qd-save").is_disabled(), "0-row table must disable save"
+    page.click("#btn-qd-add-row")
+    page.fill('[data-qd-row-q="0"]', "删行后新增的有效问题")
+    assert not page.locator("#btn-qd-save").is_disabled(), "Typing in newly added row must re-enable save button"
+    page.fill("#qd-name", "")
+    assert page.locator("#btn-qd-save").is_disabled(), "Empty dataset name must disable save"
+    page.fill("#qd-name", "表格新增测试集")
+    assert not page.locator("#btn-qd-save").is_disabled()
+
     page.click('[data-qd-tab="csv"]')
     page.click("#btn-qd-load-gbk")
     assert page.locator("#btn-qd-save").is_disabled(), "Unresolved protectedColumn should disable save"
@@ -95,7 +163,7 @@ with sync_playwright() as pw:
     assert not page.locator("#btn-qd-save").is_disabled(), "Save should enable after moving protectedColumn"
     page.click("#btn-qd-save")
 
-    # 7. P04 2-Step Explore Drawer: over-limit 422 -> deterministic sampling -> Result Page
+    # 8. REV-432-05: 2-Step Explore Drawer over-limit 422 -> deterministic 50/50 count consistency + RUNNING 503 recovery & 202 emergency stop!
     page.click("#btn-launch-explore-from-connect")
     page.click('[data-exp-ds="DS-EXP-LONG-68"]')
     page.uncheck("#chk-det-sample")
@@ -106,57 +174,132 @@ with sync_playwright() as pw:
     page.wait_for_selector("header[data-route='/tasks/:taskId/explore-runs/:flowId']", timeout=3000)
     assert_top_page_header(page, "/tasks/:taskId/explore-runs/:flowId")
 
-    # 8. Polling 502/503 sync-paused state freezes lastRefreshAt
+    # Test RUNNING -> 502/503 sync pause -> recover -> automatically advances to COMPLETED with 50/50 counts!
     before_ts = page.locator("#run-last-refresh").inner_text()
     page.locator("details.qa-sim-panel summary").click()
     page.click("#btn-sim-run-503")
-    assert page.locator("#run-sync-paused-banner").is_visible(), "Expected 502/503 sync paused banner"
-    paused_ts = page.locator("#run-last-refresh").inner_text()
-    assert paused_ts == before_ts, f"502/503 sync pause must NOT advance lastRefreshAt: {before_ts} -> {paused_ts}"
+    assert page.locator("#run-sync-paused-banner").is_visible()
+    assert page.locator("#run-last-refresh").inner_text() == before_ts, "502/503 sync pause must NOT advance lastRefreshAt"
+    page.wait_for_timeout(1050)
     page.click("#btn-run-recover-sync")
+    page.wait_for_function("() => document.getElementById('run-terminal-badge')?.textContent === 'COMPLETED'", timeout=3000)
 
-    # 9. AIEV-424 Read-Only Viewer: hides write buttons & hides credential handle/digest
+    assert page.locator("#kpi-sample-total").inner_text() == "50 条", "Expected 50 条 sample total"
+    assert page.locator("#kpi-success-ratio").inner_text() == "50 / 50", "Expected 50 / 50 success ratio"
+    assert "调用被测对象 (50/50)" in page.locator(".stage-bar").inner_text(), "Stage bar must show (50/50)"
+    page.click("#btn-toggle-all-records")
+    assert page.locator("section[aria-label='问答与脱敏回复正文直显台账'] tbody tr").count() == 50, "Expanding all records must show 50 rows"
+
+    # Test Emergency Stop 202 CANCEL_REQUESTED intermediate state -> CANCELLED
+    page.locator("details.qa-sim-panel summary").click()
+    page.click("#btn-sim-run-active")
+    page.click("#btn-run-emergency-stop")
+    assert page.locator("#run-cancel-requested-banner").is_visible(), "Emergency stop must first show 202 CANCEL_REQUESTED"
+    page.wait_for_function("() => document.getElementById('run-terminal-badge')?.textContent === 'CANCELLED'", timeout=3000)
+
+    # 9. REV-432-01: Cross-route role guards (READONLY_VIEWER & UNAUTHORIZED) + Single-project scope filtering + UNASSIGNED refresh handle
+    page.goto(PROTO_URL + "#/tasks/TASK-EXP-2026-01/explore-runs/FLOW-EXP-001", wait_until="load")
     page.select_option("#global-role-select", "READONLY_VIEWER")
-    assert page.locator("#btn-run-share-modal").count() == 0, "Read-only viewer must not see share write button"
-    assert page.locator("#btn-run-rerun-failed").count() == 0, "Read-only viewer must not see rerun write button"
-    assert page.locator("#btn-run-to-formal").count() == 0, "Read-only viewer must not see promote-to-formal button"
+    assert page.locator("#btn-run-share-modal").count() == 0
+    assert page.locator("#btn-run-rerun-failed").count() == 0
+    assert page.locator("#btn-run-to-formal").count() == 0
     page.locator("[data-open-evidence='0']").click()
     page.click('[data-ev-tab="tech"]')
-    assert page.locator("#ev-readonly-cred-hidden").is_visible(), "Read-only viewer must see credential hidden notice"
-    assert page.locator("#ev-owner-cred-row").count() == 0, "Read-only viewer must NOT see credential handle"
+    assert page.locator("#ev-readonly-cred-hidden").is_visible()
+    assert page.locator("#ev-owner-cred-row").count() == 0
     page.click("#btn-ev-close")
 
-    # Revoke share -> 403 for READONLY_VIEWER; UNAUTHORIZED -> 404
+    # READONLY_VIEWER on /objects/connect & /assets sees zero credentials/forms, on /tasks sees only shared runs without write buttons
+    page.goto(PROTO_URL + "#/objects/connect", wait_until="load")
+    assert page.locator("#route-readonly-guard").is_visible(), "READONLY_VIEWER must be blocked on /objects/connect"
+    assert "secret://" not in page.locator("#main-content").inner_text(), "READONLY_VIEWER must NOT see credential handle"
+    page.goto(PROTO_URL + "#/assets", wait_until="load")
+    assert page.locator("#route-readonly-guard").is_visible(), "READONLY_VIEWER must be blocked on /assets"
+    page.goto(PROTO_URL + "#/tasks", wait_until="load")
+    assert page.locator("#btn-tasks-open-explore").count() == 0, "READONLY_VIEWER must NOT see explore launch button on /tasks"
+
+    # Revoke share -> READONLY_VIEWER sees empty shared list on /tasks and 403 on result page
     page.select_option("#global-role-select", "TECH_EVAL")
+    page.goto(PROTO_URL + "#/tasks/TASK-EXP-2026-01/explore-runs/FLOW-EXP-001", wait_until="load")
     page.locator("details.qa-sim-panel summary").click()
     page.click("#btn-sim-toggle-share")
     page.select_option("#global-role-select", "READONLY_VIEWER")
-    assert "403 PERMISSION_DENIED" in page.locator("#main-content").inner_text(), "Revoked share must return 403"
-    page.select_option("#global-role-select", "UNAUTHORIZED")
-    assert "404 NOT_FOUND" in page.locator("#main-content").inner_text(), "Unauthorized third party must return 404"
+    assert "403 PERMISSION_DENIED" in page.locator("#main-content").inner_text()
+    page.goto(PROTO_URL + "#/tasks", wait_until="load")
+    assert page.locator("#ro-shared-empty").is_visible(), "Revoked share must disappear from READONLY_VIEWER /tasks list"
 
-    # 10. P15 /operations SECURITY_ADMIN exclusive boundary & 0ms role downgrade cleanup
+    # UNAUTHORIZED across ALL routes -> 404 NOT_FOUND with zero leakage
+    page.select_option("#global-role-select", "UNAUTHORIZED")
+    for r in ["#/tasks", "#/objects/connect", "#/assets", "#/tasks/TASK-EXP-2026-01/explore-runs/FLOW-EXP-001"]:
+        page.goto(PROTO_URL + r, wait_until="load")
+        assert "404" in page.locator("#main-content").inner_text(), f"UNAUTHORIZED must see 404 on {r}"
+        assert "secret://" not in page.locator("#main-content").inner_text()
+        assert "TASK-EXP-2026-01" not in page.locator("#main-content").inner_text()
+
+    # Single-project scope isolation (PRJ-CAR must NOT see PRJ-CS-01's DS-EXP-LONG-68) & UNASSIGNED F5 reload handle match
     page.select_option("#global-role-select", "TECH_EVAL")
+    page.select_option("#global-project-select", "PRJ-CAR")
+    page.goto(PROTO_URL + "#/assets", wait_until="load")
+    assert "DS-EXP-LONG-68" not in page.locator("#main-content").inner_text(), "PRJ-CAR must NOT leak PRJ-CS-01 datasets"
+
+    page.select_option("#global-project-select", "UNASSIGNED")
+    page.goto(PROTO_URL + "#/objects/connect", wait_until="load")
+    page.reload(wait_until="load")
+    assert "secret://project/UNASSIGNED/" in page.locator("#cred-status-box").inner_text(), "UNASSIGNED reload must preserve UNASSIGNED credential handle namespace"
+
+    # 10. REV-432-04 & REV-432-06: P15 /operations SECURITY_ADMIN exclusive boundary, full modal validation, 0ms downgrade
     page.goto(PROTO_URL + "#/operations", wait_until="load")
     assert_top_page_header(page, "/operations")
-    assert page.locator("#tab-ops-egress").count() == 0, "TECHNICAL must NOT see Security Egress tab"
+    assert page.locator("#tab-ops-egress").count() == 0
 
     page.goto(PROTO_URL + "#/operations?tab=egress", wait_until="load")
-    assert page.locator("#ops-403-notice").is_visible(), "Deep-link /operations?tab=egress must be blocked for TECHNICAL"
+    assert page.locator("#ops-403-notice").is_visible()
 
     page.select_option("#global-role-select", "SECURITY_ADMIN")
-    assert page.locator("#tab-ops-egress").is_visible(), "SECURITY_ADMIN must see Security Egress tab"
+    assert page.locator("#tab-ops-egress").is_visible()
     page.click("#tab-ops-egress")
-    page.wait_for_selector("#btn-provision-baseplate", timeout=5000)
+    page.wait_for_selector("#btn-add-egress-rule", timeout=5000)
+    assert "7 大类 / 9 项 SYSTEM_BUILTIN" in page.locator("#main-content").inner_text()
+
+    # Whitelist modal blocks 127.0.0.1, -99, high-risk port 5432, http root /, empty purpose
+    page.click("#btn-add-egress-rule")
+    page.select_option("#wl-proto", "http")
+    page.fill("#wl-host", "127.0.0.1")
+    page.fill("#wl-port", "-99")
+    page.fill("#wl-prefix", "/")
+    page.fill("#wl-purpose", "")
+    page.click("#btn-wl-save")
+    assert "403 EGRESS_BLOCKED" in page.locator("#wl-form-error").inner_text(), "127.0.0.1 must be blocked"
+
+    page.fill("#wl-host", "10.0.10.26")
+    page.fill("#wl-port", "-99")
+    page.click("#btn-wl-save")
+    assert "422 SCHEMA_INVALID" in page.locator("#wl-form-error").inner_text(), "-99 port must be blocked"
+
+    page.fill("#wl-port", "5432")
+    page.click("#btn-wl-save")
+    assert "403 EGRESS_BLOCKED" in page.locator("#wl-form-error").inner_text(), "High-risk port 5432 must be blocked"
+
+    page.fill("#wl-port", "8080")
+    page.fill("#wl-prefix", "/")
+    page.click("#btn-wl-save")
+    assert "422 SCHEMA_INVALID" in page.locator("#wl-form-error").inner_text(), "http root / must be blocked"
+
+    page.fill("#wl-prefix", "/v1/")
+    page.click("#btn-wl-save")
+    assert "422 SCHEMA_INVALID" in page.locator("#wl-form-error").inner_text(), "Empty purpose must be blocked"
+    page.click("#btn-wl-cancel")
+
     page.click("#btn-provision-baseplate")
-    assert "已成功幂等注入全部 7 类 SYSTEM_BUILTIN 默认底座" in page.locator("#main-content").inner_text()
+    assert "7 大类 / 9 项 SYSTEM_BUILTIN 默认底座" in page.locator("#main-content").inner_text()
 
     # 0ms role downgrade from SECURITY_ADMIN to TECH_EVAL
     page.select_option("#global-role-select", "TECH_EVAL")
-    assert page.locator("#tab-ops-egress").count() == 0, "0ms downgrade must immediately hide Security Egress tab"
-    assert page.locator("#ops-403-notice").is_visible(), "0ms downgrade must show fallback cleanup notice"
+    assert page.locator("#tab-ops-egress").count() == 0
+    assert page.locator("#ops-403-notice").is_visible()
 
     # 11. 6-Viewport Zero Horizontal Overflow Verification across all core routes
+    page.select_option("#global-project-select", "PRJ-CS-01")
     routes = [
         ("#/objects/connect", "TECH_EVAL"),
         ("#/assets", "TECH_EVAL"),
@@ -196,6 +339,7 @@ assert len(console_errors) == 0, f"Console errors: {console_errors}"
 assert len(page_errors) == 0, f"Page errors: {page_errors}"
 print(json.dumps({
     "status": "PASS",
+    "r2_defects_verified": ["REV-432-01", "REV-432-02", "REV-432-03", "REV-432-04", "REV-432-05", "REV-432-06"],
     "viewports_verified": VIEWPORTS,
     "routes_verified": len(routes),
     "console_errors": 0,

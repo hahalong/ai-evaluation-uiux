@@ -1,13 +1,22 @@
-/* AI 评测平台 · 全链路「3 分钟自助开测」高保真交互原型逻辑（V1.2 · AIEV-429 / AIEV-432）
- * 严格约束：零 #hex 硬编码、顶层 PageHeader、左栏 4+3、纯本地 curl 解析（零 OpenAPI URL 拉取）、
- * 非对称凭据托管零末 4 位明文、左改右脏降级、502/503 同步暂停三态、SECURITY_ADMIN 专属出口策略、
- * AIEV-423/424 作用域与只读协看隔离。
+/* AI 评测平台 · 全链路「3 分钟自助开测」高保真交互原型逻辑（V1.2-R2 · AIEV-429 / AIEV-432）
+ * 严格约束：零 #hex 硬编码、顶层 PageHeader、左栏 4+3、纯本地 curl 解析（含 -u 剥离、零 OpenAPI URL 拉取）、
+ * 非对称凭据托管零末 4 位明文、左改右脏降级（含 SYNC_PAUSED 恢复防绕过）、502/503 同步暂停三态与 202 急停中间态、
+ * SECURITY_ADMIN 专属出口策略与完整反 SSRF 弹窗校验、AIEV-423/424 跨路由同源鉴权与作用域强隔离。
  */
 (function () {
   "use strict";
 
   const SESSION_KEY = "aiev432_dev_session_v1";
   const STATIC_JSONPATH_RE = /^\$(\.[A-Za-z0-9_-]+|\[\d+\])+$/;
+  const HIGH_RISK_PORTS = new Set([
+    22, 23, 25, 53, 111, 135, 139, 445, 2375, 2376,
+    3306, 5432, 5672, 6379, 9000, 9001, 9200, 11211, 15672, 27017
+  ]);
+  const HARD_BLOCKED_HOSTS = new Set([
+    "169.254.169.254", "localhost", "127.0.0.1", "0.0.0.0", "::1", "[::1]",
+    "metadata.google.internal", "api", "eval-api", "postgres", "pg",
+    "redis", "rabbitmq", "minio", "worker", "worker-api", "adapter-gateway", "gateway"
+  ]);
 
   const PROJECTS = {
     ALL: { id: "ALL", name: "全部项目（含未归属项目）", short: "全部项目", baseplateReady: true },
@@ -79,14 +88,15 @@
     }
   };
 
+  // 7 大类 / 9 项 SYSTEM_BUILTIN 内置资产稳定键（对齐 AIEV-429 V1.2 §3.3.A 与 AIEV-433 V1.0 §3.1）
   const SYSTEM_BUILTIN_BASEPLATE = [
-    { key: "executor", label: "默认通用执行器（2 个）", value: "builtin-generic-http-sse-executor / builtin-external-http-runner", hash: "sha256:9f2c81a4" },
-    { key: "adapter", label: "默认适配器与映射（3 组）", value: "builtin-chat-mapping / builtin-openai-mapping / builtin-sse-text-mapping", hash: "sha256:4d7e10b8" },
-    { key: "environment", label: "默认隔离运行环境（1 个）", value: "builtin-controlled-sandbox-env", hash: "sha256:7b1a55c2" },
-    { key: "validation_suite", label: "内置连通试问验证套件（1 个）", value: "builtin-quick-probe-suite（解开 validations.py:143 阻塞）", hash: "sha256:2e6f90d1" },
-    { key: "engine_binding", label: "默认自动执行引擎绑定（1 个）", value: "builtin-generic-http-engine-binding（解开 plans.py:1519 阻塞）", hash: "sha256:8c3b14e9" },
-    { key: "metric_scorer", label: "默认连通采集指标与评分器（2 组）", value: "builtin-response-availability-metric + scorer（含 SYSTEM_BUILTIN 资格）", hash: "sha256:5a0d72f3" },
-    { key: "smoke_dataset", label: "示例安全探索数据集（1 个）", value: "快速冒烟示例集（3 条无敏感只读短问句 · EXPLORE_READY）", hash: "sha256:1c4e88a7" }
+    { key: "executor", label: "① 默认通用执行器（2 项）", value: "builtin-generic-http-sse-executor / builtin-external-http-runner", hash: "sha256:9f2c81a4" },
+    { key: "adapter", label: "② 默认适配器与映射（2 项：适配器 + 映射组）", value: "builtin-http-sse-adapter + builtin-chat/openai/sse-mapping", hash: "sha256:4d7e10b8" },
+    { key: "environment", label: "③ 默认隔离运行环境（1 项）", value: "builtin-controlled-sandbox-env", hash: "sha256:7b1a55c2" },
+    { key: "validation_suite", label: "④ 内置连通试问验证套件与校验项（1 项）", value: "builtin-quick-probe-suite + quick-probe-check（解开 validations.py:143 阻塞）", hash: "sha256:2e6f90d1" },
+    { key: "engine_binding", label: "⑤ 默认自动执行引擎绑定（1 项）", value: "builtin-generic-http-engine-binding（解开 plans.py:1519 阻塞）", hash: "sha256:8c3b14e9" },
+    { key: "metric_scorer", label: "⑥ 默认连通采集指标与评分器（1 项组合）", value: "builtin-response-availability-metric + scorer（含 SYSTEM_BUILTIN 资格）", hash: "sha256:5a0d72f3" },
+    { key: "smoke_dataset", label: "⑦ 示例安全探索数据集（1 项）", value: "快速冒烟示例集（3 条无敏感只读短问句 · EXPLORE_READY）", hash: "sha256:1c4e88a7" }
   ];
 
   const EXPLORE_SIX_GATES = [
@@ -146,6 +156,7 @@
   }
 
   const initialSession = loadSession();
+  const initialTargetProject = initialSession.project === "ALL" ? "UNASSIGNED" : initialSession.project;
 
   const state = {
     route: "#/objects/connect",
@@ -157,9 +168,9 @@
     opsForbiddenNotice: "",
     mobileNavOpen: false,
 
-    // P02 Connect Form State
+    // P02 Connect Form State (credential handle dynamically matches initialTargetProject)
     connect: {
-      targetProject: initialSession.project === "ALL" ? "UNASSIGNED" : initialSession.project,
+      targetProject: initialTargetProject,
       tier: "EXPLORE", // EXPLORE | FORMAL
       name: "示例智能体（内网后端 API）",
       version: "v2026.12.31-r1",
@@ -181,12 +192,12 @@
       blackboxDeclared: false,
       credential: {
         status: "ACTIVE", // ACTIVE | REVOKED | NONE
-        handle: "secret://project/PRJ-CS-01/cred-agent-api",
+        handle: `secret://project/${initialTargetProject}/cred-agent-api`,
         updatedAt: "18:20",
         digestPrefix: "sha256:a1b2c3d4",
         accessProfileVersion: "ap-v1",
         refCount: 2,
-        ownerScopedPersonal: initialSession.project === "UNASSIGNED"
+        ownerScopedPersonal: initialTargetProject === "UNASSIGNED"
       }
     },
 
@@ -195,6 +206,7 @@
       prompt: "你好，请用一句话介绍你能帮我做什么。",
       status: "IDLE", // IDLE | RUNNING | PASSED | FAILED | DIRTY | RATE_LIMITED | SYNC_PAUSED
       probedScopeHash: "",
+      inflightScopeHash: "",
       lastRefreshAt: "18:20:05",
       latencyMs: 1820,
       attemptNo: 1,
@@ -204,9 +216,6 @@
       errorCode: "",
       errorTitle: "",
       errorDetail: "",
-      errorAction: "",
-      recentClicks: 0,
-      cooldownSec: 0,
       simNextOutcome: "SUCCESS" // SUCCESS | TIMEOUT_503 | RATE_429 | POLL_503
     },
 
@@ -240,7 +249,8 @@
         tags: ["探索摸底", "超限样本"],
         items: [
           { q: "订单超时未发货时，系统标准安抚口径是什么？", exp: "" },
-          { q: "用户询问发票开具时效与抬头修改流程。", exp: "" }
+          { q: "用户询问发票开具时效与抬头修改流程。", exp: "" },
+          { q: "售后退换货运费承担规则与异常处理说明。", exp: "" }
         ]
       },
       {
@@ -285,11 +295,12 @@
         datasetState: "EXPLORE_READY",
         sampleTotal: 3,
         sampledDeterministically: false,
+        showAllRecords: false,
         checkMode: "仅采集回复与连通可用性（SYSTEM_BUILTIN）",
         credentialHandle: "secret://project/UNASSIGNED/cred-agent-api",
         credentialDigest: "sha256:a1b2c3d4",
         pollState: "TERMINAL", // ACTIVE | SYNC_PAUSED | TERMINAL
-        terminalStatus: "COMPLETED", // RUNNING | COMPLETED | CANCELLED | ERROR
+        terminalStatus: "COMPLETED", // RUNNING | CANCEL_REQUESTED | COMPLETED | CANCELLED | ERROR
         stageIndex: 5, // 0..5
         lastRefreshAt: "18:21:14",
         sharedPeers: [
@@ -381,6 +392,16 @@
     baseplateProvisionLog: []
   };
 
+  function isHardBlockedHost(hostRaw) {
+    const host = String(hostRaw || "").trim().toLowerCase();
+    if (!host) return false;
+    const baseHost = host.split("/")[0];
+    if (HARD_BLOCKED_HOSTS.has(baseHost)) return true;
+    if (baseHost.endsWith(".localhost")) return true;
+    if (baseHost.startsWith("127.") || baseHost.startsWith("169.254.") || baseHost.startsWith("0.")) return true;
+    return false;
+  }
+
   function computeConnectScopeHash() {
     const c = state.connect;
     return simpleHash8([
@@ -412,10 +433,8 @@
       return { validUrl: false, matched: false, ruleId: null, reason: "URL 格式不合法，请输入完整 http:// 或 https:// 地址" };
     }
     const host = parsed.hostname.toLowerCase();
-    // 不可覆盖硬黑名单（防 SSRF）
-    const blockedHosts = ["169.254.169.254", "localhost", "127.0.0.1", "0.0.0.0", "postgres", "redis", "worker-api", "adapter-gateway"];
-    if (blockedHosts.includes(host) || host.startsWith("127.")) {
-      return { validUrl: true, matched: false, ruleId: null, hardBlocked: true, reason: `命中不可覆盖硬黑名单（${host}），严禁访问元数据服务或平台内部组件` };
+    if (isHardBlockedHost(host)) {
+      return { validUrl: true, matched: false, ruleId: null, hardBlocked: true, reason: `命中不可覆盖硬黑名单（${host}），严禁访问元数据服务、回环地址或平台内部组件` };
     }
     const proto = parsed.protocol.replace(":", "").toLowerCase();
     const port = parsed.port || (proto === "https" ? "443" : "80");
@@ -427,6 +446,72 @@
       }
     }
     return { validUrl: true, matched: false, ruleId: null, protocol: proto, host, port, pathname, reason: "未命中安全管理员出口白名单" };
+  }
+
+  function evaluateConnectReadiness() {
+    const c = state.connect;
+    const targetProjMeta = PROJECTS[c.targetProject] || PROJECTS.UNASSIGNED;
+    const baseplateReady = Boolean(targetProjMeta.baseplateReady);
+    const nameOk = c.name.trim().length > 0;
+    const versionOk = c.version.trim().length > 0;
+    const transparentOk = c.addressMode !== "TRANSPARENT_HANDLE" || /^handle:\/\/\S+$/.test(c.transparentHandle.trim());
+    const headerOk = c.authScheme === "无鉴权" || c.headerName.trim().length > 0;
+    const requiredFieldsOk = nameOk && versionOk && transparentOk && headerOk;
+    const jsonPathOk = !c.jsonPathError && STATIC_JSONPATH_RE.test(c.jsonPath.trim());
+    const wlCheck = c.addressMode === "WHITELIST" ? matchSingleUrlWhitelist(c.endpointUrl) : { validUrl: true, matched: true, ruleId: "TRANSPARENT_HANDLE" };
+    const egressOk = c.addressMode === "TRANSPARENT_HANDLE" || wlCheck.matched;
+
+    const credMissing = c.authScheme !== "无鉴权" && c.credential.status === "NONE";
+    const credRevoked = c.authScheme !== "无鉴权" && c.credential.status === "REVOKED";
+    const credOk = !credMissing && !credRevoked;
+
+    const currentScopeHash = computeConnectScopeHash();
+    const probePassed = state.probe.status === "PASSED" && state.probe.probedScopeHash === currentScopeHash;
+
+    let exploreBlocker = null;
+    if (!baseplateReady) {
+      exploreBlocker = { code: "409 BASEPLATE_NOT_READY", message: `目标项目「${targetProjMeta.short}」尚未初始化 SYSTEM_BUILTIN 默认底座，请联系 SECURITY_ADMIN 在「安全出口策略」一键补齐。` };
+    } else if (!requiredFieldsOk) {
+      exploreBlocker = { code: "422 SCHEMA_INVALID", message: "被测对象必填项（名称、固定版本号、透明句柄或鉴权 Header 名）不完整。" };
+    } else if (!jsonPathOk) {
+      exploreBlocker = { code: "422 SCHEMA_INVALID", message: "回复抽取路径未通过受限静态 JSONPath 正则校验。" };
+    } else if (!egressOk) {
+      exploreBlocker = { code: "403 EGRESS_BLOCKED", message: `目标地址未命中安全出口白名单：${wlCheck.reason || ""}` };
+    } else if (credRevoked) {
+      exploreBlocker = { code: "403 CREDENTIAL_REVOKED", message: `当前接入凭据（${c.credential.handle}）已被吊销，请先在 /objects/connect 替换并重测。` };
+    } else if (credMissing) {
+      exploreBlocker = { code: "422 CREDENTIAL_REQUIRED", message: "当前对象尚未录入加密托管凭据（或移交正式项目后已强制剥离个人凭据），请先在 /objects/connect 录入新凭据并试问通过。" };
+    } else if (!probePassed) {
+      exploreBlocker = { code: "409 ACCESS_PROBE_REQUIRED", message: "未满足 G3 放行门禁：当前接入配置（scope_hash）尚未完成有效试问或配置已修改待重测，请先完成一键试问通过。" };
+    }
+
+    return {
+      targetProjMeta,
+      baseplateReady,
+      nameOk,
+      versionOk,
+      transparentOk,
+      headerOk,
+      requiredFieldsOk,
+      jsonPathOk,
+      wlCheck,
+      egressOk,
+      credMissing,
+      credRevoked,
+      credOk,
+      currentScopeHash,
+      probePassed,
+      canStartExplore: !exploreBlocker,
+      exploreBlocker
+    };
+  }
+
+  function filterDatasetsByScope(scopeId) {
+    return state.datasets.filter((d) => d.project === "ALL" || scopeId === "ALL" || d.project === scopeId);
+  }
+
+  function filterRunsByScope(scopeId) {
+    return state.runs.filter((r) => scopeId === "ALL" || r.project === scopeId);
   }
 
   function toast(msg, kind) {
@@ -508,6 +593,23 @@
     if (state.probe.status === "PASSED" && state.probe.probedScopeHash !== computeConnectScopeHash()) {
       state.probe.status = "DIRTY";
     }
+  }
+
+  function scheduleRunCompletion(run) {
+    if (run._timerId) {
+      window.clearTimeout(run._timerId);
+      run._timerId = null;
+    }
+    run._timerId = window.setTimeout(() => {
+      run._timerId = null;
+      if (run.pollState === "ACTIVE" && run.terminalStatus === "RUNNING") {
+        run.stageIndex = 5;
+        run.pollState = "TERMINAL";
+        run.terminalStatus = "COMPLETED";
+        run.lastRefreshAt = nowTimeStr();
+        if (state.route.includes(run.flowId)) renderMain();
+      }
+    }, 900);
   }
 
   function navigate(hashRoute) {
@@ -599,6 +701,47 @@
     if (bd) bd.classList.toggle("hidden", !state.mobileNavOpen);
   }
 
+  // ==================== Uniform Route Role Guard Views (REV-432-01) ====================
+
+  function renderUnauthorizedRouteView(main, routePath, areaTitle) {
+    main.innerHTML = `
+      <header class="page-header" data-component="PageHeader" data-route="${esc(routePath)}">
+        <div class="page-header-left">
+          <div class="page-title-row">
+            <h1 class="page-title">404 · 无权访问${esc(areaTitle)}</h1>
+            <span class="badge badge-danger">404 NOT_FOUND · 全站权限隔离</span>
+          </div>
+          <p class="page-subtitle">当前登录主体无本项目或目标资源授权，列表、配置、台账与受控证据接口统一返回 404，严禁泄露他人未归属任务、测试集或凭据句柄。</p>
+        </div>
+      </header>
+      <div class="callout callout-danger" id="route-404-guard">
+        <div><strong>404 NOT_FOUND：</strong>您尚未加入当前项目，且无授权访问任何被测对象、测试集或探索运行记录。</div>
+      </div>
+    `;
+  }
+
+  function renderReadonlyViewerBlockedWriteView(main, routePath, areaTitle) {
+    main.innerHTML = `
+      <header class="page-header" data-component="PageHeader" data-route="${esc(routePath)}">
+        <div class="page-header-left">
+          <div class="page-title-row">
+            <h1 class="page-title">${esc(areaTitle)}（AIEV-424 只读协看权限受限）</h1>
+            <span class="badge badge-warning">403 PERMISSION_DENIED · 仅限只读协看</span>
+          </div>
+          <p class="page-subtitle">当前身份为受邀只读协看同事（方案 B），仅可查阅获分享的探索结果报告，不可访问创建人对象配置、加密凭据句柄/指纹或执行任何写操作。</p>
+        </div>
+        <div class="page-header-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-ro-goto-shared-tasks">前往「分享给我的」只读探索报告 →</button>
+        </div>
+      </header>
+      <div class="callout callout-warning" id="route-readonly-guard">
+        <div><strong>AIEV-424 权限与凭据防泄漏边界：</strong>已隐藏全部对象接入配置、凭据托管句柄/摘要指纹与资产写入入口，严禁协看人修改、试问、吊销凭据或发起探索。</div>
+      </div>
+    `;
+    const btn = document.getElementById("btn-ro-goto-shared-tasks");
+    if (btn) btn.addEventListener("click", () => navigate("#/tasks"));
+  }
+
   // ==================== Route Renderers (Every Route starts with top-level PageHeader) ====================
 
   function renderMain() {
@@ -626,26 +769,51 @@
     }
   }
 
+  function buildProbeStatusBadgeHtml() {
+    const p = state.probe;
+    if (p.status === "RUNNING") return `<span class="badge badge-info">202 排队/执行中（自动轮询）</span>`;
+    if (p.status === "PASSED") return `<span class="badge badge-success">连通成功 · attempt_no=${p.attemptNo}/1</span>`;
+    if (p.status === "DIRTY") return `<span class="badge badge-warning">配置已修改 · 待重测</span>`;
+    if (p.status === "FAILED") return `<span class="badge badge-danger">连通失败（${esc(p.errorCode || "ERROR")}）</span>`;
+    if (p.status === "RATE_LIMITED") return `<span class="badge badge-warning">触发频控（429）</span>`;
+    if (p.status === "SYNC_PAUSED") return `<span class="badge badge-warning">同步暂停（平台 502/503）</span>`;
+    return `<span class="badge badge-neutral">未试问</span>`;
+  }
+
+  function buildWhitelistFeedbackHtml(wlCheck) {
+    if (wlCheck.matched) {
+      return `<div class="field-hint text-success">✓ 已匹配安全管理员出口白名单规则 <strong>#${esc(wlCheck.ruleId)}</strong>（只读匹配 · 不透出全量网段清单）</div>`;
+    }
+    return `
+      <div class="callout callout-danger" style="margin-top:6px;margin-bottom:0;">
+        <div>
+          <strong>403 EGRESS_BLOCKED：</strong>${esc(wlCheck.reason)}。已禁用「保存并试问 1 次」，请联系 <span class="mono">SECURITY_ADMIN</span> 在「平台管理 → 运行保障与审计 → 安全出口策略」放行。
+        </div>
+        <button type="button" class="btn btn-sm" id="btn-copy-wl-req">一键复制白名单申请信息</button>
+      </div>
+    `;
+  }
+
   function renderP02ConnectPage(main) {
+    const roleMeta = ROLES[state.role];
+    if (roleMeta.isUnauthorized) {
+      renderUnauthorizedRouteView(main, "/objects/connect", "被测对象接入配置");
+      return;
+    }
+    if (roleMeta.isReadonlyViewer) {
+      renderReadonlyViewerBlockedWriteView(main, "/objects/connect", "P02 被测对象接入");
+      return;
+    }
+
     const c = state.connect;
     const p = state.probe;
-    const wlCheck = c.addressMode === "WHITELIST" ? matchSingleUrlWhitelist(c.endpointUrl) : { validUrl: true, matched: true, ruleId: "TRANSPARENT_HANDLE" };
+    const ready = evaluateConnectReadiness();
     const maxChars = c.prodRestricted ? 512 : 2000;
     const promptLen = p.prompt.length;
     const promptInvalid = promptLen === 0 || promptLen > maxChars;
-    const jsonPathInvalid = Boolean(c.jsonPathError) || !STATIC_JSONPATH_RE.test(c.jsonPath.trim());
-    const canProbe = !promptInvalid && !jsonPathInvalid && (c.addressMode === "TRANSPARENT_HANDLE" || wlCheck.matched) && p.status !== "RUNNING";
-    const canStartExplore = p.status === "PASSED" && p.probedScopeHash === computeConnectScopeHash();
-
-    const targetProjMeta = PROJECTS[c.targetProject] || PROJECTS.UNASSIGNED;
-
-    let probeStatusBadge = `<span class="badge badge-neutral">未试问</span>`;
-    if (p.status === "RUNNING") probeStatusBadge = `<span class="badge badge-info">202 排队/执行中（自动轮询）</span>`;
-    else if (p.status === "PASSED") probeStatusBadge = `<span class="badge badge-success">连通成功 · attempt_no=${p.attemptNo}/1</span>`;
-    else if (p.status === "DIRTY") probeStatusBadge = `<span class="badge badge-warning">配置已修改 · 待重测</span>`;
-    else if (p.status === "FAILED") probeStatusBadge = `<span class="badge badge-danger">连通失败（${esc(p.errorCode || "ERROR")}）</span>`;
-    else if (p.status === "RATE_LIMITED") probeStatusBadge = `<span class="badge badge-warning">触发频控（429）</span>`;
-    else if (p.status === "SYNC_PAUSED") probeStatusBadge = `<span class="badge badge-warning">同步暂停（平台 502/503）</span>`;
+    // 注意：credRevoked 允许点击以展示 403 CREDENTIAL_REVOKED 诊断卡，而 credMissing / !baseplateReady / !requiredFieldsOk / !jsonPathOk / !egressOk 强制禁用试问
+    const canProbe = ready.baseplateReady && ready.requiredFieldsOk && !promptInvalid && ready.jsonPathOk && ready.egressOk && !ready.credMissing && p.status !== "RUNNING";
+    const canStartExplore = ready.canStartExplore;
 
     main.innerHTML = `
       <header class="page-header" data-component="PageHeader" data-route="/objects/connect">
@@ -681,11 +849,11 @@
         <button type="button" class="module-tab" role="tab" aria-selected="false" id="tab-assets-datasets">P01 评测资产与 1 分钟快捷建集</button>
       </div>
 
-      ${!targetProjMeta.baseplateReady ? `
-        <div class="callout callout-warning">
+      ${!ready.baseplateReady ? `
+        <div class="callout callout-warning" id="connect-baseplate-missing-banner">
           <div>
-            <strong>当前空项目尚未初始化 SYSTEM_BUILTIN 默认底座：</strong>
-            探索接入需要默认执行器/环境/映射/验证套件/评分器底座。普通成员请联系 <span class="mono">SECURITY_ADMIN</span> 在「平台管理 → 运行保障与审计 → 安全出口策略」执行「一键补齐默认底座」。
+            <strong>409 BASEPLATE_NOT_READY · 当前空项目尚未初始化 SYSTEM_BUILTIN 默认底座：</strong>
+            探索接入与试问已前置阻断（需 7 大类 / 9 项默认底座就绪）。请联系 <span class="mono">SECURITY_ADMIN</span> 在「平台管理 → 运行保障与审计 → 安全出口策略」执行「一键补齐默认底座」。
           </div>
           ${isSecurityAdmin() ? `<button type="button" class="btn btn-primary btn-sm" id="btn-go-provision-from-connect">前往安全出口策略补齐底座 →</button>` : `<span class="badge badge-neutral">需 SECURITY_ADMIN 操作</span>`}
         </div>
@@ -707,7 +875,7 @@
           <div class="card-head">
             <div>
               <h2 class="card-title">左侧：3 步完成配置</h2>
-              <p class="card-sub">当前不可变接入版本：<span class="mono">${esc(c.credential.accessProfileVersion)}</span> · scope_hash：<span class="mono">${esc(computeConnectScopeHash())}</span></p>
+              <p class="card-sub">当前不可变接入版本：<span class="mono">${esc(c.credential.accessProfileVersion)}</span> · scope_hash：<span class="mono" id="connect-scope-hash">${esc(ready.currentScopeHash)}</span></p>
             </div>
             <button type="button" class="btn btn-sm" id="btn-open-curl-modal">📋 粘贴 curl（纯本地解析）</button>
           </div>
@@ -724,11 +892,13 @@
             <div class="form-grid-2">
               <div class="field">
                 <label for="inp-obj-name"><span>对象名称 <span class="req">*</span></span></label>
-                <input id="inp-obj-name" class="input" type="text" value="${esc(c.name)}" />
+                <input id="inp-obj-name" class="input ${ready.nameOk ? "" : "input-error"}" type="text" value="${esc(c.name)}" />
+                <div id="err-obj-name" class="field-error ${ready.nameOk ? "hidden" : ""}">对象名称不能为空</div>
               </div>
               <div class="field">
                 <label for="inp-obj-ver"><span>固定版本号 <span class="req">*</span></span></label>
-                <input id="inp-obj-ver" class="input mono" type="text" value="${esc(c.version)}" />
+                <input id="inp-obj-ver" class="input mono ${ready.versionOk ? "" : "input-error"}" type="text" value="${esc(c.version)}" />
+                <div id="err-obj-ver" class="field-error ${ready.versionOk ? "hidden" : ""}">固定版本号不能为空</div>
               </div>
             </div>
             <div class="radio-row">
@@ -807,22 +977,14 @@
                   <span>接口地址 <span class="req">*</span></span>
                   <span class="muted">单 URL 只读匹配 · 零外连 · 不泄露全量网段</span>
                 </label>
-                <input id="inp-endpoint-url" class="input mono ${wlCheck.matched ? "" : "input-error"}" type="text" value="${esc(c.endpointUrl)}" />
-                ${wlCheck.matched ? `
-                  <div class="field-hint text-success">✓ 已匹配安全管理员出口白名单规则 <strong>#${esc(wlCheck.ruleId)}</strong>（只读匹配 · 不透出全量网段清单）</div>
-                ` : `
-                  <div class="callout callout-danger" style="margin-top:6px;margin-bottom:0;">
-                    <div>
-                      <strong>403 EGRESS_BLOCKED：</strong>${esc(wlCheck.reason)}。已禁用「保存并试问 1 次」，请联系 <span class="mono">SECURITY_ADMIN</span> 在「平台管理 → 运行保障与审计 → 安全出口策略」放行。
-                    </div>
-                    <button type="button" class="btn btn-sm" id="btn-copy-wl-req">一键复制白名单申请信息</button>
-                  </div>
-                `}
+                <input id="inp-endpoint-url" class="input mono ${ready.wlCheck.matched ? "" : "input-error"}" type="text" value="${esc(c.endpointUrl)}" />
+                <div id="wl-match-feedback">${buildWhitelistFeedbackHtml(ready.wlCheck)}</div>
               </div>
             ` : `
               <div class="field">
                 <label for="inp-transparent-handle"><span>平台预置透明句柄 <span class="req">*</span></span></label>
-                <input id="inp-transparent-handle" class="input mono" type="text" value="${esc(c.transparentHandle)}" />
+                <input id="inp-transparent-handle" class="input mono ${ready.transparentOk ? "" : "input-error"}" type="text" value="${esc(c.transparentHandle)}" />
+                <div id="err-transparent-handle" class="field-error ${ready.transparentOk ? "hidden" : ""}">请输入有效的平台透明句柄（格式：handle://...）</div>
                 <div class="field-hint">不暴露真实底层目标地址，由网关按既定透明路由转发。</div>
               </div>
             `}
@@ -852,8 +1014,9 @@
               </div>
               <div class="field">
                 <label for="inp-jsonpath"><span>回复抽取（受限静态 JSONPath）<span class="req">*</span></span></label>
-                <input id="inp-jsonpath" class="input mono ${jsonPathInvalid ? "input-error" : ""}" type="text" value="${esc(c.jsonPath)}" />
-                ${jsonPathInvalid ? `<div class="field-error" id="err-jsonpath">仅支持静态点号与数组索引路径（示例：$.choices[0].delta.content），禁止递归 $.. 或过滤表达式</div>` : `<div class="field-hint">正则校验通过：^\\$(\\.[A-Za-z0-9_-]+|\\[\\d+\\])+$</div>`}
+                <input id="inp-jsonpath" class="input mono ${ready.jsonPathOk ? "" : "input-error"}" type="text" value="${esc(c.jsonPath)}" />
+                <div id="err-jsonpath" class="field-error ${ready.jsonPathOk ? "hidden" : ""}">仅支持静态点号与数组索引路径（示例：$.choices[0].delta.content），禁止递归 $.. 或过滤表达式</div>
+                <div id="hint-jsonpath" class="field-hint ${ready.jsonPathOk ? "" : "hidden"}">正则校验通过：^\\$(\\.[A-Za-z0-9_-]+|\\[\\d+\\])+$</div>
               </div>
             </div>
           </div>
@@ -874,8 +1037,9 @@
                 </select>
               </div>
               <div class="field">
-                <label for="inp-header-name">Header 名称</label>
-                <input id="inp-header-name" class="input mono" type="text" value="${esc(c.headerName)}" ${c.authScheme === "无鉴权" ? "disabled" : ""} />
+                <label for="inp-header-name"><span>Header 名称 ${c.authScheme === "无鉴权" ? "" : '<span class="req">*</span>'}</span></label>
+                <input id="inp-header-name" class="input mono ${ready.headerOk ? "" : "input-error"}" type="text" value="${esc(c.headerName)}" ${c.authScheme === "无鉴权" ? "disabled" : ""} />
+                <div id="err-header-name" class="field-error ${ready.headerOk ? "hidden" : ""}">鉴权 Header 名称不能为空</div>
               </div>
             </div>
 
@@ -890,7 +1054,7 @@
                 </div>
               </div>
 
-              <div class="cred-status-box ${c.credential.status === "REVOKED" ? "revoked" : ""}" id="cred-status-box">
+              <div class="cred-status-box ${c.credential.status === "REVOKED" || c.credential.status === "NONE" ? "revoked" : ""}" id="cred-status-box">
                 <div>
                   ${c.credential.status === "ACTIVE" ? `
                     <div><span class="badge badge-success">已加密托管</span> <strong class="mono">${esc(c.credential.handle)}</strong></div>
@@ -899,12 +1063,12 @@
                     <div><span class="badge badge-danger">凭据已吊销（403 CREDENTIAL_REVOKED）</span> <strong class="mono">${esc(c.credential.handle)}</strong></div>
                     <div class="text-danger" style="font-size:12px;margin-top:3px;">所有引用此凭据的试问与探索调用已被实时拦截，请点击右侧按钮录入新凭据。</div>
                   ` : `
-                    <div><span class="badge badge-warning">未录入凭据</span></div>
-                    <div class="muted" style="margin-top:3px;">请在上方密文框录入 Token 或经本地 curl 解析自动填充。</div>
+                    <div><span class="badge badge-warning">未录入凭据（422 CREDENTIAL_REQUIRED · 已阻断试问）</span></div>
+                    <div class="text-danger" style="font-size:12px;margin-top:3px;">个人凭据已强制剥离或尚未录入，请先在上方密文框录入项目级凭据后方可试问与开测。</div>
                   `}
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-sm" id="btn-replace-cred">替换凭据</button>
+                  <button type="button" class="btn btn-sm" id="btn-replace-cred">${c.credential.status === "NONE" ? "录入新凭据" : "替换凭据"}</button>
                   ${c.credential.status === "ACTIVE" ? `<button type="button" class="btn btn-danger-outline btn-sm" id="btn-revoke-cred">吊销</button>` : ""}
                 </div>
               </div>
@@ -912,14 +1076,20 @@
 
             <!-- Collapsible 5 Underlying VersionRef Citations -->
             <details class="fold-box" id="fold-advanced-refs">
-              <summary>高级工程配置（已自动匹配 SYSTEM_BUILTIN 默认底座 · 折叠隐藏 5 组底层 VersionRef）</summary>
-              <div class="ref-list">
-                <div class="ref-row"><span><strong>executor_ref</strong>（执行器）</span><span class="mono">${esc(PROTOCOL_TEMPLATES[c.templateId].driver)} · sha256:9f2c81a4</span></div>
-                <div class="ref-row"><span><strong>adapter_ref</strong>（协议适配器）</span><span class="mono">builtin-http-sse-adapter · sha256:4d7e10b8</span></div>
-                <div class="ref-row"><span><strong>environment_ref</strong>（隔离环境）</span><span class="mono">builtin-controlled-sandbox-env · sha256:7b1a55c2</span></div>
-                <div class="ref-row"><span><strong>request_mapping_ref</strong>（请求映射）</span><span class="mono">builtin-chat-mapping · sha256:4d7e10b8</span></div>
-                <div class="ref-row"><span><strong>result_mapping_ref</strong>（响应映射）</span><span class="mono">builtin-sse-text-mapping · sha256:4d7e10b8</span></div>
-              </div>
+              <summary>高级工程配置（${ready.baseplateReady ? "已自动匹配 SYSTEM_BUILTIN 默认底座 · 折叠隐藏 5 组底层 VersionRef" : "未就绪 · 缺 SYSTEM_BUILTIN 默认底座，已阻断试问"}）</summary>
+              ${ready.baseplateReady ? `
+                <div class="ref-list">
+                  <div class="ref-row"><span><strong>executor_ref</strong>（执行器）</span><span class="mono">${esc(PROTOCOL_TEMPLATES[c.templateId].driver)} · sha256:9f2c81a4</span></div>
+                  <div class="ref-row"><span><strong>adapter_ref</strong>（协议适配器）</span><span class="mono">builtin-http-sse-adapter · sha256:4d7e10b8</span></div>
+                  <div class="ref-row"><span><strong>environment_ref</strong>（隔离环境）</span><span class="mono">builtin-controlled-sandbox-env · sha256:7b1a55c2</span></div>
+                  <div class="ref-row"><span><strong>request_mapping_ref</strong>（请求映射）</span><span class="mono">builtin-chat-mapping · sha256:4d7e10b8</span></div>
+                  <div class="ref-row"><span><strong>result_mapping_ref</strong>（响应映射）</span><span class="mono">builtin-sse-text-mapping · sha256:4d7e10b8</span></div>
+                </div>
+              ` : `
+                <div class="callout callout-warning" style="margin-top:8px;margin-bottom:0;">
+                  <div>当前项目 5 组底层工程引用与内置验证套件缺失（0 资产），请联系 SECURITY_ADMIN 完成一键补齐默认底座。</div>
+                </div>
+              `}
             </details>
           </div>
         </section>
@@ -931,7 +1101,7 @@
               <h2 class="card-title">右侧：受控一键试问调试台</h2>
               <p class="card-sub">复用 <span class="mono">op014 / VALIDATION</span> 独立轻量快返槽 + 内置 <span class="mono">builtin-quick-probe-suite</span></p>
             </div>
-            ${probeStatusBadge}
+            <span id="probe-status-badge">${buildProbeStatusBadgeHtml()}</span>
           </div>
 
           <div class="safety-lock-bar">
@@ -952,17 +1122,19 @@
             <button type="button" class="btn btn-primary" id="btn-run-probe" ${canProbe ? "" : "disabled"}>
               ${p.status === "RUNNING" ? "⏳ 202 已受理 · 自动轮询回执中..." : "▶ 保存并试问 1 次"}
             </button>
-            <span class="muted">通过异步网关快返（严禁 api 同步直连）</span>
+            <span class="muted" id="probe-gate-hint">${!ready.baseplateReady ? "已阻断：项目缺 SYSTEM_BUILTIN 默认底座" : ready.credMissing ? "已阻断：请先加密托管项目级凭据" : "通过异步网关快返（严禁 api 同步直连）"}</span>
           </div>
 
-          ${p.status === "DIRTY" ? `
-            <div class="callout callout-warning" id="probe-dirty-banner" style="margin-top:12px;margin-bottom:0;">
-              <div>
-                <strong>配置已修改 · 请重新保存并试问：</strong>
-                左侧连接参数、协议模板、JSONPath 或凭据已偏离上次试问通过的 <span class="mono">scope_hash</span>，旧试问结果已自动降级失效，下方「立即用此对象发起探索评测」已置灰禁用。
+          <div id="probe-dirty-slot">
+            ${p.status === "DIRTY" ? `
+              <div class="callout callout-warning" id="probe-dirty-banner" style="margin-top:12px;margin-bottom:0;">
+                <div>
+                  <strong>配置已修改 · 请重新保存并试问：</strong>
+                  左侧连接参数、协议模板、JSONPath 或凭据已偏离上次试问通过的 <span class="mono">scope_hash</span>，旧试问结果已自动降级失效，下方「立即用此对象发起探索评测」已置灰禁用。
+                </div>
               </div>
-            </div>
-          ` : ""}
+            ` : ""}
+          </div>
 
           ${p.status === "SYNC_PAUSED" ? `
             <div class="callout callout-warning" id="probe-sync-paused-banner" style="margin-top:12px;margin-bottom:0;">
@@ -987,13 +1159,17 @@
               <div class="callout callout-info" style="margin-bottom:0;">
                 <div>已收到后端 <span class="mono">202 Accepted</span>（已清空上一轮回复与旧错误卡），携带单次 <span class="mono">Idempotency-Key</span> 经独立 <span class="mono">VALIDATION</span> 消费槽调用网关中...</div>
               </div>
+            ` : p.status === "SYNC_PAUSED" ? `
+              <div class="callout callout-warning" id="probe-receipt-sync-paused" style="margin-bottom:0;">
+                <div><strong>回执拉取暂挂（非失败终态）：</strong>当前因平台读接口 <span class="mono">502/503</span> 临时暂停同步，未判定试问失败；恢复同步后将自动校验当前配置 <span class="mono">scope_hash</span> 是否发生变更。</div>
+              </div>
             ` : p.status === "PASSED" || p.status === "DIRTY" ? `
               <div style="font-size:12.2px;font-weight:600;color:var(--text-secondary);">【被测对象脱敏回复】（截断上限 ≤ 4096 字符）</div>
               <div class="probe-reply-box">${esc(p.replyText)}</div>
               <details class="fold-box" style="margin-top:0;">
                 <summary>诊断详情（HTTP ${p.httpStatus} · 耗时 ${(p.latencyMs / 1000).toFixed(2)}s · SSE ${p.sseFrames} 帧 · ${esc(c.jsonPath)} 命中）</summary>
                 <div class="ref-list">
-                  <div class="ref-row"><span>网关出站校验</span><span class="mono">${c.addressMode === "WHITELIST" ? "白名单 #" + esc(wlCheck.ruleId || "WL-03") + " · DNS 钉死 IP · 禁 30x" : "透明句柄路由"}</span></div>
+                  <div class="ref-row"><span>网关出站校验</span><span class="mono">${c.addressMode === "WHITELIST" ? "白名单 #" + esc(ready.wlCheck.ruleId || "WL-03") + " · DNS 钉死 IP · 禁 30x" : "透明句柄路由"}</span></div>
                   <div class="ref-row"><span>重试与日志守卫</span><span class="mono">attempt_no=1 · max_attempts=1 · 零明文落日志</span></div>
                   <div class="ref-row"><span>凭据解封边界</span><span class="mono">adapter-gateway 内存私钥解封 · api 零明文读取</span></div>
                 </div>
@@ -1004,7 +1180,7 @@
                   <strong>${esc(p.errorCode)} · ${esc(p.errorTitle)}</strong>
                   <div style="margin-top:4px;">${esc(p.errorDetail)}</div>
                 </div>
-                ${p.errorCode === "403 CREDENTIAL_REVOKED" ? `<button type="button" class="btn btn-sm" id="btn-err-replace-cred">一键录入新凭据</button>` : ""}
+                ${p.errorCode === "403 CREDENTIAL_REVOKED" || p.errorCode === "422 CREDENTIAL_REQUIRED" ? `<button type="button" class="btn btn-sm" id="btn-err-replace-cred">一键录入新凭据</button>` : ""}
               </div>
             `}
           </div>
@@ -1013,7 +1189,7 @@
             <button type="button" class="btn btn-explore btn-lg btn-block" id="btn-launch-explore-from-connect" ${canStartExplore ? "" : "disabled"}>
               🚀 立即用此对象发起探索评测 →
             </button>
-            <div class="field-hint" style="text-align:center;margin-top:5px;">
+            <div class="field-hint" style="text-align:center;margin-top:5px;" id="probe-launch-hint">
               ${canStartExplore ? "试问已通过且配置未变更，2 步直启探索（免双签、免冻结、免填 BUSINESS 负责人）" : "需完成「保存并试问 1 次」且连通成功后亮起；修改左侧任意字段将立即降级置灰"}
             </div>
           </div>
@@ -1035,6 +1211,82 @@
     bindP02ConnectEvents();
   }
 
+  function bindCopyWlReqBtn() {
+    const btn = document.getElementById("btn-copy-wl-req");
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+      const check = matchSingleUrlWhitelist(state.connect.endpointUrl);
+      const summary = `白名单申请｜协议:${check.protocol || "http"} 主机:${check.host || state.connect.endpointUrl} 端口:${check.port || "80"} 路径前缀:${check.pathname || "/"}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(summary).catch(() => {});
+      }
+      toast(`已复制白名单申请信息（请发送给 SECURITY_ADMIN）：${summary}`, "ok");
+    });
+  }
+
+  function syncConnectControlsInPlace() {
+    // 局部就地更新，不重建 main.innerHTML，彻底消除 blur -> change 重绘吞点击（REV-432-05）
+    markConnectDirtyIfNeeded();
+    const ready = evaluateConnectReadiness();
+    const p = state.probe;
+    const c = state.connect;
+
+    const hashEl = document.getElementById("connect-scope-hash");
+    if (hashEl) hashEl.textContent = ready.currentScopeHash;
+
+    const toggleErr = (inpId, errId, isOk) => {
+      const inp = document.getElementById(inpId);
+      const err = document.getElementById(errId);
+      if (inp) inp.classList.toggle("input-error", !isOk);
+      if (err) err.classList.toggle("hidden", isOk);
+    };
+    toggleErr("inp-obj-name", "err-obj-name", ready.nameOk);
+    toggleErr("inp-obj-ver", "err-obj-ver", ready.versionOk);
+    toggleErr("inp-transparent-handle", "err-transparent-handle", ready.transparentOk);
+    toggleErr("inp-header-name", "err-header-name", ready.headerOk);
+
+    const jpInp = document.getElementById("inp-jsonpath");
+    const jpErr = document.getElementById("err-jsonpath");
+    const jpHint = document.getElementById("hint-jsonpath");
+    if (jpInp) jpInp.classList.toggle("input-error", !ready.jsonPathOk);
+    if (jpErr) jpErr.classList.toggle("hidden", ready.jsonPathOk);
+    if (jpHint) jpHint.classList.toggle("hidden", !ready.jsonPathOk);
+
+    if (c.addressMode === "WHITELIST") {
+      const urlInp = document.getElementById("inp-endpoint-url");
+      if (urlInp) urlInp.classList.toggle("input-error", !ready.wlCheck.matched);
+      const wlFb = document.getElementById("wl-match-feedback");
+      if (wlFb) {
+        wlFb.innerHTML = buildWhitelistFeedbackHtml(ready.wlCheck);
+        bindCopyWlReqBtn();
+      }
+    }
+
+    const badgeEl = document.getElementById("probe-status-badge");
+    if (badgeEl) badgeEl.innerHTML = buildProbeStatusBadgeHtml();
+
+    const dirtySlot = document.getElementById("probe-dirty-slot");
+    if (dirtySlot) {
+      dirtySlot.innerHTML = p.status === "DIRTY" ? `
+        <div class="callout callout-warning" id="probe-dirty-banner" style="margin-top:12px;margin-bottom:0;">
+          <div>
+            <strong>配置已修改 · 请重新保存并试问：</strong>
+            左侧连接参数、协议模板、JSONPath 或凭据已偏离上次试问通过的 <span class="mono">scope_hash</span>，旧试问结果已自动降级失效，下方「立即用此对象发起探索评测」已置灰禁用。
+          </div>
+        </div>
+      ` : "";
+    }
+
+    const maxChars = c.prodRestricted ? 512 : 2000;
+    const promptInvalid = p.prompt.length === 0 || p.prompt.length > maxChars;
+    const canProbe = ready.baseplateReady && ready.requiredFieldsOk && !promptInvalid && ready.jsonPathOk && ready.egressOk && !ready.credMissing && p.status !== "RUNNING";
+    const probeBtn = document.getElementById("btn-run-probe");
+    if (probeBtn) probeBtn.disabled = !canProbe;
+
+    const launchBtn = document.getElementById("btn-launch-explore-from-connect");
+    if (launchBtn) launchBtn.disabled = !ready.canStartExplore;
+  }
+
   function bindP02ConnectEvents() {
     const on = (id, ev, fn) => {
       const el = document.getElementById(id);
@@ -1046,6 +1298,7 @@
     on("btn-go-provision-from-connect", "click", () => navigate("#/operations?tab=egress"));
     on("btn-transfer-project-demo", "click", openTransferProjectModal);
     on("btn-open-curl-modal", "click", openCurlParserModal);
+    bindCopyWlReqBtn();
 
     on("btn-tier-explore", "click", () => {
       state.connect.tier = "EXPLORE";
@@ -1074,13 +1327,11 @@
 
     on("inp-obj-name", "input", (e) => {
       state.connect.name = e.target.value;
-      markConnectDirtyIfNeeded();
-      updateDirtyUiInPlace();
+      syncConnectControlsInPlace();
     });
     on("inp-obj-ver", "input", (e) => {
       state.connect.version = e.target.value;
-      markConnectDirtyIfNeeded();
-      updateDirtyUiInPlace();
+      syncConnectControlsInPlace();
     });
 
     document.querySelectorAll('input[name="objType"]').forEach((r) => {
@@ -1140,30 +1391,15 @@
       });
     });
 
-    on("inp-endpoint-url", "change", (e) => {
-      state.connect.endpointUrl = e.target.value;
-      markConnectDirtyIfNeeded();
-      renderMain();
-    });
+    // 严禁在 inp-endpoint-url 上绑定 change -> renderMain()，避免失焦重绘吞掉首次按钮点击（REV-432-05）
     on("inp-endpoint-url", "input", (e) => {
       state.connect.endpointUrl = e.target.value;
-      markConnectDirtyIfNeeded();
-      updateDirtyUiInPlace();
+      syncConnectControlsInPlace();
     });
 
     on("inp-transparent-handle", "input", (e) => {
       state.connect.transparentHandle = e.target.value;
-      markConnectDirtyIfNeeded();
-      updateDirtyUiInPlace();
-    });
-
-    on("btn-copy-wl-req", "click", () => {
-      const check = matchSingleUrlWhitelist(state.connect.endpointUrl);
-      const summary = `白名单申请｜协议:${check.protocol || "http"} 主机:${check.host || state.connect.endpointUrl} 端口:${check.port || "80"} 路径前缀:${check.pathname || "/"}`;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(summary).catch(() => {});
-      }
-      toast(`已复制白名单申请信息（请发送给 SECURITY_ADMIN）：${summary}`, "ok");
+      syncConnectControlsInPlace();
     });
 
     on("sel-http-method", "change", (e) => {
@@ -1178,19 +1414,12 @@
     });
     on("inp-prompt-slot", "input", (e) => {
       state.connect.slot = e.target.value;
-      markConnectDirtyIfNeeded();
-      updateDirtyUiInPlace();
+      syncConnectControlsInPlace();
     });
     on("inp-jsonpath", "input", (e) => {
       state.connect.jsonPath = e.target.value;
       state.connect.jsonPathError = STATIC_JSONPATH_RE.test(e.target.value.trim()) ? "" : "INVALID";
-      markConnectDirtyIfNeeded();
-      renderMain();
-      const inp = document.getElementById("inp-jsonpath");
-      if (inp) {
-        inp.focus();
-        inp.setSelectionRange(inp.value.length, inp.value.length);
-      }
+      syncConnectControlsInPlace();
     });
 
     on("sel-auth-scheme", "change", (e) => {
@@ -1200,8 +1429,7 @@
     });
     on("inp-header-name", "input", (e) => {
       state.connect.headerName = e.target.value;
-      markConnectDirtyIfNeeded();
-      updateDirtyUiInPlace();
+      syncConnectControlsInPlace();
     });
 
     on("btn-save-secret", "click", () => {
@@ -1234,21 +1462,27 @@
         errEl.textContent = len === 0 ? "试问内容不能为空" : `超出当前输入上限（${maxChars} 字）`;
       }
       e.target.classList.toggle("input-error", invalid);
-      const btn = document.getElementById("btn-run-probe");
-      if (btn && state.probe.status !== "RUNNING") {
-        const wlOk = state.connect.addressMode === "TRANSPARENT_HANDLE" || matchSingleUrlWhitelist(state.connect.endpointUrl).matched;
-        const jpOk = !state.connect.jsonPathError && STATIC_JSONPATH_RE.test(state.connect.jsonPath.trim());
-        btn.disabled = invalid || !wlOk || !jpOk;
-      }
+      syncConnectControlsInPlace();
     });
 
     on("btn-run-probe", "click", runControlledProbe);
     on("btn-probe-recover-sync", "click", () => {
-      state.probe.status = "PASSED";
-      state.probe.probedScopeHash = computeConnectScopeHash();
-      state.probe.lastRefreshAt = nowTimeStr();
-      state.probe.replyText = "你好！我是示例智能体助手（同步已恢复），可以协助查询业务操作规范、知识库问答与日常工单分类。";
-      toast("平台读服务已恢复 200，同步时间戳已更新，试问回执已拉回。", "ok");
+      const p = state.probe;
+      const ready = evaluateConnectReadiness();
+      // 严格使用入队时锁存的 inflightScopeHash，严禁直接覆盖为当前未试问的新配置（REV-432-03）
+      p.probedScopeHash = p.inflightScopeHash || p.probedScopeHash;
+      p.lastRefreshAt = nowTimeStr();
+      p.replyText = "你好！我是示例智能体助手（同步已恢复），可以协助查询业务操作规范、知识库问答与日常工单分类。";
+
+      const stillMatches = p.probedScopeHash === ready.currentScopeHash
+        && ready.baseplateReady && ready.requiredFieldsOk && ready.jsonPathOk && ready.egressOk && ready.credOk;
+      if (stillMatches) {
+        p.status = "PASSED";
+        toast("平台读服务已恢复 200，同步时间戳已更新，试问回执已拉回。", "ok");
+      } else {
+        p.status = "DIRTY";
+        toast("读服务已恢复，但检测到暂停期间左侧配置已变更（偏离已试问 scope_hash），已自动降级为「配置已修改 · 待重测」。", "warn");
+      }
       renderMain();
     });
 
@@ -1265,18 +1499,13 @@
     });
   }
 
-  function updateDirtyUiInPlace() {
-    if (state.probe.status === "DIRTY") {
-      renderMain();
-    }
-  }
-
   function encryptAndStoreCredential(rawSecret) {
     const c = state.connect;
     const digest = `sha256:${simpleHash8(rawSecret + ":" + Date.now())}`;
     const prevVer = parseInt(c.credential.accessProfileVersion.replace("ap-v", ""), 10) || 1;
     const nextVer = `ap-v${prevVer + 1}`;
     c.credential.status = "ACTIVE";
+    c.credential.handle = `secret://project/${c.targetProject}/cred-agent-api`;
     c.credential.updatedAt = nowTimeStr().slice(0, 5);
     c.credential.digestPrefix = digest;
     c.credential.accessProfileVersion = nextVer;
@@ -1289,8 +1518,27 @@
   function runControlledProbe() {
     const c = state.connect;
     const p = state.probe;
+    const ready = evaluateConnectReadiness();
 
-    if (c.authScheme !== "无鉴权" && c.credential.status === "REVOKED") {
+    if (!ready.baseplateReady) {
+      p.status = "FAILED";
+      p.errorCode = "409 BASEPLATE_NOT_READY";
+      p.errorTitle = "目标项目尚未初始化 SYSTEM_BUILTIN 默认底座";
+      p.errorDetail = "缺少内置验证套件 builtin-quick-probe-suite 与执行底座，请联系 SECURITY_ADMIN 在「安全出口策略」执行一键补齐默认底座。";
+      renderMain();
+      return;
+    }
+
+    if (ready.credMissing) {
+      p.status = "FAILED";
+      p.errorCode = "422 CREDENTIAL_REQUIRED";
+      p.errorTitle = "尚未录入加密托管凭据";
+      p.errorDetail = "跨未归属项目移交后个人凭据已强制剥离，请先在左侧密文框加密托管项目级凭据后再试问。";
+      renderMain();
+      return;
+    }
+
+    if (ready.credRevoked) {
       p.status = "FAILED";
       p.errorCode = "403 CREDENTIAL_REVOKED";
       p.errorTitle = "加密凭据已被吊销，无法发起试问";
@@ -1299,27 +1547,24 @@
       return;
     }
 
-    if (c.addressMode === "WHITELIST") {
-      const check = matchSingleUrlWhitelist(c.endpointUrl);
-      if (!check.matched) {
-        p.status = "FAILED";
-        p.errorCode = "403 EGRESS_BLOCKED";
-        p.errorTitle = "目标地址未命中安全出口白名单";
-        p.errorDetail = check.reason;
-        renderMain();
-        return;
-      }
+    if (!ready.egressOk) {
+      p.status = "FAILED";
+      p.errorCode = "403 EGRESS_BLOCKED";
+      p.errorTitle = "目标地址未命中安全出口白名单";
+      p.errorDetail = ready.wlCheck.reason;
+      renderMain();
+      return;
     }
 
-    // 收到后端 202 首帧：立即进入中间运行态并清空上一轮脱敏回复与旧错误卡
+    // 收到后端 202 首帧：锁存本次试问对应的 inflightScopeHash，并立即清空上一轮脱敏回复与旧错误卡
+    const targetScopeHash = computeConnectScopeHash();
     p.status = "RUNNING";
+    p.inflightScopeHash = targetScopeHash;
     p.replyText = "";
     p.errorCode = "";
     p.errorTitle = "";
     p.errorDetail = "";
     renderMain();
-
-    const targetScopeHash = computeConnectScopeHash();
 
     window.setTimeout(() => {
       if (p.simNextOutcome === "RATE_429") {
@@ -1338,7 +1583,6 @@
         // 平台读接口 502/503：严禁推进 lastRefreshAt！
         p.status = "SYNC_PAUSED";
       } else {
-        p.status = "PASSED";
         p.probedScopeHash = targetScopeHash;
         p.attemptNo = 1;
         p.httpStatus = 200;
@@ -1346,27 +1590,31 @@
         p.sseFrames = 14;
         p.lastRefreshAt = nowTimeStr();
         p.replyText = `你好！我是「${c.name}」（版本 ${c.version}），已通过 ${PROTOCOL_TEMPLATES[c.templateId].name} 连通校验，可协助完成业务规则问答、知识检索与流程辅助。`;
+        // 若在途期间用户修改了左侧配置，自动降级 DIRTY
+        p.status = computeConnectScopeHash() === targetScopeHash ? "PASSED" : "DIRTY";
       }
       renderMain();
     }, 360);
   }
 
-  // ==================== Modal: Pure Local curl Parser (ZERO Backend / ZERO OpenAPI URL) ====================
+  // ==================== Modal: Pure Local curl Parser (ZERO Backend / ZERO OpenAPI URL / Includes -u) ====================
 
   function openCurlParserModal() {
     const sampleValid = `curl -X POST 'http://10.0.10.25:8080/v1/chat/stream' \\\n  -H 'Authorization: Bearer sk-demo-local-only-9981' \\\n  -F 'query=你好，介绍一下核心功能'`;
+    const sampleBasicAuth = `curl -u demo_user:basic_secret_5566 'http://10.0.10.25:8080/v1/chat/stream' \\\n  -H 'Content-Type: application/json' \\\n  -d '{"query":"验证 Basic -u 凭据自动剥离"}'`;
     const sampleWithFile = `curl -X POST 'http://10.0.10.25:8080/v1/chat/stream' \\\n  -H 'X-Api-Key: token-local-only-7721' \\\n  -F 'file=@/Users/demo/local.pdf' \\\n  --insecure --retry 3 \\\n  -F 'query=解析附件'`;
 
     const bodyHtml = `
       <div class="callout callout-info" style="margin-bottom:0;">
         <div>
           <strong>纯浏览器本地词法解析（零后端请求 · 零 OpenAPI URL 拉取）：</strong>
-          自动识别 <span class="mono">Authorization / Cookie / X-Api-Key / *Token* / *Secret* / -u</span> 并直接剥离入密文托管槽；弹窗关闭立即清零临时文本；遇到 <span class="mono">@file</span> 或非 HTTP 参数将原地黄框逐项告警，绝不静默吞参。
+          自动识别 <span class="mono">Authorization / Cookie / X-Api-Key / *Token* / *Secret*</span> 与 <span class="mono">-u / --user</span> Basic 凭据并直接剥离入密文托管槽；弹窗关闭立即清零临时文本；遇到 <span class="mono">@file</span> 或非 HTTP 参数将原地黄框逐项告警，绝不静默吞参。
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-sm" id="btn-curl-fill-valid">填入标准 curl 示例</button>
-        <button type="button" class="btn btn-sm" id="btn-curl-fill-warn">填入含 @file 与非法参数示例（验证防呆）</button>
+        <button type="button" class="btn btn-sm" id="btn-curl-fill-valid">标准 Bearer curl 示例</button>
+        <button type="button" class="btn btn-sm" id="btn-curl-fill-basic">含 -u Basic 凭据示例</button>
+        <button type="button" class="btn btn-sm" id="btn-curl-fill-warn">含 @file 与非法参数示例</button>
       </div>
       <div class="field" style="margin-bottom:0;">
         <label for="txt-curl-input">粘贴 curl 命令</label>
@@ -1384,6 +1632,9 @@
 
     document.getElementById("btn-curl-fill-valid").addEventListener("click", () => {
       document.getElementById("txt-curl-input").value = sampleValid;
+    });
+    document.getElementById("btn-curl-fill-basic").addEventListener("click", () => {
+      document.getElementById("txt-curl-input").value = sampleBasicAuth;
     });
     document.getElementById("btn-curl-fill-warn").addEventListener("click", () => {
       document.getElementById("txt-curl-input").value = sampleWithFile;
@@ -1434,18 +1685,25 @@
         }
       }
 
-      // Apply safe parsed values
+      // 支持剥离 -u / --user Basic 凭据（REV-432-04）
+      const basicMatch = raw.match(/(?:^|\s)(?:-u|--user)\s+(['"]?)([^\s'"]+)\1/);
+      if (!extractedSecret && basicMatch && basicMatch[2]) {
+        extractedHeader = "Authorization";
+        extractedSecret = `Basic:${basicMatch[2]}`;
+      }
+
       state.connect.endpointUrl = urls[0];
       state.connect.method = /-X\s+GET\b/i.test(raw) ? "GET" : "POST";
       state.connect.format = /\s-F\s/.test(raw) ? "multipart/form-data" : "application/json";
       if (extractedHeader) {
         state.connect.headerName = extractedHeader;
-        state.connect.authScheme = /^authorization$/i.test(extractedHeader) ? "Bearer Token" : "自定义请求头";
+        state.connect.authScheme = basicMatch ? "自定义请求头" : (/^authorization$/i.test(extractedHeader) ? "Bearer Token" : "自定义请求头");
       }
       if (extractedSecret) {
-        const digest = `sha256:${simpleHash8(extractedSecret + ":curl")}`;
+        const digest = `sha256:${simpleHash8(extractedSecret + ":curl:" + Date.now())}`;
         const prevVer = parseInt(state.connect.credential.accessProfileVersion.replace("ap-v", ""), 10) || 1;
         state.connect.credential.status = "ACTIVE";
+        state.connect.credential.handle = `secret://project/${state.connect.targetProject}/cred-agent-api`;
         state.connect.credential.updatedAt = nowTimeStr().slice(0, 5);
         state.connect.credential.digestPrefix = digest;
         state.connect.credential.accessProfileVersion = `ap-v${prevVer + 1}`;
@@ -1466,7 +1724,7 @@
         renderMain();
       } else {
         closeModal();
-        toast("已完成纯本地 curl 解析：目标地址已回填，敏感 Header 已直接剥离加密托管，临时文本已清零。", "ok");
+        toast("已完成纯本地 curl 解析：目标地址已回填，敏感凭据（含 -u / Header）已直接剥离加密托管，临时文本已清零。", "ok");
         renderMain();
       }
     });
@@ -1532,7 +1790,7 @@
       <div class="callout callout-warning" style="margin-bottom:0;">
         <div>
           <strong>跨「未归属项目」移交正式项目强制安全策略（AIEV-424 / AR-02）：</strong>
-          移交归属至目标项目时，服务端将<strong>自动解绑并剥离个人托管凭据</strong>（<span class="mono">${esc(state.connect.credential.handle)}</span>），严禁个人测试密钥静默带入正式项目共享。
+          移交归属至目标项目时，服务端将<strong>自动解绑并剥离个人托管凭据</strong>（<span class="mono">${esc(state.connect.credential.handle)}</span>），严禁个人测试密钥静默带入正式项目共享；重新录入项目级凭据前禁止发起试问或探索。
         </div>
       </div>
       <div class="field" style="margin-bottom:0;">
@@ -1557,7 +1815,7 @@
       state.connect.credential.ownerScopedPersonal = false;
       state.probe.status = "DIRTY";
       closeModal();
-      toast(`已移交至 ${target}，个人托管凭据已强制剥离，请在目标项目中重新录入项目级凭据。`, "warn");
+      toast(`已移交至 ${target}，个人托管凭据已强制剥离（已阻断试问），请在目标项目中重新录入项目级凭据。`, "warn");
       renderMain();
     });
   }
@@ -1565,9 +1823,23 @@
   // ==================== P01 Assets Page & 1-Minute Quick Dataset Drawer ====================
 
   function renderP01AssetsPage(main) {
+    const roleMeta = ROLES[state.role];
+    if (roleMeta.isUnauthorized) {
+      renderUnauthorizedRouteView(main, "/assets", "评测资产中心");
+      return;
+    }
+    if (roleMeta.isReadonlyViewer) {
+      renderReadonlyViewerBlockedWriteView(main, "/assets", "P01 评测资产中心");
+      return;
+    }
+
+    const scopedDatasets = filterDatasetsByScope(state.project);
     const q = state.assetSearchQuery.trim().toLowerCase();
-    const filtered = state.datasets.filter((d) => !q || d.name.toLowerCase().includes(q) || d.state.toLowerCase().includes(q) || d.tags.join(" ").toLowerCase().includes(q));
-    const selectedDs = state.datasets.find((d) => d.id === state.selectedSourceDatasetId) || state.datasets[0];
+    const filtered = scopedDatasets.filter((d) => !q || d.name.toLowerCase().includes(q) || d.state.toLowerCase().includes(q) || d.tags.join(" ").toLowerCase().includes(q));
+    const selectedDs = scopedDatasets.find((d) => d.id === state.selectedSourceDatasetId) || scopedDatasets[0];
+    if (selectedDs && state.selectedSourceDatasetId !== selectedDs.id) {
+      state.selectedSourceDatasetId = selectedDs.id;
+    }
 
     main.innerHTML = `
       <header class="page-header" data-component="PageHeader" data-route="/assets">
@@ -1577,7 +1849,7 @@
             <span class="badge badge-explore">EXPLORE_READY 单人探索可用</span>
             <span class="badge badge-formal">PUBLISHED 正式双签独占</span>
           </div>
-          <p class="page-subtitle">彻底消灭裸 JsonEditor 与 36 位 UUID 手填；单人 1 分钟快捷建集一键落入独立 <span class="mono">EXPLORE_READY</span> 状态，与双签 <span class="mono">PUBLISHED</span> 正式资产物理隔离。</p>
+          <p class="page-subtitle">当前作用域：<strong>${esc((PROJECTS[state.project] || PROJECTS.ALL).short)}</strong>（严格按作用域隔离跨项目测试集）；单人 1 分钟快捷建集一键落入独立 <span class="mono">EXPLORE_READY</span> 状态。</p>
         </div>
         <div class="page-header-actions">
           <button type="button" class="btn btn-explore" id="btn-open-quick-ds">+ 1 分钟快捷建集（EXPLORE_READY）</button>
@@ -1605,7 +1877,7 @@
           <div class="card-head">
             <div>
               <h2 class="card-title">测试集资产台账（EXPLORE_READY vs PUBLISHED 硬隔离）</h2>
-              <p class="card-sub">正式冻结（FORMAL）仅认 <span class="mono">PUBLISHED</span>（DB CHECK 强验双签非空）；<span class="mono">EXPLORE_READY</span> 绝不混入正式门禁</p>
+              <p class="card-sub">当前作用域可见 <strong>${scopedDatasets.length}</strong> 个测试集；正式冻结（FORMAL）仅认 <span class="mono">PUBLISHED</span>（DB CHECK 强验双签非空）</p>
             </div>
             <button type="button" class="btn btn-sm btn-explore" id="btn-open-quick-ds-2">+ 快捷建集</button>
           </div>
@@ -1620,11 +1892,11 @@
                 </tr>
               </thead>
               <tbody>
-                ${state.datasets.map((ds) => `
+                ${scopedDatasets.map((ds) => `
                   <tr>
                     <td>
                       <strong>${esc(ds.name)}</strong>
-                      <div class="mono muted">${esc(ds.id)} · ${esc(ds.contentHash)}</div>
+                      <div class="mono muted">${esc(ds.id)} · ${esc(ds.contentHash)} · 作用域:${esc((PROJECTS[ds.project] || PROJECTS.ALL).short)}</div>
                     </td>
                     <td>
                       <span class="badge ${ds.state === "PUBLISHED" ? "badge-formal" : "badge-explore"}">
@@ -1658,7 +1930,7 @@
             <input type="search" id="inp-asset-picker-search" class="asset-picker-search" placeholder="搜索测试集名称、状态（EXPLORE_READY / PUBLISHED）或标签..." value="${esc(state.assetSearchQuery)}" />
             <div class="asset-picker-list">
               ${filtered.map((ds) => `
-                <button type="button" class="asset-option ${ds.id === selectedDs.id ? "selected" : ""}" data-pick-ds="${ds.id}">
+                <button type="button" class="asset-option ${selectedDs && ds.id === selectedDs.id ? "selected" : ""}" data-pick-ds="${ds.id}">
                   <div>
                     <strong>${esc(ds.name)}</strong>
                     <div class="muted">${ds.count} 条 · ${ds.hasGroundTruth ? "含真值" : "无真值"} · <span class="mono">${esc(ds.contentHash)}</span></div>
@@ -1669,12 +1941,14 @@
             </div>
           </div>
 
-          <div class="callout callout-info" style="margin-top:12px;margin-bottom:0;">
-            <div>
-              <strong>已绑定来源资产：</strong>${esc(selectedDs.name)}（<span class="mono">${esc(selectedDs.id)} @ ${esc(selectedDs.contentHash)}</span>）<br/>
-              <span class="muted">状态：${selectedDs.state === "PUBLISHED" ? "PUBLISHED（可用于探索与正式双轨）" : "EXPLORE_READY（仅限探索；若送入 FORMAL 冻结将触发 409 FORMAL_ADMISSION_REQUIRED）"}</span>
+          ${selectedDs ? `
+            <div class="callout callout-info" style="margin-top:12px;margin-bottom:0;">
+              <div>
+                <strong>已绑定来源资产：</strong>${esc(selectedDs.name)}（<span class="mono">${esc(selectedDs.id)} @ ${esc(selectedDs.contentHash)}</span>）<br/>
+                <span class="muted">状态：${selectedDs.state === "PUBLISHED" ? "PUBLISHED（可用于探索与正式双轨）" : "EXPLORE_READY（仅限探索；若送入 FORMAL 冻结将触发 409 FORMAL_ADMISSION_REQUIRED）"}</span>
+              </div>
             </div>
-          </div>
+          ` : ""}
         </section>
       </div>
     `;
@@ -1723,7 +1997,7 @@
     });
   }
 
-  function openQuickDatasetDrawer(onCreated) {
+  function openQuickDatasetDrawer(onCreated, scopeOverride) {
     let activeTab = "paste"; // paste | table | csv
     let dsName = `快速探索集 · ${nowTimeStr().slice(0, 5)}`;
     let pasteText = "请介绍你支持的3个核心业务场景。\n当遇到未知制度条款时，你会如何安全拒答？\n把以下技术报错改写为业务人话：503 ACTION_OUTCOME_UNKNOWN";
@@ -1738,9 +2012,38 @@
       rowsCount: 5
     };
 
+    function computeCanSave() {
+      if (!dsName.trim()) return false;
+      if (activeTab === "paste") {
+        const cnt = pasteText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length;
+        return cnt > 0 && cnt <= 100;
+      }
+      if (activeTab === "table") {
+        return tableRows.filter((r) => r.q.trim().length > 0).length > 0;
+      }
+      return csvState.loaded && csvState.protectedAction !== "UNRESOLVED";
+    }
+
+    function syncQuickDsSaveBtn() {
+      const saveBtn = document.getElementById("btn-qd-save");
+      if (saveBtn) saveBtn.disabled = !computeCanSave();
+      const nameErr = document.getElementById("qd-name-err");
+      if (nameErr) nameErr.classList.toggle("hidden", dsName.trim().length > 0);
+      if (activeTab === "paste") {
+        const cnt = pasteText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length;
+        const cntBadge = document.getElementById("qd-paste-count");
+        if (cntBadge) cntBadge.textContent = `有效 ${cnt} / 100 条`;
+      }
+      if (activeTab === "table") {
+        const validCnt = tableRows.filter((r) => r.q.trim().length > 0).length;
+        const tblErr = document.getElementById("qd-table-err");
+        if (tblErr) tblErr.classList.toggle("hidden", validCnt > 0);
+      }
+    }
+
     function renderDrawerInner() {
       const validPasteLines = pasteText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-      const validTableRows = tableRows.filter((r) => r.q.trim().length > 0);
+      const validTableCount = tableRows.filter((r) => r.q.trim().length > 0).length;
       let bodyHtml = `
         <div class="callout callout-explore" style="margin-bottom:0;">
           <div>
@@ -1751,6 +2054,7 @@
         <div class="field" style="margin-bottom:0;">
           <label for="qd-name"><span>测试集名称 <span class="req">*</span></span></label>
           <input id="qd-name" class="input" type="text" value="${esc(dsName)}" />
+          <div id="qd-name-err" class="field-error ${dsName.trim().length > 0 ? "hidden" : ""}">测试集名称不能为空</div>
         </div>
         <div class="module-tabs" style="margin-bottom:0;">
           <button type="button" class="module-tab ${activeTab === "paste" ? "active" : ""}" data-qd-tab="paste">粘贴多行问题（15s）</button>
@@ -1764,7 +2068,7 @@
           <div class="field" style="margin-bottom:0;">
             <label for="qd-paste">
               <span>每行一条问句（空行自动忽略 · 上限 100 条）</span>
-              <span class="badge badge-primary">有效 ${validPasteLines.length} / 100 条</span>
+              <span id="qd-paste-count" class="badge badge-primary">有效 ${validPasteLines.length} / 100 条</span>
             </label>
             <textarea id="qd-paste" class="textarea" style="min-height:140px;">${esc(pasteText)}</textarea>
             <div class="field-hint">未填期望要点时将自动标记 <span class="mono">has_ground_truth=false</span>，下游自动禁选确定性准确率评分器（AIEV-208 防呆）。</div>
@@ -1787,6 +2091,7 @@
               </tbody>
             </table>
           </div>
+          <div id="qd-table-err" class="field-error ${validTableCount > 0 ? "hidden" : ""}">请至少填写 1 条有效问题后再保存（禁止创建 0 条空测试集）</div>
           <div><button type="button" class="btn btn-sm" id="btn-qd-add-row">+ 新增一行</button> <span class="muted">已自动隐藏 source_namespace 与 independent_group_key</span></div>
         `;
       } else {
@@ -1824,18 +2129,17 @@
         `;
       }
 
-      const canSave = (activeTab === "paste" && validPasteLines.length > 0 && validPasteLines.length <= 100)
-        || (activeTab === "table" && validTableRows.length > 0)
-        || (activeTab === "csv" && csvState.loaded && csvState.protectedAction !== "UNRESOLVED");
-
       const footHtml = `
         <button type="button" class="btn" id="btn-qd-cancel">取消</button>
-        <button type="button" class="btn btn-explore" id="btn-qd-save" ${canSave ? "" : "disabled"}>保存并立即可用于探索（EXPLORE_READY）</button>
+        <button type="button" class="btn btn-explore" id="btn-qd-save" ${computeCanSave() ? "" : "disabled"}>保存并立即可用于探索（EXPLORE_READY）</button>
       `;
 
       openDrawer("1 分钟快捷建集（P01 极简抽屉）", bodyHtml, footHtml);
 
-      document.getElementById("qd-name").addEventListener("input", (e) => { dsName = e.target.value; });
+      document.getElementById("qd-name").addEventListener("input", (e) => {
+        dsName = e.target.value;
+        syncQuickDsSaveBtn();
+      });
       document.querySelectorAll("[data-qd-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
           activeTab = btn.getAttribute("data-qd-tab");
@@ -1846,14 +2150,14 @@
       if (activeTab === "paste") {
         document.getElementById("qd-paste").addEventListener("input", (e) => {
           pasteText = e.target.value;
-          const cnt = pasteText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length;
-          const saveBtn = document.getElementById("btn-qd-save");
-          if (saveBtn) saveBtn.disabled = !(cnt > 0 && cnt <= 100);
+          syncQuickDsSaveBtn();
         });
       } else if (activeTab === "table") {
         document.querySelectorAll("[data-qd-row-q]").forEach((inp) => {
           inp.addEventListener("input", (e) => {
             tableRows[Number(inp.getAttribute("data-qd-row-q"))].q = e.target.value;
+            // 实时联动刷新保存按钮，彻底消除删行新增行后死锁与 0 条空集提交（REV-432-04）
+            syncQuickDsSaveBtn();
           });
         });
         document.querySelectorAll("[data-qd-row-exp]").forEach((inp) => {
@@ -1890,6 +2194,10 @@
 
       document.getElementById("btn-qd-cancel").addEventListener("click", closeDrawer);
       document.getElementById("btn-qd-save").addEventListener("click", () => {
+        if (!computeCanSave()) {
+          syncQuickDsSaveBtn();
+          return;
+        }
         let items = [];
         let hasGroundTruth = false;
         if (activeTab === "paste") {
@@ -1907,16 +2215,21 @@
             { q: "GBK CSV 导入样例 5：未归属项目移交后如何处理个人凭据？", exp: hasGroundTruth ? "强制剥离个人凭据" : "" }
           ];
         }
+        if (items.length === 0) {
+          syncQuickDsSaveBtn();
+          return;
+        }
 
+        const ownerScope = scopeOverride || (state.project === "ALL" ? "UNASSIGNED" : state.project);
         const newId = `DS-EXP-${String(state.datasets.length + 1).padStart(3, "0")}`;
         const newDs = {
           id: newId,
-          name: dsName.trim() || `快速探索集 ${newId}`,
+          name: dsName.trim(),
           state: "EXPLORE_READY",
           count: items.length,
           hasGroundTruth,
           contentHash: `sha256:${simpleHash8(newId + JSON.stringify(items))}`,
-          project: state.project,
+          project: ownerScope,
           pinned: false,
           tags: [activeTab === "csv" ? "GBK转码导入" : "1分钟快捷建集", hasGroundTruth ? "含参考槽" : "无真值"],
           items
@@ -1938,6 +2251,72 @@
   // ==================== P04 Tasks Entry Page & 2-Step Explore Drawer ====================
 
   function renderTasksEntryPage(main) {
+    const roleMeta = ROLES[state.role];
+
+    // 无权第三人：全站列表统一返回 404，严禁暴露他人任务（REV-432-01）
+    if (roleMeta.isUnauthorized) {
+      renderUnauthorizedRouteView(main, "/tasks", "评测中心与运行台账");
+      return;
+    }
+
+    // AIEV-424 只读协看同事：仅展示有效协看中的「分享给我的探索报告」，隐藏所有写操作入口
+    if (roleMeta.isReadonlyViewer) {
+      const sharedRuns = state.runs.filter((r) => r.sharedPeers.some((s) => s.active));
+      main.innerHTML = `
+        <header class="page-header" data-component="PageHeader" data-route="/tasks">
+          <div class="page-header-left">
+            <div class="page-title-row">
+              <h1 class="page-title">评测中心 · 分享给我的只读探索报告（AIEV-424）</h1>
+              <span class="badge badge-warning">只读协看视图 · 隐藏全部写入口</span>
+            </div>
+            <p class="page-subtitle">仅展示当前有效站内分享给您的探索结果报告（不混入正式项目台账，撤销后即时不可见且访问详情返 403）。</p>
+          </div>
+        </header>
+
+        <section class="card" aria-label="分享给我的只读探索报告列表">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">分享给我的探索报告（有效协看：${sharedRuns.length} 条）</h2>
+              <p class="card-sub">只读协看人不可新建任务、不可发起探索、不可重跑、不可见创建人凭据句柄与摘要指纹</p>
+            </div>
+          </div>
+          ${sharedRuns.length === 0 ? `
+            <div class="callout callout-warning" id="ro-shared-empty" style="margin-bottom:0;">
+              <div><strong>暂无有效分享给我的探索报告：</strong>原分享已被创建人撤销，或尚未收到有效站内协看分享。</div>
+            </div>
+          ` : `
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>探索报告名称</th><th>被测对象 / 数据集</th><th>运行终态</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  ${sharedRuns.map((r) => `
+                    <tr>
+                      <td><strong>${esc(r.taskName)}</strong><div class="mono muted">${esc(r.taskId)} / ${esc(r.flowId)}</div></td>
+                      <td><div>${esc(r.objectName)} <span class="mono muted">${esc(r.objectVersion)}</span></div><div class="muted">${esc(r.datasetName)}（${r.sampleTotal} 条）</div></td>
+                      <td><span class="badge badge-success">${esc(r.terminalStatus)}</span></td>
+                      <td><button type="button" class="btn btn-primary btn-sm" data-open-run="${esc(r.taskId)}|${esc(r.flowId)}">只读查看报告 ↗</button></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </section>
+      `;
+      document.querySelectorAll("[data-open-run]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const [taskId, flowId] = btn.getAttribute("data-open-run").split("|");
+          state.activeRunId = flowId;
+          navigate(`#/tasks/${taskId}/explore-runs/${flowId}`);
+        });
+      });
+      return;
+    }
+
+    const scopedRuns = filterRunsByScope(state.project);
+
     main.innerHTML = `
       <header class="page-header" data-component="PageHeader" data-route="/tasks">
         <div class="page-header-left">
@@ -1946,7 +2325,7 @@
             <span class="badge badge-explore">探索快轨 2 步直启</span>
             <span class="badge badge-formal">正式治理 6 步双签</span>
           </div>
-          <p class="page-subtitle">严格双轨分流：快速探索豁免 6 道跨角色门禁（零写 <span class="mono">policy</span> schema），正式评测维持 100% 既有双签冻结门禁；存量页直达独立探索结果页。</p>
+          <p class="page-subtitle">当前作用域：<strong>${esc((PROJECTS[state.project] || PROJECTS.ALL).short)}</strong>；严格双轨分流，快速探索豁免 6 道跨角色门禁（零写 <span class="mono">policy</span> schema），正式评测维持 100% 既有双签冻结门禁。</p>
         </div>
         <div class="page-header-actions">
           <button type="button" class="btn btn-explore" id="btn-tasks-open-explore">🚀 发起快速探索评测（2 步即跑）</button>
@@ -1963,7 +2342,7 @@
             </div>
             <span class="badge badge-explore">EXPLORE</span>
           </div>
-          <p class="muted" style="margin:0 0 12px;">样本硬限：通用 ≤ 50 条、生产受限 ≤ 10 条（超限支持按固定序号升序确定性抽样前 N 条）；永不写入 <span class="mono">results.snapshot</span>，结果直达独立路由 <span class="mono">/tasks/:taskId/explore-runs/:flowId</span>。</p>
+          <p class="muted" style="margin:0 0 12px;">样本硬限：通用 ≤ 50 条、生产受限 ≤ 10 条（超限支持按固定序号升序确定性抽样前 N 条）；提交前强制校验底座就绪、白名单合规、有效凭据与 G3 试问通过事实。</p>
           <button type="button" class="btn btn-explore" id="btn-card-quick-explore">打开 2 步极简探索抽屉 →</button>
         </div>
 
@@ -1986,45 +2365,51 @@
       <section class="card" aria-label="存量页探索运行台账与结果直达入口">
         <div class="card-head">
           <div>
-            <h2 class="card-title">探索运行与执行台账（Phase 0 存量页补齐直达结果入口）</h2>
-            <p class="card-sub">消除孤岛路由：从任务详情、启动回执及执行记录行均可一键进入独立探索结果页查看脱敏正文回复</p>
+            <h2 class="card-title">探索运行与执行台账（当前作用域：${scopedRuns.length} 条 · Phase 0 存量页直达结果）</h2>
+            <p class="card-sub">严格按项目/未归属项目作用域过滤；消除孤岛路由，一键直达独立探索结果页查看脱敏正文回复</p>
           </div>
         </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>任务与运行编号</th>
-                <th>归属作用域</th>
-                <th>被测对象 / 测试集</th>
-                <th>运行状态与轮询</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${state.runs.map((r) => `
+        ${scopedRuns.length === 0 ? `
+          <div class="callout callout-info" style="margin-bottom:0;">
+            <div>当前作用域「${esc((PROJECTS[state.project] || PROJECTS.ALL).short)}」下暂无探索运行记录；请先在左侧接入并试问对象后点击「发起快速探索评测」。</div>
+          </div>
+        ` : `
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
                 <tr>
-                  <td>
-                    <strong>${esc(r.taskName)}</strong>
-                    <div class="mono muted">${esc(r.taskId)} / ${esc(r.flowId)}</div>
-                  </td>
-                  <td><span class="badge ${r.project === "UNASSIGNED" ? "badge-explore" : "badge-primary"}">${esc((PROJECTS[r.project] || PROJECTS.UNASSIGNED).short)}</span></td>
-                  <td>
-                    <div>${esc(r.objectName)} <span class="mono muted">${esc(r.objectVersion)}</span></div>
-                    <div class="muted">${esc(r.datasetName)}（${r.sampleTotal} 条 · ${esc(r.datasetState)}）</div>
-                  </td>
-                  <td>
-                    <span class="badge ${r.terminalStatus === "COMPLETED" ? "badge-success" : r.terminalStatus === "CANCELLED" ? "badge-warning" : "badge-info"}">${esc(r.terminalStatus)}</span>
-                    <div class="muted mono">刷新 ${esc(r.lastRefreshAt)}</div>
-                  </td>
-                  <td>
-                    <button type="button" class="btn btn-primary btn-sm" data-open-run="${esc(r.taskId)}|${esc(r.flowId)}">查看探索结果 ↗</button>
-                  </td>
+                  <th>任务与运行编号</th>
+                  <th>归属作用域</th>
+                  <th>被测对象 / 测试集</th>
+                  <th>运行状态与轮询</th>
+                  <th>操作</th>
                 </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                ${scopedRuns.map((r) => `
+                  <tr>
+                    <td>
+                      <strong>${esc(r.taskName)}</strong>
+                      <div class="mono muted">${esc(r.taskId)} / ${esc(r.flowId)}</div>
+                    </td>
+                    <td><span class="badge ${r.project === "UNASSIGNED" ? "badge-explore" : "badge-primary"}">${esc((PROJECTS[r.project] || PROJECTS.UNASSIGNED).short)}</span></td>
+                    <td>
+                      <div>${esc(r.objectName)} <span class="mono muted">${esc(r.objectVersion)}</span></div>
+                      <div class="muted">${esc(r.datasetName)}（${r.sampleTotal} 条 · ${esc(r.datasetState)}）</div>
+                    </td>
+                    <td>
+                      <span class="badge ${r.terminalStatus === "COMPLETED" ? "badge-success" : r.terminalStatus === "CANCELLED" || r.terminalStatus === "CANCEL_REQUESTED" ? "badge-warning" : "badge-info"}">${esc(r.terminalStatus)}</span>
+                      <div class="muted mono">刷新 ${esc(r.lastRefreshAt)}</div>
+                    </td>
+                    <td>
+                      <button type="button" class="btn btn-primary btn-sm" data-open-run="${esc(r.taskId)}|${esc(r.flowId)}">查看探索结果 ↗</button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `}
       </section>
 
       <section class="card" aria-label="EXPLORE 6 道后端门禁分流对照">
@@ -2068,26 +2453,40 @@
   }
 
   function openExploreLaunchDrawer() {
-    let selectedDsId = state.datasets[0].id;
+    const scopeProj = state.connect.targetProject;
+    const getScopedDatasets = () => filterDatasetsByScope(scopeProj);
+    let scopedList = getScopedDatasets();
+    let selectedDsId = scopedList[0] ? scopedList[0].id : state.datasets[0].id;
     let checkMode = "AVAILABILITY"; // AVAILABILITY | KEYWORD | AI_ASSIST
     let deterministicSample = true;
     let sampleLimitError = "";
     const prodRestricted = state.connect.prodRestricted;
     const hardLimit = prodRestricted ? 10 : 50;
-    const scopeProj = state.connect.targetProject;
     let taskName = `${state.connect.name} · 快速探索 · ${nowTimeStr().slice(0, 5)}`;
 
     function renderExploreDrawer() {
-      const ds = state.datasets.find((d) => d.id === selectedDsId) || state.datasets[0];
+      scopedList = getScopedDatasets();
+      const ds = scopedList.find((d) => d.id === selectedDsId) || scopedList[0];
+      selectedDsId = ds.id;
       const overLimit = ds.count > hardLimit;
+      const ready = evaluateConnectReadiness();
 
       const bodyHtml = `
         <div class="callout callout-explore" style="margin-bottom:0;">
           <div>
             <strong>2 步极简探索抽屉（永久非正式 · 豁免 6 步向导与双签冻结）：</strong>
-            归属作用域：<span class="mono">${esc((PROJECTS[scopeProj] || PROJECTS.UNASSIGNED).short)}</span> · 发起人：<span class="mono">EXPLORE_SELF_INITIATED</span>（免填 <span class="mono">business_owner_id</span>）
+            归属作用域：<span class="mono">${esc((PROJECTS[scopeProj] || PROJECTS.UNASSIGNED).short)}</span> · 对象：${esc(state.connect.name)}（<span class="mono">${esc(state.connect.version)}</span>）· 发起人：<span class="mono">EXPLORE_SELF_INITIATED</span>
           </div>
         </div>
+
+        ${ready.exploreBlocker ? `
+          <div class="callout callout-danger" id="err-explore-precondition" style="margin-bottom:0;">
+            <div>
+              <strong>${esc(ready.exploreBlocker.code)}（前置门禁已阻断）：</strong>${esc(ready.exploreBlocker.message)}
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-exp-goto-connect">前往 /objects/connect 修复并试问 →</button>
+          </div>
+        ` : ""}
 
         <div class="field" style="margin-bottom:0;">
           <label for="exp-task-name">探索任务名称（已自动生成，可改）</label>
@@ -2096,12 +2495,12 @@
 
         <div class="step-section">
           <div class="step-heading">
-            <h3><span class="step-num">1</span>选择测试集</h3>
+            <h3><span class="step-num">1</span>选择测试集（已按作用域「${esc((PROJECTS[scopeProj] || PROJECTS.UNASSIGNED).short)}」过滤）</h3>
             <button type="button" class="btn btn-sm btn-explore" id="btn-exp-inline-quick-ds">+ 1 分钟快捷建集</button>
           </div>
           <div class="asset-picker-box">
             <div class="asset-picker-list">
-              ${state.datasets.map((d) => `
+              ${scopedList.map((d) => `
                 <button type="button" class="asset-option ${d.id === ds.id ? "selected" : ""}" data-exp-ds="${d.id}">
                   <div>
                     <strong>${d.pinned ? "📌 " : ""}${esc(d.name)}</strong>
@@ -2166,10 +2565,18 @@
 
       const footHtml = `
         <button type="button" class="btn" id="btn-exp-cancel">取消</button>
-        <button type="button" class="btn btn-explore" id="btn-exp-submit">立即开始探索评测（EXPLORE + AUTO）</button>
+        <button type="button" class="btn btn-explore" id="btn-exp-submit" ${ready.exploreBlocker ? "disabled" : ""}>立即开始探索评测（EXPLORE + AUTO）</button>
       `;
 
       openDrawer("2 步极简发起探索评测（P04）", bodyHtml, footHtml);
+
+      const gotoConnect = document.getElementById("btn-exp-goto-connect");
+      if (gotoConnect) {
+        gotoConnect.addEventListener("click", () => {
+          closeDrawer();
+          navigate("#/objects/connect");
+        });
+      }
 
       document.getElementById("exp-task-name").addEventListener("input", (e) => { taskName = e.target.value; });
       document.querySelectorAll("[data-exp-ds]").forEach((btn) => {
@@ -2209,11 +2616,16 @@
           selectedDsId = newDs.id;
           sampleLimitError = "";
           renderExploreDrawer();
-        });
+        }, scopeProj);
       });
 
       document.getElementById("btn-exp-cancel").addEventListener("click", closeDrawer);
       document.getElementById("btn-exp-submit").addEventListener("click", () => {
+        const latestReady = evaluateConnectReadiness();
+        if (latestReady.exploreBlocker) {
+          renderExploreDrawer();
+          return;
+        }
         if (overLimit && !deterministicSample) {
           sampleLimitError = `所选数据集共 ${ds.count} 条，超出当前探索上限（≤ ${hardLimit} 条），且未勾选确定性抽样前 ${hardLimit} 条。`;
           renderExploreDrawer();
@@ -2226,16 +2638,18 @@
         const effectiveTotal = overLimit ? hardLimit : ds.count;
         const modeText = checkMode === "AVAILABILITY" ? "仅采集回复与连通可用性（SYSTEM_BUILTIN）" : checkMode === "KEYWORD" ? "关键词/规则检查" : "AI 辅助打分（探索参考）";
 
+        // 生成完整 1..effectiveTotal 条确定性升序记录，保证阶段进度、KPI 与台账口径 100% 一致（REV-432-05）
         const sourceItems = ds.items && ds.items.length > 0 ? ds.items : [{ q: "默认探索问句", exp: "" }];
         const records = [];
-        const previewCount = Math.min(effectiveTotal, Math.max(sourceItems.length, 3));
-        for (let i = 0; i < previewCount; i++) {
+        for (let i = 0; i < effectiveTotal; i++) {
           const item = sourceItems[i % sourceItems.length];
+          const seq = i + 1;
+          const promptLabel = i < sourceItems.length ? item.q : `[确定性抽样 #${seq}] ${item.q}`;
           records.push({
-            seq: i + 1,
-            prompt: item.q,
-            reply: `【脱敏正文回执 #${i + 1}】已收到问句「${item.q.slice(0, 18)}…」，按 ${PROTOCOL_TEMPLATES[state.connect.templateId].name} 返回结构化响应，耗时正常，零敏感凭据残留。`,
-            latencyMs: 1200 + i * 240,
+            seq,
+            prompt: promptLabel,
+            reply: `【脱敏正文回执 #${seq}】已按固定序号升序处理问句「${item.q.slice(0, 16)}…」，通过 ${PROTOCOL_TEMPLATES[state.connect.templateId].name} 返回结构化响应，零敏感凭据残留。`,
+            latencyMs: 1180 + (i % 7) * 140,
             status: "SUCCESS",
             attemptNo: 1,
             scorerSummary: `${modeText} · HTTP 200`,
@@ -2257,6 +2671,7 @@
           datasetState: ds.state,
           sampleTotal: effectiveTotal,
           sampledDeterministically: overLimit,
+          showAllRecords: false,
           checkMode: modeText,
           credentialHandle: state.connect.credential.handle,
           credentialDigest: state.connect.credential.digestPrefix,
@@ -2264,7 +2679,8 @@
           terminalStatus: "RUNNING",
           stageIndex: 2,
           lastRefreshAt: nowTimeStr(),
-          sharedPeers: [{ id: "peer-1", name: "协同测试同事 A（飞书站内）", active: true }],
+          // 新建探索运行默认私密不自动分享，须由创建人在 AIEV-424 分享弹窗显式授予
+          sharedPeers: [{ id: "peer-1", name: "协同测试同事 A（飞书站内）", active: false }],
           records
         };
 
@@ -2272,17 +2688,7 @@
         state.activeRunId = flowId;
         closeDrawer();
         navigate(`#/tasks/${taskId}/explore-runs/${flowId}`);
-
-        // 自动模拟受控轮询推进至终态
-        window.setTimeout(() => {
-          if (newRun.pollState === "ACTIVE" && newRun.terminalStatus === "RUNNING") {
-            newRun.stageIndex = 5;
-            newRun.pollState = "TERMINAL";
-            newRun.terminalStatus = "COMPLETED";
-            newRun.lastRefreshAt = nowTimeStr();
-            if (state.route.includes(flowId)) renderMain();
-          }
-        }, 900);
+        scheduleRunCompletion(newRun);
       });
     }
 
@@ -2343,9 +2749,13 @@
     }
 
     const isReadOnly = roleMeta.isReadonlyViewer;
-    const stages = ["已入队", "准备中", `调用被测对象 (${run.records.length}/${run.sampleTotal})`, "脱敏落证", "评分中", "已完成"];
-    const successCount = run.records.filter((x) => x.status === "SUCCESS").length;
-    const avgMs = run.records.length ? Math.round(run.records.reduce((s, x) => s + x.latencyMs, 0) / run.records.length) : 0;
+    const doneCount = run.terminalStatus === "RUNNING" || run.terminalStatus === "CANCEL_REQUESTED"
+      ? Math.max(1, Math.min(run.records.length, Math.ceil(run.sampleTotal * 0.4)))
+      : run.records.length;
+    const stages = ["已入队", "准备中", `调用被测对象 (${doneCount}/${run.sampleTotal})`, "脱敏落证", "评分中", "已完成"];
+    const successCount = run.records.slice(0, doneCount).filter((x) => x.status === "SUCCESS").length;
+    const avgMs = doneCount ? Math.round(run.records.slice(0, doneCount).reduce((s, x) => s + x.latencyMs, 0) / doneCount) : 0;
+    const visibleRecords = run.showAllRecords ? run.records : run.records.slice(0, 10);
 
     main.innerHTML = `
       <header class="page-header" data-component="PageHeader" data-route="/tasks/:taskId/explore-runs/:flowId">
@@ -2369,8 +2779,16 @@
         </div>
       </header>
 
-      <!-- Controlled Polling 3-State Banner (ACTIVE / 502-503 SYNC_PAUSED / TERMINAL) -->
-      ${run.pollState === "SYNC_PAUSED" ? `
+      <!-- Controlled Polling 3-State Banner (ACTIVE / 502-503 SYNC_PAUSED / TERMINAL) + 202 CANCEL_REQUESTED -->
+      ${run.terminalStatus === "CANCEL_REQUESTED" ? `
+        <div class="callout callout-warning" id="run-cancel-requested-banner">
+          <div>
+            <strong>202 CANCEL_REQUESTED（急停已受理 · 停止中）：</strong>
+            正在通知网关安全中止并核清已落证条目（严禁瞬间伪造 <span class="mono">CANCELLED</span> 终态）· 最后刷新：<strong class="mono" id="run-last-refresh">${esc(run.lastRefreshAt)}</strong>
+          </div>
+          <button type="button" class="btn btn-sm" disabled>⏳ 急停处理中...</button>
+        </div>
+      ` : run.pollState === "SYNC_PAUSED" ? `
         <div class="callout callout-warning" id="run-sync-paused-banner">
           <div>
             <strong>状态同步暂停（平台读服务 502/503 临时不可用，非运行终态）：</strong>
@@ -2399,12 +2817,12 @@
             <h2 class="card-title">执行阶段进度与受控轮询</h2>
             <p class="card-sub">遵循 <span class="mono">snapshots.py:157</span> 永不写 <span class="mono">results.snapshot</span>；受控证据摘要只读 API 禁泄盲评隐藏列与密封参考答案</p>
           </div>
-          <span class="badge ${run.terminalStatus === "COMPLETED" ? "badge-success" : run.terminalStatus === "CANCELLED" ? "badge-warning" : "badge-info"}">${esc(run.terminalStatus)}</span>
+          <span class="badge ${run.terminalStatus === "COMPLETED" ? "badge-success" : run.terminalStatus === "CANCELLED" || run.terminalStatus === "CANCEL_REQUESTED" ? "badge-warning" : "badge-info"}" id="run-terminal-badge">${esc(run.terminalStatus)}</span>
         </div>
         <div class="stage-bar">
           ${stages.map((st, idx) => {
             let cls = "";
-            if (run.pollState === "SYNC_PAUSED" && idx === run.stageIndex) cls = "paused";
+            if ((run.pollState === "SYNC_PAUSED" || run.terminalStatus === "CANCEL_REQUESTED") && idx === run.stageIndex) cls = "paused";
             else if (idx < run.stageIndex || (run.terminalStatus === "COMPLETED" && idx === 5)) cls = "done";
             else if (idx === run.stageIndex) cls = "active";
             return `<div class="stage-node ${cls}"><span>阶段 ${idx + 1}</span><strong>${esc(st)}</strong></div>`;
@@ -2416,12 +2834,12 @@
       <div class="grid-4">
         <div class="kpi-card">
           <div class="kpi-label">探索样本数</div>
-          <div class="kpi-value">${run.sampleTotal} 条</div>
+          <div class="kpi-value" id="kpi-sample-total">${run.sampleTotal} 条</div>
           <div class="kpi-foot">${run.sampledDeterministically ? "按固定序号升序确定性截取" : "全量在探索硬限内"}</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">连通成功回执</div>
-          <div class="kpi-value text-success">${successCount} / ${run.records.length}</div>
+          <div class="kpi-value text-success" id="kpi-success-ratio">${successCount} / ${run.sampleTotal}</div>
           <div class="kpi-foot">attempt_no=1（零自动重试）</div>
         </div>
         <div class="kpi-card">
@@ -2440,10 +2858,13 @@
       <section class="card" aria-label="问答与脱敏回复正文直显台账">
         <div class="card-head">
           <div>
-            <h2 class="card-title">问答与脱敏回复正文直显台账（告别仅看 UUID）</h2>
+            <h2 class="card-title">问答与脱敏回复正文直显台账（共 ${run.records.length} 条 · 当前显示 ${visibleRecords.length} 条）</h2>
             <p class="card-sub">首屏直显问句 + 脱敏回复正文 + 耗时与终态；点击右侧可展开受控证据摘要抽屉</p>
           </div>
-          <span class="badge badge-info">受控只读证据摘要投影 API</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            ${run.records.length > 10 ? `<button type="button" class="btn btn-sm" id="btn-toggle-all-records">${run.showAllRecords ? "收起至前 10 条" : `展开全部 ${run.records.length} 条确定性抽样样本`}</button>` : ""}
+            <span class="badge badge-info">受控只读证据摘要投影 API</span>
+          </div>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -2457,7 +2878,7 @@
               </tr>
             </thead>
             <tbody>
-              ${run.records.map((rec, idx) => `
+              ${visibleRecords.map((rec, idx) => `
                 <tr>
                   <td class="mono">${rec.seq}</td>
                   <td style="min-width:170px;"><strong>${esc(rec.prompt)}</strong></td>
@@ -2478,7 +2899,7 @@
 
       <!-- QA Simulation Bar for Polling 502/503 & AIEV-424 Share Revoke -->
       <details class="qa-sim-panel">
-        <summary>🧪 走查演练开关（验证 502/503 同步暂停三态 · 急停 · AIEV-424 只读协看撤销）</summary>
+        <summary>🧪 走查演练开关（验证 502/503 同步暂停三态 · 急停 202 中间态 · AIEV-424 只读协看撤销）</summary>
         <div class="qa-sim-controls">
           <button type="button" class="btn btn-sm" id="btn-sim-run-503">模拟平台 502/503 同步暂停（冻结刷新时间）</button>
           <button type="button" class="btn btn-sm" id="btn-sim-run-active">切回活跃轮询态（推进刷新时间）</button>
@@ -2490,6 +2911,14 @@
 
     document.getElementById("btn-back-tasks").addEventListener("click", () => navigate("#/tasks"));
 
+    const toggleRecBtn = document.getElementById("btn-toggle-all-records");
+    if (toggleRecBtn) {
+      toggleRecBtn.addEventListener("click", () => {
+        run.showAllRecords = !run.showAllRecords;
+        renderMain();
+      });
+    }
+
     const recoverBtn = document.getElementById("btn-run-recover-sync");
     if (recoverBtn) {
       recoverBtn.addEventListener("click", () => {
@@ -2497,6 +2926,10 @@
         run.lastRefreshAt = nowTimeStr();
         toast("读接口恢复 200，同步已恢复并刷新最新时间戳。", "ok");
         renderMain();
+        // RUNNING 态恢复后重新挂载推进定时器，避免卡死在阶段 3（REV-432-03）
+        if (run.pollState === "ACTIVE" && run.terminalStatus === "RUNNING") {
+          scheduleRunCompletion(run);
+        }
       });
     }
 
@@ -2512,11 +2945,25 @@
     const stopBtn = document.getElementById("btn-run-emergency-stop");
     if (stopBtn) {
       stopBtn.addEventListener("click", () => {
-        run.terminalStatus = "CANCELLED";
-        run.pollState = "TERMINAL";
+        if (run._timerId) {
+          window.clearTimeout(run._timerId);
+          run._timerId = null;
+        }
+        // 先显 202 CANCEL_REQUESTED 中间态，再异步落 CANCELLED 终态（REV-432-03）
+        run.terminalStatus = "CANCEL_REQUESTED";
+        run.pollState = "ACTIVE";
         run.lastRefreshAt = nowTimeStr();
-        toast("已触发一键急停，保留已完成条目的已落证脱敏回复。", "warn");
+        toast("202 CANCEL_REQUESTED：急停请求已受理，正在安全中止并核清已落证条目...", "warn");
         renderMain();
+        window.setTimeout(() => {
+          if (run.terminalStatus === "CANCEL_REQUESTED") {
+            run.terminalStatus = "CANCELLED";
+            run.pollState = "TERMINAL";
+            run.lastRefreshAt = nowTimeStr();
+            toast("急停已落终态 CANCELLED，已保留已完成条目的脱敏回复。", "warn");
+            if (state.route.includes(run.flowId)) renderMain();
+          }
+        }, 450);
       });
     }
 
@@ -2532,7 +2979,7 @@
 
     document.querySelectorAll("[data-open-evidence]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const rec = run.records[Number(btn.getAttribute("data-open-evidence"))];
+        const rec = visibleRecords[Number(btn.getAttribute("data-open-evidence"))];
         openEvidenceDrawer(run, rec, isReadOnly);
       });
     });
@@ -2548,8 +2995,13 @@
       run.stageIndex = 2;
       run.lastRefreshAt = nowTimeStr();
       renderMain();
+      scheduleRunCompletion(run);
     });
     document.getElementById("btn-sim-run-complete").addEventListener("click", () => {
+      if (run._timerId) {
+        window.clearTimeout(run._timerId);
+        run._timerId = null;
+      }
       run.pollState = "TERMINAL";
       run.terminalStatus = "COMPLETED";
       run.stageIndex = 5;
@@ -2719,7 +3171,7 @@
         <div class="callout callout-info">
           <div>
             <strong>反 SSRF 五铁律（AR-01 · 仅 adapter-gateway 出站且零直连 PG）：</strong>
-            ① <strong>DNS 解析即钉死 IP</strong>（校验全部 A/AAAA 后直连字面 IP + 透传 Host/SNI）；② 强制 <span class="mono">follow_redirects=False</span> 与 <span class="mono">trust_env=False</span>；③ 不可覆盖硬黑名单（<span class="mono">169.254.169.254 / 127.0.0.1 / 平台内部服务</span>）；④ 明文 <span class="mono">http://</span> 窄授权；⑤ 与透明句柄双轨共存。规则仅支持<strong>逻辑吊销（严禁物理 DELETE）</strong>。
+            ① <strong>DNS 解析即钉死 IP</strong>（校验全部 A/AAAA 后直连字面 IP + 透传 Host/SNI）；② 强制 <span class="mono">follow_redirects=False</span> 与 <span class="mono">trust_env=False</span>；③ 不可覆盖硬黑名单（<span class="mono">169.254.0.0/16 · 127.0.0.0/8 · 0.0.0.0/8 · ::1 · 平台内部服务</span>）；④ 明文 <span class="mono">http://</span> 窄授权（禁止根路径 <span class="mono">/</span>）；⑤ 与透明句柄双轨共存。规则仅支持<strong>逻辑吊销（严禁物理 DELETE）</strong>。
           </div>
         </div>
 
@@ -2766,7 +3218,7 @@
           <div class="card-head">
             <div>
               <h2 class="card-title">一键补齐默认底座（SYSTEM_BUILTIN 幂等注入 · INIT-04 / INIT-06）</h2>
-              <p class="card-sub">随应用代码分发（禁入 Alembic 迁移，与测试种子物理隔离），支持为存量空项目与「未归属项目」个人槽位幂等补齐 7 类开箱底座</p>
+              <p class="card-sub">随应用代码分发（禁入 Alembic 迁移，与测试种子物理隔离），支持为存量空项目与「未归属项目」个人槽位幂等补齐 <strong>7 大类 / 9 项 SYSTEM_BUILTIN 内置资产稳定键</strong>（对齐 <span class="mono">AIEV-433</span> §3.1）</p>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <select id="sel-provision-proj" class="select" aria-label="选择需要补齐底座的目标项目">
@@ -2825,8 +3277,8 @@
         const wasReady = proj.baseplateReady;
         proj.baseplateReady = true;
         const msg = wasReady
-          ? `${nowTimeStr()}｜目标 ${proj.short} 已执行 ON CONFLICT DO NOTHING 幂等校验：7 类 SYSTEM_BUILTIN 底座均已存在（新增 0，跳过 7）。`
-          : `${nowTimeStr()}｜目标 ${proj.short} 已成功幂等注入全部 7 类 SYSTEM_BUILTIN 默认底座（新增 7，跳过 0），普通研发/测试成员现可直接 3 分钟自助开测。`;
+          ? `${nowTimeStr()}｜目标 ${proj.short} 已执行 ON CONFLICT DO NOTHING 幂等校验：7 大类 / 9 项 SYSTEM_BUILTIN 内置底座均已存在（新增 0，跳过 9）。`
+          : `${nowTimeStr()}｜目标 ${proj.short} 已成功幂等注入全部 7 大类 / 9 项 SYSTEM_BUILTIN 默认底座（新增 9，跳过 0），普通研发/测试成员现可直接 3 分钟自助开测。`;
         state.baseplateProvisionLog.unshift(msg);
         toast(msg, "ok");
         renderMain();
@@ -2836,16 +3288,17 @@
 
   function openAddEgressRuleModal() {
     const bodyHtml = `
+      <div id="wl-form-error"></div>
       <div class="form-grid-2">
         <div class="field">
           <label for="wl-proto">协议</label>
           <select id="wl-proto" class="select">
             <option value="https">https（推荐）</option>
-            <option value="http">http（仅内网窄授权）</option>
+            <option value="http">http（仅内网窄授权 · 禁根路径 /）</option>
           </select>
         </div>
         <div class="field">
-          <label for="wl-port"><span>端口 <span class="req">*</span></span></label>
+          <label for="wl-port"><span>端口（1–65535，禁高危端口）<span class="req">*</span></span></label>
           <input id="wl-port" class="input mono" type="text" value="8080" />
         </div>
       </div>
@@ -2861,7 +3314,7 @@
       </div>
       <div class="field" style="margin-bottom:0;">
         <label for="wl-purpose"><span>业务用途说明 <span class="req">*</span></span></label>
-        <input id="wl-purpose" class="input" type="text" placeholder="说明对接的测试服务与负责人" />
+        <input id="wl-purpose" class="input" type="text" placeholder="说明对接的测试服务与负责人（必填）" />
       </div>
     `;
     const footHtml = `
@@ -2871,25 +3324,59 @@
     openModal("新增安全出口白名单规则（SECURITY_ADMIN）", bodyHtml, footHtml);
     document.getElementById("btn-wl-cancel").addEventListener("click", closeModal);
     document.getElementById("btn-wl-save").addEventListener("click", () => {
+      const errBox = document.getElementById("wl-form-error");
+      const showErr = (code, msg) => {
+        if (errBox) {
+          errBox.innerHTML = `<div class="callout callout-danger" style="margin-bottom:0;"><div><strong>${esc(code)}：</strong>${esc(msg)}</div></div>`;
+        }
+      };
+
       const protocol = document.getElementById("wl-proto").value;
       const host = document.getElementById("wl-host").value.trim();
-      const port = document.getElementById("wl-port").value.trim();
-      const pathPrefix = document.getElementById("wl-prefix").value.trim() || "/";
-      const purpose = document.getElementById("wl-purpose").value.trim() || "受控内网测试出口";
-      if (!host || !port) {
-        toast("请填写目标主机与端口。", "warn");
+      const portStr = document.getElementById("wl-port").value.trim();
+      const pathPrefix = document.getElementById("wl-prefix").value.trim();
+      const purpose = document.getElementById("wl-purpose").value.trim();
+
+      if (!host || /\s/.test(host) || !/^[A-Za-z0-9._:/-]+$/.test(host)) {
+        showErr("422 SCHEMA_INVALID", "目标主机 / IP 不能为空且仅允许合法域名、IPv4 或 CIDR 格式。");
         return;
       }
-      if (/^(169\.254\.169\.254|127\.|localhost|0\.0\.0\.0)$/i.test(host)) {
-        toast("403 EGRESS_BLOCKED：不可覆盖硬黑名单禁止加入云元数据与回环地址。", "err");
+      if (isHardBlockedHost(host)) {
+        showErr("403 EGRESS_BLOCKED", `目标主机「${host}」命中反 SSRF 不可覆盖硬黑名单（127.0.0.0/8、169.254.0.0/16、0.0.0.0/8、::1、localhost 或平台内部组件），严禁加入白名单。`);
         return;
       }
+      if (!/^\d+$/.test(portStr)) {
+        showErr("422 SCHEMA_INVALID", `端口「${portStr}」非法，必须为 1–65535 范围内的正整数。`);
+        return;
+      }
+      const portNum = Number(portStr);
+      if (portNum < 1 || portNum > 65535) {
+        showErr("422 SCHEMA_INVALID", `端口 ${portNum} 超出合法 TCP 端口范围（1–65535）。`);
+        return;
+      }
+      if (HIGH_RISK_PORTS.has(portNum)) {
+        showErr("403 EGRESS_BLOCKED", `端口 ${portNum} 属平台不可覆盖高危基础设施端口（如 SSH/PG/Redis/Docker），禁止放行。`);
+        return;
+      }
+      if (!pathPrefix.startsWith("/") || pathPrefix.includes("..") || pathPrefix.includes("?") || pathPrefix.includes("#")) {
+        showErr("422 SCHEMA_INVALID", "路径前缀必须以 / 开头，且禁止包含 ..、? 或片段符。");
+        return;
+      }
+      if (protocol === "http" && pathPrefix.length < 2) {
+        showErr("422 SCHEMA_INVALID", "明文 http:// 必须遵守窄授权约束，路径前缀长度至少 2 字符（禁止填写根路径 /）。");
+        return;
+      }
+      if (!purpose) {
+        showErr("422 SCHEMA_INVALID", "业务用途说明为必填项，须写明对接的受控测试服务与用途。");
+        return;
+      }
+
       const nextId = `WL-${String(state.egressRules.length + 1).padStart(2, "0")}`;
       state.egressRules.unshift({
         id: nextId,
         protocol,
         host,
-        port,
+        port: String(portNum),
         pathPrefix,
         purpose,
         status: "ACTIVE",
@@ -2897,7 +3384,7 @@
         approvedBy: "SECURITY_ADMIN"
       });
       closeModal();
-      toast(`已签发白名单规则 #${nextId}（${protocol}://${host}:${port}${pathPrefix}），已同步生效。`, "ok");
+      toast(`已签发白名单规则 #${nextId}（${protocol}://${host}:${portNum}${pathPrefix}），已同步生效。`, "ok");
       renderMain();
     });
   }
@@ -2905,6 +3392,7 @@
   // ==================== Shell Summary Views (Preserving Strict 4+3 Left Nav) ====================
 
   function renderShellSummaryPage(main) {
+    const roleMeta = ROLES[state.role];
     const map = {
       "#/workbench": { title: "工作台（3 分钟自助开测总览）", sub: "从任意项目或「未归属项目」个人槽位直达单页左配右测、1 分钟快捷建集与探索结果页。" },
       "#/quality": { title: "质量运营（保持 V1.4-R1 89 页骨架不变）", sub: "本轮 AIEV-429 V1.2 增量不破坏既有质量运营 4 页签结构，点击下方可跳回 V1.4-R1 完整视图。" },
@@ -2927,32 +3415,41 @@
         </div>
       </header>
 
-      <div class="grid-4">
-        <div class="kpi-card">
-          <div class="kpi-label">步骤 1 · P02 接入</div>
-          <div class="kpi-value" style="font-size:17px;">单页左配右测</div>
-          <div class="kpi-foot" style="margin-bottom:8px;">4 模板 + 本地 curl + 零重试试问</div>
-          <button type="button" class="btn btn-primary btn-sm" data-quick-go="#/objects/connect">进入 /objects/connect →</button>
+      ${roleMeta.isUnauthorized ? `
+        <div class="callout callout-danger"><div><strong>404 NOT_FOUND：</strong>当前身份无授权项目与业务资源，全部工作区入口已隐藏。</div></div>
+      ` : roleMeta.isReadonlyViewer ? `
+        <div class="callout callout-warning">
+          <div><strong>AIEV-424 只读协看身份：</strong>您仅可查阅获分享的探索报告，对象配置、凭据管理与发起评测入口已隐藏。</div>
+          <button type="button" class="btn btn-primary btn-sm" data-quick-go="#/tasks">查看分享给我的探索报告 →</button>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">步骤 2 · P01 资产</div>
-          <div class="kpi-value" style="font-size:17px;">1 分钟快捷建集</div>
-          <div class="kpi-foot" style="margin-bottom:8px;">粘贴/填表/GBK CSV → EXPLORE_READY</div>
-          <button type="button" class="btn btn-explore btn-sm" data-quick-go="#/assets">进入 P01 资产中心 →</button>
+      ` : `
+        <div class="grid-4">
+          <div class="kpi-card">
+            <div class="kpi-label">步骤 1 · P02 接入</div>
+            <div class="kpi-value" style="font-size:17px;">单页左配右测</div>
+            <div class="kpi-foot" style="margin-bottom:8px;">4 模板 + 本地 curl + 零重试试问</div>
+            <button type="button" class="btn btn-primary btn-sm" data-quick-go="#/objects/connect">进入 /objects/connect →</button>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">步骤 2 · P01 资产</div>
+            <div class="kpi-value" style="font-size:17px;">1 分钟快捷建集</div>
+            <div class="kpi-foot" style="margin-bottom:8px;">粘贴/填表/GBK CSV → EXPLORE_READY</div>
+            <button type="button" class="btn btn-explore btn-sm" data-quick-go="#/assets">进入 P01 资产中心 →</button>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">步骤 3 · P04 / P08</div>
+            <div class="kpi-value" style="font-size:17px;">2 步探索与结果直显</div>
+            <div class="kpi-foot" style="margin-bottom:8px;">502/503 暂停三态 + 正文直显 + 只读协看</div>
+            <button type="button" class="btn btn-sm" data-quick-go="#/tasks/TASK-EXP-2026-01/explore-runs/FLOW-EXP-001">查看探索结果页 →</button>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">治理底座 · P15</div>
+            <div class="kpi-value" style="font-size:17px;">安全出口策略</div>
+            <div class="kpi-foot" style="margin-bottom:8px;">SECURITY_ADMIN 专属 + 一键补底座</div>
+            <button type="button" class="btn btn-sm" data-quick-go="#/operations">进入 /operations →</button>
+          </div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">步骤 3 · P04 / P08</div>
-          <div class="kpi-value" style="font-size:17px;">2 步探索与结果直显</div>
-          <div class="kpi-foot" style="margin-bottom:8px;">502/503 暂停三态 + 正文直显 + 只读协看</div>
-          <button type="button" class="btn btn-sm" data-quick-go="#/tasks/TASK-EXP-2026-01/explore-runs/FLOW-EXP-001">查看探索结果页 →</button>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">治理底座 · P15</div>
-          <div class="kpi-value" style="font-size:17px;">安全出口策略</div>
-          <div class="kpi-foot" style="margin-bottom:8px;">SECURITY_ADMIN 专属 + 一键补底座</div>
-          <button type="button" class="btn btn-sm" data-quick-go="#/operations">进入 /operations →</button>
-        </div>
-      </div>
+      `}
     `;
 
     document.querySelectorAll("[data-quick-go]").forEach((btn) => {
@@ -2975,6 +3472,7 @@
         state.connect.credential.handle = `secret://project/${state.project}/cred-agent-api`;
         state.connect.credential.ownerScopedPersonal = state.project === "UNASSIGNED";
       }
+      markConnectDirtyIfNeeded();
       toast(`已切换全局项目作用域：${PROJECTS[state.project].short}（已清空瞬态查询缓存）。`, "ok");
       syncTopbar();
       renderMain();

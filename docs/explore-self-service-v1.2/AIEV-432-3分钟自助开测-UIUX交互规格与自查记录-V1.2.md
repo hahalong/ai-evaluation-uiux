@@ -18,11 +18,24 @@
 | **P02 被测对象单页左配右测** | §3.2、§4 `AR-02`/`AR-03`/`AR-05`、`REV-429-03/05` | `DIFF-429-01`、`DIFF-429-02`、`DIFF-429-03` | `#/objects/connect`：4 类声明式模板、纯本地 `curl` 解析弹窗（含 `@file`/非法参数黄框告警，无 OpenAPI URL 拉取）、受限静态 JSONPath 校验、折叠 5 组 `VersionRef`、非对称密文框（仅句柄/时间/`sha256` 前 8 位，零末 4 位明文）、替换派生新版与吊销二次确认（`403 CREDENTIAL_REVOKED`）、右侧硬锁零重试试问台（`202` 清旧错）、左改右脏降级置灰 CTA、探索/正式两档切换（`409 FORMAL_ADMISSION_REQUIRED`） | `AC-CS-01b`、`AC-SEC-01`、`AC-SEC-02`、`AC-SEC-03`、`AC-GOV-01` |
 | **P01 1 分钟快捷建集抽屉与可视化选源** | §3.3.C/D、`REV-429-01` | `DIFF-429-01` | `#/assets` + 全局上下文抽屉：3 Tab（粘贴多行问题 15s / 极简行内表格 30s / 拖入 GBK CSV 自动转码与 `protectedColumn` 一键移槽 45s）、一键落 `EXPLORE_READY`（区分 `PUBLISHED`、`has_ground_truth=false` 防呆）、可视化搜索资产选择器（替代 36 位 UUID）、`422 SCHEMA_INVALID` 字段级人话报错定位 | `AC-CS-01c`、`AC-GOV-01`、`AC-UX-01` |
 | **P04 / P08 2 步探索与正文直显结果页** | §3.4.A/C/E、`REV-429-03/04/05` | `DIFF-429-01`、`DIFF-429-04` | `#/tasks` 双轨入口卡 + 存量结果直达 + 2 步极简探索抽屉（超限按固定序号升序确定性抽样与 `422 EXPLORE_SCOPE_LIMIT_EXCEEDED` 拦截）；`#/tasks/:taskId/explore-runs/:flowId`（永久非正式徽章、6 阶段进度条、`useControlledPolling` 含 `502/503` 同步暂停冻结刷新时间三态、问答脱敏正文直显、受控证据抽屉禁盲评/密封参考、`AIEV-424` 只读协看隐藏写按钮与凭据句柄/指纹、撤销即 `403`、无权统一 `404`） | `AC-CS-01c`、`AC-SEC-04`、`AC-GOV-01`、`AC-UX-01` |
-| **P15 安全出口策略与一键补齐默认底座** | §3.2.2、§3.3.A、`AR-01`/`AR-04`、`REV-429-02` | `DIFF-429-01`、`DIFF-429-02` | `#/operations?tab=egress`（挂入左栏「平台管理 → 运行保障与审计」子 Tab）：严格锁定 `SECURITY_ADMIN` 专属渲染与操作，低权隐藏、越权深链拦截回退 `403`、`DevLogin` 0ms 切低权清理残影；白名单新增/逻辑吊销（禁 `DELETE`）实时联动 `/objects/connect`；「一键补齐默认底座」幂等注入 7 类 `SYSTEM_BUILTIN` 底座 | `AC-CS-01a`、`AC-SEC-01`、`AC-UX-02` |
+| **P15 安全出口策略与一键补齐默认底座** | §3.2.2、§3.3.A、`AR-01`/`AR-04`、`REV-429-02` | `DIFF-429-01`、`DIFF-429-02` | `#/operations?tab=egress`（挂入左栏「平台管理 → 运行保障与审计」子 Tab）：严格锁定 `SECURITY_ADMIN` 专属渲染与操作，低权隐藏、越权深链拦截回退 `403`、`DevLogin` 0ms 切低权清理残影；白名单新增全量校验（拦截 `127.*`/`169.254.*`/高危端口/明文 `http` 根路径/空用途）与逻辑吊销（禁 `DELETE`）实时联动 `/objects/connect`；「一键补齐默认底座」幂等注入 **7 大类 / 9 项 `SYSTEM_BUILTIN` 内置资产稳定键**（对齐 `AIEV-433` §3.1） | `AC-CS-01a`、`AC-SEC-01`、`AC-UX-02` |
 
 ---
 
-## 二、6 视口与自动化自查验证清单
+## 二、R1 复验缺陷闭环台账（`REV-432-01`～`06` 全量闭环）
+
+| 问题单 | 级别 | 闭环改动摘要 | 对应回归断言 |
+|---|---|---|---|
+| **`REV-432-01`** | P1 | 全站跨路由同源角色守卫（`UNAUTHORIZED` 全业务路由统一 `404`；`READONLY_VIEWER` 阻断 `/objects/connect` 与 `/assets`、`/tasks` 仅展示有效「分享给我的」且零凭据句柄/指纹/写按钮）；单项目与未归属项目作用域强过滤数据集与运行台账；`UNASSIGNED` 刷新动态初始化凭据命名空间 | `aiev432-explore-self-service-browser.py` R2-01 |
+| **`REV-432-02`** | P1 | 提炼统一就绪判定 `evaluateConnectReadiness()`：移交剥离凭据（`NONE`）与 0 底座空项目（`PRJ-EMPTY-01`）前置阻断试问；`#/tasks` 打开的 2 步探索抽屉强制核验底座、白名单、有效凭据与 `G3` 试问通过事实，未就绪原地阻断并提供直达修复按钮 | `aiev432-explore-self-service-browser.py` R2-02 |
+| **`REV-432-03`** | P1 | P02 `#probe-receipt` 独立渲染 `SYNC_PAUSED` 非终态提示卡（消除空白红卡）；试问入队锁存 `inflightScopeHash`，恢复同步比对当前 `scope_hash` 若暂停期改配置必降级 `DIRTY`；结果页 `RUNNING` 暂停恢复重挂 `scheduleRunCompletion()` 平滑推进至 `COMPLETED`；急停先显 `202 CANCEL_REQUESTED` 中间态再落 `CANCELLED` | `aiev432-explore-self-service-browser.py` R2-03 |
+| **`REV-432-04`** | P1 | 白名单弹窗补齐完整硬黑名单（`127.*`/`169.254.*`/`0.*`/`::1`/平台组件）、`1..65535` 与高危端口拦截、明文 `http` 禁 `/` 与空用途拦截；快捷建集表格实时联动 `syncQuickDsSaveBtn()` 禁 0 条空集且删行再加行可存；补齐对象名/版本号/透明句柄/Header 名必填守卫与 `curl -u/--user` Basic 凭据剥离 | `aiev432-explore-self-service-browser.py` R2-04 |
+| **`REV-432-05`** | P1 | 消除 `#inp-endpoint-url` 的 `change -> renderMain()` 整页重绘，改为局部就地更新 `syncConnectControlsInPlace()`，修改地址后首次点击即触发试问；超限确定性抽样生成完整 `1..N` 条升序记录，进度条 `(50/50)`、KPI `50/50` 与样本总数 `50 条` 100% 一致（支持展开全部/收起） | `aiev432-explore-self-service-browser.py` R2-05 |
+| **`REV-432-06`** | P2 | 统一标注「7 大类 / 9 项 `SYSTEM_BUILTIN` 内置资产稳定键（对齐 `AIEV-433` §3.1）」，消除粒度字面歧义 | `aiev432-explore-self-service-sync.test.cjs` |
+
+---
+
+## 三、6 视口与自动化自查验证清单
 
 - **静态与合规测试**：`tests/aiev432-explore-self-service-sync.test.cjs`（验证脱敏洁净度、左栏 `4+3`、顶层 `<PageHeader>`、零 `#hex` 硬编码、无 OpenAPI URL 拉取、全部关键契约状态与 `CHANGELOG.md` 同步）。
 - **无头浏览器 6 视口与交互走查**：`tests/aiev432-explore-self-service-browser.py`（Headless Chrome + Playwright 覆盖 `320px / 375px / 768px / 1024px / 1280px / 1440px` 全 6 视口 `0px` 横向溢出、0 console error、0 page error，并实机演练纯本地 `curl` 解析与 `@file` 告警、非法 JSONPath 拦截、试问通过与左改右脏降级、凭据吊销 `403` 与替换派生新版、1 分钟快捷建集 GBK/参考列修复、2 步探索确定性抽样与 `422` 拦截、探索结果页 `502/503` 冻结刷新时间、`AIEV-424` 只读协看隐藏写按钮与凭据句柄/撤销 `403`/无权 `404`、`SECURITY_ADMIN` 专属子 Tab 与 0ms 切低权清理回退）。
