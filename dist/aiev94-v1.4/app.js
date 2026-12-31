@@ -44,6 +44,8 @@
       coldStartMode: false,
       returnToTaskDraft: null,
       sidebarManualMode: null, // null (auto) | "expanded" | "rail"
+      sidebarAiOverride: null, // null | "expanded" | "rail" (session-only override while AI sidebar is open)
+      aiSidebarWidth: 360,
       csLeftCollapsed: false,
       csLeftWidth: 300,
       aiShowDraftPicker: false,
@@ -4675,11 +4677,67 @@
     render();
   }
   // ================= HIERARCHICAL SIDEBAR =================
+  const AI_SIDEBAR_WIDTH_KEY = "ai-sidebar-width";
+  const AI_SIDEBAR_MIN = 320;
+  const AI_SIDEBAR_MAX = 480;
+  const AI_SIDEBAR_DEFAULT = 360;
+  const AI_SIDEBAR_DESKTOP_MIN = 1024;
+  const AI_MAIN_MIN_WIDTH = 560;
+  function loadAiSidebarWidth() {
+    try {
+      const raw = window.localStorage && window.localStorage.getItem(AI_SIDEBAR_WIDTH_KEY);
+      const parsed = raw ? Number(raw) : NaN;
+      if (Number.isFinite(parsed)) {
+        return Math.min(AI_SIDEBAR_MAX, Math.max(AI_SIDEBAR_MIN, Math.round(parsed)));
+      }
+    } catch (_) { /* Private browsing fallback */ }
+    return AI_SIDEBAR_DEFAULT;
+  }
+  function saveAiSidebarWidth(w) {
+    try {
+      if (window.localStorage) window.localStorage.setItem(AI_SIDEBAR_WIDTH_KEY, String(w));
+    } catch (_) { /* Private browsing fallback */ }
+  }
+  function computeAiSidebarWidthBounds() {
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
+    if (vw < AI_SIDEBAR_DESKTOP_MIN) {
+      return { min: AI_SIDEBAR_MIN, max: AI_SIDEBAR_MAX, isDrawer: true };
+    }
+    const railState = computeSidebarRail();
+    const leftW = railState.isRail ? 68 : 224;
+    const maxForMain = Math.max(AI_SIDEBAR_MIN, vw - leftW - AI_MAIN_MIN_WIDTH);
+    return { min: AI_SIDEBAR_MIN, max: Math.min(AI_SIDEBAR_MAX, maxForMain), isDrawer: false };
+  }
+  function applyAiSidebarLayout() {
+    const sb = document.getElementById("ai-sidebar");
+    const toggleBtn = document.getElementById("btn-ai-toggle");
+    const resizer = document.getElementById("ai-sidebar-resizer");
+    if (toggleBtn) toggleBtn.setAttribute("aria-expanded", String(Boolean(state.aiSidebarOpen)));
+    if (!sb) return;
+    const bounds = computeAiSidebarWidthBounds();
+    const raw = Number.isFinite(state.aiSidebarWidth) ? state.aiSidebarWidth : AI_SIDEBAR_DEFAULT;
+    const effective = Math.min(bounds.max, Math.max(bounds.min, Math.round(raw)));
+    sb.style.setProperty("--ai-sidebar-w", `${effective}px`);
+    sb.dataset.layoutMode = bounds.isDrawer ? "drawer" : "docked";
+    if (resizer) {
+      resizer.setAttribute("aria-valuemin", String(bounds.min));
+      resizer.setAttribute("aria-valuemax", String(bounds.max));
+      resizer.setAttribute("aria-valuenow", String(effective));
+    }
+  }
+  function setAiSidebarOpen(nextOpen) {
+    state.aiSidebarOpen = Boolean(nextOpen);
+    if (!state.aiSidebarOpen) state.sidebarAiOverride = null;
+    render();
+  }
   function computeSidebarRail() {
     const w = typeof window !== "undefined" ? window.innerWidth : 1440;
-    const tightForDual = state.aiSidebarOpen && w < 1360;
+    if (state.aiSidebarOpen && w >= AI_SIDEBAR_DESKTOP_MIN) {
+      if (state.sidebarAiOverride === "expanded") return { isRail: false, temporary: true };
+      return { isRail: true, temporary: true };
+    }
     const narrowDesktop = w < 1280 && w > 820;
-    if (narrowDesktop || tightForDual) return { isRail: true, temporary: true };
+    if (narrowDesktop) return { isRail: true, temporary: true };
     if (state.sidebarManualMode === "rail") return { isRail: true, temporary: false };
     return { isRail: false, temporary: false };
   }
@@ -4747,7 +4805,12 @@
     const collapseBtn = document.getElementById("btn-sidebar-collapse");
     if (collapseBtn) {
       collapseBtn.onclick = () => {
-        state.sidebarManualMode = isRail ? "expanded" : "rail";
+        const w = typeof window !== "undefined" ? window.innerWidth : 1440;
+        if (state.aiSidebarOpen && w >= AI_SIDEBAR_DESKTOP_MIN) {
+          state.sidebarAiOverride = isRail ? "expanded" : "rail";
+        } else {
+          state.sidebarManualMode = isRail ? "expanded" : "rail";
+        }
         render();
       };
     }
@@ -4979,6 +5042,7 @@
   function renderAiSidebar() {
     const sb = document.getElementById("ai-sidebar");
     sb.classList.toggle("hidden", !state.aiSidebarOpen);
+    applyAiSidebarLayout();
     const body = document.getElementById("ai-sidebar-body");
     if (!state.aiEnabled) {
       body.innerHTML = `
@@ -14509,9 +14573,70 @@
         }
       });
     }
+    state.aiSidebarWidth = loadAiSidebarWidth();
     document.getElementById("btn-notifs").addEventListener("click", () => { document.getElementById("notif-panel").classList.toggle("hidden"); });
-    document.getElementById("btn-ai-toggle").addEventListener("click", () => { state.aiSidebarOpen = !state.aiSidebarOpen; render(); });
-    document.getElementById("btn-close-ai").addEventListener("click", () => { state.aiSidebarOpen = false; render(); });
+    document.getElementById("btn-ai-toggle").addEventListener("click", () => { setAiSidebarOpen(!state.aiSidebarOpen); });
+    document.getElementById("btn-close-ai").addEventListener("click", () => { setAiSidebarOpen(false); });
+    const aiResizer = document.getElementById("ai-sidebar-resizer");
+    if (aiResizer) {
+      aiResizer.addEventListener("dblclick", () => {
+        state.aiSidebarWidth = AI_SIDEBAR_DEFAULT;
+        saveAiSidebarWidth(AI_SIDEBAR_DEFAULT);
+        applyAiSidebarLayout();
+      });
+      aiResizer.addEventListener("keydown", (e) => {
+        const bounds = computeAiSidebarWidthBounds();
+        if (bounds.isDrawer) return;
+        let next = null;
+        if (e.key === "ArrowLeft") next = (state.aiSidebarWidth || AI_SIDEBAR_DEFAULT) + 16;
+        else if (e.key === "ArrowRight") next = (state.aiSidebarWidth || AI_SIDEBAR_DEFAULT) - 16;
+        else if (e.key === "Home") next = bounds.min;
+        else if (e.key === "End") next = bounds.max;
+        if (next === null) return;
+        e.preventDefault();
+        state.aiSidebarWidth = Math.min(bounds.max, Math.max(bounds.min, Math.round(next)));
+        saveAiSidebarWidth(state.aiSidebarWidth);
+        applyAiSidebarLayout();
+      });
+      aiResizer.addEventListener("mousedown", (e) => {
+        const bounds = computeAiSidebarWidthBounds();
+        if (bounds.isDrawer) return;
+        e.preventDefault();
+        const startX = e.clientX;
+        const startW = Math.min(bounds.max, Math.max(bounds.min, state.aiSidebarWidth || AI_SIDEBAR_DEFAULT));
+        aiResizer.classList.add("dragging");
+        const onMove = (ev) => {
+          const curBounds = computeAiSidebarWidthBounds();
+          const candidate = startW + (startX - ev.clientX);
+          const clamped = Math.min(curBounds.max, Math.max(curBounds.min, Math.round(candidate)));
+          state.aiSidebarWidth = clamped;
+          applyAiSidebarLayout();
+        };
+        const onUp = () => {
+          aiResizer.classList.remove("dragging");
+          saveAiSidebarWidth(Math.min(AI_SIDEBAR_MAX, Math.max(AI_SIDEBAR_MIN, Math.round(state.aiSidebarWidth || AI_SIDEBAR_DEFAULT))));
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+        };
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      });
+    }
+    window.addEventListener("resize", () => {
+      if (state.aiSidebarOpen) {
+        renderSidebar();
+        applyAiSidebarLayout();
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (!state.aiSidebarOpen || window.innerWidth >= AI_SIDEBAR_DESKTOP_MIN) return;
+      const sb = document.getElementById("ai-sidebar");
+      const toggleBtn = document.getElementById("btn-ai-toggle");
+      if (sb && sb.contains(e.target)) return;
+      if (toggleBtn && toggleBtn.contains(e.target)) return;
+      if (e.target.closest && e.target.closest("[data-ask-ai]")) return;
+      setAiSidebarOpen(false);
+    });
     document.getElementById("chk-ai-enabled").addEventListener("change", (e) => { state.aiEnabled = e.target.checked; render(); toast(state.aiEnabled ? "已启用 资产 AI 辅助" : "已关闭 AI 辅助（手动降级模式）"); });
     document.getElementById("btn-demo-drawer").addEventListener("click", () => { renderDemoDrawer(); document.getElementById("demo-drawer").classList.remove("hidden"); });
     document.getElementById("btn-reset-demo").addEventListener("click", () => { backup=null;materials.clear();closeModal();state = createInitialState(); if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset(); render(); toast("已恢复默认演示数据。"); });
@@ -14522,6 +14647,16 @@
       if (e.key === "Escape" && !by("modal-root").classList.contains("hidden")) {
         e.preventDefault();
         closeModal();
+        return;
+      }
+      if (e.key === "Escape" && state.aiSidebarOpen) {
+        const sb = document.getElementById("ai-sidebar");
+        const focusInside = sb && sb.contains(document.activeElement);
+        if (focusInside || window.innerWidth < AI_SIDEBAR_DESKTOP_MIN) {
+          e.preventDefault();
+          setAiSidebarOpen(false);
+          document.getElementById("btn-ai-toggle")?.focus();
+        }
       }
     });
     document.getElementById("btn-mobile-nav").addEventListener("click", () => {
