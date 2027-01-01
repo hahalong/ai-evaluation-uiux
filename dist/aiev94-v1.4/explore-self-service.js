@@ -327,14 +327,21 @@
   function renderReverifyBannerHtml(c) {
     if (!window.AI_EVAL_WAVE2_UX || !window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget()) return "";
     const pt = window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget();
+    if (pt.routeValid !== true) {
+      return `
+        <div class="alert alert-danger" data-testid="ux01-reverify-route-invalid-alert" style="margin-bottom:10px;">
+          <div><strong>422 INVALID_ROUTE_KEY（禁止授予 VALID）：</strong>待验版本 <span class="mono">${esc(pt.objectName)} (${esc(pt.version)})</span> 的白名单路由键为 <span class="mono">${esc(pt.routeKey || "（空）")}</span>，无法映射已配置白名单出口；已清空探测目标，任何默认或外部地址试问均<strong>不会</strong>向该版本授予 <span class="mono">VALID</span> 或可继承资格。请返回台账以有效已知路由键重新建版。</div>
+        </div>
+      `;
+    }
     const matched = window.AI_EVAL_WAVE2_UX.matchesPendingReverifyTarget(c);
     return matched ? `
       <div class="alert alert-warning" data-testid="ux01-pending-reverify-banner" style="margin-bottom:10px;">
-        <div><strong>op014 / op160 通道重验待完成：</strong>正在为 <span class="mono">${esc(pt.objectName)} (${esc(pt.version)})</span> 验证变更后的通道（驱动 <span class="mono">${esc(pt.driver)}</span> · 模式 <span class="mono">${esc(pt.pattern)}</span> · 路由 <span class="mono">${esc(pt.routeKey)}</span>）。点击右侧「▶ 保存并试问 1 次」通过后方可获 <span class="mono">VALID</span> 资格。</div>
+        <div><strong>op014 / op160 通道重验待完成：</strong>正在为 <span class="mono">${esc(pt.objectName)} (${esc(pt.version)})</span> 验证路由 <span class="mono">${esc(pt.routeKey)}</span>（${esc(pt.routeRuleId || "白名单")} → <span class="mono">${esc(pt.expectedEndpointUrl)}</span>，驱动 <span class="mono">${esc(pt.driver)}</span> · 模式 <span class="mono">${esc(pt.pattern)}</span>）。点击右侧「▶ 保存并试问 1 次」通过后方可获 <span class="mono">VALID</span> 资格。</div>
       </div>
     ` : `
       <div class="alert alert-danger" data-testid="ux01-reverify-mismatch-alert" style="margin-bottom:10px;">
-        <div><strong>已偏离待验目标（439-02 守卫）：</strong>原待验目标为 <span class="mono">${esc(pt.objectName)} (${esc(pt.version)} · ${esc(pt.expectedEndpointUrl)})</span>；当前表单已修改名称、版本、模板或地址，本次试问通过<strong>绝不会</strong>授予原版本 <span class="mono">VALID</span> 资格。</div>
+        <div><strong>已偏离待验目标（439-02 守卫）：</strong>原待验目标为 <span class="mono">${esc(pt.objectName)} (${esc(pt.version)} · 路由 ${esc(pt.routeKey)} → ${esc(pt.expectedEndpointUrl)})</span>；当前表单已修改名称、版本、模板或地址，本次试问通过<strong>绝不会</strong>授予原版本 <span class="mono">VALID</span> 资格。</div>
       </div>
     `;
   }
@@ -1857,13 +1864,21 @@
     ss.objectQuickConnectOpen = true;
     ss.connect.name = target.objectName || ss.connect.name;
     ss.connect.version = target.version || ss.connect.version;
-    ss.connect.templateId = target.pattern === "async_job" ? "external_http_runner" : "generic_http_sse";
-    const tpl = PROTOCOL_TEMPLATES[ss.connect.templateId];
-    if (tpl) {
-      ss.connect.endpointUrl = tpl.sampleUrl;
-      ss.connect.jsonPath = tpl.jsonPath;
-      ss.connect.authScheme = tpl.authScheme;
-      ss.connect.headerName = tpl.headerName;
+    if (target.routeValid === true && target.expectedEndpointUrl) {
+      ss.connect.templateId = target.expectedTemplateId || (target.pattern === "async_job" ? "external_http_runner" : "generic_http_sse");
+      const tpl = PROTOCOL_TEMPLATES[ss.connect.templateId];
+      if (tpl) {
+        ss.connect.method = tpl.method;
+        ss.connect.format = tpl.format;
+        ss.connect.slot = tpl.slot;
+        ss.connect.jsonPath = tpl.jsonPath;
+        ss.connect.authScheme = tpl.authScheme;
+        ss.connect.headerName = tpl.headerName;
+      }
+      ss.connect.endpointUrl = target.expectedEndpointUrl;
+    } else {
+      ss.connect.templateId = target.pattern === "async_job" ? "external_http_runner" : "generic_http_sse";
+      ss.connect.endpointUrl = "";
     }
     ss.probe.status = "IDLE";
     ss.probe.probedScopeHash = "";

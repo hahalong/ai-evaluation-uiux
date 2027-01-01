@@ -252,6 +252,99 @@ def main():
             page.click("#ss-btn-back-objects")
             page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
             assert page.locator('[data-testid="ux01-inherit-toggle"]').is_checked(), "439-02: Exact-match reverify must restore VALID inheritance"
+            page.keyboard.press("Escape")
+
+            # ==================== 439-02 R4 (P1): Whitelist Route Key Resolution (Blank / Unknown / Mismatched / Known Valid) ====================
+            # Negative A: Blank route key -> inline invalid alert, empty probe URL, manual probe MUST NOT grant VALID!
+            page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
+            page.wait_for_selector('[data-testid="ux01-new-version-modal"]', timeout=3000)
+            page.fill('[data-testid="ux01-version-input"]', "v9.9.20-empty-route")
+            page.locator('[data-testid="ux01-advanced-channel"] summary').click()
+            page.fill('[data-testid="ux01-route-input"]', "")
+            page.wait_for_selector('[data-testid="ux01-route-invalid-alert"]', timeout=3000)
+            assert page.locator('[data-testid="ux01-inherit-toggle"]').is_disabled()
+            page.locator('[data-testid="ux02-file-input"]').set_input_files({
+                "name": "empty-route.jar", "mimeType": "application/java-archive", "buffer": b"PK\x03\x04empty-route-jar",
+            })
+            page.wait_for_selector('[data-testid="ux02-sha256-badge"]', timeout=3000)
+            page.click('[data-testid="ux01-submit-and-regress"]')
+            page.wait_for_selector('[data-testid="ux01-reverify-route-invalid-alert"]', timeout=3000)
+            assert page.locator("#ss-endpoint-url").input_value() == "", "439-02: Blank route must NOT prefill default endpoint URL"
+            assert page.locator("#ss-btn-run-probe").is_disabled(), "439-02: Blank route must disable probe initially"
+            # Even if user manually types a whitelisted URL & probes -> STILL MUST NOT grant VALID!
+            page.fill("#ss-endpoint-url", "http://10.0.10.25:8080/v1/chat/stream")
+            page.click("#ss-btn-run-probe")
+            page.wait_for_function("() => !document.getElementById('ss-btn-launch-explore').disabled", timeout=3000)
+            page.click("#ss-btn-back-objects")
+            page.reload(wait_until="networkidle")
+            page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
+            page.wait_for_selector('[data-testid="ux01-unverified-source-alert"]', timeout=3000)
+            assert page.locator('[data-testid="ux01-inherit-toggle"]').is_disabled(), "439-02: Blank route version must remain UNVERIFIED after reload"
+            page.keyboard.press("Escape")
+
+            # Negative B: Unknown route key 'missing-audit-route' -> inline invalid alert, manual probe MUST NOT grant VALID!
+            page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
+            page.wait_for_selector('[data-testid="ux01-new-version-modal"]', timeout=3000)
+            page.fill('[data-testid="ux01-version-input"]', "v9.9.21-unknown-route")
+            page.locator('[data-testid="ux01-advanced-channel"] summary').click()
+            page.fill('[data-testid="ux01-route-input"]', "missing-audit-route")
+            page.wait_for_selector('[data-testid="ux01-route-invalid-alert"]', timeout=3000)
+            page.locator('[data-testid="ux02-file-input"]').set_input_files({
+                "name": "unknown-route.jar", "mimeType": "application/java-archive", "buffer": b"PK\x03\x04unknown-route-jar",
+            })
+            page.wait_for_selector('[data-testid="ux02-sha256-badge"]', timeout=3000)
+            page.click('[data-testid="ux01-submit-and-regress"]')
+            page.wait_for_selector('[data-testid="ux01-reverify-route-invalid-alert"]', timeout=3000)
+            assert page.locator("#ss-endpoint-url").input_value() == "", "439-02: Unknown route must NOT prefill default endpoint URL"
+            page.fill("#ss-endpoint-url", "http://10.0.10.25:8080/v1/chat/stream")
+            page.click("#ss-btn-run-probe")
+            page.wait_for_function("() => !document.getElementById('ss-btn-launch-explore').disabled", timeout=3000)
+            page.click("#ss-btn-back-objects")
+            page.reload(wait_until="networkidle")
+            page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
+            page.wait_for_selector('[data-testid="ux01-unverified-source-alert"]', timeout=3000)
+            assert page.locator('[data-testid="ux01-inherit-toggle"]').is_disabled(), "439-02: Unknown route version must remain UNVERIFIED after reload"
+            page.keyboard.press("Escape")
+
+            # Negative C + Positive D: Known valid route 'rag-rest-v1.2' -> maps WL-01 openai_compat; mismatched URL blocked; exact match grants VALID!
+            page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
+            page.wait_for_selector('[data-testid="ux01-new-version-modal"]', timeout=3000)
+            page.fill('[data-testid="ux01-version-input"]', "v9.9.22-valid-route")
+            page.locator('[data-testid="ux01-advanced-channel"] summary').click()
+            page.fill('[data-testid="ux01-route-input"]', "rag-rest-v1.2")
+            page.wait_for_selector('[data-testid="ux01-route-resolved-hint"]', timeout=3000)
+            assert page.locator('[data-testid="ux01-route-invalid-alert"]').count() == 0
+            page.locator('[data-testid="ux02-file-input"]').set_input_files({
+                "name": "valid-route.jar", "mimeType": "application/java-archive", "buffer": b"PK\x03\x04valid-route-jar",
+            })
+            page.wait_for_selector('[data-testid="ux02-sha256-badge"]', timeout=3000)
+            page.click('[data-testid="ux01-submit-and-regress"]')
+            page.wait_for_selector('[data-testid="ux01-pending-reverify-banner"]', timeout=3000)
+            assert page.locator("#ss-endpoint-url").input_value() == "https://llm-gateway.internal.example/v1/chat/completions", "439-02: Known route rag-rest-v1.2 must pre-bind WL-01 endpoint"
+            # Change URL to another whitelisted URL (mismatch for rag-rest-v1.2!) -> MUST NOT grant VALID!
+            page.fill("#ss-endpoint-url", "http://10.0.10.25:8080/v1/chat/stream")
+            page.wait_for_selector('[data-testid="ux01-reverify-mismatch-alert"]', timeout=3000)
+            page.click("#ss-btn-run-probe")
+            page.wait_for_function("() => !document.getElementById('ss-btn-launch-explore').disabled", timeout=3000)
+            page.click("#ss-btn-back-objects")
+            page.reload(wait_until="networkidle")
+            page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
+            page.wait_for_selector('[data-testid="ux01-unverified-source-alert"]', timeout=3000)
+            assert page.locator('[data-testid="ux01-inherit-toggle"]').is_disabled(), "439-02: Mismatched endpoint URL must NOT grant VALID to rag-rest-v1.2"
+            page.keyboard.press("Escape")
+            # Restore exact WL-01 endpoint & openai_compat -> probe passes -> VALID restored and inheritable!
+            page.click("#btn-v14-open-quick-connect")
+            page.locator('[data-ss-tpl="openai_compat"]').click()
+            page.fill("#ss-obj-name", "OfficeAgent · 研发知行")
+            page.fill("#ss-obj-ver", "v9.9.22-valid-route")
+            page.fill("#ss-endpoint-url", "https://llm-gateway.internal.example/v1/chat/completions")
+            page.wait_for_selector('[data-testid="ux01-pending-reverify-banner"]', timeout=3000)
+            page.click("#ss-btn-run-probe")
+            page.wait_for_function("() => !document.getElementById('ss-btn-launch-explore').disabled", timeout=3000)
+            page.click("#ss-btn-back-objects")
+            page.reload(wait_until="networkidle")
+            page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
+            assert page.locator('[data-testid="ux01-inherit-toggle"]').is_checked(), "439-02: Exact-match known route rag-rest-v1.2 must grant VALID & inheritance after reload"
 
             # ==================== 439-09 (P0): Blind Reviewers (reviewer / reviewer2) Strictly Blocked ====================
             page.keyboard.press("Escape")

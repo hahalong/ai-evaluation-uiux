@@ -89,6 +89,58 @@
     }
   };
 
+  // 已知部署侧逻辑白名单路由映射（439-02：空白或未知路由键绝不映射到默认模板地址，严禁授予 VALID）
+  const ROUTE_KEY_CATALOG = {
+    "office-agent-sse-v1": {
+      routeKey: "office-agent-sse-v1",
+      templateId: "generic_http_sse",
+      endpointUrl: "http://10.0.10.25:8080/v1/chat/stream",
+      ruleId: "WL-03",
+      label: "WL-03 · 内网测试集群流式对话"
+    },
+    "rag-rest-v1.2": {
+      routeKey: "rag-rest-v1.2",
+      templateId: "openai_compat",
+      endpointUrl: "https://llm-gateway.internal.example/v1/chat/completions",
+      ruleId: "WL-01",
+      label: "WL-01 · 内网大模型推理网关"
+    },
+    "aily-proxy-v1": {
+      routeKey: "aily-proxy-v1",
+      templateId: "feishu_aily",
+      endpointUrl: "https://aily-proxy.internal.example/v1/messages",
+      ruleId: "WL-02",
+      label: "WL-02 · 飞书 Aily 受控内网代理"
+    },
+    "ripple-shared-ro-v2": {
+      routeKey: "ripple-shared-ro-v2",
+      templateId: "external_http_runner",
+      endpointUrl: "https://runner-bridge.internal.example/api/v1/invoke",
+      ruleId: "WL-04",
+      label: "WL-04 · 外部协议执行器 Ripple 桥接"
+    }
+  };
+
+  function resolveRouteKey(rawKey) {
+    const trimmed = String(rawKey == null ? "" : rawKey).trim();
+    if (!trimmed) {
+      return {
+        valid: false,
+        reason: "EMPTY_ROUTE_KEY",
+        message: "白名单路由键不能为空（422 INVALID_ROUTE_KEY：禁止空路由通过默认试问授予 VALID 或继承）。"
+      };
+    }
+    const entry = ROUTE_KEY_CATALOG[trimmed];
+    if (!entry) {
+      return {
+        valid: false,
+        reason: "UNKNOWN_ROUTE_KEY",
+        message: `未配置的白名单路由键「${trimmed}」（422 INVALID_ROUTE_KEY：仅已知路由 ${Object.keys(ROUTE_KEY_CATALOG).join(" / ")} 可映射探测并授予 VALID）。`
+      };
+    }
+    return { valid: true, entry };
+  }
+
   // 对象默认通道画像与历史基线任务映射（439-01 严格按 objectId 归属隔离）
   const OBJECT_CHANNEL_PROFILES = {
     "OBJ-OFFICE-01": {
@@ -704,7 +756,7 @@
     const profile = OBJECT_CHANNEL_PROFILES[targetObj.id] || {
       driver: "generic_http",
       pattern: targetObj.domain === "car" ? "async_job" : "sync_or_stream",
-      routeKey: `route-${String(targetObj.id || "obj").toLowerCase()}`,
+      routeKey: targetObj.domain === "car" ? "ripple-shared-ro-v2" : "office-agent-sse-v1",
       concurrencyMode: "SHARED_SESSION",
       packageDeploySupported: targetObj.domain !== "car",
       runningArtifact: `${String(targetObj.id || "obj").toLowerCase()}-${targetObj.swVersion || "v1.0"}.bin`,
@@ -712,21 +764,23 @@
     };
     const versions = Array.isArray(targetObj.versions) ? targetObj.versions : [];
     const latestVer = versions.find((v) => v.ver === targetObj.swVersion) || versions[0] || null;
+    const channel = latestVer?.channel || {
+      driver: profile.driver,
+      pattern: profile.pattern,
+      routeKey: profile.routeKey
+    };
+    const routeResolved = resolveRouteKey(channel.routeKey);
     const latestVerified = Boolean(
       latestVer &&
       latestVer.verified === true &&
       latestVer.status === "ACTIVE" &&
       latestVer.pinned !== false &&
       !latestVer.reverifyRequired &&
+      routeResolved.valid &&
       targetObj.status !== "待接入验证" &&
       targetObj.status !== "探针验证中" &&
       !String(targetObj.status || "").includes("失败")
     );
-    const channel = latestVer?.channel || {
-      driver: profile.driver,
-      pattern: profile.pattern,
-      routeKey: profile.routeKey
-    };
     const hasAnyValidHistory = versions.some((v) => v.verified === true && v.pinned !== false && !v.reverifyRequired);
     return { profile, latestVer, latestVerified, hasAnyValidHistory, channel };
   }
@@ -1083,6 +1137,13 @@
     };
 
     const checkChannelChanged = () => {
+      const routeRes = resolveRouteKey(draft.routeKey);
+      if (!routeRes.valid) {
+        draft.inheritValidConfig = false;
+        draft.reverifyRequired = true;
+        draft.reverifyReason = routeRes.message;
+        return;
+      }
       if (draft.unverifiedSource) {
         draft.inheritValidConfig = false;
         draft.reverifyRequired = true;
@@ -1095,7 +1156,7 @@
       if (changed) {
         draft.inheritValidConfig = false;
         draft.reverifyRequired = true;
-        draft.reverifyReason = "执行器、协议或白名单路由已变更，继承已自动失效，须重走 op014 / op160 通道验证。";
+        draft.reverifyReason = `执行器、协议或白名单路由已变更（映射 ${routeRes.entry.ruleId} · ${routeRes.entry.endpointUrl}），继承已自动失效，须重走 op014 / op160 通道验证。`;
       } else {
         draft.reverifyRequired = false;
         draft.reverifyReason = "";
@@ -1254,7 +1315,7 @@
                 ? `不可继承：当前版本（<span class="mono">${esc(targetObj.swVersion)}</span>）未获 <span class="mono">VALID</span> 资格`
                 : `继承上一版（<span class="mono">${esc(targetObj.swVersion)}</span>）已获 <span class="mono">VALID</span> 资格的接入配置`}
               <div class="muted" style="font-weight:400;margin-top:2px;">
-                驱动 <span class="mono">${esc(draft.executorDriver)}</span> · 契约 <span class="mono">external-http-executor/v2</span> · 模式 <span class="mono">${esc(draft.protocolPattern)}</span> · 路由 <span class="mono">${esc(draft.routeKey)}</span>${priorTask ? ` · 复用基线快照 <span class="mono">${esc(priorTask.frozenSnapshotId)}</span>` : ""}
+                驱动 <span class="mono">${esc(draft.executorDriver)}</span> · 契约 <span class="mono">external-http-executor/v2</span> · 模式 <span class="mono">${esc(draft.protocolPattern)}</span> · 路由 <span class="mono">${esc(draft.routeKey.trim() || "（未填白名单路由）")}</span>${priorTask ? ` · 复用基线快照 <span class="mono">${esc(priorTask.frozenSnapshotId)}</span>` : ""}
               </div>
             </span>
           </label>
@@ -1354,8 +1415,17 @@
             </div>
           </div>
           <div class="form-field">
-            <label for="w2-adv-route">白名单路由键</label>
-            <input id="w2-adv-route" data-testid="ux01-route-input" class="mono" type="text" value="${esc(draft.routeKey)}" />
+            <label for="w2-adv-route">白名单路由键（base_route_key · 仅已知白名单键可完成重验）</label>
+            <input id="w2-adv-route" data-testid="ux01-route-input" list="w2-known-routes" class="mono ${resolveRouteKey(draft.routeKey).valid ? "" : "ss-input-error"}" type="text" value="${esc(draft.routeKey)}" placeholder="例如：office-agent-sse-v1 / rag-rest-v1.2 / ripple-shared-ro-v2" />
+            <datalist id="w2-known-routes">
+              ${Object.values(ROUTE_KEY_CATALOG).map((r) => `<option value="${esc(r.routeKey)}">${esc(r.label)} · ${esc(r.endpointUrl)}</option>`).join("")}
+            </datalist>
+            ${(() => {
+              const rr = resolveRouteKey(draft.routeKey);
+              return rr.valid
+                ? `<div class="muted" data-testid="ux01-route-resolved-hint" style="margin-top:4px;">✓ 已解析至 <span class="mono">${esc(rr.entry.ruleId)}</span>（<span class="mono">${esc(rr.entry.endpointUrl)}</span>）</div>`
+                : `<div class="alert alert-danger" data-testid="ux01-route-invalid-alert" style="margin:6px 0 0;"><div><strong>路由未解析（不可授予 VALID）：</strong>${esc(rr.message)}</div></div>`;
+            })()}
           </div>
           <div style="display:flex;justify-content:flex-end;">
             <button type="button" class="text-btn" id="w2-btn-legacy-object-form" data-testid="ux01-legacy-form-link">需要修改车型/多容器清单等例外项？切换完整建档表单 →</button>
@@ -1538,7 +1608,18 @@
       on("w2-ver-demo-details", "toggle", (e) => { draft.demoPanelOpen = e.target.open; });
       on("w2-adv-driver", "change", (e) => { draft.advancedChannelOpen = true; draft.executorDriver = e.target.value; checkChannelChanged(); paint(); });
       on("w2-adv-pattern", "change", (e) => { draft.advancedChannelOpen = true; draft.protocolPattern = e.target.value; checkChannelChanged(); paint(); });
-      on("w2-adv-route", "input", (e) => { draft.advancedChannelOpen = true; draft.routeKey = e.target.value; checkChannelChanged(); paint(); });
+      on("w2-adv-route", "input", (e) => {
+        const pos = typeof e.target.selectionStart === "number" ? e.target.selectionStart : e.target.value.length;
+        draft.advancedChannelOpen = true;
+        draft.routeKey = e.target.value;
+        checkChannelChanged();
+        paint();
+        const inp = document.getElementById("w2-adv-route");
+        if (inp) {
+          inp.focus();
+          try { inp.setSelectionRange(pos, pos); } catch (_err) {}
+        }
+      });
       on("w2-btn-legacy-object-form", "click", () => {
         host.closeModal();
         if (typeof host.openObjectForm === "function") host.openObjectForm(targetObj, true);
@@ -1567,11 +1648,12 @@
           draft.modalErr = `409 VERSION_ALREADY_EXISTS：版本号 ${verStr} 已存在于 ${matchedObj.id}，禁止覆盖既有版本记录。`;
           return paint();
         }
-        const isVerifiedInherited = draft.inheritValidConfig && !draft.reverifyRequired && !draft.unverifiedSource;
+        const routeRes = resolveRouteKey(draft.routeKey);
+        const isVerifiedInherited = routeRes.valid && draft.inheritValidConfig && !draft.reverifyRequired && !draft.unverifiedSource;
         matchedObj.versions ||= [];
         const accessNote = isVerifiedInherited
           ? `继承 VALID（${draft.executorDriver} · 免重验）`
-          : "通道变更 · 待 op014/op160 重验";
+          : (routeRes.valid ? "通道变更 · 待 op014/op160 重验" : "白名单路由未解析 · 待修复（禁授 VALID）");
         const newVerEntry = {
           ver: verStr,
           status: "ACTIVE",
@@ -1595,23 +1677,44 @@
         persistState();
         host.closeModal();
 
-        // 439-02: Bind exact target (objectId, objectName, version, driver, pattern, routeKey, packageSha256, expectedTemplateId, expectedEndpointUrl)
+        // 439-02: Bind exact target including resolved routeKey -> whitelist endpoint mapping (blank/unknown routes NEVER map to default!)
         if (launchNextAction && !isVerifiedInherited) {
-          const expectedTemplateId = draft.protocolPattern === "async_job" ? "external_http_runner" : "generic_http_sse";
-          const expectedEndpointUrl = expectedTemplateId === "external_http_runner"
-            ? "https://runner-bridge.internal.example/api/v1/invoke"
-            : "http://10.0.10.25:8080/v1/chat/stream";
-          w2.pendingReverifyTarget = {
-            objectId: matchedObj.id,
-            objectName: matchedObj.name,
-            version: verStr,
-            driver: draft.executorDriver,
-            pattern: draft.protocolPattern,
-            routeKey: draft.routeKey.trim(),
-            packageSha256: draft.packageSha256,
-            expectedTemplateId,
-            expectedEndpointUrl
-          };
+          if (routeRes.valid) {
+            const routeChanged = draft.routeKey.trim() !== draft.baseRouteKey;
+            const expectedTemplateId = routeChanged
+              ? routeRes.entry.templateId
+              : (draft.protocolPattern === "async_job" ? "external_http_runner" : routeRes.entry.templateId);
+            const expectedEndpointUrl = routeRes.entry.endpointUrl;
+            w2.pendingReverifyTarget = {
+              objectId: matchedObj.id,
+              objectName: matchedObj.name,
+              version: verStr,
+              driver: draft.executorDriver,
+              pattern: draft.protocolPattern,
+              routeKey: routeRes.entry.routeKey,
+              routeRuleId: routeRes.entry.ruleId,
+              routeValid: true,
+              routeError: "",
+              packageSha256: draft.packageSha256,
+              expectedTemplateId,
+              expectedEndpointUrl
+            };
+          } else {
+            w2.pendingReverifyTarget = {
+              objectId: matchedObj.id,
+              objectName: matchedObj.name,
+              version: verStr,
+              driver: draft.executorDriver,
+              pattern: draft.protocolPattern,
+              routeKey: draft.routeKey.trim(),
+              routeRuleId: "",
+              routeValid: false,
+              routeError: routeRes.message,
+              packageSha256: draft.packageSha256,
+              expectedTemplateId: "",
+              expectedEndpointUrl: ""
+            };
+          }
           persistState();
           const ssApi = window.AI_EVAL_SELF_SERVICE;
           if (ssApi && typeof ssApi.openReverifyForTarget === "function") {
@@ -1621,7 +1724,9 @@
           }
           st.topModule = "assets";
           st.assetCat = "objects";
-          host.toast(`已保存待验版本 ${verStr}，已进入 op014/op160 通道重验工作台（仅当名称/版本/通道/路由与待验目标完全一致且试问通过才授予 VALID）。`);
+          host.toast(routeRes.valid
+            ? `已保存待验版本 ${verStr}，已映射路由 ${routeRes.entry.routeKey}（${routeRes.entry.ruleId}）进入 op014/op160 重验台。`
+            : `已保存待验版本 ${verStr}，但白名单路由键无效，版本保持待验且不可通过试问授予 VALID。`);
           host.render();
           return;
         }
@@ -1670,15 +1775,20 @@
     paint();
   }
 
-  // 439-02: Strict exact-target verification before granting VALID!
+  // 439-02: Strict exact-target + resolved routeKey verification before granting VALID!
   function matchesPendingReverifyTarget(connectState) {
     const pt = w2.pendingReverifyTarget;
     if (!pt || !connectState) return false;
+    if (pt.routeValid !== true) return false;
+    const rr = resolveRouteKey(pt.routeKey);
+    if (!rr.valid) return false;
+    const expectedUrl = String(pt.expectedEndpointUrl || "").trim();
+    if (!expectedUrl || expectedUrl !== rr.entry.endpointUrl) return false;
     return (
       String(connectState.name || "").trim() === String(pt.objectName || "").trim() &&
       String(connectState.version || "").trim() === String(pt.version || "").trim() &&
       String(connectState.templateId || "") === String(pt.expectedTemplateId || "") &&
-      String(connectState.endpointUrl || "").trim() === String(pt.expectedEndpointUrl || "").trim()
+      String(connectState.endpointUrl || "").trim() === expectedUrl
     );
   }
 
@@ -2912,6 +3022,7 @@
     recordAddedRun,
     canAuthorObjectVersion,
     canLaunchRegression,
+    resolveRouteKey,
     getPendingReverifyTarget() { return w2.pendingReverifyTarget; },
     matchesPendingReverifyTarget,
     markPendingReverifyPassed,

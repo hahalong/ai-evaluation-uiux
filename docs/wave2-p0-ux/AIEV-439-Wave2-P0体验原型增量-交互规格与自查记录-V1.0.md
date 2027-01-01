@@ -1,4 +1,4 @@
-# AI 评测平台｜Wave 2 P0 体验原型增量交互规格与自查记录（V1.2 · AIEV-439 / AIEV-430 融合版 · R3）
+# AI 评测平台｜Wave 2 P0 体验原型增量交互规格与自查记录（V1.3 · AIEV-439 / AIEV-430 融合版 · R4）
 
 - **关联议题**：`AIEV-439`（Wave 2 P0 体验原型增量：`UX-01/02/05/07`）、`AIEV-430`（融合归口项：场景卡建集、换版一键回归、Delta 对比卡与 4 Tab 一屏排障）、`AIEV-440`（Wave 1 `V1.1.1` 契约与 `Q-1`～`Q-5` 对齐）、`AIEV-432`（`V1.4-R1` 融合主框基线）、`AIEV-464`（右侧可调宽停靠 `#ai-sidebar`）
 - **融合主 UI/UX 入口**：`dist/aiev94-v1.4/index.html` 与 `dist/index.html`（增量模块 `dist/aiev94-v1.4/wave2-ux.css`、`dist/aiev94-v1.4/wave2-ux.js`）
@@ -38,7 +38,7 @@
 
 | 问题编号 | 级别 | R3 闭环改动摘要 | 对应自动化回归断言 |
 | :---: | :---: | :--- | :--- |
-| **`439-02`** | **P0** | 待验目标精确绑定 `{objectId, objectName, version, driver, pattern, routeKey, packageSha256, expectedTemplateId, expectedEndpointUrl}`；编辑名称/版本/模板/路由即时弹出 `ux01-reverify-mismatch-alert`，`runProbe` 引入单调序号 `probeSeq` 拦截晚到响应并在完成时双重核验当前表单与探测快照完全匹配，换名/换版/换路由均绝不向原待验版本授予 `VALID` | `aiev439-wave2-p0-browser.py` R3 `439-02`（改 `vOTHER`、改对象名两反例均不得授权，恢复完全一致后授权） |
+| **`439-02`** | **P0 / P1** | 待验目标精确绑定 `{objectId, objectName, version, driver, pattern, routeKey, routeRuleId, routeValid, packageSha256, expectedTemplateId, expectedEndpointUrl}` 并复用白名单逻辑路由映射表（`office-agent-sse-v1`/`rag-rest-v1.2`/`aily-proxy-v1`/`ripple-shared-ro-v2` → `WL-01`～`WL-04`）；空白或未知路由键行内报 `422 INVALID_ROUTE_KEY`、不预填默认探测地址且在 `matchesPendingReverifyTarget` 与资格核验双层拦截，严禁通过默认试问授予 `VALID` 或继承；`runProbe` 引入单调 `probeSeq` 拦截晚到响应并在完成时双重核验当前表单与探测快照完全匹配 | `aiev439-wave2-p0-browser.py` R3/R4 `439-02`（改 `vOTHER`、改名、空白路由、未知路由 `missing-audit-route`、已知路由错配地址 5 反例均不授 `VALID`；已知有效路由 `rag-rest-v1.2` 精确匹配后恢复 `VALID` 与继承） |
 | **`439-09`** | **P0** | 统一复用角色权限判断 `canAuthorObjectVersion` / `canLaunchRegression`：一评 `reviewer`、二评 `reviewer2` 在对象台账禁用「换包建新版」按钮并由弹窗/写入双层拦截，在结果页按只读视角隐藏并硬拦截「锁定快照复跑」与「换新版本一键复跑」写操作 | `aiev439-wave2-p0-browser.py` R3 `439-09`（`reviewer`、`reviewer2` 双角色台账与结果页全拦截，切回 `eval_owner` 恢复） |
 | **`439-01`** | **P1** | `applyRouteFromHash` 离开 `#/eval/explore-runs/:id` 时立即清空 `activeExploreRunId`，`startNewTask` 同步清理旧活动运行并透传新版本号 `preselectObjVer`；从 `FLOW-W2-RIPPLE-01` 经地址栏切入 `#/assets/objects` 再对无历史对象 `OBJ-FLOW-01` 点击「保存版本并去首次配置任务」，准确落至 `#/eval/tasks/new/step/1` 且绑定 `OBJ-FLOW-01` 与新版本 | `aiev439-wave2-p0-browser.py` R3 `439-01`（结果页→地址栏台账→首次配置向导第 1 步 + 后退复核） |
 | **`439-05`** | **P1** | P01 用例集成员持久化键由随机 `member_id` 修正为稳定 `caseSetId::member.code`，同步留存 `executionBinding` 与 `attachments` 元数据（并在加载时自动保留 `tool_file` 要素）；同页刷新后模板/附件绑定与文件名完整恢复，本地文件诚实标注「刷新后需重新选择本地文件」，跨用例集严格隔离且显式重置彻底清零 | `aiev439-wave2-p0-browser.py` R3 `439-05`（`CS-OFFICE-GEN-01` `CASE-GEN-001` 模板+双文件刷新保留、跨集隔离、显式重置清零） |
