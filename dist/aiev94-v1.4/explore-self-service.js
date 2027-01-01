@@ -381,6 +381,14 @@
             <div><strong>409 BASEPLATE_NOT_READY：</strong>目标项目尚未初始化 7 大类 / 9 项 SYSTEM_BUILTIN 默认底座，已阻断试问。请联系平台管理员（SECURITY_ADMIN）在「平台管理 → 运行保障与审计 → 安全出口策略」一键补齐。</div>
           </div>
         ` : ""}
+        ${window.AI_EVAL_WAVE2_UX && window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget() ? (() => {
+          const pt = window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget();
+          return `
+            <div class="alert alert-warning" data-testid="ux01-pending-reverify-banner" style="margin-bottom:10px;">
+              <div><strong>op014 / op160 通道重验待完成：</strong>正在为 <span class="mono">${esc(pt.objectName)} (${esc(pt.version)})</span> 验证变更后的通道（驱动 <span class="mono">${esc(pt.driver)}</span> · 模式 <span class="mono">${esc(pt.pattern)}</span> · 路由 <span class="mono">${esc(pt.routeKey)}</span>）。点击右侧「▶ 保存并试问 1 次」通过后方可获 <span class="mono">VALID</span> 资格。</div>
+            </div>
+          `;
+        })() : ""}
 
         <div class="ss-connect-split">
           <!-- LEFT -->
@@ -741,12 +749,9 @@
 
     on("ss-btn-open-ux01-ver", "click", () => {
       if (window.AI_EVAL_WAVE2_UX) {
-        window.AI_EVAL_WAVE2_UX.openNewVersionModal(host, {
-          id: "OBJ-CAR-01",
-          name: ss.connect.name,
-          swVersion: ss.connect.version,
-          access: "API"
-        }, { tier: ss.connect.tier });
+        const st = host.getState();
+        const foundObj = (st.objects || []).find((o) => o.name === ss.connect.name) || (st.objects || [])[0];
+        window.AI_EVAL_WAVE2_UX.openNewVersionModal(host, foundObj, { tier: ss.connect.tier });
       }
     });
     on("ss-btn-formal-check", "click", () => {
@@ -855,6 +860,10 @@
         p.lastRefreshAt = nowTimeStr();
         p.replyText = `你好！我是「${ss.connect.name}」（版本 ${ss.connect.version}），已通过 ${PROTOCOL_TEMPLATES[ss.connect.templateId].name} 连通校验。`;
         p.status = computeScopeHash() === targetHash ? "PASSED" : "DIRTY";
+        if (p.status === "PASSED" && window.AI_EVAL_WAVE2_UX && window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget()) {
+          window.AI_EVAL_WAVE2_UX.markPendingReverifyPassed(host);
+          host.toast(`op014 / op160 通道重验已通过，版本 ${ss.connect.version} 已获 VALID 资格。`);
+        }
       }
       host.render();
     }, 320);
@@ -1394,6 +1403,9 @@
           records
         };
         ss.exploreRuns.unshift(newRun);
+        if (window.AI_EVAL_WAVE2_UX && typeof window.AI_EVAL_WAVE2_UX.recordAddedRun === "function") {
+          window.AI_EVAL_WAVE2_UX.recordAddedRun(newRun);
+        }
         ss.activeExploreRunId = flowId;
         ss.expandedSampleSeq = 1;
         ss.exploreViewPersona = "OWNER";
@@ -1416,8 +1428,9 @@
     const isReadOnly = persona === "READONLY_VIEWER";
     const isUnauth = persona === "UNAUTHORIZED";
 
+    const isCompactDriftHeader = Boolean(run.wave2 && run.wave2.execution_validity === "INVALID");
     const headerToolbar = `
-      <div class="page-header" data-component="PageHeader" data-route="/tasks/:taskId/explore-runs/:flowId">
+      <div class="page-header ${isCompactDriftHeader ? "w2-run-header-compact" : ""}" data-component="PageHeader" data-route="/tasks/:taskId/explore-runs/:flowId">
         <div>
           <div class="breadcrumb">评测中心 / 探索快轨结果直显 / ${esc(run.flowId)}</div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1802,6 +1815,25 @@
     };
   }
 
+  function openReverifyForTarget(target) {
+    if (!target) return;
+    ss.objectQuickConnectOpen = true;
+    ss.connect.name = target.objectName || ss.connect.name;
+    ss.connect.version = target.version || ss.connect.version;
+    ss.connect.templateId = target.pattern === "async_job" ? "external_http_runner" : "generic_http_sse";
+    const tpl = PROTOCOL_TEMPLATES[ss.connect.templateId];
+    if (tpl) {
+      ss.connect.endpointUrl = tpl.sampleUrl;
+      ss.connect.jsonPath = tpl.jsonPath;
+      ss.connect.authScheme = tpl.authScheme;
+      ss.connect.headerName = tpl.headerName;
+    }
+    ss.probe.status = "IDLE";
+    ss.probe.probedScopeHash = "";
+    ss.probe.replyText = "";
+    ss.probe.errorCode = "";
+  }
+
   window.AI_EVAL_SELF_SERVICE = {
     reset() {
       if (window.AI_EVAL_WAVE2_UX) window.AI_EVAL_WAVE2_UX.reset();
@@ -1809,6 +1841,7 @@
     },
     isQuickConnectOpen() { return ss.objectQuickConnectOpen; },
     setQuickConnectOpen(v, tier) { ss.objectQuickConnectOpen = Boolean(v); if (tier) ss.connect.tier = tier; },
+    openReverifyForTarget,
     getExploreRuns() { return ss.exploreRuns; },
     getActiveExploreRunId() { return ss.activeExploreRunId; },
     setActiveExploreRunId(id) { ss.activeExploreRunId = id || null; if (id) ss.expandedSampleSeq = 1; },

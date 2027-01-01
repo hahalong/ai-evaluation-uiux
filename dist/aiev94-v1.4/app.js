@@ -4166,7 +4166,11 @@
         if (Array.isArray(preview?.tasks) && Array.isArray(preview?.objects)) return preview;
       }
     } catch { /* Storage may be disabled. Direct entry still works. */ }
-    return createInitialState();
+    const st = createInitialState();
+    if (window.AI_EVAL_WAVE2_UX && typeof window.AI_EVAL_WAVE2_UX.hydrateAppState === "function") {
+      window.AI_EVAL_WAVE2_UX.hydrateAppState(st);
+    }
+    return st;
   }
   function createColdStartState() {
     const st = createInitialState();
@@ -5790,6 +5794,9 @@
       modelCfg: { params: m?.extras?.["推理参数"] || "", metricNote: m?.extras?.["评价口径"] || "" },
       workflowCfg: { nodes: m?.extras?.["有序节点输入与输出"] || "", branch: m?.extras?.["分支断言"] || "", contract: m?.extras?.["工具契约"] || "" },
       hybridCfg: { snapshot: m?.extras?.["知识快照或原文"] || "", faith: m?.extras?.["忠实度与拒答口径"] || "" },
+      executionBinding: m?.executionBinding
+        ? { mode: m.executionBinding.mode || "NONE", templateId: m.executionBinding.templateId || "", attachmentName: m.executionBinding.attachmentName || "" }
+        : { mode: "NONE", templateId: "", attachmentName: "" },
     };
 
     function syncFromDom(){
@@ -5807,6 +5814,11 @@
       if(by("mc-md-params")) { draft.modelCfg.params = by("mc-md-params").value; draft.modelCfg.metricNote = by("mc-md-metric").value; }
       if(by("mc-wf-nodes")) { draft.workflowCfg.nodes = by("mc-wf-nodes").value; draft.workflowCfg.branch = by("mc-wf-branch").value; draft.workflowCfg.contract = by("mc-wf-contract").value; }
       if(by("mc-hy-snap")) { draft.hybridCfg.snapshot = by("mc-hy-snap").value; draft.hybridCfg.faith = by("mc-hy-faith").value; }
+      if(by("mc-eb-mode")) {
+        draft.executionBinding.mode = by("mc-eb-mode").value;
+        draft.executionBinding.templateId = by("mc-eb-tpl")?.value || "";
+        draft.executionBinding.attachmentName = by("mc-eb-attach")?.value || "";
+      }
     }
 
     function draw(){
@@ -6215,6 +6227,22 @@
       });
       // R-11 #4: program version selector refreshes selector list
       on("mc-ac-prog",()=>{ syncFromDom(); draft.autoCode.selector=""; draw(); },"onchange");
+      const syncEbUi = () => {
+        syncFromDom();
+        const mode = draft.executionBinding.mode;
+        if (by("mc-eb-tpl-wrap")) by("mc-eb-tpl-wrap").hidden = mode === "ATTACHMENT";
+        if (by("mc-eb-attach-wrap")) by("mc-eb-attach-wrap").hidden = mode !== "ATTACHMENT";
+        if (by("mc-eb-summary")) {
+          by("mc-eb-summary").textContent = mode === "TEMPLATE"
+            ? `模板 · ${draft.executionBinding.templateId || "待选"}`
+            : mode === "ATTACHMENT"
+              ? `附件 · ${draft.executionBinding.attachmentName || "待填"}`
+              : "未绑定";
+        }
+      };
+      on("mc-eb-mode", syncEbUi, "onchange");
+      on("mc-eb-tpl", syncEbUi, "onchange");
+      on("mc-eb-attach", syncEbUi, "oninput");
       on("saveAccept",()=>save(true));
     }
 
@@ -6261,6 +6289,11 @@
         param:hasAuto?draft.autoCode.param:(draft.elements.has("auto_code")?"":(m?.param||"")),
         automationRef:hasAuto?`${draft.autoCode.prog} ${draft.autoCode.selector}`:(draft.elements.has("auto_code")?"":(m?.automationRef||"")),
         execMode:hasAuto?"自动化 · 待试跑":(draft.elements.has("auto_code")?"人工执行":(m?.automationRef?"自动化 · 待试跑":"人工执行")),
+        executionBinding:draft.executionBinding.mode!=="NONE"?{
+          mode:draft.executionBinding.mode,
+          templateId:draft.executionBinding.mode==="TEMPLATE"?draft.executionBinding.templateId:"",
+          attachmentName:draft.executionBinding.mode==="ATTACHMENT"?draft.executionBinding.attachmentName.trim():""
+        }:null,
         extras,
         missing_fields:[],
       };
@@ -6268,6 +6301,9 @@
       if(confirm&&gaps(add).length)return warn(code+" 缺少 "+gaps(add).join("、"));
       if(ai(add)){add.proposal_revision=(add.proposal_revision||1)+1;add.aiConfirmed=add.ai_confirmed=confirm;}
       if(m)c.members[c.members.indexOf(m)]=add;else c.members.push(add);
+      if(window.AI_EVAL_WAVE2_UX && typeof window.AI_EVAL_WAVE2_UX.recordMemberBinding==="function"){
+        window.AI_EVAL_WAVE2_UX.recordMemberBinding(c.id, add.member_id || add.code, add.executionBinding);
+      }
       invalidate(c,"编辑成员 "+code);done("已保存 · 共 "+c.members.length+" 条");
     }
     draw();
@@ -8151,7 +8187,7 @@
       render,
       toast,
       startNewTask,
-      openObjectForm: () => objectForm(),
+      openObjectForm: (obj, clone) => objectForm(obj, clone),
       syncSuiteInheritance
     };
   }
@@ -8195,15 +8231,14 @@
                   <td class="col-nowrap">${badgeHtml(x.status,statusTone(x.status))}</td>
                   <td class="col-actions">
                     <div class="tools" style="margin:0;">
-                      ${button("接入与验证","verify"+x.id)}
-                      ${button("创建任务","task"+x.id,"",true)}
+                      <button type="button" class="btn btn-secondary btn-sm" data-w2-inherit-ver="${esc(x.id)}" data-testid="btn-new-version-inherit">换包建新版</button>
+                      ${button("创建任务","task"+x.id,"",false)}
                       <details class="ss-row-more">
                         <summary class="btn btn-secondary btn-sm">更多 ▾</summary>
                         <div class="ss-row-more-menu">
-                          <button type="button" class="btn btn-primary btn-sm" data-w2-inherit-ver="${esc(x.id)}" data-testid="btn-new-version-inherit">换包建新版（继承配置）</button>
+                          ${button("接入与验证","verify"+x.id)}
                           <button type="button" class="btn btn-secondary btn-sm" data-verify-obj="${esc(x.id)}">接入诊断</button>
                           <button type="button" class="btn btn-secondary btn-sm" data-obj-versions="${esc(x.id)}">版本与停用（${(x.versions || []).length || 1}）</button>
-                          ${button("新增版本","version"+x.id)}
                         </div>
                       </details>
                     </div>
@@ -8889,7 +8924,7 @@
       plan_revision_id: demoCtx?.rev || "REV-2026-003-r1",
       manifest_id: demoCtx?.manifest || "MNF-2026-003",
       flow_id: demoCtx?.flow || "FLOW-2026-003-01",
-      object_version_id: demoCtx ? (getObject(demoCtx.t.objectId).id + "@" + getObject(demoCtx.t.objectId).swVersion) : "OBJ-OFFICE-01@zhixing-v2.4.1",
+      object_version_id: demoCtx ? (getObject(demoCtx.t.objectId).id + "@" + (demoCtx.t.objectVersion || getObject(demoCtx.t.objectId).swVersion)) : "OBJ-OFFICE-01@zhixing-v2.4.1",
       eval_tier: (demoCtx?.t.tier || "formal").toUpperCase(),
       source_kind: "EXISTING_EXTERNAL_RECORD",
       parser_ref: parser,
@@ -10525,6 +10560,7 @@
                   const r = row.run;
                   const runLabel = r.terminalStatus === "COMPLETED" ? "已完成" : r.terminalStatus === "CANCELLED" ? "已中止" : r.terminalStatus === "CANCEL_REQUESTED" ? "停止中 (202)" : "运行中";
                   const runTone = r.terminalStatus === "COMPLETED" ? "success" : r.terminalStatus === "CANCELLED" ? "warning" : "info";
+                  const hasEnvDrift = Boolean(r.wave2 && r.wave2.execution_validity === "INVALID");
                   return `
                     <tr data-ss-unified-run="${esc(r.flowId)}">
                       <td>
@@ -10534,6 +10570,7 @@
                           ${badgeHtml("Agent 评测", "primary")}
                           ${badgeHtml("在线评测", "info")}
                           ${badgeHtml(`正文直显 · ${r.sampleTotal} 条`, "neutral")}
+                          ${hasEnvDrift ? `<span class="w2-badge-invalid" data-testid="ux05-task-card-drift">INVALID · ENV_DRIFT（共享切包失效）</span>` : ""}
                         </div>
                       </td>
                       <td class="col-nowrap">
@@ -10542,7 +10579,7 @@
                       </td>
                       <td class="col-nowrap">${badgeHtml("探索免冻结", "info")}</td>
                       <td class="col-nowrap">${badgeHtml(runLabel, runTone)}</td>
-                      <td class="col-nowrap">${badgeHtml("非正式研发参考", "neutral")}</td>
+                      <td class="col-nowrap">${hasEnvDrift ? `<span class="w2-badge-invalid">INVALID · 不计分母</span>` : badgeHtml("非正式研发参考", "neutral")}</td>
                       <td class="col-nowrap"><span class="muted">免验收</span></td>
                       <td class="col-actions col-nowrap">
                         <div class="tools" style="margin:0;">

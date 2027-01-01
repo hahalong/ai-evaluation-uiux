@@ -7,6 +7,7 @@
   2. **`UX-05 / UX-06 + Q-4 + AIEV-440 V1.1.1`**：新增预置共享只读回归结果视图（`#/eval/explore-runs/FLOW-W2-RIPPLE-01`），首屏琥珀色呈现 `ENV_DRIFT / INVALID` 前后 JAR 元数据差异对照表（严禁折算 0 分）与锁定原冻结快照 ID 的「一键复跑」；支持 `EXCLUSIVE` 排队位次/预计时长可视化、`PASS`/`FAIL`/`INVALID`/`UNKNOWN` 三态视觉与筛选隔离（分母剔除失效与缺观测）、自动 Delta 对比卡（新退化/P0 红线/新修复 + 换版一键复跑）及对齐 `AIEV-440 V1.1.1` 证据信封的 4 Tab 一屏排障（`rendered_artifact`/`trace_timeline`/`raw_logs`/`state_snapshots`）。
   3. **`UX-07 + Q-3` 与右侧 `#ai-sidebar` 读 PRD 回填**：居中快捷建集弹窗顶部升级 2 张场景卡（「通用问答/文档对话」默认推荐且 `execution_binding` 折叠保持 ≤ 1 必填；「多轮事件/带状态 Agent」提供前置车况、多轮触发、预期独立终态 `expected_state`、红线与 `execution_binding` 冻结 YAML 模板变量保存前预检/脱敏渲染预览及单条 YAML 附件）；P01 用例集成员弹窗同步内嵌折叠 `execution_binding` 槽；右侧停靠式 `#ai-sidebar` 支持读需求/PRD 一键生成结构化草稿直接回填左侧居中弹窗（零遮挡）。
   4. **主 PRD 差异草案与 5 组 TDD 自动化验证**：归档 `docs/wave2-p0-ux/` 交互规格与主 PRD 4 条差异草案（`DIFF-439-01`～`04`，飞书主 PRD 只读）；新增 `tests/aiev439-wave2-p0-sync.test.cjs` 与 `tests/aiev439-wave2-p0-browser.py`（覆盖 `TDD-UX-01/02/05/07` + `TDD-A11Y-320` 全 4 视口 0px 溢出、纯键盘 `Tab`/`Esc` 与 `403`/`503` 错误态）。
+  5. **R2 走查闭环修订（`439-01`～`439-08` 清零）**：按目标 `objectId` 严格绑定同对象历史任务与新版本快照（无历史则引导首次配置，消除跨对象串用）；未验证版本禁止充当 `VALID` 继承来源，改通道保存直入 `op014/op160` 重验台；编辑/失败/切源即清旧证明并拒收 `latest` 及未知 URI 文本哈希；补齐 TTL 合法区间校验、P01 成员 `execution_binding` 读写持久化、同标签页 `sessionStorage` 刷新恢复与页头文案对齐、`403/503` 硬拦截写动作、`320×568` 首屏可见 `ENV_DRIFT` 与一键复跑、对象台账单一「换包建新版」入口实点 3 次闭环及 `AIEV-403` 离线多文件上传/离线结果包回归证据。
 
 ## 2027-01-01 · AIEV-464 · AI 助手右侧推挤分栏、左栏联动收起与拖拽调宽口径对齐（V1.4-R1 原型同步，待批准合并）
 

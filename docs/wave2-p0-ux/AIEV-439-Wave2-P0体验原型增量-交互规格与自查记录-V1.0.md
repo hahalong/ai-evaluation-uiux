@@ -1,12 +1,9 @@
-# AI 评测平台｜Wave 2 P0 体验原型增量交互规格与自查记录（V1.0 · AIEV-439 / AIEV-430 融合版）
+# AI 评测平台｜Wave 2 P0 体验原型增量交互规格与自查记录（V1.1 · AIEV-439 / AIEV-430 融合版 · R2）
 
 - **关联议题**：`AIEV-439`（Wave 2 P0 体验原型增量：`UX-01/02/05/07`）、`AIEV-430`（融合归口项：场景卡建集、换版一键回归、Delta 对比卡与 4 Tab 一屏排障）、`AIEV-440`（Wave 1 `V1.1.1` 契约与 `Q-1`～`Q-5` 对齐）、`AIEV-432`（`V1.4-R1` 融合主框基线）、`AIEV-464`（右侧可调宽停靠 `#ai-sidebar`）
-- **融合主 UI/UX 入口**：`dist/aiev94-v1.4/index.html` 与 `dist/index.html`（新增独立增量模块 `dist/aiev94-v1.4/wave2-ux.css` 与 `dist/aiev94-v1.4/wave2-ux.js`）
+- **融合主 UI/UX 入口**：`dist/aiev94-v1.4/index.html` 与 `dist/index.html`（增量模块 `dist/aiev94-v1.4/wave2-ux.css`、`dist/aiev94-v1.4/wave2-ux.js`）
 - **主 PRD 增量差异草案**：`docs/wave2-p0-ux/主PRD-V1.4-R1-AIEV-439-Wave2-P0增量差异草案.md`（飞书主 PRD 保持只读）
-- **核心设计约束合规声明**：
-  1. **严守入口减法与防选择瘫痪原则**：保持 `#/assets/objects` 外层仅 1 主按钮且每行仅 2 个直显按钮、`#/assets/data/datasets` 仅 1 主 1 次线框、`#/eval/tasks` 仅 1 探索 + 1 正式按钮；所有新建弹窗底部严格遵循「单屏唯一主行动按钮（1 Primary CTA）+ 强默认推荐 + 低频/专家选项折叠收口」；所有演练/故障模拟开关均收纳进底部折叠 `<details>`，绝不污染业务主屏；
-  2. **100% 对齐 `AIEV-440 V1.1.1` 契约**：`builtin-external-http-runner` 映射 `driver_name="generic_http"`（`external-http-executor/v2` · `async_job`）；结果页与四卡排障严格消费 `drift_check`（`{status, before, after, diff_fields}`）、`execution_validity`、`invalidation_reason` 与 4 个可空扩展槽（`rendered_artifact` / `trace_timeline` / `raw_logs` / `state_snapshots`）；
-  3. **零 `#hex` 硬编码与严格脱敏**：`wave2-ux.js` 与 `wave2-ux.css` 组件规则 100% 使用 CSS 语义变量；公开副本零机构名称、零个人姓名、零真实内网 IP。
+- **整体 UI 影响范围**：对象台账（`#/assets/objects`）、对象快速接入与通道重验（`#/assets/objects/connect`）、快捷建集居中弹窗（`#/assets/data/datasets`）、P01 用例集成员编辑弹窗（`#/assets/cases`）、评测任务台账执行卡与结果页（`#/eval/tasks`、`#/eval/explore-runs/:flowId`）及右侧停靠式 AI 助手栏（`#ai-sidebar`）。
 
 ---
 
@@ -14,16 +11,31 @@
 
 | 能力项 | 对应需求 / 卡点 | 主 PRD 差异 | 原型落位与核心 `data-testid` | `AIEV-440 V1.1.1` 契约对齐 | QA 自动化 TDD |
 |---|---|---|---|---|---|
-| **`UX-01` + `UX-03`** 同对象继承配置建新版 & 探索/正式分流 & 3 步一键回归 | `AIEV-439` `UX-01`、`AIEV-430` `UX-03`、`Q-1` | `DIFF-439-01` | `#/assets/objects` 行内「更多 ▾ → 换包建新版（继承配置）」（`btn-new-version-inherit`）与 `#/assets/objects/connect` 正式区入口 → 居中弹窗 `ux01-new-version-modal`：默认勾选 `ux01-inherit-toggle`、高级区改通道自动失活并弹 `ux01-reverify-alert`、探索水印 `ux01-explore-watermark` + 一键转正式草稿 `ux01-promote-formal-draft`、正式双签阻断 `ux01-dual-sign-blocker`、`Q-1` 共享只读防错觉条 `q1-shared-readonly-banner`、唯一主按钮 `ux01-submit-and-regress`（≤ 3 次核心点击直达回归结果） | `driver_name="generic_http"`、`schema_version="external-http-executor/v2"`、`concurrency_mode="SHARED_SESSION"`、`package_deploy_supported=false` | `TDD-UX-01` |
-| **`UX-02`** 选包/制品 URI 自动算 64 位 `package_sha256` | `AIEV-439` `UX-02`、`Q-2` | `DIFF-439-02` | `ux02-proof-box`：本地 `.jar` 分片流式 SHA-256（`ux02-file-input`、`ux02-hash-progress`、`ux02-hash-cancel`、0 字节上传包体）与不可变制品库 URI 自动取摘要（`ux02-uri-input`、`ux02-btn-resolve-uri`），回填只读徽章 `ux02-sha256-badge`；空文件与非安全上下文 `crypto.subtle` 不可用降级展示 `ux02-fallback-notice` 与一键复制 `shasum -a 256` 命令 | 64 位小写 hex `package_sha256` 不可变构件证明 | `TDD-UX-02` |
-| **`UX-05` + `UX-06`** `ENV_DRIFT` 漂移直观反馈、三态隔离、排队可视、Delta 对比卡与 4 Tab 一屏排障 | `AIEV-439` `UX-05`、`AIEV-430` `UX-06`、`Q-1`、`Q-4` | `DIFF-439-03` | `#/eval/explore-runs/FLOW-W2-RIPPLE-01`：首屏琥珀色 `ux05-drift-banner` 与前后 JAR 元数据对照表 `ux05-drift-diff-table`（`selectedJar`/`runningJar`/`jarSize`/`jarModifiedAt`/`pid`）、锁定原冻结快照一键复跑 `ux05-btn-rerun-locked`（回执 `ux05-rerun-snapshot-receipt`）；`EXCLUSIVE` 排队态势卡 `ux05-exclusive-queue-card`；`ux06-delta-card`（新退化/P0 红线/新修复 + 换版一键复跑 `ux06-btn-swap-version-rerun`）；三态视觉与筛选隔离 `ux05-state-filters`（`PASS` 绿 / `FAIL` 红 / `INVALID` 琥珀不入分母 / `UNKNOWN` 灰蓝不入分母）；行内展开 4 Tab 一屏排障 `ux06-four-tab-panel` | `drift_check`、`execution_validity`、`invalidation_reason`、`rendered_artifact`、`trace_timeline`、`raw_logs`、`state_snapshots`、`M24` 真值表优先级 1～5 | `TDD-UX-05` |
-| **`UX-07` + AI 回填** 2 张场景卡、多轮事件/独立终态结构化表单、`execution_binding` 与右侧 AI 读 PRD 回填 | `AIEV-439` `UX-07`、`AIEV-430` 场景卡与 AI 回填、`Q-3` | `DIFF-439-04` | `#/assets/data/datasets` 快捷建集居中弹窗 `ux07-quick-dataset-modal`：顶部 2 张场景卡 `ux07-card-qa`（默认推荐、首屏 ≤ 1 必填、`execution_binding` 折叠）vs `ux07-card-multiturn`（前置车况 `ux07-preconditions` + 多轮触发 `ux07-turns-list` + 独立终态 `ux07-expected-state` + 红线 `ux07-redlines` + `execution_binding` 冻结 YAML 模板变量保存前预检 `ux07-precheck-errors` & 脱敏渲染预览 `ux07-render-preview` / 单条 YAML 附件）；P01 用例集成员弹窗同步内嵌折叠槽 `ux07-member-exec-binding`；右侧 `#ai-sidebar` 新增 `ai-backfill-panel` 支持读需求/PRD 一键回填左侧居中弹窗（0px 遮挡） | `PayloadCompiler`（`yaml_template` + `vars.uid` 隔离 + `yaml_sha256`）、`redis_readonly` / `http_jsonpath_readonly` | `TDD-UX-07` |
-| **多视口、键盘与容错** | `Q-5`、`REG-09`、`AIEV-402/403/432/464` 零退化 | 全部条款 | 覆盖 `1440×900`、`1280×800`、`390×844`、`320×568` 四视口 `0px` 横向溢出、纯键盘 `Tab`/`Enter`/`Esc` 无焦点陷阱、会话状态 `sessionStorage` 持久化、以及全部新弹窗/结果页的 `403`/`503` 人话错误态 | `AIEV-424` 只读协看脱敏与 `AIEV-464` 右侧可调宽 AI 侧栏共存 | `TDD-A11Y-320` |
+| **`UX-01` + `UX-03`** 同对象继承配置建新版、严格同对象归属 & 3 步一键回归 | `AIEV-439` `UX-01`、`AIEV-430` `UX-03`、`Q-1` | `DIFF-439-01` | `#/assets/objects` 页头唯一主按钮 `+ 接入被测对象`，每行统一单入口 `换包建新版`（`btn-new-version-inherit`）+ `创建任务`（均为次按钮，更多内无重复建新版）→ 实点 3 次（行内建新版 → 选包算哈希 → `ux01-submit-and-regress`）直达同对象回归；未验版本禁继承并显 `ux01-unverified-source-alert`；改通道后直入 `#/assets/objects/connect`（`ux01-pending-reverify-banner`）；无历史任务显 `ux01-no-prior-task-notice` 并引导首次配置 | `driver_name="generic_http"`、`schema_version="external-http-executor/v2"`、`concurrency_mode="SHARED_SESSION"`、`package_deploy_supported=false` | `TDD-UX-01` |
+| **`UX-02`** 选包/制品 URI 自动算 64 位 `package_sha256` | `AIEV-439` `UX-02`、`Q-2` | `DIFF-439-02` | `ux02-proof-box`：本地 `.jar` 分片流式 SHA-256（`ux02-file-input`、`ux02-hash-progress`、`ux02-hash-cancel`、0 字节上传包体）；不可变 URI 仅接受已知制品库条目或 `@sha256:<64位>` 引用，拒收 `latest` 与未知地址文本哈希；编辑、失败、切源立即清空旧证明并禁提交；空文件与 `crypto.subtle` 不可用降级展示 `ux02-fallback-notice` + `shasum -a 256` | 64 位小写 hex `package_sha256` 不可变构件证明 | `TDD-UX-02` |
+| **`UX-05` + `UX-06`** 双处 `ENV_DRIFT` 反馈、三态隔离、320 首屏可见、排队可视、Delta 与 4 Tab 排障 | `AIEV-439` `UX-05`、`AIEV-430` `UX-06`、`Q-1`、`Q-4` | `DIFF-439-03` | 任务台账执行行（`ux05-task-card-drift`）与结果页首屏（`ux05-drift-banner`）双处展示琥珀色 `INVALID · ENV_DRIFT`；结果页标题下优先展示关键 JAR 变更（`ux05-drift-key-change`）与锁定快照一键复跑（`ux05-btn-rerun-locked`），`320×568` 首屏无需滚动可见，5 项对照表（`ux05-drift-diff-details`）按需展开；`403`/`503` 硬拦截复跑与换版写操作；`EXCLUSIVE` 排队态势卡（`ux05-exclusive-queue-card`）；同对象 Delta 对比卡（`ux06-delta-card`）与 4 Tab 一屏排障（`ux06-four-tab-panel`） | `drift_check`、`execution_validity`、`invalidation_reason`、`rendered_artifact`、`trace_timeline`、`raw_logs`、`state_snapshots`、`M24` 真值表优先级 1～5 | `TDD-UX-05` |
+| **`UX-07` + AI 回填** 2 张场景卡、多轮事件/终态与 TTL 校验、`execution_binding` 读写及 AI 回填 | `AIEV-439` `UX-07`、`AIEV-430`、`Q-3` | `DIFF-439-04` | `#/assets/data/datasets` 居中弹窗 `ux07-quick-dataset-modal`：顶部 2 张场景卡 `ux07-card-qa`（默认折叠 `execution_binding`、≤ 1 必填）vs `ux07-card-multiturn`（前置车况 + 多轮触发 + 独立终态 + TTL 整数与上下界校验 + 红线 + 冻结 YAML 模板变量预检 / 附件）；P01 成员编辑弹窗 `ux07-member-exec-binding` 完整读写模板与附件并持久留存；右侧 `#ai-sidebar` 读 PRD 直接回填左侧居中弹窗（0px 遮挡） | `PayloadCompiler`（`yaml_template` + `vars.uid` 隔离 + `yaml_sha256`）、`redis_readonly` / `http_jsonpath_readonly` | `TDD-UX-07` |
+| **同页会话恢复、多视口、键盘与离线多文件零退化** | `Q-5`、`REG-09`、`AIEV-402/403/432/464` | 全部条款 | 同标签页 `sessionStorage` 恢复对象版本、数据集、运行、快照与成员绑定，仅显式重置清理（页头文案已同步）；`1440/1280/390/320` 0px 横向溢出、纯键盘 `Tab`/`Esc` 与 `AIEV-403` 离线多文件上传/离线结果包核验零退化 | `AIEV-424` 只读协看脱敏与 `AIEV-464` 右侧可调宽 AI 侧栏共存 | `TDD-A11Y-320` |
 
 ---
 
-## 二、自动化校验与自查证据
+## 二、R1 独立走查问题闭环台账（`439-01`～`439-08` 全量清零）
 
-- **静态洁净度与契约回归**：`tests/aiev439-wave2-p0-sync.test.cjs`（脱敏洁净度、零 `#hex` 硬编码、双入口 `index.html` 同步、纯前端流式 SHA-256 NIST 标准向量验证、`AIEV-440 V1.1.1` 字段与主 PRD 差异条款齐备）。
-- **Playwright 无头浏览器 5 组 TDD 断言**：`tests/aiev439-wave2-p0-browser.py`（实测 `TDD-UX-01`、`TDD-UX-02`、`TDD-UX-05`、`TDD-UX-07`、`TDD-A11Y-320` 与右侧 `#ai-sidebar` 读 PRD 回填左侧弹窗零遮挡，0 console error、0 page error）。
-- **既有基线零退化**：全量执行 `node --test tests/*.test.cjs`、`tests/aiev432-explore-self-service-browser.py` 与 `tests/aiev464-copilot-browser.py`。
+| 问题编号 | 级别 | R2 闭环改动摘要 | 对应自动化回归断言 |
+| :---: | :---: | :--- | :--- |
+| **`439-01`** | **P0** | 消除换版回归硬编码克隆携宠运行的问题：按目标 `objectId` 匹配同对象上次任务并生成绑定新包 SHA-256 的 `objectVersionSnapshotId`、对象专属样本与 Delta 对比；无同对象历史任务时显式披露并引导首次配置，绝不跨对象借用快照 | `aiev439-wave2-p0-browser.py` R2-01（两对象同版本号不同包 + 无历史对象） |
+| **`439-02`** | **P1** | 建新版严格核对目标对象当前版本真实 `verified` 资格与通道，未验版禁止勾选继承并提示 `409 UNVERIFIED_SOURCE_VERSION`；改通道点击「保存并前往 `op014/op160` 重验」直入该版本快速接入重验台，通过后方可恢复 `VALID` 继承 | `aiev439-wave2-p0-browser.py` R2-02 |
+| **`439-03`** | **P1** | 切换证明源、编辑 URI 或解析失败时立即清空 `packageSha256` 并禁用提交；`resolveUri()` 严拒 `latest` 与未知地址文本哈希冒充，仅接受已知制品库注册项或显式 `@sha256:<64位小写hex>` 不可变引用 | `aiev439-wave2-p0-browser.py` R2-03 |
+| **`439-04`** | **P1** | 多轮用例保存前严格校验 TTL 为非负整数且 `0 ≤ 下限 ≤ 上限 ≤ 86400`，倒置或负数即时报错阻断保存；P01 成员编辑弹窗 `execution_binding` 补齐模板与定制 YAML 附件读写保存，重开及刷新后一致 | `aiev439-wave2-p0-browser.py` R2-04 |
+| **`439-05`** | **P1** | 新增同标签页 `sessionStorage` 增量持久化（覆盖对象版本、数据集、回归运行、快照关联与成员绑定），F5 刷新与深链重开完整恢复，仅显式重置清理；同步修正双入口页头文案为「同页会话保持（可重置）」 | `aiev439-wave2-p0-browser.py` R2-05 |
+| **`439-06`** | **P1** | 结果页模拟 `403`/`503` 时禁用并硬拦截复跑与换版写动作，不新增回执且不报成功；清除错误后单次复跑严格新增一条锁定快照请求 | `aiev439-wave2-p0-browser.py` R2-06 |
+| **`439-07`** | **P1** | 调整结果页信息层级与窄屏头部紧凑样式：`320×568` 全新会话首屏无需滚动即清晰可见 `INVALID · ENV_DRIFT`、关键 JAR 变更与一键复跑主按钮，完整 5 字段对照表与技术说明折叠按需展开 | `aiev439-wave2-p0-browser.py` R2-07 |
+| **`439-08`** | **P1** | 对象台账页头保持唯一主按钮，行内统一为单入口「换包建新版」+「创建任务」（均为次按钮），移除「更多 ▾」内重复「新增版本」（例外完整建档表单内收于弹窗高级区）；从台账直点「换包建新版」→ 选包 →「保存并一键回归」实点 3 次闭环 | `aiev439-wave2-p0-browser.py` R2-08 |
+
+---
+
+## 三、自动化校验与回归证据
+
+- **静态洁净度与契约回归**：`tests/aiev439-wave2-p0-sync.test.cjs`（纳入 `node --test tests/*.test.cjs` 全量 `249/249` 通过）。
+- **Playwright 无头浏览器全量 TDD 与 R2 复验**：`tests/aiev439-wave2-p0-browser.py`（完整覆蓋 `TDD-UX-01/02/05/07`、`TDD-A11Y-320`、`439-01`～`439-08` 逐条正反例，以及 **`AIEV-403` P01 多文件上传 + 离线结果包核验回归**）。
+- **既有基线零退化**：同步全量通过 `tests/aiev432-explore-self-service-browser.py` 与 `tests/aiev464-copilot-browser.py`。

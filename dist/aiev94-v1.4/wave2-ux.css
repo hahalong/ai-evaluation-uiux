@@ -1,6 +1,6 @@
-/* AI 评测平台 · Wave 2 P0 体验原型增量样式（AIEV-439 / AIEV-430 融合版）
+/* AI 评测平台 · Wave 2 P0 体验原型增量样式（AIEV-439 / AIEV-430 融合版 · R2）
  * 严格遵循设计令牌与零 #hex 硬编码门禁：仅 :root 定义语义令牌，组件规则 100% 使用 var(--...)。
- * 严格满足单屏唯一主行动按钮、320px 零横向溢出、以及与右侧可调宽 #ai-sidebar 零遮挡共存。
+ * 严格满足单屏唯一主行动按钮、320×568 首屏可见 ENV_DRIFT 漂移与复跑、以及与右侧 #ai-sidebar 零遮挡共存。
  */
 :root {
   --w2-amber-bg: #fffbeb;
@@ -106,6 +106,21 @@
   font-size: 12.5px;
   line-height: 1.5;
   margin-bottom: 10px;
+}
+
+.w2-tech-details {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  padding: 7px 11px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.w2-tech-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
 }
 
 /* ==================== UX-01 Inherit Card & UX-02 Hash Box ==================== */
@@ -323,24 +338,43 @@
   border: 1.5px solid var(--w2-amber-border);
   border-radius: 9px;
   background: var(--w2-amber-bg);
-  padding: 12px 14px;
-  margin-bottom: 12px;
+  padding: 10px 13px;
+  margin-bottom: 10px;
 }
 
 .w2-drift-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .w2-drift-title {
   color: var(--w2-amber-text);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
-  margin: 0 0 3px;
+  margin: 0 0 2px;
+}
+
+.w2-drift-key-change {
+  font-size: 12px;
+  color: var(--w2-amber-text);
+  margin: 4px 0 6px;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+.w2-drift-details {
+  margin-top: 6px;
+}
+.w2-drift-details > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--w2-amber-text);
+  margin-bottom: 4px;
 }
 
 .w2-diff-table {
@@ -372,7 +406,7 @@
   border-radius: 9px;
   background: var(--primary-soft);
   padding: 10px 14px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -462,7 +496,7 @@
   resize: vertical;
 }
 
-/* ==================== Responsive <= 640px (320px Zero Overflow) ==================== */
+/* ==================== Responsive <= 640px (320x568 First-Screen Drift Visibility & 0px Overflow) ==================== */
 @media (max-width: 640px) {
   .w2-scenario-grid,
   .w2-delta-grid,
@@ -485,5 +519,28 @@
   .w2-proof-box {
     min-width: 0;
     max-width: 100%;
+  }
+  .w2-run-header-compact {
+    margin-bottom: 8px !important;
+    padding-bottom: 6px !important;
+    gap: 6px !important;
+  }
+  .w2-run-header-compact .breadcrumb,
+  .w2-run-header-compact .page-desc,
+  .w2-run-header-compact .ss-badge-explore {
+    display: none;
+  }
+  .w2-run-header-compact .page-title {
+    font-size: 15px !important;
+    line-height: 1.25 !important;
+  }
+  .w2-drift-card {
+    padding: 8px 10px;
+  }
+  .w2-drift-title {
+    font-size: 13px;
+  }
+  .w2-drift-note-desktop {
+    display: none;
   }
 }
