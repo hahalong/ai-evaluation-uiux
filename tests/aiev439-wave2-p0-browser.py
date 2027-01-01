@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Playwright Headless Chrome automated TDD & R2 closure verification for AIEV-439 / AIEV-430 Wave 2 P0 UX.
+"""Playwright Headless Chrome automated TDD & R3 closure verification for AIEV-439 / AIEV-430 Wave 2 P0 UX.
 
 Covers:
   - All 5 QA-head TDD suites: TDD-UX-01, TDD-UX-02, TDD-UX-05, TDD-UX-07, TDD-A11Y-320
-  - All 8 R1 review defects closed: 439-01 (P0) and 439-02..439-08 (P1)
-  - AIEV-403 regression: P01 case member multi-file local upload + offline result package verification
+  - All R1 & R2 review defects closed: 439-01..439-10
+  - Honest AIEV-403 static prototype scope: P01 member multi-file local upload/remove/reload notice + P02 offline ledger verification & unauthorized role block
 """
 import hashlib
 import http.server
@@ -141,14 +141,62 @@ def main():
             assert req_rag["object_version_snapshot_id"] == f"OV-SNAP-OBJ-RAG-01-v9.9.9-{sha_rag[:8]}"
             assert req_rag["object_version_snapshot_id"] != req_office["object_version_snapshot_id"]
 
-            # Object C: OBJ-FLOW-01 (no prior task) -> discloses no prior task & guides first-time config
+            # ==================== 439-10 (P1): Duplicate Version on Same Object Blocked + Suggested Version Preserves History ====================
+            jar_rag_2 = b"PK\x03\x04rag-service-second-jar-distinct"
+            sha_rag_2 = hashlib.sha256(jar_rag_2).hexdigest()
+            page.goto(base_url + "#/assets/objects", wait_until="networkidle")
+            page.locator('[data-w2-inherit-ver="OBJ-RAG-01"]').click()
+            page.wait_for_selector('[data-testid="ux01-new-version-modal"]', timeout=3000)
+            page.fill('[data-testid="ux01-version-input"]', "v9.9.9")
+            page.wait_for_selector('[data-testid="ux01-dup-version-alert"]', timeout=3000)
+            page.locator('[data-testid="ux02-file-input"]').set_input_files({
+                "name": "second.jar",
+                "mimeType": "application/java-archive",
+                "buffer": jar_rag_2,
+            })
+            page.wait_for_selector('[data-testid="ux02-sha256-badge"]', timeout=3000)
+            assert page.locator('[data-testid="ux01-submit-and-regress"]').is_disabled(), "439-10: Duplicate version must disable submit"
+            assert page.locator('[data-testid="ux01-save-only"]').is_disabled(), "439-10: Duplicate version must disable save-only"
+            page.click('[data-testid="ux01-use-suggested-ver"]')
+            assert page.locator('[data-testid="ux01-version-input"]').input_value() == "v9.9.9-r2"
+            assert page.locator('[data-testid="ux01-dup-version-alert"]').count() == 0
+            assert not page.locator('[data-testid="ux01-save-only"]').is_disabled()
+            page.click('[data-testid="ux01-save-only"]')
+            # Reload and verify BOTH v9.9.9 (sha_rag) AND v9.9.9-r2 (sha_rag_2) exist intact in storage AND UI!
+            page.reload(wait_until="networkidle")
+            rag_versions = page.evaluate("""() => {
+              const d = JSON.parse(sessionStorage.getItem('aiev439_session_delta_v2') || '{}');
+              return (d.objectPatches && d.objectPatches['OBJ-RAG-01'] && d.objectPatches['OBJ-RAG-01'].versions) || [];
+            }""")
+            rag_map = {v["ver"]: v.get("packageSha256") for v in rag_versions}
+            assert rag_map.get("v9.9.9") == sha_rag, f"439-10: Original v9.9.9 sha overwritten! {rag_map}"
+            assert rag_map.get("v9.9.9-r2") == sha_rag_2, f"439-10: Suggested v9.9.9-r2 sha missing! {rag_map}"
+
+            # ==================== 439-01 (P1): From FLOW-W2-RIPPLE-01 -> Address Bar #/assets/objects -> OBJ-FLOW-01 First-Time Wizard ====================
+            page.goto(base_url + "#/eval/explore-runs/FLOW-W2-RIPPLE-01", wait_until="networkidle")
+            page.wait_for_selector('[data-testid="ux05-drift-banner"]', timeout=3000)
+            # Same-tab address-bar navigation to #/assets/objects must clear stale activeExploreRunId
             page.goto(base_url + "#/assets/objects", wait_until="networkidle")
             page.locator('[data-w2-inherit-ver="OBJ-FLOW-01"]').click()
             page.wait_for_selector('[data-testid="ux01-no-prior-task-notice"]', timeout=3000)
             assert "首次配置任务" in page.locator('[data-testid="ux01-submit-and-regress"]').inner_text()
-            page.keyboard.press("Escape")
+            page.fill('[data-testid="ux01-version-input"]', "v1.0.1-flow")
+            page.locator('[data-testid="ux02-file-input"]').set_input_files({
+                "name": "flow-first.jar",
+                "mimeType": "application/java-archive",
+                "buffer": b"PK\x03\x04flow-first-jar",
+            })
+            page.wait_for_selector('[data-testid="ux02-sha256-badge"]', timeout=3000)
+            page.click('[data-testid="ux01-submit-and-regress"]')
+            page.wait_for_selector("#wiz-object", timeout=3000)
+            assert page.evaluate("() => location.hash") == "#/eval/tasks/new/step/1", f"439-01: Must land on Task Wizard Step 1, got {page.evaluate('() => location.hash')}"
+            assert page.locator("#wiz-object").input_value() == "OBJ-FLOW-01", "439-01: Wizard Step 1 must bind OBJ-FLOW-01"
+            assert "携宠" not in page.locator("#main-content").inner_text(), "439-01: Must NOT return to Ripple pet-travel result page"
+            # Browser back to objects and confirm clean navigation
+            page.go_back(wait_until="networkidle")
+            page.goto(base_url + "#/assets/objects", wait_until="networkidle")
 
-            # ==================== 439-02 (P1): Channel Change -> Reverify Workbench & Unverified Version Cannot Inherit ====================
+            # ==================== 439-02 (P0): Exact Target Binding During op014/op160 Reverify ====================
             page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
             page.wait_for_selector('[data-testid="ux01-new-version-modal"]', timeout=3000)
             page.fill('[data-testid="ux01-version-input"]', "v9.9.10-reverify")
@@ -167,22 +215,59 @@ def main():
             page.wait_for_selector('[data-testid="ux01-pending-reverify-banner"]', timeout=3000)
             assert "v9.9.10-reverify" in page.locator('[data-testid="ux01-pending-reverify-banner"]').inner_text()
 
-            # Go back WITHOUT passing probe -> reopen modal -> unverified version MUST NOT inherit!
+            # 439-02 Negative Test 1: Change version to vOTHER and run probe -> MUST NOT grant VALID to v9.9.10-reverify!
+            page.fill("#ss-obj-ver", "vOTHER")
+            page.wait_for_selector('[data-testid="ux01-reverify-mismatch-alert"]', timeout=3000)
+            page.click("#ss-btn-run-probe")
+            page.wait_for_function("() => !document.getElementById('ss-btn-launch-explore').disabled", timeout=3000)
+            page.click("#ss-btn-back-objects")
+            page.reload(wait_until="networkidle")
+            page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
+            page.wait_for_selector('[data-testid="ux01-unverified-source-alert"]', timeout=3000)
+            assert not page.locator('[data-testid="ux01-inherit-toggle"]').is_checked(), "439-02: Probing vOTHER must NOT grant VALID to v9.9.10-reverify"
+            assert page.locator('[data-testid="ux01-inherit-toggle"]').is_disabled(), "439-02: Unverified version inherit must remain disabled"
+            page.keyboard.press("Escape")
+
+            # 439-02 Negative Test 2: Change object name AND endpoint URL -> MUST NOT grant VALID!
+            page.click("#btn-v14-open-quick-connect")
+            page.fill("#ss-obj-name", "伪造其他对象")
+            page.fill("#ss-obj-ver", "v9.9.10-reverify")
+            page.wait_for_selector('[data-testid="ux01-reverify-mismatch-alert"]', timeout=3000)
+            page.click("#ss-btn-run-probe")
+            page.wait_for_function("() => !document.getElementById('ss-btn-launch-explore').disabled", timeout=3000)
             page.click("#ss-btn-back-objects")
             page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
             page.wait_for_selector('[data-testid="ux01-unverified-source-alert"]', timeout=3000)
-            assert not page.locator('[data-testid="ux01-inherit-toggle"]').is_checked(), "439-02: Unverified version must NOT be checked"
-            assert page.locator('[data-testid="ux01-inherit-toggle"]').is_disabled(), "439-02: Unverified version inherit must be disabled"
+            assert page.locator('[data-testid="ux01-inherit-toggle"]').is_disabled(), "439-02: Probing renamed object must NOT grant VALID"
             page.keyboard.press("Escape")
 
-            # Pass probe in Quick Connect -> version becomes VALID and inheritable again!
+            # 439-02 Positive Test: Restore EXACT target (name + version + endpointUrl) -> pass probe -> VALID restored!
             page.click("#btn-v14-open-quick-connect")
+            page.fill("#ss-obj-name", "OfficeAgent · 研发知行")
+            page.fill("#ss-obj-ver", "v9.9.10-reverify")
+            page.fill("#ss-endpoint-url", "http://10.0.10.25:8080/v1/chat/stream")
             page.wait_for_selector('[data-testid="ux01-pending-reverify-banner"]', timeout=3000)
             page.click("#ss-btn-run-probe")
             page.wait_for_function("() => !document.getElementById('ss-btn-launch-explore').disabled", timeout=3000)
             page.click("#ss-btn-back-objects")
             page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
-            assert page.locator('[data-testid="ux01-inherit-toggle"]').is_checked(), "439-02: Passed reverify must restore VALID inheritance"
+            assert page.locator('[data-testid="ux01-inherit-toggle"]').is_checked(), "439-02: Exact-match reverify must restore VALID inheritance"
+
+            # ==================== 439-09 (P0): Blind Reviewers (reviewer / reviewer2) Strictly Blocked ====================
+            page.keyboard.press("Escape")
+            for blind_role in ("reviewer", "reviewer2"):
+                page.select_option("#role-select", blind_role)
+                page.goto(base_url + "#/assets/objects", wait_until="networkidle")
+                assert page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').is_disabled(), f"439-09: {blind_role} must have disabled 换包建新版 button"
+                runs_before = page.evaluate("() => window.AI_EVAL_SELF_SERVICE.getExploreRuns().length")
+                page.goto(base_url + "#/eval/explore-runs/FLOW-W2-RIPPLE-01", wait_until="networkidle")
+                assert page.locator('[data-testid="ux05-btn-rerun-locked"]').count() == 0, f"439-09: {blind_role} must NOT see rerun button on result page"
+                assert page.locator('[data-testid="ux06-btn-swap-version-rerun"]').count() == 0, f"439-09: {blind_role} must NOT see swap-version button on result page"
+                assert page.evaluate("() => window.AI_EVAL_SELF_SERVICE.getExploreRuns().length") == runs_before
+            page.select_option("#role-select", "eval_owner")
+            page.goto(base_url + "#/assets/objects", wait_until="networkidle")
+            page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
+            page.wait_for_selector('[data-testid="ux01-new-version-modal"]', timeout=3000)
 
             # ==================== 439-03 (P1) & TDD-UX-02: Strict URI & Stale Proof Clearing ====================
             page.click('[data-testid="ux02-mode-uri"]')
@@ -327,53 +412,93 @@ def main():
             saved_payload = page.evaluate("() => window.__AIEV_LAST_CASE_PAYLOAD__")
             assert saved_payload["expected_state"]["ttl_range_sec"] == [60, 1800]
 
-            # 439-04 (part 2) & AIEV-403: P01 CaseSet Member execution_binding R/W + Multi-File Local Upload!
+            # 439-04 & 439-05 (P1): P01 CaseSet Member execution_binding R/W + Multi-File Upload + Reload Persistence!
             if page.locator("#ai-sidebar:not(.hidden)").count() > 0:
                 page.click("#btn-ai-toggle")
             page.goto(base_url + "#/assets/cases", wait_until="networkidle")
-            # Select an editable draft case set so Save works cleanly
-            draft_card = page.locator('[data-select-cs]').filter(has_text="草稿").first
+            # Select draft CS-OFFICE-GEN-01 specifically
+            draft_card = page.locator('[data-select-cs="CS-OFFICE-GEN-01"]')
             if draft_card.count() > 0:
                 draft_card.click()
+            else:
+                page.locator('[data-select-cs]').filter(has_text="草稿").first.click()
             page.locator("#mem0").click()
             page.wait_for_selector('[data-testid="ux07-member-exec-binding"]', timeout=3000)
-            # Test AIEV-403 multi-file upload inside member form
+            # Test P01 member multi-file local upload & single-item remove
             page.locator("#mc-tf-file-input").set_input_files([
-                {"name": "spec-aiev403-1.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 synthetic spec 1"},
-                {"name": "sheet-aiev403-2.xlsx", "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "buffer": b"PK\x03\x04synthetic-xlsx"},
+                {"name": "Audit1.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 synthetic spec 1"},
+                {"name": "Audit2.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 synthetic spec 2"},
             ])
-            assert "spec-aiev403-1.pdf" in page.locator("#modal-card").inner_text()
-            assert "sheet-aiev403-2.xlsx" in page.locator("#modal-card").inner_text()
+            assert "Audit1.pdf" in page.locator("#modal-card").inner_text()
+            assert "Audit2.pdf" in page.locator("#modal-card").inner_text()
 
-            # Test member execution_binding TEMPLATE save & reopen
+            # Test member execution_binding TEMPLATE save -> immediate reopen -> SAME-TAB RELOAD reopen!
             page.locator('[data-testid="ux07-member-exec-binding"] summary').click()
             page.select_option('[data-testid="ux07-member-eb-mode"]', "TEMPLATE")
             page.select_option('[data-testid="ux07-member-eb-tpl"]', "tpl-ripple-pet-travel-v2")
             page.click("#review-submit")
-            # Reopen #mem0 and verify BOTH execution_binding AND multi-files persisted!
+            # Immediate reopen
             page.locator("#mem0").click()
             assert page.locator('[data-testid="ux07-member-eb-mode"]').input_value() == "TEMPLATE", "439-04: Member execution_binding mode must persist"
             assert page.locator('[data-testid="ux07-member-eb-tpl"]').input_value() == "tpl-ripple-pet-travel-v2", "439-04: Member templateId must persist"
-            assert "spec-aiev403-1.pdf" in page.locator("#modal-card").inner_text()
-            # Test ATTACHMENT mode save & reopen
+            assert "Audit1.pdf" in page.locator("#modal-card").inner_text()
+            assert "Audit2.pdf" in page.locator("#modal-card").inner_text()
+            page.keyboard.press("Escape")
+
+            # 439-05: Same-tab RELOAD -> reselect CS-OFFICE-GEN-01 -> reopen #mem0 -> template + BOTH filenames + honest reselect badge persist!
+            page.reload(wait_until="networkidle")
+            if page.locator('[data-select-cs="CS-OFFICE-GEN-01"]').count() > 0:
+                page.locator('[data-select-cs="CS-OFFICE-GEN-01"]').click()
+            else:
+                page.locator('[data-select-cs]').filter(has_text="草稿").first.click()
+            page.locator("#mem0").click()
+            assert page.locator('[data-testid="ux07-member-eb-mode"]').input_value() == "TEMPLATE", "439-05: Member execution_binding mode must survive reload!"
+            assert page.locator('[data-testid="ux07-member-eb-tpl"]').input_value() == "tpl-ripple-pet-travel-v2", "439-05: Member templateId must survive reload!"
+            modal_txt_after_reload = page.locator("#modal-card").inner_text()
+            assert "Audit1.pdf" in modal_txt_after_reload and "Audit2.pdf" in modal_txt_after_reload, "439-05: Member local attachment names must survive reload!"
+            assert "刷新后需重新选择本地文件" in modal_txt_after_reload, "439-05: Must honestly disclose local files need reselection after reload!"
+            # Also verify ATTACHMENT mode persists across reload
             page.select_option('[data-testid="ux07-member-eb-mode"]', "ATTACHMENT")
             page.fill('[data-testid="ux07-member-eb-attach"]', "aiev/custom/pet_case_99.yaml")
             page.click("#review-submit")
+            page.reload(wait_until="networkidle")
+            if page.locator('[data-select-cs="CS-OFFICE-GEN-01"]').count() > 0:
+                page.locator('[data-select-cs="CS-OFFICE-GEN-01"]').click()
             page.locator("#mem0").click()
-            assert page.locator('[data-testid="ux07-member-eb-mode"]').input_value() == "ATTACHMENT"
+            assert page.locator('[data-testid="ux07-member-eb-mode"]').input_value() == "ATTACHMENT", "439-05: ATTACHMENT mode must survive reload"
             assert page.locator('[data-testid="ux07-member-eb-attach"]').input_value() == "aiev/custom/pet_case_99.yaml"
             page.keyboard.press("Escape")
 
-            # AIEV-403 part 2: Offline Result Package Upload & Ledger Verification Regression
+            # Verify cross-caseset isolation: another caseset's #mem0 is NOT polluted with CS-OFFICE-GEN-01's binding
+            other_cs = page.locator('[data-select-cs]:not([data-select-cs="CS-OFFICE-GEN-01"])').first
+            if other_cs.count() > 0:
+                other_cs.click()
+                if page.locator("#mem0").count() > 0:
+                    page.locator("#mem0").click()
+                    assert page.locator('[data-testid="ux07-member-eb-attach"]').input_value() != "aiev/custom/pet_case_99.yaml", "439-05: Cross-caseset binding leakage!"
+                    page.keyboard.press("Escape")
+
+            # AIEV-403 Static Prototype Boundary: P02 Offline Result Package Ledger Verification + Unauthorized Zero-Write
             page.goto(base_url + "#/eval/runs/ledger", wait_until="networkidle")
+            ledger_rows_before = page.locator("#main-content table.data-table tbody tr").count()
             page.click("#btn-sim-import")
             page.wait_for_selector("#btn-fill-manifest-demo", timeout=3000)
             page.click("#btn-fill-manifest-demo")
             page.wait_for_function("() => !document.getElementById('review-submit')?.disabled", timeout=3000)
             page.click("#review-submit")
-            assert "核验通过" in page.locator("#main-content").inner_text() or "导入" in page.locator("#main-content").inner_text()
+            ledger_rows_after = page.locator("#main-content table.data-table tbody tr").count()
+            assert ledger_rows_after == ledger_rows_before + 1, f"AIEV-403: Ledger row count must increase by 1 ({ledger_rows_before} -> {ledger_rows_after})"
+            # Trigger real verification on the newly accepted offline import batch -> must transition to 核验通过!
+            verify_btn = page.locator("#main-content table.data-table tbody tr").first.locator("[data-verify-import]")
+            if verify_btn.count() > 0:
+                verify_btn.click()
+            assert "核验通过" in page.locator("#main-content table.data-table tbody tr").first.inner_text(), "AIEV-403: Verified offline manifest row must display 核验通过"
+            # Verify unauthorized role (reviewer) cannot import offline result package (zero write)
+            page.select_option("#role-select", "reviewer")
+            assert page.locator("#btn-sim-import").is_disabled(), "AIEV-403: Blind reviewer must be blocked from offline manifest import"
+            page.select_option("#role-select", "eval_owner")
 
-            # ==================== 439-05 (P1): Same-Tab Reload Persistence & Explicit Reset ====================
+            # ==================== 439-05 (P1): Dataset & Run Reload Persistence + Explicit Reset ====================
             page.goto(base_url + "#/assets/data/datasets", wait_until="networkidle")
             page.reload(wait_until="networkidle")
             assert "Audit439" in page.locator("#main-content").inner_text(), "439-05: Created dataset Audit439 must persist across reload"
@@ -382,12 +507,18 @@ def main():
             page.reload(wait_until="networkidle")
             assert page.locator('[data-testid="ux06-delta-card"]').get_attribute("data-object-id") == "OBJ-OFFICE-01", "439-05: Created run must persist across reload"
 
-            # Explicit reset via Demo Drawer clears persisted session delta
+            # Explicit reset via Demo Drawer clears persisted session delta (including member binding!)
             page.click("#btn-demo-drawer")
             page.click("#btn-reset-demo")
             page.locator('#demo-drawer [data-close="demo-drawer"]').first.click()
             page.goto(base_url + "#/assets/data/datasets", wait_until="networkidle")
             assert "Audit439" not in page.locator("#main-content").inner_text(), "439-05: Explicit reset must remove session delta"
+            page.goto(base_url + "#/assets/cases", wait_until="networkidle")
+            if page.locator('[data-select-cs="CS-OFFICE-GEN-01"]').count() > 0:
+                page.locator('[data-select-cs="CS-OFFICE-GEN-01"]').click()
+            page.locator("#mem0").click()
+            assert page.locator('[data-testid="ux07-member-eb-mode"]').input_value() == "NONE", "439-05: Explicit reset must clear persisted member binding"
+            page.keyboard.press("Escape")
 
             # ==================== 439-07 (P1) & TDD-A11Y-320: Fresh 320x568 First-Screen Drift & Multi-Viewport ====================
             ctx320 = browser.new_context(viewport={"width": 320, "height": 568})

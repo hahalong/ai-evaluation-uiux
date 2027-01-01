@@ -356,10 +356,21 @@
     saveSessionDelta(d);
   }
 
-  function recordMemberBinding(caseSetId, memberKey, binding) {
-    if (!caseSetId || !memberKey) return;
+  function recordMemberBinding(caseSetId, memberCode, binding, attachments) {
+    if (!caseSetId || !memberCode) return;
     const d = loadSessionDelta();
-    d.memberBindings[`${caseSetId}::${memberKey}`] = binding ? Object.assign({}, binding) : null;
+    d.memberBindings[`${caseSetId}::${memberCode}`] = {
+      executionBinding: binding ? Object.assign({}, binding) : null,
+      attachments: Array.isArray(attachments)
+        ? attachments.map((a) => ({
+            name: a.name,
+            sizeLabel: a.sizeLabel,
+            role: a.role,
+            source: a.source,
+            datasetRef: a.datasetRef || ""
+          }))
+        : null
+    };
     saveSessionDelta(d);
   }
 
@@ -387,9 +398,17 @@
     if (d.memberBindings && Array.isArray(st.caseSets)) {
       st.caseSets.forEach((cs) => {
         (cs.members || []).forEach((m) => {
-          const key = `${cs.id}::${m.member_id || m.code}`;
+          const key = `${cs.id}::${m.code}`;
           if (Object.prototype.hasOwnProperty.call(d.memberBindings, key)) {
-            m.executionBinding = d.memberBindings[key];
+            const entry = d.memberBindings[key];
+            if (entry && Object.prototype.hasOwnProperty.call(entry, "executionBinding")) {
+              m.executionBinding = entry.executionBinding;
+              if (Array.isArray(entry.attachments)) {
+                m.attachments = entry.attachments.map((a) => Object.assign({}, a, a.source === "local" ? { needsReselectAfterReload: true } : {}));
+              }
+            } else {
+              m.executionBinding = entry;
+            }
           }
         });
       });
@@ -416,6 +435,8 @@
   }
 
   let w2 = createWave2State();
+  window.__AIEV_RERUN_REQUESTS__ = Array.isArray(w2.rerunRequests) ? w2.rerunRequests.slice() : [];
+  window.__AIEV_LAST_RERUN_REQUEST__ = window.__AIEV_RERUN_REQUESTS__[window.__AIEV_RERUN_REQUESTS__.length - 1] || null;
 
   function persistState() {
     saveJsonStorage(STORAGE_KEY, {
@@ -964,8 +985,35 @@
     };
   }
 
+  // ==================== Role Permission Helpers (439-09: Block Blind Reviewers & Unauthorized Writes) ====================
+  function canAuthorObjectVersion(role) {
+    return Boolean(role && (role.id === "eval_owner" || role.id === "admin" || role.id === "sys_tech"));
+  }
+
+  function canLaunchRegression(role, tier) {
+    if (!role) return false;
+    if (role.id === "reviewer" || role.id === "reviewer2") return false;
+    if (tier === "FORMAL") return role.id === "eval_owner";
+    return role.id === "eval_owner" || role.id === "admin" || role.id === "sys_tech" || role.id === "biz_owner";
+  }
+
+  function suggestNextVersion(verStr, versions) {
+    const base = String(verStr || "v1.0.0").trim().replace(/-r\d+$/, "");
+    const existing = new Set((versions || []).map((v) => String(v.ver || "").trim()));
+    for (let i = 2; i < 100; i++) {
+      const candidate = `${base}-r${i}`;
+      if (!existing.has(candidate)) return candidate;
+    }
+    return `${base}-r${Date.now().toString().slice(-4)}`;
+  }
+
   // ==================== 1. UX-01 + UX-02 + UX-03: New Version Centered Modal ====================
   function openNewVersionModal(host, obj, opts) {
+    const curRole = host.getRole();
+    if (!canAuthorObjectVersion(curRole)) {
+      host.toast(`403 PERMISSION_DENIED：当前身份「${curRole?.name || "只读"}（${curRole?.title || ""}）」无权新增对象版本或发起回归任务。`);
+      return;
+    }
     const st = host.getState();
     const targetObj = (obj && (st.objects || []).find((o) => o.id === obj.id)) || obj || (st.objects || [])[0] || {
       id: "OBJ-OFFICE-01",
@@ -980,9 +1028,13 @@
     const qual = inspectObjectQualification(targetObj);
     const priorTask = findPriorTaskForObject(targetObj, host);
     const canInheritLatest = qual.latestVerified;
+    const rawPreset = opts?.presetVersion || (targetObj.id === "OBJ-CAR-01" ? "v2.3.0-rc2" : `${targetObj.swVersion}-rc1`);
+    const safeInitialVersion = (targetObj.versions || []).some((v) => v.ver === rawPreset)
+      ? suggestNextVersion(rawPreset, targetObj.versions)
+      : rawPreset;
 
     const draft = {
-      newVersion: opts?.presetVersion || (targetObj.id === "OBJ-CAR-01" ? "v2.3.0-rc2" : `${targetObj.swVersion}-rc1`),
+      newVersion: safeInitialVersion,
       tier: opts?.tier || "EXPLORE",
       inheritValidConfig: canInheritLatest,
       unverifiedSource: !canInheritLatest,
@@ -1015,6 +1067,12 @@
       modalErr: ""
     };
 
+    const findDuplicateVersionEntry = (verVal) => {
+      const trimmed = String(verVal || "").trim();
+      if (!trimmed) return null;
+      return (targetObj.versions || []).find((v) => String(v.ver || "").trim() === trimmed) || null;
+    };
+
     const clearProof = () => {
       draft.packageSha256 = "";
       draft.fileName = "";
@@ -1045,14 +1103,50 @@
     };
 
     const canSubmit = () => {
+      if (!canAuthorObjectVersion(host.getRole())) return false;
       if (w2.simModalError) return false;
       if (!draft.newVersion.trim()) return false;
+      if (findDuplicateVersionEntry(draft.newVersion)) return false;
       if (draft.hashStatus !== "READY" || !/^[0-9a-f]{64}$/.test(draft.packageSha256)) return false;
       if (draft.tier === "FORMAL" && !(draft.dualSignTech && draft.dualSignBiz)) return false;
       return true;
     };
 
+    const renderDupVersionHtml = () => {
+      const dup = findDuplicateVersionEntry(draft.newVersion);
+      if (!dup) return "";
+      const suggested = suggestNextVersion(draft.newVersion, targetObj.versions);
+      const oldSha = dup.packageSha256 ? `sha256:${dup.packageSha256.slice(0, 12)}` : "历史已登记构件";
+      return `
+        <div class="alert alert-danger" data-testid="ux01-dup-version-alert" style="margin:6px 0 0;">
+          <div>
+            <strong>409 VERSION_ALREADY_EXISTS：</strong>版本号 <span class="mono">${esc(dup.ver)}</span> 已存在于对象 <span class="mono">${esc(targetObj.id)}</span>（${esc(oldSha)}），不可变版本严禁同名覆盖。建议使用 <span class="mono">${esc(suggested)}</span>。
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="w2-btn-use-suggested-ver" data-testid="ux01-use-suggested-ver" data-suggested="${esc(suggested)}">改用 ${esc(suggested)}</button>
+        </div>
+      `;
+    };
+
+    const bindSuggestedVerBtn = () => {
+      const btn = document.getElementById("w2-btn-use-suggested-ver");
+      if (btn) {
+        btn.onclick = () => {
+          draft.newVersion = btn.getAttribute("data-suggested") || suggestNextVersion(draft.newVersion, targetObj.versions);
+          const inp = document.getElementById("w2-new-ver");
+          if (inp) inp.value = draft.newVersion;
+          syncSubmitButtons();
+        };
+      }
+    };
+
     const syncSubmitButtons = () => {
+      const dupSlot = document.getElementById("w2-dup-ver-slot");
+      if (dupSlot) {
+        dupSlot.innerHTML = renderDupVersionHtml();
+        bindSuggestedVerBtn();
+      }
+      const verInp = document.getElementById("w2-new-ver");
+      if (verInp) verInp.classList.toggle("ss-input-error", Boolean(findDuplicateVersionEntry(draft.newVersion)));
       const ok = canSubmit();
       const b1 = document.getElementById("w2-ver-submit-regress");
       const b2 = document.getElementById("w2-ver-save-only");
@@ -1144,10 +1238,11 @@
           </div>
         ` : ""}
 
-        <!-- Required Field 1: New Version -->
+        <!-- Required Field 1: New Version (439-10 duplicate version guard) -->
         <div class="form-field">
           <label for="w2-new-ver">新候选版本号 *</label>
-          <input id="w2-new-ver" data-testid="ux01-version-input" class="mono" type="text" value="${esc(draft.newVersion)}" placeholder="例如：v2.3.0-rc1" />
+          <input id="w2-new-ver" data-testid="ux01-version-input" class="mono ${findDuplicateVersionEntry(draft.newVersion) ? "ss-input-error" : ""}" type="text" value="${esc(draft.newVersion)}" placeholder="例如：v2.3.0-rc1" />
+          <div id="w2-dup-ver-slot">${renderDupVersionHtml()}</div>
         </div>
 
         <!-- UX-01 Inherit Valid Access Config Switch (439-02 checks real verified status!) -->
@@ -1308,6 +1403,7 @@
         draft.newVersion = e.target.value;
         syncSubmitButtons();
       });
+      bindSuggestedVerBtn();
       on("w2-chk-inherit", "change", (e) => {
         if (draft.unverifiedSource) {
           draft.inheritValidConfig = false;
@@ -1454,9 +1550,23 @@
       on("w2-sim-err-clear", "click", () => { draft.demoPanelOpen = true; w2.simModalError = ""; paint(); });
 
       const commitVersion = (launchNextAction) => {
+        const activeRole = host.getRole();
+        if (!canAuthorObjectVersion(activeRole)) {
+          host.toast("403 PERMISSION_DENIED：当前身份无权新建对象版本。");
+          return;
+        }
+        if (launchNextAction && !canLaunchRegression(activeRole, draft.tier)) {
+          host.toast(`403 PERMISSION_DENIED：当前身份「${activeRole?.name || ""}」无权发起${draft.tier === "FORMAL" ? "正式" : "探索"}回归任务。`);
+          return;
+        }
         if (!canSubmit()) return;
         const matchedObj = (st.objects || []).find((o) => o.id === targetObj.id) || targetObj;
         const verStr = draft.newVersion.trim();
+        // 439-10: Hard duplicate guard — NEVER overwrite an existing immutable version!
+        if ((matchedObj.versions || []).some((v) => String(v.ver || "").trim() === verStr)) {
+          draft.modalErr = `409 VERSION_ALREADY_EXISTS：版本号 ${verStr} 已存在于 ${matchedObj.id}，禁止覆盖既有版本记录。`;
+          return paint();
+        }
         const isVerifiedInherited = draft.inheritValidConfig && !draft.reverifyRequired && !draft.unverifiedSource;
         matchedObj.versions ||= [];
         const accessNote = isVerifiedInherited
@@ -1478,15 +1588,19 @@
           },
           changeNote: `${draft.tier === "EXPLORE" ? "探索快轨" : "正式双签"} · sha256:${draft.packageSha256.slice(0, 12)}`
         };
-        matchedObj.versions = [newVerEntry, ...matchedObj.versions.filter((v) => v.ver !== verStr)];
+        matchedObj.versions.unshift(newVerEntry);
         matchedObj.swVersion = verStr;
         matchedObj.status = isVerifiedInherited ? "已就绪" : "待接入验证";
         recordObjectPatch(matchedObj);
         persistState();
         host.closeModal();
 
-        // 439-02: If reverifyRequired -> immediately enter Quick Connect / op014-op160 verification workbench for THIS version!
+        // 439-02: Bind exact target (objectId, objectName, version, driver, pattern, routeKey, packageSha256, expectedTemplateId, expectedEndpointUrl)
         if (launchNextAction && !isVerifiedInherited) {
+          const expectedTemplateId = draft.protocolPattern === "async_job" ? "external_http_runner" : "generic_http_sse";
+          const expectedEndpointUrl = expectedTemplateId === "external_http_runner"
+            ? "https://runner-bridge.internal.example/api/v1/invoke"
+            : "http://10.0.10.25:8080/v1/chat/stream";
           w2.pendingReverifyTarget = {
             objectId: matchedObj.id,
             objectName: matchedObj.name,
@@ -1494,7 +1608,9 @@
             driver: draft.executorDriver,
             pattern: draft.protocolPattern,
             routeKey: draft.routeKey.trim(),
-            packageSha256: draft.packageSha256
+            packageSha256: draft.packageSha256,
+            expectedTemplateId,
+            expectedEndpointUrl
           };
           persistState();
           const ssApi = window.AI_EVAL_SELF_SERVICE;
@@ -1505,7 +1621,7 @@
           }
           st.topModule = "assets";
           st.assetCat = "objects";
-          host.toast(`已保存待验版本 ${verStr}，已进入 op014/op160 通道重验工作台（未通过前禁止继承或发起回归）。`);
+          host.toast(`已保存待验版本 ${verStr}，已进入 op014/op160 通道重验工作台（仅当名称/版本/通道/路由与待验目标完全一致且试问通过才授予 VALID）。`);
           host.render();
           return;
         }
@@ -1516,18 +1632,21 @@
           return;
         }
 
-        // 439-01: If NO prior task/run exists for this object -> guide to first-time task config instead of borrowing another object's snapshot!
+        // 439-01: Clear any stale activeExploreRunId BEFORE entering first-time Task Wizard Step 1 for THIS object + new version!
         if (!priorTask) {
+          const ssApi = window.AI_EVAL_SELF_SERVICE;
+          if (ssApi && typeof ssApi.setActiveExploreRunId === "function") {
+            ssApi.setActiveExploreRunId(null);
+          }
           host.toast(`已保存 ${matchedObj.name} (${verStr})；该对象暂无历史回归任务，已为您引导首次配置任务。`);
           if (typeof host.startNewTask === "function") {
-            host.startNewTask("explore", null, matchedObj.id);
+            host.startNewTask("explore", null, matchedObj.id, verStr);
           } else {
             host.render();
           }
           return;
         }
 
-        // 439-01: Object-specific regression run with matching objectId, new objectVersionSnapshotId & object-matched records!
         const ssApi = window.AI_EVAL_SELF_SERVICE;
         if (ssApi) {
           const runs = ssApi.getExploreRuns();
@@ -1551,23 +1670,41 @@
     paint();
   }
 
-  function markPendingReverifyPassed(host) {
-    if (!w2.pendingReverifyTarget) return;
+  // 439-02: Strict exact-target verification before granting VALID!
+  function matchesPendingReverifyTarget(connectState) {
+    const pt = w2.pendingReverifyTarget;
+    if (!pt || !connectState) return false;
+    return (
+      String(connectState.name || "").trim() === String(pt.objectName || "").trim() &&
+      String(connectState.version || "").trim() === String(pt.version || "").trim() &&
+      String(connectState.templateId || "") === String(pt.expectedTemplateId || "") &&
+      String(connectState.endpointUrl || "").trim() === String(pt.expectedEndpointUrl || "").trim()
+    );
+  }
+
+  function markPendingReverifyPassed(host, probedSnapshot) {
+    if (!w2.pendingReverifyTarget || !probedSnapshot) return false;
+    if (!matchesPendingReverifyTarget(probedSnapshot)) {
+      return false;
+    }
     const tgt = w2.pendingReverifyTarget;
     const st = host.getState();
     const obj = (st.objects || []).find((o) => o.id === tgt.objectId);
     if (obj) {
-      const v = (obj.versions || []).find((item) => item.ver === tgt.version);
+      const v = (obj.versions || []).find((item) => item.ver === tgt.version && (!tgt.packageSha256 || item.packageSha256 === tgt.packageSha256));
       if (v) {
         v.verified = true;
         v.reverifyRequired = false;
         v.accessOk = `op014/op160 已重验 VALID（${tgt.driver}）`;
       }
-      obj.status = "已就绪";
+      if (obj.swVersion === tgt.version) {
+        obj.status = "已就绪";
+      }
       recordObjectPatch(obj);
     }
     w2.pendingReverifyTarget = null;
     persistState();
+    return true;
   }
 
   // ==================== 2. UX-07 Fused Quick Dataset Modal (2 Scenario Cards + TTL Validation + AI Backfill) ====================
@@ -2362,13 +2499,15 @@
     return `<span class="w2-badge-pass" data-testid="ux05-badge-pass">PASS · ${rec.httpStatus || 200}</span>`;
   }
 
-  function renderWave2RunTopBlocks(run, isReadOnly) {
+  function renderWave2RunTopBlocks(run, isReadOnly, currentRole) {
     if (!run || !run.wave2) return "";
     const meta = run.wave2;
     const stats = computeRunStats(run);
     const drift = meta.drift_check;
     const hasDrift = meta.execution_validity === "INVALID" && drift && drift.status === "ENV_DRIFT";
     const isErrBlocked = meta.simError === "403" || meta.simError === "503";
+    const canRerunRole = !isReadOnly && canLaunchRegression(currentRole || { id: "eval_owner" }, "EXPLORE");
+    const canSwapVerRole = !isReadOnly && canAuthorObjectVersion(currentRole || { id: "eval_owner" }) && canLaunchRegression(currentRole || { id: "eval_owner" }, "EXPLORE");
     const rerunReceipt = !isErrBlocked ? w2.lastRerunReceiptByFlow[run.flowId] : null;
     const diffSet = new Set(drift?.diff_fields || []);
     const diffRows = drift ? [
@@ -2397,7 +2536,7 @@
                 共享环境运行期被外部切包/重启，本批失效条目<strong>不计入通过率分母、不折算产品异常成绩</strong>，Worker 已禁盲重试（attempt=1）。
               </div>
             </div>
-            ${!isReadOnly ? `
+            ${canRerunRole ? `
               <button type="button" class="btn btn-primary btn-sm" id="w2-btn-rerun-locked" data-testid="ux05-btn-rerun-locked" ${isErrBlocked ? "disabled" : ""}>
                 ↻ 一键复跑（锁定快照 ${esc(run.frozenSnapshotId)}）
               </button>
@@ -2461,12 +2600,10 @@
               <strong style="font-size:13.5px;">📊 自动 Delta 对比卡（${esc(run.objectName)} · <span class="mono">${esc(meta.delta.candidateVersion)}</span> vs 基线 <span class="mono">${esc(meta.delta.baselineVersion)}</span>）</strong>
               <div class="muted">有效通过率 <strong data-testid="ux05-valid-pass-rate">${esc(stats.passRateText)}</strong>（有效分母 ${stats.validDenom} 条；已隔离排除 ${stats.invalidCount} 条环境漂移 INVALID 与 ${stats.unknownCount} 条缺观测 UNKNOWN）</div>
             </div>
-            ${!isReadOnly ? `
+            ${canRerunRole || canSwapVerRole ? `
               <div class="tools" style="margin:0;">
-                ${!hasDrift ? `<button type="button" class="btn btn-primary btn-sm" id="w2-btn-rerun-locked" data-testid="ux05-btn-rerun-locked" ${isErrBlocked ? "disabled" : ""}>↻ 锁定快照复跑（${esc(run.frozenSnapshotId)}）</button>` : ""}
-                <button type="button" class="btn btn-secondary btn-sm" id="w2-btn-swap-ver-rerun" data-testid="ux06-btn-swap-version-rerun" ${isErrBlocked ? "disabled" : ""}>
-                  ⇄ 换新版本一键复跑
-                </button>
+                ${!hasDrift && canRerunRole ? `<button type="button" class="btn btn-primary btn-sm" id="w2-btn-rerun-locked" data-testid="ux05-btn-rerun-locked" ${isErrBlocked ? "disabled" : ""}>↻ 锁定快照复跑（${esc(run.frozenSnapshotId)}）</button>` : ""}
+                ${canSwapVerRole ? `<button type="button" class="btn btn-secondary btn-sm" id="w2-btn-swap-ver-rerun" data-testid="ux06-btn-swap-version-rerun" ${isErrBlocked ? "disabled" : ""}>⇄ 换新版本一键复跑</button>` : ""}
               </div>
             ` : ""}
           </div>
@@ -2627,10 +2764,14 @@
       };
     });
 
-    // 439-06: Hard-block rerun & swap writes when simError is 403 or 503!
+    // 439-06 & 439-09: Hard-block rerun & swap writes for blind reviewers / unauthorized roles AND when simError is 403/503!
     const rerunBtn = document.getElementById("w2-btn-rerun-locked");
     if (rerunBtn) {
       rerunBtn.onclick = () => {
+        if (!canLaunchRegression(host.getRole(), "EXPLORE")) {
+          host.toast("403 PERMISSION_DENIED：独立评审员或只读角色禁止发起复跑任务。");
+          return;
+        }
         if (run.wave2.simError === "403" || run.wave2.simError === "503") {
           host.toast(run.wave2.simError === "403"
             ? "403 PERMISSION_DENIED：已拦截复跑请求，未产生新回执。"
@@ -2662,6 +2803,11 @@
     const swapBtn = document.getElementById("w2-btn-swap-ver-rerun");
     if (swapBtn) {
       swapBtn.onclick = () => {
+        const curRole = host.getRole();
+        if (!canAuthorObjectVersion(curRole) || !canLaunchRegression(curRole, "EXPLORE")) {
+          host.toast("403 PERMISSION_DENIED：当前身份无权发起换版回归。");
+          return;
+        }
         if (run.wave2.simError === "403" || run.wave2.simError === "503") {
           host.toast("当前处于错误拦截态，无法发起换版写操作。");
           return;
@@ -2764,7 +2910,10 @@
     hydrateAppState,
     recordMemberBinding,
     recordAddedRun,
+    canAuthorObjectVersion,
+    canLaunchRegression,
     getPendingReverifyTarget() { return w2.pendingReverifyTarget; },
+    matchesPendingReverifyTarget,
     markPendingReverifyPassed,
     getWave2SeedRuns,
     openNewVersionModal,

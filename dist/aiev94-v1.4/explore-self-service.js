@@ -324,6 +324,21 @@
     `;
   }
 
+  function renderReverifyBannerHtml(c) {
+    if (!window.AI_EVAL_WAVE2_UX || !window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget()) return "";
+    const pt = window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget();
+    const matched = window.AI_EVAL_WAVE2_UX.matchesPendingReverifyTarget(c);
+    return matched ? `
+      <div class="alert alert-warning" data-testid="ux01-pending-reverify-banner" style="margin-bottom:10px;">
+        <div><strong>op014 / op160 通道重验待完成：</strong>正在为 <span class="mono">${esc(pt.objectName)} (${esc(pt.version)})</span> 验证变更后的通道（驱动 <span class="mono">${esc(pt.driver)}</span> · 模式 <span class="mono">${esc(pt.pattern)}</span> · 路由 <span class="mono">${esc(pt.routeKey)}</span>）。点击右侧「▶ 保存并试问 1 次」通过后方可获 <span class="mono">VALID</span> 资格。</div>
+      </div>
+    ` : `
+      <div class="alert alert-danger" data-testid="ux01-reverify-mismatch-alert" style="margin-bottom:10px;">
+        <div><strong>已偏离待验目标（439-02 守卫）：</strong>原待验目标为 <span class="mono">${esc(pt.objectName)} (${esc(pt.version)} · ${esc(pt.expectedEndpointUrl)})</span>；当前表单已修改名称、版本、模板或地址，本次试问通过<strong>绝不会</strong>授予原版本 <span class="mono">VALID</span> 资格。</div>
+      </div>
+    `;
+  }
+
   function renderQuickConnectWorkbench(host) {
     const role = host.getRole();
     const isReadonlyRole = role.id === "reviewer" || role.id === "reviewer2";
@@ -381,14 +396,9 @@
             <div><strong>409 BASEPLATE_NOT_READY：</strong>目标项目尚未初始化 7 大类 / 9 项 SYSTEM_BUILTIN 默认底座，已阻断试问。请联系平台管理员（SECURITY_ADMIN）在「平台管理 → 运行保障与审计 → 安全出口策略」一键补齐。</div>
           </div>
         ` : ""}
-        ${window.AI_EVAL_WAVE2_UX && window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget() ? (() => {
-          const pt = window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget();
-          return `
-            <div class="alert alert-warning" data-testid="ux01-pending-reverify-banner" style="margin-bottom:10px;">
-              <div><strong>op014 / op160 通道重验待完成：</strong>正在为 <span class="mono">${esc(pt.objectName)} (${esc(pt.version)})</span> 验证变更后的通道（驱动 <span class="mono">${esc(pt.driver)}</span> · 模式 <span class="mono">${esc(pt.pattern)}</span> · 路由 <span class="mono">${esc(pt.routeKey)}</span>）。点击右侧「▶ 保存并试问 1 次」通过后方可获 <span class="mono">VALID</span> 资格。</div>
-            </div>
-          `;
-        })() : ""}
+        <div id="ss-reverify-slot">
+        ${renderReverifyBannerHtml(c)}
+        </div>
 
         <div class="ss-connect-split">
           <!-- LEFT -->
@@ -687,6 +697,11 @@
         }
       }
 
+      const revSlot = document.getElementById("ss-reverify-slot");
+      if (revSlot) {
+        revSlot.innerHTML = renderReverifyBannerHtml(ss.connect);
+      }
+
       const dirtySlot = document.getElementById("ss-dirty-slot");
       if (dirtySlot) {
         dirtySlot.innerHTML = ss.probe.status === "DIRTY" ? `
@@ -825,6 +840,8 @@
     host.render();
   }
 
+  let probeSeq = 0;
+
   function runProbe(host) {
     const ready = evaluateReadiness();
     const p = ss.probe;
@@ -839,7 +856,15 @@
       host.render();
       return;
     }
+    const mySeq = ++probeSeq;
     const targetHash = computeScopeHash();
+    const probedSnapshot = {
+      name: ss.connect.name,
+      version: ss.connect.version,
+      templateId: ss.connect.templateId,
+      endpointUrl: ss.connect.endpointUrl,
+      scopeHash: targetHash
+    };
     p.status = "RUNNING";
     p.inflightScopeHash = targetHash;
     p.replyText = "";
@@ -847,6 +872,7 @@
     host.render();
 
     window.setTimeout(() => {
+      if (mySeq !== probeSeq) return;
       if (p.simNextOutcome === "TIMEOUT_503") {
         p.status = "FAILED";
         p.errorCode = "503 ACTION_OUTCOME_UNKNOWN";
@@ -858,11 +884,20 @@
       } else {
         p.probedScopeHash = targetHash;
         p.lastRefreshAt = nowTimeStr();
-        p.replyText = `你好！我是「${ss.connect.name}」（版本 ${ss.connect.version}），已通过 ${PROTOCOL_TEMPLATES[ss.connect.templateId].name} 连通校验。`;
+        p.replyText = `你好！我是「${probedSnapshot.name}」（版本 ${probedSnapshot.version}），已通过 ${PROTOCOL_TEMPLATES[probedSnapshot.templateId].name} 连通校验。`;
         p.status = computeScopeHash() === targetHash ? "PASSED" : "DIRTY";
-        if (p.status === "PASSED" && window.AI_EVAL_WAVE2_UX && window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget()) {
-          window.AI_EVAL_WAVE2_UX.markPendingReverifyPassed(host);
-          host.toast(`op014 / op160 通道重验已通过，版本 ${ss.connect.version} 已获 VALID 资格。`);
+        if (
+          p.status === "PASSED" &&
+          window.AI_EVAL_WAVE2_UX &&
+          window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget()
+        ) {
+          const exactMatchNow = window.AI_EVAL_WAVE2_UX.matchesPendingReverifyTarget(ss.connect);
+          const granted = exactMatchNow && window.AI_EVAL_WAVE2_UX.markPendingReverifyPassed(host, probedSnapshot);
+          if (granted) {
+            host.toast(`op014 / op160 通道重验已通过，版本 ${probedSnapshot.version} 已获 VALID 资格。`);
+          } else {
+            host.toast("本次试问目标与原待验版本不一致，未向原待验版本授予 VALID 资格。");
+          }
         }
       }
       host.render();
@@ -1425,7 +1460,9 @@
   function renderExploreRunResultPage(host) {
     const run = ss.exploreRuns.find((r) => r.flowId === ss.activeExploreRunId) || ss.exploreRuns[0];
     const persona = ss.exploreViewPersona;
-    const isReadOnly = persona === "READONLY_VIEWER";
+    const role = host.getRole();
+    const isBlindReviewer = Boolean(role && (role.id === "reviewer" || role.id === "reviewer2"));
+    const isReadOnly = persona === "READONLY_VIEWER" || isBlindReviewer;
     const isUnauth = persona === "UNAUTHORIZED";
 
     const isCompactDriftHeader = Boolean(run.wave2 && run.wave2.execution_validity === "INVALID");
@@ -1468,7 +1505,7 @@
     if (isUnauth) {
       return `${headerToolbar}<div class="alert alert-danger" id="ss-run-404"><div><strong>404 NOT_FOUND：</strong>您无权访问该探索运行与受控证据摘要，页面零敏感数据泄露。</div></div>${demoDrawer}`;
     }
-    if (isReadOnly && !run.shareActive) {
+    if (persona === "READONLY_VIEWER" && !run.shareActive) {
       return `${headerToolbar}<div class="alert alert-danger" id="ss-run-403"><div><strong>403 PERMISSION_DENIED：</strong>该探索报告的站内只读协看分享已被创建人撤销，页面数据已清空。</div></div>${demoDrawer}`;
     }
 
@@ -1481,7 +1518,7 @@
 
     return `
       ${headerToolbar}
-      ${window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.renderWave2RunTopBlocks(run, isReadOnly) : ""}
+      ${window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.renderWave2RunTopBlocks(run, isReadOnly, host.getRole()) : ""}
 
       ${run.terminalStatus === "CANCEL_REQUESTED" ? `
         <div class="alert alert-warning" id="ss-run-cancel-202">

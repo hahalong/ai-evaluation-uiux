@@ -5752,6 +5752,7 @@
     ));
     if(m?.recMetrics?.metricIds?.length || m?.recMetrics?.scorerId || m?.recMetrics?.rubric) defaultElems.add("rec_metrics");
     if(m?.automationRef || m?.selector) defaultElems.add("auto_code");
+    if(m?.attachments?.length) defaultElems.add("tool_file");
     const presetBranches = ["澄清","改口","同意","拒绝","撤回","无响应","中途打断"];
     const initBranches = new Set(Array.isArray(m?.multiTurn?.branches) ? m.multiTurn.branches : []);
     const initAttachments = Array.isArray(m?.attachments) ? m.attachments.map(a=>({...a})) : [];
@@ -5965,7 +5966,7 @@
                       <div class="attach-row-info">
                         <strong>${esc(att.name)}</strong>
                         <span class="muted">${esc(att.sizeLabel || "12 KB")}</span>
-                        ${att.datasetRef ? badgeHtml(att.datasetRef, "info") : badgeHtml("本地合成上传", "neutral")}
+                        ${att.datasetRef ? badgeHtml(att.datasetRef, "info") : (att.needsReselectAfterReload ? badgeHtml("刷新后需重新选择本地文件", "warning") : badgeHtml("本地合成上传", "neutral"))}
                       </div>
                       <div class="attach-row-ctrl">
                         <select data-att-role="${idx}" aria-label="文件角色标签" ${edit?"":"disabled"}>
@@ -6302,7 +6303,7 @@
       if(ai(add)){add.proposal_revision=(add.proposal_revision||1)+1;add.aiConfirmed=add.ai_confirmed=confirm;}
       if(m)c.members[c.members.indexOf(m)]=add;else c.members.push(add);
       if(window.AI_EVAL_WAVE2_UX && typeof window.AI_EVAL_WAVE2_UX.recordMemberBinding==="function"){
-        window.AI_EVAL_WAVE2_UX.recordMemberBinding(c.id, add.member_id || add.code, add.executionBinding);
+        window.AI_EVAL_WAVE2_UX.recordMemberBinding(c.id, add.code, add.executionBinding, add.attachments);
       }
       invalidate(c,"编辑成员 "+code);done("已保存 · 共 "+c.members.length+" 条");
     }
@@ -8231,7 +8232,7 @@
                   <td class="col-nowrap">${badgeHtml(x.status,statusTone(x.status))}</td>
                   <td class="col-actions">
                     <div class="tools" style="margin:0;">
-                      <button type="button" class="btn btn-secondary btn-sm" data-w2-inherit-ver="${esc(x.id)}" data-testid="btn-new-version-inherit">换包建新版</button>
+                      <button type="button" class="btn btn-secondary btn-sm" data-w2-inherit-ver="${esc(x.id)}" data-testid="btn-new-version-inherit" ${writer()||roleIs("sys_tech")||roleIs("admin")?"":'disabled title="当前角色无权换包建新版或发起回归"'}>换包建新版</button>
                       ${button("创建任务","task"+x.id,"",false)}
                       <details class="ss-row-more">
                         <summary class="btn btn-secondary btn-sm">更多 ▾</summary>
@@ -10639,7 +10640,7 @@
       </div>
     `;
   }
-  function startNewTask(tier, preselectSuiteId, preselectObjId) {
+  function startNewTask(tier, preselectSuiteId, preselectObjId, preselectObjVer) {
     const role = getRoleObj();
     if (tier !== "explore" && role.id !== "eval_owner") {
       audit(`越权新建正式/专项任务（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
@@ -10651,22 +10652,24 @@
     }
     const suite = preselectSuiteId ? getSuite(preselectSuiteId) : null;
     if (suite && !canBind(suite)) return;
-    state.draftForm = buildTask(tier, suite, preselectObjId, nextTaskId());
+    if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.setActiveExploreRunId(null);
+    state.draftForm = buildTask(tier, suite, preselectObjId, nextTaskId(), preselectObjVer);
     state.isCreatingDraft = true;
     state.activeTaskId = null;
     state.wizardStep = 1;
     state.topModule = "eval"; state.evalTab = "tasks";
     render();
   }
-  function buildTask(tier, suite, preselectObjId, newId) {
+  function buildTask(tier, suite, preselectObjId, newId, preselectObjVer) {
     const visObjs = getVisibleObjects();
     const objId = suite ? suite.objectId : (preselectObjId || visObjs[0]?.id || "");
     const obj = objId ? getObject(objId) : null;
-    const activeVer = obj
-      ? ((obj.versions || []).find((v) => v.status !== "RETIRED" && v.pinned !== false && v.verified !== false)?.ver
-        || (obj.versions || []).find((v) => v.status !== "RETIRED")?.ver
-        || obj.swVersion)
-      : "";
+    const activeVer = preselectObjVer
+      || (obj
+        ? ((obj.versions || []).find((v) => v.status !== "RETIRED" && v.pinned !== false && v.verified !== false)?.ver
+          || (obj.versions || []).find((v) => v.status !== "RETIRED")?.ver
+          || obj.swVersion)
+        : "");
     const recName = suite ? `${suite.name} - 新评测` : (preselectObjId && obj ? `${obj.name} - 新接入评测` : (tier === "explore" ? "新探索快跑任务" : ""));
     const recDatasetId = suite ? suite.datasetId : (obj ? (state.datasets.find((d) => d.category === obj.category && selectable(d))?.id || "") : "");
     const recCaseSetId = suite ? suite.caseSetId : (obj ? (state.caseSets.find((c) => c.category === obj.category && selectable(c))?.id || "") : "");
@@ -14487,6 +14490,9 @@
     if (!clean) return false;
     const parts = clean.split("/").map((p) => decodeURIComponent(p));
     state.deepLinkError = null;
+    if (!(parts[0] === "eval" && parts[1] === "explore-runs" && parts[2]) && window.AI_EVAL_SELF_SERVICE) {
+      window.AI_EVAL_SELF_SERVICE.setActiveExploreRunId(null);
+    }
     if (parts[0] === "cold-start") {
       state = createColdStartState();
       if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset();
