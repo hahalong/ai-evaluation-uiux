@@ -3004,6 +3004,247 @@
     `;
   }
 
+  // ==================== 6. PR #39 In-HTML Change Annotation & Merge Approval Guide ====================
+  const W2_DIFF_MARKERS = [
+    ['[data-testid="btn-new-version-inherit"]', "PR #39 改动① · UX-01 行内单入口换包建新版（实点 3 次闭环）"],
+    ['[data-testid="ux01-new-version-modal"]', "PR #39 新增 · UX-01 同对象继承建新版弹窗（探索/正式双轨 + 重号拦截 + 路由校验）"],
+    ['[data-testid="ux02-proof-box"]', "PR #39 新增 · UX-02 本地分片 0 字节算 SHA-256 / 不可变 URI 强校验"],
+    ['[data-testid="ux01-pending-reverify-banner"]', "PR #39 新增 · 439-02 op014/op160 精确目标与白名单路由重验守卫"],
+    ['[data-testid="ux01-reverify-route-invalid-alert"]', "PR #39 新增 · 439-02 空白/未知白名单路由禁授 VALID 守卫"],
+    ['[data-testid="ux05-task-card-drift"]', "PR #39 新增 · UX-05 任务台账执行行 ENV_DRIFT 漂移标记"],
+    ['[data-testid="ux05-drift-banner"]', "PR #39 新增 · UX-05 结果页首屏 ENV_DRIFT 漂移卡 + 锁定快照一键复跑"],
+    ['[data-testid="ux06-delta-card"]', "PR #39 新增 · UX-06 同对象自动 Delta 对比卡 + 换版复跑"],
+    ['[data-testid="ux06-four-tab-panel"]', "PR #39 新增 · UX-06 对齐 AIEV-440 4 Tab 一屏排障"],
+    ['[data-testid="ux07-quick-dataset-modal"]', "PR #39 升级 · UX-07 2 张场景卡快捷建集（TTL 预检 + YAML 模板变量预览）"],
+    ['[data-testid="ux07-member-exec-binding"]', "PR #39 新增 · Q-3/Q-5 用例成员 execution_binding 完整读写与刷新保留"],
+    ['[data-testid="ai-backfill-panel"]', "PR #39 新增 · 右侧 AI 助手读 PRD 一键回填左侧建集弹窗（零遮挡）"],
+    [".brand-sub", "PR #39 更新 · Q-5 页头同步「同页会话保持（可重置）」口径"]
+  ];
+
+  let diffHighlightActive = false;
+  let diffObserver = null;
+
+  function applyDiffAnnotations() {
+    if (typeof document === "undefined") return;
+    document.querySelectorAll("[data-w2-diff-tag]").forEach((el) => el.removeAttribute("data-w2-diff-tag"));
+    const existingBar = document.getElementById("w2-diff-active-bar");
+    if (!diffHighlightActive) {
+      document.body.classList.remove("w2-diff-highlight");
+      if (existingBar) existingBar.remove();
+      const btn = document.getElementById("w2-change-guide-btn");
+      if (btn) btn.classList.remove("is-active");
+      return;
+    }
+    document.body.classList.add("w2-diff-highlight");
+    const btn = document.getElementById("w2-change-guide-btn");
+    if (btn) btn.classList.add("is-active");
+
+    let hitCount = 0;
+    W2_DIFF_MARKERS.forEach(([sel, label]) => {
+      document.querySelectorAll(sel).forEach((el, idx) => {
+        if (sel === '[data-testid="btn-new-version-inherit"]' && idx > 0) return;
+        el.setAttribute("data-w2-diff-tag", label);
+        hitCount += 1;
+      });
+    });
+
+    const main = document.getElementById("main-content");
+    if (main && !document.getElementById("w2-diff-active-bar")) {
+      const bar = document.createElement("div");
+      bar.id = "w2-diff-active-bar";
+      bar.className = "w2-diff-active-bar";
+      bar.setAttribute("data-testid", "w2-diff-active-bar");
+      bar.innerHTML = `
+        <div><strong>PR #39（AIEV-439 / AIEV-430）实景改动高亮已开启</strong> · 当前页已标注 <strong>${hitCount}</strong> 处变更控件（虚线框与角标即本次增量）。</div>
+        <div class="tools" style="margin:0;">
+          <button type="button" class="btn btn-secondary btn-sm" id="w2-diff-bar-open-guide">查看完整改动与待批清单</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="w2-diff-bar-off">关闭高亮</button>
+        </div>
+      `;
+      main.prepend(bar);
+      const openBtn = document.getElementById("w2-diff-bar-open-guide");
+      if (openBtn) openBtn.onclick = openChangeGuideModal;
+      const offBtn = document.getElementById("w2-diff-bar-off");
+      if (offBtn) offBtn.onclick = () => setDiffHighlightMode(false);
+    }
+  }
+
+  function setDiffHighlightMode(enabled) {
+    diffHighlightActive = Boolean(enabled);
+    if (typeof document === "undefined") return;
+    if (diffHighlightActive && !diffObserver && typeof MutationObserver !== "undefined") {
+      let timer = null;
+      diffObserver = new MutationObserver(() => {
+        if (!diffHighlightActive) return;
+        if (timer) return;
+        timer = window.setTimeout(() => {
+          timer = null;
+          applyDiffAnnotations();
+        }, 40);
+      });
+      diffObserver.observe(document.body, { childList: true, subtree: true });
+    } else if (!diffHighlightActive && diffObserver) {
+      diffObserver.disconnect();
+      diffObserver = null;
+    }
+    applyDiffAnnotations();
+  }
+
+  function getStandaloneChangesHref() {
+    if (typeof window === "undefined") return "./wave2-p0-changes.html";
+    return /\/aiev94-v1\.4\//.test(window.location.pathname) ? "../wave2-p0-changes.html" : "./wave2-p0-changes.html";
+  }
+
+  function openChangeGuideModal() {
+    if (typeof document === "undefined") return;
+    const modalRoot = document.getElementById("modal-root");
+    const modalCard = document.getElementById("modal-card");
+    if (!modalRoot || !modalCard) return;
+
+    const closeGuide = () => {
+      modalRoot.classList.add("hidden");
+      modalCard.innerHTML = "";
+    };
+
+    modalCard.innerHTML = `
+      <div class="modal-header" data-testid="w2-change-guide-modal">
+        <div>
+          <h3>PR #39（AIEV-439 / AIEV-430）UI/UX 改动标注与待批合并清单</h3>
+          <div class="muted">基线 <span class="mono">origin/main@9099ddb</span> → 分支 <span class="mono">feature/aiev-439-wave2-p0-ux-prototype</span>（未合入 main，R4 独立复验 0 P0/P1 通过）</div>
+        </div>
+        <button type="button" class="icon-btn" id="w2-cg-close" aria-label="关闭弹窗">✕</button>
+      </div>
+
+      <div class="w2-approve-box" data-testid="w2-approval-scope-box">
+        <strong>需要您批准合并的内容是什么（仅两项，其余均不包含）：</strong>
+        <ul>
+          <li><strong>① 确认双基线增量</strong>：批准主 PRD 4 条差异草案（<span class="mono">DIFF-439-01～04</span>，飞书主稿保持只读）与本套 Wave 2 P0 整体 UI/UX 融合增量确认为全局基线。</li>
+          <li><strong>② 授权合并原型仓 PR #39</strong>：允许合并 <span class="mono">hahalong/ai-evaluation-uiux</span> <strong>PR #39</strong>（Merge commit）并核验 GitHub Pages 自动上线。</li>
+          <li><strong>明确不包含</strong>：不改动任何 Gitea 业务代码仓、不写飞书主 PRD、不跳过后续业务代码 CR/QA 或生产发布；静态原型不含真实后端路由/鉴权/文件存储及 P02 离线冻结启动至 RUNNING 状态机。</li>
+        </ul>
+      </div>
+
+      <div class="w2-guide-list">
+        <div class="w2-guide-item">
+          <div class="w2-guide-item-body">
+            <strong>改动①｜对象台账 &amp; 换包建新版（UX-01 / UX-02 / UX-03）</strong>
+            <div class="muted">页头保持唯一主按钮，行内统一为「换包建新版」单入口（移除「更多」重复入口），实点 3 次直达同对象回归；选本地包 0 字节算 SHA-256、不可变 URI 强校验；已知白名单路由映射与 op014/op160 精确重验（空白/未知/错配禁授 VALID）；盲评禁写、同对象重号拦 409 防覆盖。</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-w2-jump="objects">直达并高亮 →</button>
+        </div>
+
+        <div class="w2-guide-item">
+          <div class="w2-guide-item-body">
+            <strong>改动②｜任务台账 &amp; 结果页环境漂移 + 锁定快照复跑（UX-05）</strong>
+            <div class="muted">任务台账执行行与结果页首屏双处琥珀色呈现 <span class="mono">INVALID · ENV_DRIFT</span>（不折算 0 分，320px 首屏无需滚动可见），支持锁定原冻结快照一键复跑、403/503 硬拦截写动作、三态筛选与 EXCLUSIVE 排队可视化。</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-w2-jump="drift">直达并高亮 →</button>
+        </div>
+
+        <div class="w2-guide-item">
+          <div class="w2-guide-item-body">
+            <strong>改动③｜换版自动 Delta 对比卡 &amp; 4 Tab 一屏排障（UX-06）</strong>
+            <div class="muted">同对象新退化 / P0 红线 / 新修复对比卡与换新版本复跑；样本行内展开 4 Tab（渲染产物 / 执行轨迹 / 原始日志 / 前后状态快照）对齐 AIEV-440 V1.1.1，严守只读脱敏。</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-w2-jump="delta">直达并高亮 →</button>
+        </div>
+
+        <div class="w2-guide-item">
+          <div class="w2-guide-item-body">
+            <strong>改动④｜快捷建集 2 张场景卡 &amp; 右侧 AI 助手读 PRD 回填（UX-07）</strong>
+            <div class="muted">「通用问答」默认折叠保持 ≤1 必填；「多轮事件/带状态 Agent」录入前置车况、多轮触发、独立终态与 TTL 区间校验（0≤下限≤上限≤86400）及冻结 YAML 模板变量预览；右侧 #ai-sidebar 读 PRD 零遮挡一键回填左侧弹窗。</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-w2-jump="dataset-ai">直达并高亮 →</button>
+        </div>
+
+        <div class="w2-guide-item">
+          <div class="w2-guide-item-body">
+            <strong>改动⑤｜P01 用例成员 execution_binding &amp; 同页会话保持（Q-3 / Q-5）</strong>
+            <div class="muted">用例集成员弹窗可读写模板/YAML 附件绑定；同标签页刷新按稳定 <span class="mono">caseSetId::member.code</span> 恢复绑定与本地文件名（标注需重选），新增版本/建集/运行同页保留且可显式重置。</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-w2-jump="cases">直达并高亮 →</button>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div class="tools" style="margin:0;">
+          <button type="button" class="btn btn-primary btn-sm" id="w2-cg-toggle-hl" data-testid="w2-cg-toggle-hl">
+            ${diffHighlightActive ? "关闭页面实景高亮标注" : "开启页面实景高亮标注"}
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="w2-cg-open-page" data-testid="w2-cg-open-page">
+            打开独立改动总览页 ↗
+          </button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="w2-cg-done">关闭</button>
+      </div>
+    `;
+
+    modalRoot.classList.remove("hidden");
+    const closeBtn = document.getElementById("w2-cg-close");
+    if (closeBtn) closeBtn.onclick = closeGuide;
+    const doneBtn = document.getElementById("w2-cg-done");
+    if (doneBtn) doneBtn.onclick = closeGuide;
+    const hlBtn = document.getElementById("w2-cg-toggle-hl");
+    if (hlBtn) {
+      hlBtn.onclick = () => {
+        setDiffHighlightMode(!diffHighlightActive);
+        closeGuide();
+      };
+    }
+    const pageBtn = document.getElementById("w2-cg-open-page");
+    if (pageBtn) {
+      pageBtn.onclick = () => window.open(getStandaloneChangesHref(), "_blank", "noopener");
+    }
+    modalCard.querySelectorAll("[data-w2-jump]").forEach((btn) => {
+      btn.onclick = () => {
+        const dest = btn.getAttribute("data-w2-jump");
+        closeGuide();
+        setDiffHighlightMode(true);
+        if (dest === "objects") {
+          window.location.hash = "#/assets/objects";
+        } else if (dest === "drift" || dest === "delta") {
+          window.location.hash = "#/eval/explore-runs/FLOW-W2-RIPPLE-01";
+          if (dest === "delta") {
+            window.setTimeout(() => {
+              document.querySelector('[data-testid="ux06-delta-card"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 120);
+          }
+        } else if (dest === "dataset-ai") {
+          window.location.hash = "#/assets/data/datasets";
+          window.setTimeout(() => {
+            const aiPanel = document.getElementById("ai-sidebar");
+            if (aiPanel && aiPanel.classList.contains("hidden")) {
+              document.getElementById("btn-ai-toggle")?.click();
+            }
+            document.getElementById("btn-v14-quick-dataset")?.click();
+          }, 120);
+        } else if (dest === "cases") {
+          window.location.hash = "#/assets/cases";
+        }
+      };
+    });
+  }
+
+  function initWave2ChangeAnnotation() {
+    if (typeof document === "undefined") return;
+    const bindTrigger = () => {
+      const btn = document.getElementById("w2-change-guide-btn");
+      if (btn && !btn.dataset.w2Bound) {
+        btn.dataset.w2Bound = "1";
+        btn.addEventListener("click", openChangeGuideModal);
+      }
+      if (typeof window !== "undefined" && /[?&]diff=1\b/.test(window.location.search || "")) {
+        window.setTimeout(() => setDiffHighlightMode(true), 80);
+      }
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bindTrigger);
+    } else {
+      bindTrigger();
+    }
+  }
+  initWave2ChangeAnnotation();
+
   window.AI_EVAL_WAVE2_UX = {
     reset() {
       try {
@@ -3023,6 +3264,8 @@
     canAuthorObjectVersion,
     canLaunchRegression,
     resolveRouteKey,
+    openChangeGuideModal,
+    setDiffHighlightMode,
     getPendingReverifyTarget() { return w2.pendingReverifyTarget; },
     matchesPendingReverifyTarget,
     markPendingReverifyPassed,

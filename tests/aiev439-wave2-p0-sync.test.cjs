@@ -12,6 +12,7 @@ test("AIEV-439 / AIEV-430 Wave 2 P0：原型模块、文档、主 PRD 差异、�
   const files = [
     "dist/aiev94-v1.4/wave2-ux.css",
     "dist/aiev94-v1.4/wave2-ux.js",
+    "dist/wave2-p0-changes.html",
     "docs/wave2-p0-ux/AIEV-439-Wave2-P0体验原型增量-交互规格与自查记录-V1.0.md",
     "docs/wave2-p0-ux/主PRD-V1.4-R1-AIEV-439-Wave2-P0增量差异草案.md",
   ];

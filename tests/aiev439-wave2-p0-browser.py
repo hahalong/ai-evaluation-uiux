@@ -631,6 +631,24 @@ def main():
             assert_no_overflow(p320, "Fresh-320x568-DriftExpanded", "320x568")
             ctx320.close()
 
+            # Verify PR #39 in-HTML change annotation modal, live highlight toggle & standalone overview page
+            page.set_viewport_size({"width": 1440, "height": 900})
+            page.goto(base_url + "#/assets/objects", wait_until="networkidle")
+            page.click('[data-testid="w2-change-guide-btn"]')
+            page.wait_for_selector('[data-testid="w2-change-guide-modal"]', timeout=3000)
+            assert "需要您批准合并的内容是什么" in page.locator('[data-testid="w2-approval-scope-box"]').inner_text()
+            page.click('[data-testid="w2-cg-toggle-hl"]')
+            page.wait_for_selector('[data-testid="w2-diff-active-bar"]', timeout=3000)
+            assert page.locator('[data-w2-diff-tag]').count() >= 1, "In-HTML diff highlight must annotate changed controls"
+            page.click("#w2-diff-bar-off")
+            assert page.locator('[data-testid="w2-diff-active-bar"]').count() == 0
+
+            for vw, vh in [(1440, 900), (320, 568)]:
+                page.set_viewport_size({"width": vw, "height": vh})
+                page.goto(f"http://127.0.0.1:{port}/wave2-p0-changes.html", wait_until="networkidle")
+                assert "需要批准合并的内容是什么" in page.locator("body").inner_text()
+                assert_no_overflow(page, "Wave2-ChangesOverviewHTML", f"{vw}x{vh}")
+
             # Verify 4 viewports + pure keyboard Tab/Esc on modals
             for vw, vh in [(1440, 900), (1280, 800), (390, 844), (320, 568)]:
                 page.set_viewport_size({"width": vw, "height": vh})

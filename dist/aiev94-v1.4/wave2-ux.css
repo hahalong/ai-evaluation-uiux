@@ -543,4 +543,124 @@
   .w2-drift-note-desktop {
     display: none;
   }
+  #app .version-tabs {
+    gap: 4px;
+  }
+  #app .version-tabs > * {
+    line-height: 28px;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  #app .version-tabs .module-tools {
+    min-height: 28px;
+    padding: 2px 4px;
+  }
+  #app .version-tabs .module-tools button {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+}
+
+/* ==================== PR #39 In-HTML Change Annotation & Approval Guide ==================== */
+.module-tools .w2-guide-trigger {
+  border: 1px solid var(--w2-amber-border);
+  background: var(--w2-amber-bg);
+  color: var(--w2-amber-text);
+  font-weight: 700;
+}
+
+.module-tools .w2-guide-trigger:hover {
+  background: var(--primary-soft);
+  border-color: var(--ss-primary-border);
+  color: var(--primary);
+}
+
+.module-tools .w2-guide-trigger.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--ss-text-on-primary);
+}
+
+.w2-diff-active-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--w2-amber-border);
+  background: var(--w2-amber-bg);
+  color: var(--w2-amber-text);
+  font-size: 12.5px;
+}
+
+.w2-diff-highlight [data-w2-diff-tag] {
+  position: relative;
+  outline: 2px dashed var(--w2-amber-border);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--w2-amber-bg);
+}
+
+.w2-diff-highlight [data-w2-diff-tag]::before {
+  content: attr(data-w2-diff-tag);
+  display: inline-block;
+  margin: 0 6px 4px 0;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--w2-amber-bg);
+  border: 1px solid var(--w2-amber-border);
+  color: var(--w2-amber-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+  vertical-align: middle;
+  white-space: normal;
+}
+
+.w2-approve-box {
+  border: 1.5px solid var(--ss-primary-border);
+  background: var(--primary-soft);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.w2-approve-box ul {
+  margin: 6px 0 0 18px;
+  padding: 0;
+}
+
+.w2-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.w2-guide-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 9px 11px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.w2-guide-item-body {
+  flex: 1 1 260px;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.w2-guide-item-body strong {
+  display: block;
+  margin-bottom: 2px;
 }
