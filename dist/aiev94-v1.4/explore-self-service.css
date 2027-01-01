@@ -19,13 +19,13 @@
   --ss-danger-border: #fecaca;
 }
 
-/* AI Sidebar Coexistence: Centered modals stay strictly left of #ai-sidebar on desktop (>=1121px) */
-@media (min-width: 1121px) {
+/* AI Sidebar Coexistence: Centered modals stay strictly left of #ai-sidebar on desktop (>=1024px) */
+@media (min-width: 1024px) {
   body.ai-sidebar-open .modal {
-    right: 340px;
+    right: var(--ai-sidebar-w, 360px);
   }
   body.ai-sidebar-open .modal-card {
-    width: min(740px, calc(100vw - 380px));
+    width: min(740px, calc(100vw - var(--ai-sidebar-w, 360px) - 40px));
   }
 }
 

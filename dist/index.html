@@ -42,7 +42,7 @@
         <button id="roles" class="topbar-btn topbar-secondary-btn">职责速查</button><button class="topbar-btn topbar-secondary-btn" id="guide">帮助与示例</button><button id="btn-notifs" class="topbar-btn" aria-label="查看本人待办通知">
           待办通知 <span id="notif-badge" class="badge badge-danger">0</span>
         </button>
-        <button id="btn-ai-toggle" class="topbar-btn topbar-btn-ai" aria-label="打开或收起 AI 助手侧栏">
+        <button id="btn-ai-toggle" class="topbar-btn topbar-btn-ai" aria-label="打开或收起 AI 助手侧栏" aria-expanded="false" aria-controls="ai-sidebar">
           ✦ AI 助手 <span id="ai-status-dot" class="status-dot dot-on"></span>
         </button>
         <button id="btn-demo-drawer" class="topbar-btn topbar-btn-subtle topbar-secondary-btn" aria-label="打开演示条件设置">
@@ -89,8 +89,20 @@
       <!-- Main Workspace -->
       <main id="main-content" class="main-content" role="main" tabindex="-1"></main>
 
-      <!-- Context-Aware P01/P12 AI Assistant Sidebar (A1-A6 + M4, collapsible, supports manual degradation) -->
-      <aside id="ai-sidebar" class="ai-sidebar hidden" role="complementary" aria-label="资产侧 AI 辅助助手">
+      <!-- Context-Aware P01/P12 AI Assistant Sidebar (A1-A6 + M4, collapsible, dockable & resizable, supports manual degradation) -->
+      <aside id="ai-sidebar" class="ai-sidebar hidden" role="complementary" aria-label="资产侧 AI 辅助助手" data-layout-mode="docked">
+        <div
+          id="ai-sidebar-resizer"
+          class="ai-sidebar-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="调整 AI 助手栏宽度"
+          aria-valuemin="320"
+          aria-valuemax="480"
+          aria-valuenow="360"
+          tabindex="0"
+          title="左右拖拽或按方向键调整宽度（320–480px），双击复位 360px"
+        ></div>
         <div class="ai-sidebar-header">
           <div>
             <strong>✦ 评测 AI 助手</strong>
