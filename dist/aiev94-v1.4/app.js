@@ -5083,6 +5083,7 @@
           <button type="button" class="btn btn-ai btn-sm" id="ai-act-draft-cases" style="flex:1;">✦ 起草用例候选</button>
           <button type="button" class="btn btn-secondary btn-sm" id="ai-act-plan-draft" style="flex:1;">✦ 资产准备草案</button>
         </div>
+        ${window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.renderAiBackfillCard(canW) : ""}
       ` : ""}
       <div class="copilot-chat-log" id="copilot-chat-log" aria-live="polite" data-copilot-ctx="${esc(copilotContextKey())}">
         ${chatLog.map((msg, mi) => `
@@ -5166,6 +5167,7 @@
         else if (act.id === "plan-draft") by("ai-act-plan-draft")?.click();
       };
     });
+    if (window.AI_EVAL_WAVE2_UX && canW) window.AI_EVAL_WAVE2_UX.bindAiBackfillEvents(selfServiceHost());
     const planBtn = document.getElementById("ai-act-plan-draft");
     if (planBtn) planBtn.onclick = () => {
       const obj = getObject(getActiveTaskObj()?.objectId);
@@ -5856,6 +5858,7 @@
           </div>
           <div class="form-field"><label for="mc-input">测试输入（选填，留空默认沿用标题）</label><input type="text" id="mc-input" value="${esc(draft.input)}" placeholder="输入问题、提示或待处理材料说明" /></div>
           <div class="form-field"><label for="mc-exp">${reqLabel("预期结果与判定依据",true)}</label><textarea id="mc-exp" aria-required="true" placeholder="写明什么结果算通过、什么情况算失败">${esc(draft.expected)}</textarea></div>
+          ${window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.renderMemberExecBindingSlot(draft, edit) : ""}
 
           ${draft.appType==="model" ? `
             <div class="fieldset-box">
@@ -8197,6 +8200,7 @@
                       <details class="ss-row-more">
                         <summary class="btn btn-secondary btn-sm">更多 ▾</summary>
                         <div class="ss-row-more-menu">
+                          <button type="button" class="btn btn-primary btn-sm" data-w2-inherit-ver="${esc(x.id)}" data-testid="btn-new-version-inherit">换包建新版（继承配置）</button>
                           <button type="button" class="btn btn-secondary btn-sm" data-verify-obj="${esc(x.id)}">接入诊断</button>
                           <button type="button" class="btn btn-secondary btn-sm" data-obj-versions="${esc(x.id)}">版本与停用（${(x.versions || []).length || 1}）</button>
                           ${button("新增版本","version"+x.id)}
@@ -14639,6 +14643,12 @@
       main.querySelectorAll("[data-v14-promote-ds]").forEach((b) => {
         b.onclick = () => toast("送审发布为正式版（PUBLISHED）须进入双人确认流程，不绕过双签门禁。");
       });
+      main.querySelectorAll("[data-w2-inherit-ver]").forEach((b) => {
+        b.onclick = () => {
+          const obj = getObject(b.getAttribute("data-w2-inherit-ver"));
+          if (window.AI_EVAL_WAVE2_UX) window.AI_EVAL_WAVE2_UX.openNewVersionModal(ssHost, obj);
+        };
+      });
       main.querySelectorAll("[data-ss-open-run]").forEach((b) => {
         b.onclick = () => {
           window.AI_EVAL_SELF_SERVICE.setActiveExploreRunId(b.getAttribute("data-ss-open-run"));
@@ -14802,7 +14812,7 @@
     });
     document.getElementById("chk-ai-enabled").addEventListener("change", (e) => { state.aiEnabled = e.target.checked; render(); toast(state.aiEnabled ? "已启用 资产 AI 辅助" : "已关闭 AI 辅助（手动降级模式）"); });
     document.getElementById("btn-demo-drawer").addEventListener("click", () => { renderDemoDrawer(); document.getElementById("demo-drawer").classList.remove("hidden"); });
-    document.getElementById("btn-reset-demo").addEventListener("click", () => { backup=null;materials.clear();closeModal();state = createInitialState(); if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset(); render(); toast("已恢复默认演示数据。"); });
+    document.getElementById("btn-reset-demo").addEventListener("click", () => { backup=null;materials.clear();closeModal();state = createInitialState(); if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset(); if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.reset(); render(); toast("已恢复默认演示数据。"); });
     document.getElementById("btn-nav-roadmap").addEventListener("click", () => { state.deepLinkError = null; state.topModule = "roadmap"; closeMobileSidebar(); render(); });
     document.querySelectorAll("[data-close]").forEach((el) => { el.addEventListener("click", () => { document.getElementById(el.dataset.close).classList.add("hidden"); }); });
     document.getElementById("modal-backdrop").addEventListener("click", closeModal);

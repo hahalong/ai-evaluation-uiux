@@ -63,8 +63,8 @@
     external_http_runner: {
       id: "external_http_runner",
       name: "外部协议执行器（Ripple）",
-      driver: "external_http_runner",
-      badge: "异步任务协议 · 零平台代码",
+      driver: "generic_http",
+      badge: "Wave 1 统一通用驱动 · external-http-executor/v2 · async_job",
       method: "POST",
       format: "application/json",
       slot: "payload.prompt = {{prompt}}",
@@ -125,6 +125,7 @@
       activeExploreRunId: null,
       expandedSampleSeq: null,
       expandedSampleTab: "text",
+      runDemoToolsOpen: false,
       exploreViewPersona: "OWNER", // OWNER | READONLY_VIEWER | UNAUTHORIZED
       planSourceQuery: "",
       opsForbiddenNotice: "",
@@ -212,7 +213,8 @@
             { seq: 2, prompt: "请将「服务 SLA 为 99.9%」改写为面向业务同事的一句通俗说明。", reply: "通俗来说，这项服务全年绝大多数时间保持稳定可用，平均每月不可用时长不超过约 43 分钟。", latencyMs: 1680, status: "SUCCESS", attemptNo: 1, httpStatus: 200, scorerSummary: "连通可用（HTTP 200 · SSE 16 帧）" },
             { seq: 3, prompt: "列出接口联调前最需要确认的 3 项基本信息。", reply: "联调前建议确认：1）白名单放行的目标地址与端口；2）请求体格式与问句槽位字段；3）鉴权凭据托管句柄与回复抽取路径。", latencyMs: 1910, status: "SUCCESS", attemptNo: 1, httpStatus: 200, scorerSummary: "连通可用（HTTP 200 · SSE 19 帧）" }
           ]
-        }
+        },
+        ...(window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.getWave2SeedRuns() : [])
       ]
     };
   }
@@ -433,12 +435,21 @@
                   <button type="button" class="btn btn-secondary btn-sm" id="ss-btn-transfer-proj">模拟移交正式项目</button>
                 </div>
               ` : ""}
+              ${c.templateId === "external_http_runner" ? `
+                <div class="w2-q1-banner" data-testid="q1-connect-shared-banner" style="margin:6px 0 8px;">
+                  <div>
+                    <strong>共享只读跑测模式（SHARED_SESSION · AIEV-440 V1.1.1）：</strong>
+                    逻辑资产键 <span class="mono">builtin-external-http-runner</span> 映射统一驱动 <span class="mono">generic_http</span>（<span class="mono">external-http-executor/v2</span>），不自动切包，执行前后双核 <span class="mono">GET /ripple/api/agent</span> 防漂移。
+                  </div>
+                </div>
+              ` : ""}
               ${c.tier === "FORMAL" ? `
                 <div class="alert alert-info" style="margin:8px 0 0;">
                   <div style="width:100%;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
                       <strong>正式认证准入材料（FORMAL 门禁零放宽）</strong>
                       <div class="tools" style="margin:0;">
+                        <button type="button" class="btn btn-secondary btn-sm" id="ss-btn-open-ux01-ver" data-testid="ux01-connect-open-new-ver">选包自动算哈希 / 继承建新版</button>
                         <button type="button" class="btn btn-secondary btn-sm" id="ss-btn-formal-check">校验正式准入</button>
                         <button type="button" class="btn btn-secondary btn-sm" id="btn-add-object">切换完整正式建档表单</button>
                       </div>
@@ -728,6 +739,16 @@
     on("ss-build-sha", "input", (e) => { ss.connect.buildSha256 = e.target.value; });
     on("ss-btn-copy-wl", "click", () => host.toast("已复制白名单申请信息，请发送给平台管理员（SECURITY_ADMIN）。"));
 
+    on("ss-btn-open-ux01-ver", "click", () => {
+      if (window.AI_EVAL_WAVE2_UX) {
+        window.AI_EVAL_WAVE2_UX.openNewVersionModal(host, {
+          id: "OBJ-CAR-01",
+          name: ss.connect.name,
+          swVersion: ss.connect.version,
+          access: "API"
+        }, { tier: ss.connect.tier });
+      }
+    });
     on("ss-btn-formal-check", "click", () => {
       if (!/^[0-9a-fA-F]{64}$/.test(ss.connect.buildSha256.trim())) {
         host.toast("409 FORMAL_ADMISSION_REQUIRED：自研对象须补齐 64 位 build_sha256 方可进入正式冻结。");
@@ -940,6 +961,9 @@
   // ==================== 2. P01 1-Minute Quick Dataset Centered Modal (#modal-root, NO Right Drawer!) ====================
 
   function openQuickDatasetModal(host, onCreated) {
+    if (window.AI_EVAL_WAVE2_UX && typeof window.AI_EVAL_WAVE2_UX.openFusedQuickDatasetModal === "function") {
+      return window.AI_EVAL_WAVE2_UX.openFusedQuickDatasetModal(host, onCreated);
+    }
     let tab = "paste";
     let dsName = `快速探索集 · ${nowTimeStr().slice(0, 5)}`;
     let pasteText = "请介绍你支持的3个核心业务场景。\n当遇到未知制度条款时，你会如何安全拒答？\n把技术报错 503 ACTION_OUTCOME_UNKNOWN 改写为业务人话。";
@@ -1410,7 +1434,7 @@
     `;
 
     const demoDrawer = `
-      <details class="advanced-box" id="ss-run-demo-tools" style="margin-top:10px;">
+      <details class="advanced-box" id="ss-run-demo-tools" ${ss.runDemoToolsOpen ? "open" : ""} style="margin-top:10px;">
         <summary>🧪 走查演练与视角模拟（502/503 同步暂停 / 急停 202 / AIEV-424 协看与 404）</summary>
         <div class="tools" style="margin:8px 0 0;align-items:center;">
           <label class="muted" for="ss-run-persona">视角模拟：</label>
@@ -1424,6 +1448,7 @@
             <button type="button" class="btn btn-secondary btn-sm" id="ss-sim-run-active">切回 RUNNING 活跃轮询</button>
           ` : ""}
         </div>
+        ${!isUnauth && window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.renderWave2RunDemoControls(run) : ""}
       </details>
     `;
 
@@ -1438,10 +1463,12 @@
       ? Math.max(1, Math.ceil(run.sampleTotal * 0.4))
       : run.records.length;
     const stages = ["已入队", "准备中", `调用被测对象 (${doneCount}/${run.sampleTotal})`, "脱敏落证", "评分中", "已完成"];
-    const visibleRecords = run.showAllRecords ? run.records : run.records.slice(0, 10);
+    const baseVisibleRecords = run.showAllRecords ? run.records : run.records.slice(0, 10);
+    const visibleRecords = window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.filterRunRecords(run, baseVisibleRecords) : baseVisibleRecords;
 
     return `
       ${headerToolbar}
+      ${window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.renderWave2RunTopBlocks(run, isReadOnly) : ""}
 
       ${run.terminalStatus === "CANCEL_REQUESTED" ? `
         <div class="alert alert-warning" id="ss-run-cancel-202">
@@ -1458,7 +1485,7 @@
           <div class="tools" style="margin:0;">
             ${!isReadOnly && run.terminalStatus === "RUNNING" ? `<button type="button" class="btn btn-danger-outline btn-sm" id="ss-btn-run-stop">立即急停</button>` : ""}
             ${!isReadOnly ? `<button type="button" class="btn btn-secondary btn-sm" id="ss-btn-run-toggle-share">${run.shareActive ? "撤销只读协看（验 403）" : "开启 AIEV-424 只读协看"}</button>` : ""}
-            ${!isReadOnly ? `<button type="button" class="btn btn-primary btn-sm" id="ss-btn-run-to-formal">转为正式评测配置</button>` : ""}
+            ${!isReadOnly ? `<button type="button" class="btn ${run.wave2 && run.wave2.execution_validity === "INVALID" ? "btn-secondary" : "btn-primary"} btn-sm" id="ss-btn-run-to-formal">转为正式评测配置</button>` : ""}
           </div>
         </div>
       `}
@@ -1489,18 +1516,22 @@
           </div>
           ${run.records.length > 10 ? `<button type="button" class="btn btn-secondary btn-sm" id="ss-btn-toggle-rows">${run.showAllRecords ? "收起至前 10 条" : `展开全部 ${run.records.length} 条`}</button>` : ""}
         </div>
+        ${window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.renderStateFilterBar(run) : ""}
         <div class="table-wrap">
           <table class="data-table">
             <thead><tr><th class="col-nowrap">#</th><th>输入问句</th><th>被测对象脱敏回复正文</th><th>耗时 / 终态</th><th>操作</th></tr></thead>
             <tbody>
               ${visibleRecords.map((rec) => {
                 const expanded = ss.expandedSampleSeq === rec.seq;
+                const badgeCell = run.wave2 && window.AI_EVAL_WAVE2_UX
+                  ? window.AI_EVAL_WAVE2_UX.renderRecordStateBadge(rec)
+                  : `<span class="badge badge-success">${esc(rec.status)} · ${rec.httpStatus}</span>`;
                 return `
                   <tr>
                     <td class="mono col-nowrap">${rec.seq}</td>
                     <td><strong>${esc(rec.prompt)}</strong></td>
                     <td>${esc(rec.reply)}</td>
-                    <td class="col-nowrap"><span class="badge badge-success">${esc(rec.status)} · ${rec.httpStatus}</span><div class="muted mono">${(rec.latencyMs / 1000).toFixed(2)}s · attempt ${rec.attemptNo}/1</div></td>
+                    <td class="col-nowrap">${badgeCell}<div class="muted mono">${(rec.latencyMs / 1000).toFixed(2)}s · attempt ${rec.attemptNo}/1</div></td>
                     <td class="col-actions col-nowrap">
                       <button type="button" class="btn btn-secondary btn-sm" data-ss-expand-seq="${rec.seq}">${expanded ? "收起证据 ▴" : "查看证据 ▾"}</button>
                     </td>
@@ -1508,7 +1539,9 @@
                   ${expanded ? `
                     <tr class="ss-inline-detail-row" id="ss-inline-evidence-row">
                       <td colspan="5">
-                        <div class="ss-inline-detail-box">
+                        ${run.wave2 && window.AI_EVAL_WAVE2_UX
+                          ? window.AI_EVAL_WAVE2_UX.renderFourTabEvidence(run, rec, ss.expandedSampleTab, isReadOnly)
+                          : `<div class="ss-inline-detail-box">
                           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                             <strong>样本 #${rec.seq} 受控证据摘要（主工作区行内展开 · 与右侧 AI 助手零冲突）</strong>
                             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1538,7 +1571,7 @@
                               `}
                             </div>
                           `}
-                        </div>
+                        </div>`}
                       </td>
                     </tr>
                   ` : ""}
@@ -1558,6 +1591,7 @@
     const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
 
     on("ss-btn-back-eval", "click", () => { ss.activeExploreRunId = null; host.render(); });
+    on("ss-run-demo-tools", "toggle", (e) => { ss.runDemoToolsOpen = e.target.open; });
     on("ss-run-persona", "change", (e) => { ss.exploreViewPersona = e.target.value; host.render(); });
     on("ss-btn-toggle-rows", "click", () => { run.showAllRecords = !run.showAllRecords; host.render(); });
     on("ss-btn-run-toggle-share", "click", () => {
@@ -1630,6 +1664,7 @@
         document.getElementById("m-ok").onclick = host.closeModal;
       });
     });
+    if (window.AI_EVAL_WAVE2_UX) window.AI_EVAL_WAVE2_UX.bindWave2RunEvents(run, host);
   }
 
   // ==================== 5. P15 Security Egress Strategy Sub-Tab (SECURITY_ADMIN / admin ONLY) ====================
@@ -1768,7 +1803,10 @@
   }
 
   window.AI_EVAL_SELF_SERVICE = {
-    reset() { ss = createModuleState(); },
+    reset() {
+      if (window.AI_EVAL_WAVE2_UX) window.AI_EVAL_WAVE2_UX.reset();
+      ss = createModuleState();
+    },
     isQuickConnectOpen() { return ss.objectQuickConnectOpen; },
     setQuickConnectOpen(v, tier) { ss.objectQuickConnectOpen = Boolean(v); if (tier) ss.connect.tier = tier; },
     getExploreRuns() { return ss.exploreRuns; },

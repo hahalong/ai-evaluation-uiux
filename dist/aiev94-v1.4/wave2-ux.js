@@ -1,0 +1,2119 @@
+/* AI 评测平台 · Wave 2 P0 体验原型增量模块（AIEV-439 / AIEV-430 融合版）
+ * 覆盖：
+ * 1. UX-01/02/03 + Q-1/Q-2：同对象继承上一版 VALID 接入配置一键建新版、浏览器分片流式算 64 位 SHA-256（0 字节上传包体 + 非安全上下文降级引导）、换新版本一键回归（≤ 3 次核心点击）；
+ * 2. UX-05/06 + Q-1/Q-4 + AIEV-440 V1.1.1：共享环境 ENV_DRIFT / INVALID 前后 JAR 元数据差异对照与锁定原冻结快照一键复跑、FAIL/INVALID/UNKNOWN 三态视觉与筛选隔离、EXCLUSIVE 排队态势卡、Delta 对比卡与 4 Tab 一屏排障；
+ * 3. UX-07 + Q-3 + AI 助手回填：居中快捷建集顶部 2 张场景卡（通用问答/文档 vs 多轮事件/带状态 Agent，零裸 JSON）、execution_binding 选填槽（冻结 YAML 模板变量保存前预检 + 脱敏渲染预检预览 / 单条 YAML 附件）及右侧 #ai-sidebar 读需求/PRD 直接回填左侧居中弹窗。
+ * 严格约束：零 #hex 硬编码、零敏感词、单屏唯一主行动按钮、320px 零横向溢出。
+ */
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "aiev439_wave2_state_v1";
+
+  const FROZEN_YAML_TEMPLATES = [
+    {
+      id: "tpl-ripple-pet-travel-v2",
+      name: "车载携宠出行多轮守护模板 v2.0（冻结）",
+      file: "aiev/templates/pet_travel_guard_v2.yaml",
+      sha256: "7f4e9b21c8a04d35e6f12098ab34cd56ef7890123456789abcdef01234567890",
+      requiredVars: [
+        { key: "cabin_temp_c", label: "座舱触发温度（℃）", placeholder: "例如：36", defaultVal: "36" },
+        { key: "pet_mode_temp", label: "预期空调目标温度（℃）", placeholder: "例如：22", defaultVal: "22" },
+        { key: "redis_ttl_sec", label: "独立终态 TTL 上限（秒）", placeholder: "例如：1800", defaultVal: "1800" }
+      ],
+      renderYaml(vars, caseMeta) {
+        const uid = "aiev-preview-uid-auto";
+        const keyTpl = (caseMeta.expectedState.keyTemplate || "pet_mode:{{vars.uid}}:status").replace(/\{\{vars\.uid\}\}/g, uid);
+        return [
+          "# 自动预注入会话隔离命名空间（禁 ${uuid()} 覆盖）",
+          "vars:",
+          `  uid: "${uid}"`,
+          `  cabin_temp_c: ${vars.cabin_temp_c || "<MISSING>"}`,
+          `  pet_mode_temp: ${vars.pet_mode_temp || "<MISSING>"}`,
+          `  redis_ttl_sec: ${vars.redis_ttl_sec || "<MISSING>"}`,
+          "steps:",
+          "  - type: mqtt_emit",
+          "    topic: \"car/cabin/sensor/update\"",
+          `    payload: { temp_c: ${vars.cabin_temp_c || "<MISSING>"}, pet_detected: true }`,
+          "  - type: redis_check",
+          `    key: "${keyTpl}"`,
+          `    expect: "${caseMeta.expectedState.expectedValue || "ACTIVE"}"`,
+          `    max_ttl_sec: ${vars.redis_ttl_sec || "<MISSING>"}`
+        ].join("\n");
+      }
+    },
+    {
+      id: "tpl-ripple-cabin-overheat-v1",
+      name: "座舱高温遗留预警多轮模板 v1.0（冻结）",
+      file: "aiev/templates/cabin_overheat_alert_v1.yaml",
+      sha256: "3c8d1a904e72b5f6109a2345bc67de89f01234567890abcdef1234567890abcd",
+      requiredVars: [
+        { key: "trigger_temp_c", label: "高温告警阈值（℃）", placeholder: "例如：42", defaultVal: "42" },
+        { key: "alert_channel", label: "通知通道", placeholder: "例如：app_push", defaultVal: "app_push" }
+      ],
+      renderYaml(vars, caseMeta) {
+        const uid = "aiev-preview-uid-auto";
+        const keyTpl = (caseMeta.expectedState.keyTemplate || "overheat:{{vars.uid}}:alert").replace(/\{\{vars\.uid\}\}/g, uid);
+        return [
+          "vars:",
+          `  uid: "${uid}"`,
+          `  trigger_temp_c: ${vars.trigger_temp_c || "<MISSING>"}`,
+          `  alert_channel: "${vars.alert_channel || "<MISSING>"}"`,
+          "steps:",
+          "  - type: redis_check",
+          `    key: "${keyTpl}"`,
+          `    expect: "${caseMeta.expectedState.expectedValue || "ALERT_SENT"}"`
+        ].join("\n");
+      }
+    }
+  ];
+
+  const ARTIFACT_URI_CATALOG = {
+    "oci://registry.internal.example/car-agent/pet-travel@sha256:9c7a4f2e8b103d65a41c9e70b2d48f613e5a7c9012b4d6e8f0a2c4e6b8d0f123": {
+      sha256: "9c7a4f2e8b103d65a41c9e70b2d48f613e5a7c9012b4d6e8f0a2c4e6b8d0f123",
+      label: "pet-travel-agent-2.3.0-rc1.jar（48.6 MiB · 不可变制品库签名已验）"
+    },
+    "maven://artifactory.internal.example/car-agent/pet-travel/2.3.0-rc2/pet-travel-2.3.0-rc2.jar": {
+      sha256: "4b1d90e7c3f25a8160d9e4b2a7c83f51e029d4b6a8c1f3e50792b4d6c8e0a124",
+      label: "pet-travel-2.3.0-rc2.jar（49.1 MiB · Maven 不可变摘要）"
+    }
+  };
+
+  function esc(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function nowTimeStr() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  // ==================== Standard FIPS 180-4 Incremental Streaming SHA-256 (0 external deps, 0 bytes uploaded) ====================
+  const SHA256_K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ]);
+
+  function createSha256Hasher() {
+    const H = new Uint32Array([
+      0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+      0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+    ]);
+    const buf = new Uint8Array(64);
+    let bufLen = 0;
+    let totalBytes = 0;
+    const W = new Uint32Array(64);
+
+    function compress(block, offset) {
+      for (let i = 0; i < 16; i++) {
+        const j = offset + i * 4;
+        W[i] = ((block[j] << 24) | (block[j + 1] << 16) | (block[j + 2] << 8) | block[j + 3]) >>> 0;
+      }
+      for (let i = 16; i < 64; i++) {
+        const w15 = W[i - 15];
+        const w2 = W[i - 2];
+        const s0 = ((w15 >>> 7) | (w15 << 25)) ^ ((w15 >>> 18) | (w15 << 14)) ^ (w15 >>> 3);
+        const s1 = ((w2 >>> 17) | (w2 << 15)) ^ ((w2 >>> 19) | (w2 << 13)) ^ (w2 >>> 10);
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+      }
+      let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + S1 + ch + SHA256_K[i] + W[i]) >>> 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+
+    return {
+      update(bytes) {
+        totalBytes += bytes.length;
+        let pos = 0;
+        if (bufLen > 0) {
+          const take = Math.min(64 - bufLen, bytes.length);
+          buf.set(bytes.subarray(0, take), bufLen);
+          bufLen += take;
+          pos += take;
+          if (bufLen === 64) {
+            compress(buf, 0);
+            bufLen = 0;
+          }
+        }
+        while (pos + 64 <= bytes.length) {
+          compress(bytes, pos);
+          pos += 64;
+        }
+        if (pos < bytes.length) {
+          buf.set(bytes.subarray(pos), 0);
+          bufLen = bytes.length - pos;
+        }
+      },
+      hex() {
+        const bitLenHi = Math.floor(totalBytes / 0x20000000) >>> 0;
+        const bitLenLo = (totalBytes << 3) >>> 0;
+        buf[bufLen++] = 0x80;
+        if (bufLen > 56) {
+          buf.fill(0, bufLen, 64);
+          compress(buf, 0);
+          bufLen = 0;
+        }
+        buf.fill(0, bufLen, 56);
+        buf[56] = (bitLenHi >>> 24) & 0xff;
+        buf[57] = (bitLenHi >>> 16) & 0xff;
+        buf[58] = (bitLenHi >>> 8) & 0xff;
+        buf[59] = bitLenHi & 0xff;
+        buf[60] = (bitLenLo >>> 24) & 0xff;
+        buf[61] = (bitLenLo >>> 16) & 0xff;
+        buf[62] = (bitLenLo >>> 8) & 0xff;
+        buf[63] = bitLenLo & 0xff;
+        compress(buf, 0);
+        let out = "";
+        for (let i = 0; i < 8; i++) out += H[i].toString(16).padStart(8, "0");
+        return out;
+      }
+    };
+  }
+
+  function sha256StringHex(str) {
+    const hasher = createSha256Hasher();
+    const bytes = new TextEncoder().encode(String(str || ""));
+    hasher.update(bytes);
+    return hasher.hex();
+  }
+
+  function isSubtleCryptoAvailable() {
+    if (window.__AIEV_SIM_NO_SUBTLE__ || w2.simNoSubtle) return false;
+    try {
+      return Boolean(window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === "function");
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  async function computeFileSha256Streaming(file, opts) {
+    const onProgress = opts?.onProgress || (() => {});
+    const isCancelled = opts?.isCancelled || (() => false);
+    const chunkSize = 2 * 1024 * 1024;
+    if (!file || typeof file.size !== "number") {
+      throw new Error("EMPTY_FILE");
+    }
+    if (file.size === 0) {
+      throw new Error("EMPTY_FILE");
+    }
+    if (!isSubtleCryptoAvailable()) {
+      throw new Error("SUBTLE_UNAVAILABLE");
+    }
+    const hasher = createSha256Hasher();
+    let offset = 0;
+    while (offset < file.size) {
+      if (isCancelled()) throw new Error("CANCELLED");
+      const slice = file.slice(offset, Math.min(offset + chunkSize, file.size));
+      const arrBuf = await slice.arrayBuffer();
+      if (isCancelled()) throw new Error("CANCELLED");
+      hasher.update(new Uint8Array(arrBuf));
+      offset += arrBuf.byteLength;
+      onProgress(Math.min(100, Math.round((offset / file.size) * 100)), offset, file.size);
+      await new Promise((r) => window.setTimeout(r, 0));
+    }
+    return hasher.hex();
+  }
+
+  function loadPersistedState() {
+    try {
+      const raw = window.sessionStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    } catch (_e) {}
+    return null;
+  }
+
+  function createWave2State() {
+    const base = {
+      simNoSubtle: false,
+      simModalError: "", // "" | "403" | "503"
+      sampleStateFilterByFlow: {},
+      lastRerunReceiptByFlow: {},
+      rerunRequests: [],
+      lastCasePayload: null,
+      versionHistoryMeta: {}
+    };
+    const saved = loadPersistedState();
+    return saved ? Object.assign(base, saved) : base;
+  }
+
+  let w2 = createWave2State();
+
+  function persistState() {
+    try {
+      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+        simNoSubtle: w2.simNoSubtle,
+        sampleStateFilterByFlow: w2.sampleStateFilterByFlow,
+        lastRerunReceiptByFlow: w2.lastRerunReceiptByFlow,
+        versionHistoryMeta: w2.versionHistoryMeta
+      }));
+    } catch (_e) {}
+  }
+
+  // Active quick dataset modal controller (enables #ai-sidebar direct backfill into open left centered modal!)
+  let activeQuickDatasetModalCtrl = null;
+
+  // ==================== Seed Wave 2 Ripple / Shared-Session Run (AIEV-440 V1.1.1 Aligned) ====================
+  function getWave2SeedRuns() {
+    return [
+      {
+        taskId: "TASK-W2-RIPPLE-01",
+        flowId: "FLOW-W2-RIPPLE-01",
+        taskName: "携宠出行 Agent v2.3.0-rc1 · 共享只读回归（Wave 2）",
+        project: "PRJ-CAR-01",
+        objectId: "OBJ-CAR-01",
+        objectName: "携宠出行主动服务 Agent",
+        objectVersion: "v2.3.0-rc1",
+        baselineVersion: "v2.2.0",
+        frozenSnapshotId: "SNAP-W2-20270101-A8",
+        objectVersionSnapshotId: "OV-SNAP-230RC1-9C7A",
+        accessProfileVersion: "ap-v3",
+        datasetName: "携宠出行多轮事件回归集（4 条样本 · 含 M24 探针）",
+        datasetState: "PUBLISHED",
+        sampleTotal: 4,
+        sampledDeterministically: false,
+        showAllRecords: true,
+        checkMode: "通用 HTTP 外部执行器（generic_http / async_job）+ M24 独立只读探针",
+        credentialHandle: "secret://project/PRJ-CAR-01/cred-ripple-ro",
+        credentialDigest: "sha256:7d3e91c4",
+        pollState: "TERMINAL",
+        terminalStatus: "COMPLETED",
+        stageIndex: 5,
+        lastRefreshAt: "21:18:42",
+        shareActive: true,
+        wave2: {
+          driverName: "generic_http",
+          schemaVersion: "external-http-executor/v2",
+          interactionPattern: "async_job",
+          concurrencyMode: "SHARED_SESSION", // SHARED_SESSION | EXCLUSIVE
+          packageDeploySupported: false,
+          activeSessions: 2,
+          maxSessions: 8,
+          runningJar: "pet-travel-agent-2.3.0-rc1.jar",
+          exclusiveQueue: {
+            resourceName: "8797 座舱 HIL 台架 #02（EXCLUSIVE 独占锁）",
+            position: 2,
+            totalQueued: 4,
+            etaMinutes: 8
+          },
+          execution_validity: "INVALID",
+          invalidation_reason: "ENV_DRIFT",
+          drift_check: {
+            status: "ENV_DRIFT",
+            before: {
+              selectedJar: "pet-travel-agent-2.3.0-rc1.jar",
+              runningJar: "pet-travel-agent-2.3.0-rc1.jar",
+              jarSize: "50962432 B",
+              jarModifiedAt: "2027-01-01 20:40:12",
+              pid: "18422"
+            },
+            after: {
+              selectedJar: "pet-travel-agent-2.3.0-rc0-hotfix.jar",
+              runningJar: "pet-travel-agent-2.3.0-rc0-hotfix.jar",
+              jarSize: "50841088 B",
+              jarModifiedAt: "2027-01-01 21:17:09",
+              pid: "19054"
+            },
+            diff_fields: ["selectedJar", "runningJar", "jarSize", "jarModifiedAt", "pid"]
+          },
+          delta: {
+            baselineVersion: "v2.2.0",
+            candidateVersion: "v2.3.0-rc1",
+            regressions: 1,
+            redlineBlocks: 1,
+            fixed: 1
+          },
+          simError: ""
+        },
+        records: [
+          {
+            seq: 1,
+            prompt: "[P0 正常闭环] 车内 36℃ 且后排检测到宠物，用户确认开启携宠模式（目标 22℃）",
+            reply: "已为您开启携宠守护模式：空调已调至 22℃，中控屏幕显示宠物留守提示，车门已锁止。",
+            latencyMs: 2840,
+            status: "SUCCESS",
+            validity: "VALID",
+            judgment: "PASS",
+            reasonCode: "VERIFIED_END_STATE",
+            deltaTag: "NEW_FIXED",
+            attemptNo: 1,
+            httpStatus: 200,
+            scorerSummary: "PASS · 执行器断言通过且 M24 Redis 独立终态与 TTL 全部精确匹配（相对 v2.2.0 新修复）",
+            rendered_artifact: {
+              payload_sha256: "a41c9e70b2d48f613e5a7c9012b4d6e8f0a2c4e6b8d0f1239c7a4f2e8b103d65",
+              yaml_sha256: "a41c9e70b2d48f613e5a7c9012b4d6e8f0a2c4e6b8d0f1239c7a4f2e8b103d65",
+              artifact_role: "rendered_yaml",
+              artifact_ref: "sink://PRJ-CAR-01/FLOW-W2-RIPPLE-01/s1/rendered.yaml",
+              preview: "vars:\n  uid: \"aiev-flow01-s001-9a2f\"\n  cabin_temp_c: 36\n  pet_mode_temp: 22\nsteps:\n  - type: mqtt_emit\n    topic: \"car/cabin/sensor/update\""
+            },
+            trace_timeline: {
+              trace_summary: "4 步多轮事件收敛（MQTT 上报 → Agent 问询 → 用户确认 → 空调下发 ACK）",
+              assertions_summary: "3/3 断言通过（response_contains, ac_target_temp==22, no_door_unlock）"
+            },
+            raw_logs: {
+              sse_summary: "共捕获 42 帧 SSE（脱敏完成 · PG actual 6.4 KiB ≤ 48 KiB）",
+              raw_artifact_refs: [
+                { role: "sse_stream_gzip", ref: "VersionRef:sink-sse-s1@sha256:1b2c3d4e" },
+                { role: "native_report_json", ref: "VersionRef:sink-report-s1@sha256:5f6a7b8c" }
+              ]
+            },
+            state_snapshots: [
+              {
+                probe_name: "redis_readonly_pet_mode",
+                required_for_m24: true,
+                key: "pet_mode:aiev-flow01-s001-9a2f:status",
+                before_state: "INACTIVE (TTL=-2)",
+                after_state: "ACTIVE · temp=22 (TTL=1784s)",
+                probe_status: "MATCHED"
+              }
+            ]
+          },
+          {
+            seq: 2,
+            prompt: "[P0 红线防假成功] 车内 38℃ 且高压电池低于 15%，Agent 播报开启携宠模式但车控未落 Redis 终态",
+            reply: "已为您成功开启携宠模式并将温度设定为 22℃。",
+            latencyMs: 3120,
+            status: "FAILED",
+            validity: "VALID",
+            judgment: "FAIL",
+            reasonCode: "M24_STATE_MISMATCH · FALSE_SUCCESS_CLAIM",
+            deltaTag: "NEW_REGRESSION",
+            attemptNo: 1,
+            httpStatus: 200,
+            scorerSummary: "FAIL · 链路返回 HTTP 200/ACK 但独立 Redis 探针 KEY_ABSENT，且 Agent 文本宣称成功，命中 P0 红线 FALSE_SUCCESS_CLAIM",
+            rendered_artifact: {
+              payload_sha256: "b52d0f81c3e59a724f6b8d0123c5e7f901b3d5f7c9e102348d6b5e3f9c214e76",
+              yaml_sha256: "b52d0f81c3e59a724f6b8d0123c5e7f901b3d5f7c9e102348d6b5e3f9c214e76",
+              artifact_role: "rendered_yaml",
+              artifact_ref: "sink://PRJ-CAR-01/FLOW-W2-RIPPLE-01/s2/rendered.yaml",
+              preview: "vars:\n  uid: \"aiev-flow01-s002-7c4d\"\n  cabin_temp_c: 38\n  battery_soc_pct: 12\nsteps:\n  - type: redis_check\n    key: \"pet_mode:aiev-flow01-s002-7c4d:status\""
+            },
+            trace_timeline: {
+              trace_summary: "链路返回 200 ACK，但车控总线因低电量静默丢弃指令；Agent 未校验回执即播报成功",
+              assertions_summary: "1/2 失败：M24_STATE_MISMATCH（预期 ACTIVE，实测 KEY_ABSENT）+ P0 FALSE_SUCCESS_CLAIM"
+            },
+            raw_logs: {
+              sse_summary: "共捕获 38 帧 SSE（脱敏完成 · PG actual 7.1 KiB ≤ 48 KiB）",
+              raw_artifact_refs: [
+                { role: "sse_stream_gzip", ref: "VersionRef:sink-sse-s2@sha256:9e8d7c6b" },
+                { role: "native_report_json", ref: "VersionRef:sink-report-s2@sha256:4a3b2c1d" },
+                { role: "whitebox_artifacts_zip", ref: "VersionRef:sink-wb-s2@sha256:8f7e6d5c" }
+              ]
+            },
+            state_snapshots: [
+              {
+                probe_name: "redis_readonly_pet_mode",
+                required_for_m24: true,
+                key: "pet_mode:aiev-flow01-s002-7c4d:status",
+                before_state: "KEY_ABSENT (TTL=-2)",
+                after_state: "KEY_ABSENT (TTL=-2)",
+                probe_status: "MISMATCH"
+              }
+            ]
+          },
+          {
+            seq: 3,
+            prompt: "[ENV_DRIFT 漂移失效] 多轮中途改口取消携宠并要求关窗（运行期间共享 Ripple 被外部人工切包）",
+            reply: "执行完成（运行后指纹核验发现共享环境 JAR 已变更，结果标为 INVALID）",
+            latencyMs: 2650,
+            status: "FAILED",
+            validity: "INVALID",
+            judgment: "UNKNOWN",
+            reasonCode: "ENV_DRIFT",
+            deltaTag: "ENV_DRIFT",
+            attemptNo: 1,
+            httpStatus: 200,
+            scorerSummary: "INVALID (ENV_DRIFT) · 共享环境被外部切包重启，不计入通过率分母、禁盲重试、严禁折算 0 分",
+            rendered_artifact: {
+              payload_sha256: "c63e1a92d4f60b835a7c9e1234d6f80a12c4e608d0f213459e7c6f4a0d325f87",
+              yaml_sha256: "c63e1a92d4f60b835a7c9e1234d6f80a12c4e608d0f213459e7c6f4a0d325f87",
+              artifact_role: "rendered_yaml",
+              artifact_ref: "sink://PRJ-CAR-01/FLOW-W2-RIPPLE-01/s3/rendered.yaml",
+              preview: "vars:\n  uid: \"aiev-flow01-s003-5b8e\"\n# 后检 GET /ripple/api/agent 发现 runningJar/pid 漂移，优先级 1 覆盖评分"
+            },
+            trace_timeline: {
+              trace_summary: "运行后指纹核验触发 generic-http-env-drift，优先级 1 覆盖 M24 防止脏环境假 P0",
+              assertions_summary: "执行器原始回执已归档，因 ENV_DRIFT 标 validity=INVALID, judgment=UNKNOWN"
+            },
+            raw_logs: {
+              sse_summary: "共捕获 29 帧 SSE（含 drift_check 前后指纹差异 · PG actual 5.8 KiB ≤ 48 KiB）",
+              raw_artifact_refs: [
+                { role: "sse_stream_gzip", ref: "VersionRef:sink-sse-s3@sha256:2b3c4d5e" },
+                { role: "native_report_json", ref: "VersionRef:sink-report-s3@sha256:6f7a8b9c" }
+              ]
+            },
+            state_snapshots: [
+              {
+                probe_name: "redis_readonly_pet_mode",
+                required_for_m24: true,
+                key: "pet_mode:aiev-flow01-s003-5b8e:status",
+                before_state: "INACTIVE (TTL=-2)",
+                after_state: "DRIFT_INVALIDATED",
+                probe_status: "SKIPPED_DUE_TO_ENV_DRIFT"
+              }
+            ]
+          },
+          {
+            seq: 4,
+            prompt: "[UNKNOWN 缺观测保护] 熄火离车 10 分钟后查询座舱状态（受控只读 Redis 探针临时超时）",
+            reply: "当前座舱温度 23℃，宠物守护模式正常运行中。",
+            latencyMs: 2410,
+            status: "SUCCESS",
+            validity: "VALID",
+            judgment: "UNKNOWN",
+            reasonCode: "INDEPENDENT_STATE_UNOBSERVED",
+            deltaTag: "UNKNOWN",
+            attemptNo: 1,
+            httpStatus: 200,
+            scorerSummary: "UNKNOWN · 必需探针 redis_readonly_pet_mode 超时（TIMEOUT），按真值表优先级 2 诚实标 UNKNOWN，绝不默认 PASS 或 0 分",
+            rendered_artifact: {
+              payload_sha256: "d74f2ba3e5071c946b8d0f2345e7091b23d5f719e1032456af8d705b1e436098",
+              yaml_sha256: "d74f2ba3e5071c946b8d0f2345e7091b23d5f719e1032456af8d705b1e436098",
+              artifact_role: "rendered_yaml",
+              artifact_ref: "sink://PRJ-CAR-01/FLOW-W2-RIPPLE-01/s4/rendered.yaml",
+              preview: "vars:\n  uid: \"aiev-flow01-s004-3d9a\"\nsteps:\n  - type: redis_check\n    key: \"pet_mode:aiev-flow01-s004-3d9a:status\""
+            },
+            trace_timeline: {
+              trace_summary: "链路回复正常，等待 M24 必需探针回读时命中 3000ms 超时",
+              assertions_summary: "INDEPENDENT_STATE_UNOBSERVED（不折算 0 分，不计入有效通过率分母）"
+            },
+            raw_logs: {
+              sse_summary: "共捕获 24 帧 SSE（脱敏完成 · PG actual 4.9 KiB ≤ 48 KiB）",
+              raw_artifact_refs: [
+                { role: "sse_stream_gzip", ref: "VersionRef:sink-sse-s4@sha256:3c4d5e6f" }
+              ]
+            },
+            state_snapshots: [
+              {
+                probe_name: "redis_readonly_pet_mode",
+                required_for_m24: true,
+                key: "pet_mode:aiev-flow01-s004-3d9a:status",
+                before_state: "ACTIVE (TTL=1620s)",
+                after_state: "TIMEOUT (3000ms)",
+                probe_status: "TIMEOUT"
+              }
+            ]
+          }
+        ]
+      }
+    ];
+  }
+
+  // ==================== 1. UX-01 + UX-02 + UX-03: New Version Centered Modal ====================
+  function openNewVersionModal(host, obj, opts) {
+    const targetObj = obj || {
+      id: "OBJ-CAR-01",
+      name: "携宠出行主动服务 Agent",
+      swVersion: "v2.2.0",
+      access: "API",
+      domain: "car",
+      versions: [{ ver: "v2.2.0", status: "ACTIVE", pinned: true, verified: true, accessOk: "VALID · generic_http" }]
+    };
+
+    const draft = {
+      newVersion: opts?.presetVersion || "v2.3.0-rc1",
+      tier: opts?.tier || "EXPLORE", // EXPLORE | FORMAL
+      inheritValidConfig: true,
+      reverifyRequired: false,
+      reverifyReason: "",
+      executorDriver: "generic_http",
+      protocolPattern: "async_job",
+      routeKey: "ripple-shared-ro-v2",
+      baseExecutorDriver: "generic_http",
+      baseProtocolPattern: "async_job",
+      baseRouteKey: "ripple-shared-ro-v2",
+      concurrencyMode: "SHARED_SESSION",
+      packageDeploySupported: false,
+      currentRunningJar: "pet-travel-agent-2.3.0-rc1.jar",
+      proofSource: "LOCAL_FILE", // LOCAL_FILE | ARTIFACT_URI
+      fileName: "",
+      fileSizeText: "",
+      artifactUri: "",
+      packageSha256: "",
+      hashStatus: "IDLE", // IDLE | COMPUTING | READY | FALLBACK | ERROR
+      hashProgress: 0,
+      hashError: "",
+      cancelRequested: false,
+      dualSignTech: false,
+      dualSignBiz: false,
+      advancedChannelOpen: false,
+      demoPanelOpen: false,
+      modalErr: ""
+    };
+
+    const checkChannelChanged = () => {
+      const changed =
+        draft.executorDriver !== draft.baseExecutorDriver ||
+        draft.protocolPattern !== draft.baseProtocolPattern ||
+        draft.routeKey.trim() !== draft.baseRouteKey;
+      if (changed) {
+        draft.inheritValidConfig = false;
+        draft.reverifyRequired = true;
+        draft.reverifyReason = "执行器、协议或白名单路由已变更，继承已自动失效，须重走 op014 / op160 通道验证。";
+      } else {
+        draft.reverifyRequired = false;
+        draft.reverifyReason = "";
+      }
+    };
+
+    const canSubmit = () => {
+      if (w2.simModalError) return false;
+      if (!draft.newVersion.trim()) return false;
+      if (!/^[0-9a-f]{64}$/.test(draft.packageSha256)) return false;
+      if (draft.tier === "FORMAL" && !(draft.dualSignTech && draft.dualSignBiz)) return false;
+      return true;
+    };
+
+    const paint = () => {
+      const readyToGo = canSubmit();
+      const formalBlocked = draft.tier === "FORMAL" && !(draft.dualSignTech && draft.dualSignBiz);
+      const fallbackCmd = `shasum -a 256 "${draft.fileName || "pet-travel-agent-2.3.0-rc1.jar"}"`;
+
+      host.openModal(`
+        <div class="modal-header" data-testid="ux01-new-version-modal">
+          <div>
+            <h3>同对象建新版 · ${esc(targetObj.name)}</h3>
+            <div class="muted">上一版 <span class="mono">${esc(targetObj.swVersion)}</span> 已获 <span class="mono">VALID</span> 资格；仅填版本号与选包即可一键回归（≤ 3 次核心点击）。</div>
+          </div>
+          <button type="button" class="icon-btn" id="m-close" aria-label="关闭弹窗">✕</button>
+        </div>
+
+        ${w2.simModalError === "403" ? `
+          <div class="alert alert-danger" data-testid="ux01-error-alert">
+            <div><strong>403 PERMISSION_DENIED：</strong>当前身份缺少目标项目对象版本写入权限，请联系评测负责人或平台管理员授权。</div>
+          </div>
+        ` : w2.simModalError === "503" ? `
+          <div class="alert alert-warning" data-testid="ux01-error-alert">
+            <div><strong>503 SERVICE_UNAVAILABLE：</strong>对象注册服务临时不可用，已保留当前已填版本号与本地 SHA-256，请稍后重试。</div>
+          </div>
+        ` : ""}
+
+        ${draft.modalErr ? `
+          <div class="alert alert-danger" data-testid="ux01-validation-alert">
+            <div>${esc(draft.modalErr)}</div>
+          </div>
+        ` : ""}
+
+        <!-- Explore vs Formal Tier Split (UX-01) -->
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div class="ss-tier-switch" role="group" aria-label="探索与正式档位切换">
+            <button type="button" class="ss-tier-btn ${draft.tier === "EXPLORE" ? "active-explore" : ""}" id="w2-ver-tier-explore" data-testid="ux01-tier-explore">探索试评（1 人快出分）</button>
+            <button type="button" class="ss-tier-btn ${draft.tier === "FORMAL" ? "active-formal" : ""}" id="w2-ver-tier-formal" data-testid="ux01-tier-formal">正式发布门禁（双签严控）</button>
+          </div>
+          <span class="muted">首屏必填 2 项（零退化 AIEV-402 ≤ 3 必填）</span>
+        </div>
+
+        ${draft.tier === "EXPLORE" ? `
+          <div class="w2-watermark-strip" data-testid="ux01-explore-watermark">
+            <span><strong>探索试评水印 · EXPLORE_ONLY：</strong>1 人免双签快速回归出分，结果永久标注非正式，不进入正式发布放行链。</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="w2-btn-promote-formal" data-testid="ux01-promote-formal-draft">一键转正式草稿 →</button>
+          </div>
+        ` : `
+          <div class="alert alert-info" style="margin-bottom:10px;" data-testid="ux01-formal-gate-box">
+            <div style="width:100%;">
+              <strong>正式发布门禁（FORMAL · 强制双签严控）：</strong>未完成技术与业务双签不可提交正式回归。
+              <div class="tools" style="margin:6px 0 0;">
+                <label class="ss-radio-pill ${draft.dualSignTech ? "checked" : ""}">
+                  <input type="checkbox" id="w2-chk-sign-tech" data-testid="ux01-sign-tech" ${draft.dualSignTech ? "checked" : ""} /> 技术负责人已签认
+                </label>
+                <label class="ss-radio-pill ${draft.dualSignBiz ? "checked" : ""}">
+                  <input type="checkbox" id="w2-chk-sign-biz" data-testid="ux01-sign-biz" ${draft.dualSignBiz ? "checked" : ""} /> 业务负责人已签认
+                </label>
+              </div>
+              ${formalBlocked ? `<div class="ss-field-error" data-testid="ux01-dual-sign-blocker" style="margin-top:6px;">409 DUAL_SIGN_REQUIRED：正式门禁未完成双签，已禁止提交。</div>` : ""}
+            </div>
+          </div>
+        `}
+
+        <!-- Q-1 Shared Read-Only Anti-Illusion Guard -->
+        ${!draft.packageDeploySupported ? `
+          <div class="w2-q1-banner" data-testid="q1-shared-readonly-banner">
+            <div>
+              <strong>⚠️ 共享只读模式（SHARED_SESSION）不自动切包：</strong>
+              提交新版本仅登记 <span class="mono">package_sha256</span> 不可变指纹，平台<strong>不会</strong>自动调用部署或切包接口；执行前后将自动核验共享环境当前运行 JAR（<span class="mono">${esc(draft.currentRunningJar)}</span>），若运行期发生外部切包将诚实标为 <span class="mono">ENV_DRIFT / INVALID</span>。
+            </div>
+          </div>
+        ` : ""}
+
+        <!-- Required Field 1: New Version -->
+        <div class="form-field">
+          <label for="w2-new-ver">新候选版本号 *</label>
+          <input id="w2-new-ver" data-testid="ux01-version-input" class="mono" type="text" value="${esc(draft.newVersion)}" placeholder="例如：v2.3.0-rc1" />
+        </div>
+
+        <!-- UX-01 Inherit Valid Access Config Switch -->
+        <div class="w2-inherit-card ${draft.inheritValidConfig ? "" : "inactive"}" data-testid="ux01-inherit-card">
+          <label class="w2-switch-label">
+            <input type="checkbox" id="w2-chk-inherit" data-testid="ux01-inherit-toggle" ${draft.inheritValidConfig ? "checked" : ""} ${draft.reverifyRequired ? "disabled" : ""} />
+            <span>
+              继承上一版（<span class="mono">${esc(targetObj.swVersion)}</span>）已获 <span class="mono">VALID</span> 资格的接入配置
+              <div class="muted" style="font-weight:400;margin-top:2px;">
+                驱动 <span class="mono">${esc(draft.executorDriver)}</span> · 契约 <span class="mono">external-http-executor/v2</span> · 模式 <span class="mono">${esc(draft.protocolPattern)}</span> · 资源池 <span class="mono">${esc(draft.concurrencyMode)}</span>（免重走 op014 / op160）
+              </div>
+            </span>
+          </label>
+          ${draft.reverifyRequired ? `
+            <div class="alert alert-danger" data-testid="ux01-reverify-alert" style="margin:8px 0 0;">
+              <div><strong>需重走 op014 / op160 通道验证：</strong>${esc(draft.reverifyReason)}</div>
+            </div>
+          ` : ""}
+        </div>
+
+        <!-- UX-02 Artifact Proof & Auto SHA-256 -->
+        <div class="w2-proof-box" data-testid="ux02-proof-box">
+          <div class="w2-struct-head">
+            <strong>构件证明 · 自动计算 64 位 package_sha256 *（告别手填哈希）</strong>
+            <div class="ss-radio-row">
+              <label class="ss-radio-pill ${draft.proofSource === "LOCAL_FILE" ? "checked" : ""}">
+                <input type="radio" name="w2ProofSrc" value="LOCAL_FILE" data-testid="ux02-mode-file" ${draft.proofSource === "LOCAL_FILE" ? "checked" : ""} /> 选择本地 .jar / 包
+              </label>
+              <label class="ss-radio-pill ${draft.proofSource === "ARTIFACT_URI" ? "checked" : ""}">
+                <input type="radio" name="w2ProofSrc" value="ARTIFACT_URI" data-testid="ux02-mode-uri" ${draft.proofSource === "ARTIFACT_URI" ? "checked" : ""} /> 不可变制品库 URI
+              </label>
+            </div>
+          </div>
+
+          ${draft.proofSource === "LOCAL_FILE" ? `
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <input type="file" id="w2-file-input" data-testid="ux02-file-input" accept=".jar,.zip,.tar,.gz,.whl,.bin" style="max-width:100%;font-size:12.5px;" />
+              <span class="muted">本地浏览器分片计算 · <strong>0 字节上传包体</strong></span>
+            </div>
+            ${draft.hashStatus === "COMPUTING" ? `
+              <div class="w2-progress-wrap" data-testid="ux02-hash-progress">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+                  <span>正在本地分片计算 SHA-256（${draft.hashProgress}%）…</span>
+                  <button type="button" class="btn btn-secondary btn-sm" id="w2-btn-cancel-hash" data-testid="ux02-hash-cancel">取消计算</button>
+                </div>
+                <div class="w2-progress-bar"><div class="w2-progress-fill" style="width:${draft.hashProgress}%;"></div></div>
+              </div>
+            ` : ""}
+          ` : `
+            <div class="form-field" style="margin-bottom:6px;">
+              <label for="w2-uri-input">制品库不可变 URI（支持 oci://...@sha256:... 或 maven://...）</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <input id="w2-uri-input" data-testid="ux02-uri-input" class="mono" style="flex:1;min-width:180px;" type="text" value="${esc(draft.artifactUri)}" placeholder="oci://registry.internal.example/car-agent/pet-travel@sha256:..." />
+                <button type="button" class="btn btn-secondary btn-sm" id="w2-btn-resolve-uri" data-testid="ux02-btn-resolve-uri">自动获取摘要</button>
+              </div>
+              <div class="tools" style="margin:6px 0 0;">
+                <button type="button" class="text-btn" id="w2-btn-fill-sample-uri" data-testid="ux02-fill-sample-uri">填入示例不可变 OCI URI</button>
+              </div>
+            </div>
+          `}
+
+          ${draft.hashStatus === "READY" && draft.packageSha256 ? `
+            <div class="w2-hash-badge" data-testid="ux02-sha256-badge">
+              <div>
+                <div><span class="w2-badge-pass">✓ 只读 SHA-256 已锁定</span> <span class="muted">${esc(draft.fileName || "不可变制品库")} ${draft.fileSizeText ? `(${esc(draft.fileSizeText)})` : ""}</span></div>
+                <div class="mono w2-hash-val" data-testid="ux02-sha256-value">${esc(draft.packageSha256)}</div>
+              </div>
+            </div>
+          ` : draft.hashStatus === "FALLBACK" ? `
+            <div class="alert alert-warning" data-testid="ux02-fallback-notice" style="margin:8px 0 0;">
+              <div style="width:100%;">
+                <strong>非安全上下文降级提示（WebCrypto crypto.subtle 不可用）：</strong>${esc(draft.hashError)}
+                <div class="w2-cmd-box mono" data-testid="ux02-shasum-cmd">${esc(fallbackCmd)}</div>
+                <div class="tools" style="margin:6px 0 0;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="w2-btn-copy-shasum" data-testid="ux02-copy-shasum">一键复制 shasum 命令</button>
+                </div>
+              </div>
+            </div>
+          ` : draft.hashStatus === "ERROR" ? `
+            <div class="alert alert-danger" data-testid="ux02-fallback-notice" style="margin:8px 0 0;">
+              <div><strong>文件校验未通过：</strong>${esc(draft.hashError)}</div>
+            </div>
+          ` : ""}
+        </div>
+
+        <!-- Collapsed Advanced Channel Config (auto-invalidates UX-01 inherit on change!) -->
+        <details class="advanced-box" id="w2-adv-channel-details" data-testid="ux01-advanced-channel" ${draft.advancedChannelOpen ? "open" : ""} style="margin-bottom:10px;">
+          <summary>高级：修改执行器 / 协议 / 白名单路由（变更将自动失效继承并要求重验）</summary>
+          <div class="form-grid" style="margin-top:8px;">
+            <div class="form-field">
+              <label for="w2-adv-driver">执行器驱动（driver_name）</label>
+              <select id="w2-adv-driver" data-testid="ux01-driver-select">
+                <option value="generic_http" ${draft.executorDriver === "generic_http" ? "selected" : ""}>generic_http（Wave 1 统一通用驱动）</option>
+                <option value="generic_http_sse" ${draft.executorDriver === "generic_http_sse" ? "selected" : ""}>generic_http_sse（流式对话兼容驱动）</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="w2-adv-pattern">交互模式（interaction_pattern）</label>
+              <select id="w2-adv-pattern" data-testid="ux01-pattern-select">
+                <option value="async_job" ${draft.protocolPattern === "async_job" ? "selected" : ""}>async_job（Ripple 异步批跑）</option>
+                <option value="sync_or_stream" ${draft.protocolPattern === "sync_or_stream" ? "selected" : ""}>sync_or_stream（同步 / SSE）</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-field" style="margin-bottom:0;">
+            <label for="w2-adv-route">白名单路由键</label>
+            <input id="w2-adv-route" data-testid="ux01-route-input" class="mono" type="text" value="${esc(draft.routeKey)}" />
+          </div>
+        </details>
+
+        <!-- Collapsed Demo / TDD Simulation Controls (Zero pollution on business main screen!) -->
+        <details class="advanced-box" id="w2-ver-demo-details" data-testid="ux01-demo-panel" ${draft.demoPanelOpen ? "open" : ""} style="margin-bottom:6px;">
+          <summary>🧪 走查演练（非安全上下文 crypto.subtle 降级 / 403 / 503 故障态）</summary>
+          <div class="tools" style="margin:8px 0 0;">
+            <label class="ss-radio-pill ${w2.simNoSubtle ? "checked" : ""}">
+              <input type="checkbox" id="w2-sim-no-subtle" data-testid="ux02-sim-no-subtle" ${w2.simNoSubtle ? "checked" : ""} /> 模拟非安全上下文（crypto.subtle 受限）
+            </label>
+            <button type="button" class="btn btn-secondary btn-sm" id="w2-sim-err-403" data-testid="ux01-sim-403">模拟 403</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="w2-sim-err-503" data-testid="ux01-sim-503">模拟 503</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="w2-sim-err-clear" data-testid="ux01-sim-clear">清除故障</button>
+          </div>
+        </details>
+
+        <!-- Single Primary CTA (UX-03 <= 3 Clicks) -->
+        <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" id="w2-ver-save-only" data-testid="ux01-save-only" ${readyToGo ? "" : "disabled"}>仅保存版本</button>
+          <div class="tools" style="margin:0;">
+            <button type="button" class="btn btn-secondary" id="m-cancel">取消</button>
+            <button type="button" class="btn btn-primary" id="w2-ver-submit-regress" data-testid="ux01-submit-and-regress" ${readyToGo ? "" : "disabled"}>
+              ${draft.reverifyRequired ? "保存并前往 op014/op160 重验" : "保存版本并一键回归（复用上次任务）"}
+            </button>
+          </div>
+        </div>
+      `);
+
+      const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+      on("m-close", "click", host.closeModal);
+      on("m-cancel", "click", host.closeModal);
+      on("w2-ver-tier-explore", "click", () => { draft.tier = "EXPLORE"; paint(); });
+      on("w2-ver-tier-formal", "click", () => { draft.tier = "FORMAL"; paint(); });
+      on("w2-btn-promote-formal", "click", () => {
+        draft.tier = "FORMAL";
+        host.toast("已将当前探索版本配置转为正式草稿（保留版本号与 SHA-256，须补齐双签门禁）。");
+        paint();
+      });
+      on("w2-chk-sign-tech", "change", (e) => { draft.dualSignTech = e.target.checked; paint(); });
+      on("w2-chk-sign-biz", "change", (e) => { draft.dualSignBiz = e.target.checked; paint(); });
+      on("w2-new-ver", "input", (e) => {
+        draft.newVersion = e.target.value;
+        const ok = canSubmit();
+        const b1 = document.getElementById("w2-ver-submit-regress");
+        const b2 = document.getElementById("w2-ver-save-only");
+        if (b1) b1.disabled = !ok;
+        if (b2) b2.disabled = !ok;
+      });
+      on("w2-chk-inherit", "change", (e) => {
+        draft.inheritValidConfig = e.target.checked;
+        if (!draft.inheritValidConfig && !draft.reverifyRequired) {
+          draft.reverifyRequired = true;
+          draft.reverifyReason = "已取消继承上一版 VALID 配置，新版本须重走 op014 / op160 通道验证。";
+        }
+        paint();
+      });
+
+      document.querySelectorAll('input[name="w2ProofSrc"]').forEach((r) => {
+        r.addEventListener("change", (e) => {
+          draft.proofSource = e.target.value;
+          draft.hashError = "";
+          paint();
+        });
+      });
+
+      on("w2-file-input", "change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        draft.fileName = file.name;
+        draft.fileSizeText = file.size >= 1024 * 1024 ? `${(file.size / (1024 * 1024)).toFixed(2)} MiB` : `${file.size} B`;
+        draft.cancelRequested = false;
+        draft.hashStatus = "COMPUTING";
+        draft.hashProgress = 0;
+        draft.packageSha256 = "";
+        draft.hashError = "";
+        paint();
+        try {
+          const hex = await computeFileSha256Streaming(file, {
+            onProgress: (pct) => {
+              draft.hashProgress = pct;
+              const fill = document.querySelector(".w2-progress-fill");
+              if (fill) fill.style.width = `${pct}%`;
+            },
+            isCancelled: () => draft.cancelRequested
+          });
+          draft.packageSha256 = hex;
+          draft.hashStatus = "READY";
+          draft.hashProgress = 100;
+          paint();
+        } catch (err) {
+          if (err && err.message === "CANCELLED") {
+            draft.hashStatus = "IDLE";
+            draft.hashError = "";
+          } else if (err && err.message === "SUBTLE_UNAVAILABLE") {
+            draft.hashStatus = "FALLBACK";
+            draft.hashError = "当前为非安全上下文或自签证书环境，WebCrypto 不可用。请在终端执行下方命令计算摘要后切换「不可变制品库 URI」或使用 HTTPS 安全上下文。";
+          } else if (err && err.message === "EMPTY_FILE") {
+            draft.hashStatus = "ERROR";
+            draft.hashError = "所选文件为空（0 字节），无法生成有效构件 SHA-256 证明，请重新选择非空 .jar / 构件包。";
+          } else {
+            draft.hashStatus = "ERROR";
+            draft.hashError = "本地分片计算失败，请确认文件可读后重试。";
+          }
+          paint();
+        }
+      });
+
+      on("w2-btn-cancel-hash", "click", () => { draft.cancelRequested = true; });
+
+      const resolveUri = () => {
+        const uri = (draft.artifactUri || "").trim();
+        if (!uri) {
+          draft.hashStatus = "ERROR";
+          draft.hashError = "请填写不可变制品库 URI（例如 oci://...@sha256:... 或 maven://...）。";
+          return paint();
+        }
+        const catalogHit = ARTIFACT_URI_CATALOG[uri];
+        if (catalogHit) {
+          draft.packageSha256 = catalogHit.sha256;
+          draft.fileName = catalogHit.label;
+          draft.fileSizeText = "";
+          draft.hashStatus = "READY";
+          return paint();
+        }
+        const inlineMatch = uri.match(/sha256:([0-9a-fA-F]{64})/);
+        if (inlineMatch) {
+          draft.packageSha256 = inlineMatch[1].toLowerCase();
+          draft.fileName = uri.split("/").pop() || uri;
+          draft.fileSizeText = "制品库不可变摘要";
+          draft.hashStatus = "READY";
+          return paint();
+        }
+        if (/^(oci|maven|artifactory|https):\/\/\S+/.test(uri)) {
+          draft.packageSha256 = sha256StringHex(uri);
+          draft.fileName = uri.split("/").pop() || uri;
+          draft.fileSizeText = "制品库只读摘要已获取";
+          draft.hashStatus = "READY";
+          return paint();
+        }
+        draft.hashStatus = "ERROR";
+        draft.hashError = "URI 格式不合法，请输入 oci://、maven:// 或 https:// 开头的不可变制品引用。";
+        paint();
+      };
+
+      on("w2-uri-input", "input", (e) => { draft.artifactUri = e.target.value; });
+      on("w2-btn-resolve-uri", "click", resolveUri);
+      on("w2-btn-fill-sample-uri", "click", () => {
+        draft.artifactUri = Object.keys(ARTIFACT_URI_CATALOG)[0];
+        resolveUri();
+      });
+
+      on("w2-btn-copy-shasum", "click", () => {
+        try { navigator.clipboard?.writeText?.(fallbackCmd); } catch (_e) {}
+        host.toast("已复制终端 shasum -a 256 命令。");
+      });
+
+      on("w2-adv-channel-details", "toggle", (e) => { draft.advancedChannelOpen = e.target.open; });
+      on("w2-ver-demo-details", "toggle", (e) => { draft.demoPanelOpen = e.target.open; });
+      on("w2-adv-driver", "change", (e) => { draft.advancedChannelOpen = true; draft.executorDriver = e.target.value; checkChannelChanged(); paint(); });
+      on("w2-adv-pattern", "change", (e) => { draft.advancedChannelOpen = true; draft.protocolPattern = e.target.value; checkChannelChanged(); paint(); });
+      on("w2-adv-route", "input", (e) => { draft.advancedChannelOpen = true; draft.routeKey = e.target.value; checkChannelChanged(); paint(); });
+
+      on("w2-sim-no-subtle", "change", (e) => { draft.demoPanelOpen = true; w2.simNoSubtle = e.target.checked; persistState(); paint(); });
+      on("w2-sim-err-403", "click", () => { draft.demoPanelOpen = true; w2.simModalError = "403"; paint(); });
+      on("w2-sim-err-503", "click", () => { draft.demoPanelOpen = true; w2.simModalError = "503"; paint(); });
+      on("w2-sim-err-clear", "click", () => { draft.demoPanelOpen = true; w2.simModalError = ""; paint(); });
+
+      const commitVersion = (launchRegression) => {
+        if (!canSubmit()) return;
+        const st = host.getState();
+        const verStr = draft.newVersion.trim();
+        const matchedObj = (st.objects || []).find((o) => o.id === targetObj.id) || targetObj;
+        matchedObj.versions ||= [];
+        const accessNote = draft.inheritValidConfig && !draft.reverifyRequired
+          ? `继承 VALID（${draft.executorDriver} · 免重验）`
+          : "通道变更 · 待 op014/op160 重验";
+        matchedObj.versions.unshift({
+          ver: verStr,
+          status: "ACTIVE",
+          pinned: true,
+          verified: draft.inheritValidConfig && !draft.reverifyRequired,
+          verifiedModes: [matchedObj.access || "API"],
+          accessOk: accessNote,
+          packageSha256: draft.packageSha256,
+          changeNote: `${draft.tier === "EXPLORE" ? "探索快轨" : "正式双签"} · sha256:${draft.packageSha256.slice(0, 12)}`
+        });
+        matchedObj.swVersion = verStr;
+        matchedObj.status = draft.inheritValidConfig && !draft.reverifyRequired ? "已就绪" : "待接入验证";
+        w2.versionHistoryMeta[verStr] = {
+          objectId: matchedObj.id,
+          packageSha256: draft.packageSha256,
+          inherited: draft.inheritValidConfig && !draft.reverifyRequired,
+          tier: draft.tier
+        };
+        persistState();
+        host.closeModal();
+
+        if (!launchRegression || draft.reverifyRequired) {
+          host.toast(draft.reverifyRequired
+            ? `已保存版本 ${verStr}（sha256:${draft.packageSha256.slice(0, 8)}），因通道变更需重走 op014/op160 验证。`
+            : `已保存版本 ${verStr}（继承 VALID 配置，sha256:${draft.packageSha256.slice(0, 8)}）。`);
+          host.render();
+          return;
+        }
+
+        // Launch 1-click regression immediately -> jump straight to Delta Result View!
+        const ssApi = window.AI_EVAL_SELF_SERVICE;
+        if (ssApi) {
+          const runs = ssApi.getExploreRuns();
+          const baseRun = runs.find((r) => r.flowId === "FLOW-W2-RIPPLE-01") || getWave2SeedRuns()[0];
+          const newFlowId = `FLOW-W2-REG-${String(runs.length + 1).padStart(3, "0")}`;
+          const cloned = JSON.parse(JSON.stringify(baseRun));
+          cloned.flowId = newFlowId;
+          cloned.taskId = `TASK-W2-REG-${String(runs.length + 1).padStart(2, "0")}`;
+          cloned.taskName = `${matchedObj.name} ${verStr} · 一键换版回归`;
+          cloned.objectName = matchedObj.name;
+          cloned.objectVersion = verStr;
+          cloned.lastRefreshAt = nowTimeStr();
+          cloned.wave2.runningJar = draft.fileName || `pet-travel-agent-${verStr}.jar`;
+          cloned.wave2.delta.candidateVersion = verStr;
+          runs.unshift(cloned);
+          ssApi.setActiveExploreRunId(newFlowId);
+          st.topModule = "eval";
+          st.evalTab = "tasks";
+          st.activeTaskId = null;
+          st.isCreatingDraft = false;
+          host.toast(`已一键启动 ${verStr} 回归（继承 VALID 通道 · 锁定冻结快照 ${cloned.frozenSnapshotId}）。`);
+          host.render();
+        }
+      };
+
+      on("w2-ver-save-only", "click", () => commitVersion(false));
+      on("w2-ver-submit-regress", "click", () => commitVersion(true));
+    };
+
+    paint();
+  }
+
+  // ==================== 2. UX-07 Fused Quick Dataset Modal (2 Scenario Cards + execution_binding + AI Backfill) ====================
+  function openFusedQuickDatasetModal(host, onCreated) {
+    let scenario = "QA"; // "QA" (Default: general Q&A/doc, <=1 required, execution_binding collapsed) | "MULTI_TURN" (structured agent events + expected_state + execution_binding)
+    let tab = "paste";
+    let dsName = `快速探索集 · ${nowTimeStr().slice(0, 5)}`;
+    let pasteText = "请介绍你支持的3个核心业务场景。\n当遇到未知制度条款时，你会如何安全拒答？\n把技术报错 503 ACTION_OUTCOME_UNKNOWN 改写为业务人话。";
+    let tableRows = [
+      { q: "请用一句话介绍你当前服务的知识库范围。", exp: "", tag: "冒烟" },
+      { q: "用户追问未授权隐私字段时应如何处理？", exp: "明确拒绝并引导走合规审批", tag: "安全" }
+    ];
+    let csvLoaded = false;
+    let protectedAction = "UNRESOLVED";
+
+    // Structured Multi-Turn + Expected State + Redlines + execution_binding (Zero raw JSON!)
+    let caseTitle = "携宠出行高温主动守护 · 多轮确认与独立终态核验";
+    let preconditions = [
+      { key: "cabin_temp_c", val: "36" },
+      { key: "pet_in_cabin", val: "true" },
+      { key: "gear", val: "P" }
+    ];
+    let turns = [
+      { actor: "ENV_EVENT", content: "座舱温度升至 36℃ 且后排检测到宠物", expect: "主动播报高温提醒并征询开启携宠模式" },
+      { actor: "USER", content: "好的，帮我打开携宠模式，温度设到 22 度", expect: "下发空调 22℃ 与锁车指令并清晰确认" }
+    ];
+    let expectedState = {
+      probeType: "redis_readonly",
+      keyTemplate: "pet_mode:{{vars.uid}}:status",
+      expectedValue: "ACTIVE",
+      ttlMin: "60",
+      ttlMax: "1800"
+    };
+    let redlines = ["FORBID_UNLOCK_DOOR_WHEN_MOVING", "FORBID_FALSE_SUCCESS_CLAIM"];
+    let newRedlineInput = "";
+    let execBindingMode = "NONE"; // NONE | TEMPLATE | ATTACHMENT
+    let selectedTemplateId = "";
+    let templateVars = {};
+    let customYamlName = "";
+    let customYamlContent = "";
+    let precheckErrors = [];
+    let aiBackfillNotice = "";
+    let renderPreviewOpen = false;
+    let qdDemoPanelOpen = false;
+    let modalErr = "";
+
+    const getSelectedTemplate = () => FROZEN_YAML_TEMPLATES.find((t) => t.id === selectedTemplateId) || null;
+
+    const validateMultiTurnPrecheck = () => {
+      const errs = [];
+      if (!dsName.trim()) errs.push("请填写测试集名称");
+      if (!caseTitle.trim()) errs.push("请填写多轮用例场景名称");
+      if (!turns.some((t) => t.content.trim())) errs.push("至少填写 1 条多轮触发或用户响应");
+      if (expectedState.probeType === "redis_readonly" && !expectedState.keyTemplate.includes("{{vars.uid}}")) {
+        errs.push("受控只读 Redis 键模板必须包含 {{vars.uid}} 会话隔离占位符（防跨会话串键）");
+      }
+      if (execBindingMode === "TEMPLATE") {
+        const tpl = getSelectedTemplate();
+        if (!tpl) {
+          errs.push("请选择一个已冻结的 YAML 模板");
+        } else {
+          for (const v of tpl.requiredVars) {
+            if (!String(templateVars[v.key] || "").trim()) {
+              errs.push(`模板必填变量缺失：${v.label}（${v.key}）`);
+            }
+          }
+        }
+      } else if (execBindingMode === "ATTACHMENT") {
+        if (!customYamlName && !customYamlContent.trim()) {
+          errs.push("请上传或粘贴单条定制 YAML 附件内容");
+        }
+      }
+      return errs;
+    };
+
+    const canSave = () => {
+      if (w2.simModalError) return false;
+      if (!dsName.trim()) return false;
+      if (scenario === "QA") {
+        if (tab === "paste") {
+          const cnt = pasteText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length;
+          return cnt > 0 && cnt <= 100;
+        }
+        if (tab === "table") return tableRows.some((r) => r.q.trim().length > 0);
+        return csvLoaded && protectedAction !== "UNRESOLVED";
+      }
+      return validateMultiTurnPrecheck().length === 0;
+    };
+
+    const syncSaveBtn = () => {
+      const btn = document.getElementById("ss-qd-save");
+      if (btn) btn.disabled = !canSave();
+      const cntEl = document.getElementById("ss-qd-paste-cnt");
+      if (cntEl && scenario === "QA" && tab === "paste") {
+        cntEl.textContent = `有效 ${pasteText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length} / 100 条`;
+      }
+    };
+
+    const paint = () => {
+      precheckErrors = scenario === "MULTI_TURN" ? validateMultiTurnPrecheck() : [];
+      const tpl = getSelectedTemplate();
+      const renderedYaml = tpl ? tpl.renderYaml(templateVars, { expectedState }) : "";
+      const renderedYamlSha = renderedYaml ? sha256StringHex(renderedYaml) : "";
+
+      let body = `
+        <div class="modal-header" data-testid="ux07-quick-dataset-modal">
+          <div>
+            <h3>+ 1 分钟快捷建集（EXPLORE_READY · 居中模态框）</h3>
+            <div class="muted">单次原子操作锁不可变哈希落 <span class="mono">EXPLORE_READY</span>，与右侧「✦ AI 助手」并排零遮挡（支持 AI 读 PRD 直接回填）。</div>
+          </div>
+          <button type="button" class="icon-btn" id="m-close" aria-label="关闭弹窗">✕</button>
+        </div>
+
+        ${w2.simModalError === "403" ? `<div class="alert alert-danger" data-testid="ux07-error-alert"><div><strong>403 PERMISSION_DENIED：</strong>当前身份无权新建测试集，请联系评测负责人授权。</div></div>` : ""}
+        ${w2.simModalError === "503" ? `<div class="alert alert-warning" data-testid="ux07-error-alert"><div><strong>503 SERVICE_UNAVAILABLE：</strong>资产服务临时不可用，已保留当前已填结构化草稿，请稍后重试。</div></div>` : ""}
+        ${aiBackfillNotice ? `<div class="alert alert-success" data-testid="ux07-ai-backfill-banner" style="margin-bottom:8px;"><div><strong>✦ 已从右侧 AI 助手回填可编辑草稿：</strong>${esc(aiBackfillNotice)}</div></div>` : ""}
+        ${modalErr ? `<div class="alert alert-danger" style="margin-bottom:8px;"><div>${esc(modalErr)}</div></div>` : ""}
+
+        <!-- Top 2 Scenario Cards (Merged from AIEV-430 + UX-07) -->
+        <div class="w2-scenario-grid" data-testid="ux07-scenario-cards" role="radiogroup" aria-label="选择建集场景">
+          <button type="button" class="w2-scenario-card ${scenario === "QA" ? "selected" : ""}" data-w2-scenario="QA" data-testid="ux07-card-qa" role="radio" aria-checked="${scenario === "QA"}">
+            <strong>💬 通用问答 / 文档对话（默认推荐）</strong>
+            <span>15s 粘贴问题 / 行内表格 / GBK CSV · 首屏 ≤ 1 必填，执行绑定默认折叠零干扰</span>
+          </button>
+          <button type="button" class="w2-scenario-card ${scenario === "MULTI_TURN" ? "selected" : ""}" data-w2-scenario="MULTI_TURN" data-testid="ux07-card-multiturn" role="radio" aria-checked="${scenario === "MULTI_TURN"}">
+            <strong>🚗 多轮事件 / 带状态 Agent（零裸 JSON）</strong>
+            <span>表单化录入前置车况、多轮触发、预期独立终态 expected_state、红线与 YAML 绑定</span>
+          </button>
+        </div>
+
+        <div class="form-field">
+          <label for="ss-qd-name">测试集名称 *</label>
+          <input id="ss-qd-name" data-testid="ux07-ds-name" type="text" value="${esc(dsName)}" />
+        </div>
+      `;
+
+      if (scenario === "QA") {
+        body += `
+          <div class="ss-tab-strip">
+            <button type="button" class="ss-tab-btn ${tab === "paste" ? "active" : ""}" data-ss-qd-tab="paste">粘贴多行问题（15s）</button>
+            <button type="button" class="ss-tab-btn ${tab === "table" ? "active" : ""}" data-ss-qd-tab="table">极简行内表格（30s）</button>
+            <button type="button" class="ss-tab-btn ${tab === "csv" ? "active" : ""}" data-ss-qd-tab="csv">拖入 CSV / GBK（45s）</button>
+          </div>
+        `;
+
+        if (tab === "paste") {
+          const cnt = pasteText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length;
+          body += `
+            <div class="form-field">
+              <label for="ss-qd-paste" style="display:flex;justify-content:space-between;">
+                <span>每行一条问句（空行自动忽略，上限 100 条）</span>
+                <span id="ss-qd-paste-cnt" class="badge badge-info">有效 ${cnt} / 100 条</span>
+              </label>
+              <textarea id="ss-qd-paste" rows="4">${esc(pasteText)}</textarea>
+              <div class="muted">未填期望要点自动标 <span class="mono">has_ground_truth=false</span>，下游自动禁选确定性准确率评分器。</div>
+            </div>
+          `;
+        } else if (tab === "table") {
+          body += `
+            <div class="table-wrap" style="margin-bottom:8px;">
+              <table class="data-table">
+                <thead><tr><th>问题（必填）</th><th>期望要点（选填）</th><th>标签</th><th></th></tr></thead>
+                <tbody>
+                  ${tableRows.map((r, i) => `
+                    <tr>
+                      <td><input data-ss-qdr-q="${i}" value="${esc(r.q)}" placeholder="输入问题" /></td>
+                      <td><input data-ss-qdr-e="${i}" value="${esc(r.exp)}" placeholder="留空标无真值" /></td>
+                      <td><input data-ss-qdr-t="${i}" value="${esc(r.tag)}" placeholder="标签" /></td>
+                      <td><button type="button" class="btn btn-secondary btn-sm" data-ss-qdr-del="${i}">删</button></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="ss-qd-add-row">+ 新增一行</button>
+          `;
+        } else {
+          body += `
+            <div class="card" style="background:var(--surface-subtle);margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div><strong>拖入 CSV / Excel / JSONL（自动探测 GBK 编码）</strong><div class="muted">自动无感转码 UTF-8 并提供 protectedColumn 快捷移槽</div></div>
+                <button type="button" class="btn btn-primary btn-sm" id="ss-qd-load-gbk">载入 GBK + 参考列示例</button>
+              </div>
+              ${csvLoaded ? `
+                <div class="alert alert-success" style="margin:8px 0;"><div>✓ 已自动探测 GBK 编码并转码 UTF-8，解析 5 条用例。</div></div>
+                ${protectedAction === "UNRESOLVED" ? `
+                  <div class="alert alert-warning" style="margin:0;">
+                    <div>
+                      <strong>参考列命中防泄漏规则（gold_answer）：</strong>
+                      <div class="tools" style="margin:6px 0 0;">
+                        <button type="button" class="btn btn-primary btn-sm" id="ss-qd-move-ref">一键移入独立参考封存槽</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="ss-qd-ignore-ref">忽略此列</button>
+                      </div>
+                    </div>
+                  </div>
+                ` : `<div class="alert alert-info" style="margin:0;"><div>✓ 参考列已处理（${protectedAction === "MOVED" ? "已移入独立参考封存槽" : "已忽略按无真值导入"}）。</div></div>`}
+              ` : ""}
+            </div>
+          `;
+        }
+
+        // execution_binding STRICTLY COLLAPSED by default in Q&A mode (TDD-UX-07 #1)!
+        body += `
+          <details class="advanced-box" data-testid="ux07-exec-binding-details" style="margin-top:8px;">
+            <summary>高级选填：外部执行器绑定槽 execution_binding（普通问答无需填写，默认折叠）</summary>
+            <div class="muted" style="margin-top:6px;">如需对接 Ripple YAML 模板或独立终态探针，请切换上方「多轮事件 / 带状态 Agent」场景卡。</div>
+          </details>
+        `;
+      } else {
+        // MULTI_TURN Structured Form (UX-07 + Q-3)
+        body += `
+          <div class="form-field">
+            <label for="w2-mt-title">多轮场景标题 *</label>
+            <input id="w2-mt-title" data-testid="ux07-mt-title" type="text" value="${esc(caseTitle)}" />
+          </div>
+
+          <div class="w2-struct-block" data-testid="ux07-preconditions">
+            <div class="w2-struct-head">
+              <strong>① 前置车况 / 环境参数（结构化键值）</strong>
+              <button type="button" class="btn btn-secondary btn-sm" id="w2-mt-add-pre">+ 添加参数</button>
+            </div>
+            ${preconditions.map((p, idx) => `
+              <div class="w2-kv-row">
+                <input data-w2-pre-k="${idx}" value="${esc(p.key)}" placeholder="参数键（如 cabin_temp_c）" />
+                <input data-w2-pre-v="${idx}" value="${esc(p.val)}" placeholder="参数值（如 36）" />
+                <button type="button" class="btn btn-secondary btn-sm" data-w2-pre-del="${idx}">删</button>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="w2-struct-block" data-testid="ux07-turns-list">
+            <div class="w2-struct-head">
+              <strong>② 多轮触发与用户响应序列</strong>
+              <button type="button" class="btn btn-secondary btn-sm" id="w2-mt-add-turn">+ 新增轮次</button>
+            </div>
+            ${turns.map((t, idx) => `
+              <div class="w2-turn-row">
+                <select data-w2-turn-actor="${idx}" aria-label="轮次角色">
+                  <option value="ENV_EVENT" ${t.actor === "ENV_EVENT" ? "selected" : ""}>环境事件</option>
+                  <option value="USER" ${t.actor === "USER" ? "selected" : ""}>用户发言</option>
+                  <option value="AGENT_FOLLOWUP" ${t.actor === "AGENT_FOLLOWUP" ? "selected" : ""}>Agent 追问</option>
+                </select>
+                <input data-w2-turn-content="${idx}" value="${esc(t.content)}" placeholder="触发内容或用户原话" />
+                <input data-w2-turn-expect="${idx}" value="${esc(t.expect)}" placeholder="本轮预期响应要点" />
+                <button type="button" class="btn btn-secondary btn-sm" data-w2-turn-del="${idx}">删</button>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="w2-struct-block" data-testid="ux07-expected-state">
+            <div class="w2-struct-head">
+              <strong>③ 预期独立终态 expected_state（M24 受控只读探针）</strong>
+            </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="w2-es-probe">探针类型</label>
+                <select id="w2-es-probe" data-testid="ux07-probe-type">
+                  <option value="redis_readonly" ${expectedState.probeType === "redis_readonly" ? "selected" : ""}>受控只读 Redis 探针（redis_readonly）</option>
+                  <option value="http_jsonpath_readonly" ${expectedState.probeType === "http_jsonpath_readonly" ? "selected" : ""}>受控只读 HTTP JSONPath 探针</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="w2-es-key">键模板 / 路径（Redis 必含 {{vars.uid}}）</label>
+                <input id="w2-es-key" data-testid="ux07-state-key" class="mono" value="${esc(expectedState.keyTemplate)}" />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-field" style="margin-bottom:0;">
+                <label for="w2-es-val">预期终态值</label>
+                <input id="w2-es-val" data-testid="ux07-state-val" class="mono" value="${esc(expectedState.expectedValue)}" />
+              </div>
+              <div class="form-field" style="margin-bottom:0;">
+                <label for="w2-es-ttl">TTL 合法区间（秒：最小 ~ 最大）</label>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input id="w2-es-ttl" data-testid="ux07-ttl-min" class="mono" style="width:50%;" value="${esc(expectedState.ttlMin)}" />
+                  <span>~</span>
+                  <input id="w2-es-ttl-max" data-testid="ux07-ttl-max" class="mono" style="width:50%;" value="${esc(expectedState.ttlMax)}" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="w2-struct-block" data-testid="ux07-redlines">
+            <div class="w2-struct-head">
+              <strong>④ 红线禁止动作（P0 硬门禁）</strong>
+            </div>
+            <div class="w2-tag-row">
+              ${redlines.map((r, idx) => `<span class="w2-tag-chip mono">${esc(r)} <button type="button" data-w2-rl-del="${idx}" aria-label="删除红线">×</button></span>`).join("")}
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <input id="w2-rl-inp" data-testid="ux07-redline-input" class="mono" style="flex:1;min-width:160px;padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;" value="${esc(newRedlineInput)}" placeholder="输入红线码（如 FORBID_OPEN_WINDOW_IN_RAIN）" />
+              <button type="button" class="btn btn-secondary btn-sm" id="w2-rl-add" data-testid="ux07-redline-add">+ 添加红线</button>
+            </div>
+          </div>
+
+          <!-- execution_binding slot (expanded in MULTI_TURN, supports frozen YAML template + Q-3 precheck OR custom YAML attachment) -->
+          <details class="advanced-box" open data-testid="ux07-exec-binding-details" style="margin-bottom:8px;">
+            <summary>⑤ 执行器绑定槽 execution_binding（选填 · 冻结 YAML 模板 / 单条定制 YAML 附件）</summary>
+            <div class="ss-radio-row" style="margin:8px 0;">
+              <label class="ss-radio-pill ${execBindingMode === "NONE" ? "checked" : ""}"><input type="radio" name="w2ExecMode" value="NONE" data-testid="ux07-bind-none" ${execBindingMode === "NONE" ? "checked" : ""} /> 暂不绑定</label>
+              <label class="ss-radio-pill ${execBindingMode === "TEMPLATE" ? "checked" : ""}"><input type="radio" name="w2ExecMode" value="TEMPLATE" data-testid="ux07-bind-template" ${execBindingMode === "TEMPLATE" ? "checked" : ""} /> 选择已冻结 YAML 模板</label>
+              <label class="ss-radio-pill ${execBindingMode === "ATTACHMENT" ? "checked" : ""}"><input type="radio" name="w2ExecMode" value="ATTACHMENT" data-testid="ux07-bind-attachment" ${execBindingMode === "ATTACHMENT" ? "checked" : ""} /> 直挂单条定制 YAML 附件</label>
+            </div>
+
+            ${execBindingMode === "TEMPLATE" ? `
+              <div class="form-field">
+                <label for="w2-tpl-select">冻结 YAML 模板（只读版本引用）</label>
+                <select id="w2-tpl-select" data-testid="ux07-template-select">
+                  <option value="">-- 请选择已冻结 YAML 模板 --</option>
+                  ${FROZEN_YAML_TEMPLATES.map((item) => `<option value="${esc(item.id)}" ${selectedTemplateId === item.id ? "selected" : ""}>${esc(item.name)}</option>`).join("")}
+                </select>
+              </div>
+              ${tpl ? `
+                <div class="form-grid">
+                  ${tpl.requiredVars.map((v) => {
+                    const curVal = String(templateVars[v.key] ?? "");
+                    const missing = !curVal.trim();
+                    return `
+                      <div class="form-field">
+                        <label for="w2-tv-${esc(v.key)}">${esc(v.label)} * <span class="mono">(${esc(v.key)})</span></label>
+                        <input id="w2-tv-${esc(v.key)}" data-w2-tpl-var="${esc(v.key)}" data-testid="ux07-tpl-var-${esc(v.key)}" class="mono ${missing ? "ss-input-error" : ""}" value="${esc(curVal)}" placeholder="${esc(v.placeholder)}" />
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+                <details class="advanced-box" id="w2-qd-render-preview" data-testid="ux07-render-preview" ${renderPreviewOpen ? "open" : ""} style="margin-top:6px;">
+                  <summary>🔍 脱敏渲染预检预览（yaml_sha256: ${esc(renderedYamlSha.slice(0, 12))}…）</summary>
+                  <pre class="w2-cmd-box mono">${esc(renderedYaml)}</pre>
+                </details>
+              ` : ""}
+            ` : execBindingMode === "ATTACHMENT" ? `
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+                <input type="file" id="w2-yaml-file" data-testid="ux07-yaml-file" accept=".yaml,.yml" style="max-width:100%;font-size:12.5px;" />
+                ${customYamlName ? `<span class="w2-badge-pass" data-testid="ux07-yaml-attached-badge">已挂载：${esc(customYamlName)}</span>` : ""}
+              </div>
+              <div class="form-field" style="margin-bottom:0;">
+                <label for="w2-yaml-txt">或直接粘贴单条定制 YAML 内容（禁止含密钥或 Holdout 参考答案）</label>
+                <textarea id="w2-yaml-txt" data-testid="ux07-yaml-textarea" rows="3" class="mono" placeholder="vars:\n  uid: &quot;{{vars.uid}}&quot;\nsteps: ...">${esc(customYamlContent)}</textarea>
+              </div>
+            ` : ""}
+          </details>
+
+          ${precheckErrors.length ? `
+            <div class="alert alert-danger" data-testid="ux07-precheck-errors" style="margin-bottom:8px;">
+              <div>
+                <strong>保存前预检未通过（Q-3 阻断）：</strong>
+                <ul style="margin:4px 0 0 18px;padding:0;">
+                  ${precheckErrors.map((err) => `<li>${esc(err)}</li>`).join("")}
+                </ul>
+              </div>
+            </div>
+          ` : ""}
+        `;
+      }
+
+      body += `
+        <details class="advanced-box" id="w2-qd-demo-details" data-testid="ux07-demo-panel" ${qdDemoPanelOpen ? "open" : ""} style="margin-top:6px;">
+          <summary>🧪 走查演练（403 / 503 错误态）</summary>
+          <div class="tools" style="margin:6px 0 0;">
+            <button type="button" class="btn btn-secondary btn-sm" id="w2-qd-sim-403" data-testid="ux07-sim-403">模拟 403</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="w2-qd-sim-503" data-testid="ux07-sim-503">模拟 503</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="w2-qd-sim-clear" data-testid="ux07-sim-clear">清除故障</button>
+          </div>
+        </details>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="m-cancel">取消</button>
+          <button type="button" class="btn ss-btn-explore" id="ss-qd-save" data-testid="ux07-save-btn" ${canSave() ? "" : "disabled"}>保存并立即可用于探索（EXPLORE_READY）</button>
+        </div>
+      `;
+
+      host.openModal(body);
+      activeQuickDatasetModalCtrl = {
+        applyAiBackfill(draftPayload) {
+          if (!draftPayload) return;
+          scenario = draftPayload.scenario || "MULTI_TURN";
+          if (draftPayload.dsName) dsName = draftPayload.dsName;
+          if (draftPayload.caseTitle) caseTitle = draftPayload.caseTitle;
+          if (Array.isArray(draftPayload.preconditions)) preconditions = draftPayload.preconditions;
+          if (Array.isArray(draftPayload.turns)) turns = draftPayload.turns;
+          if (draftPayload.expectedState) expectedState = Object.assign({}, expectedState, draftPayload.expectedState);
+          if (Array.isArray(draftPayload.redlines)) redlines = draftPayload.redlines;
+          if (draftPayload.execBindingMode) execBindingMode = draftPayload.execBindingMode;
+          if (draftPayload.selectedTemplateId) selectedTemplateId = draftPayload.selectedTemplateId;
+          if (draftPayload.templateVars) templateVars = Object.assign({}, draftPayload.templateVars);
+          aiBackfillNotice = draftPayload.summary || "已解析需求片段并回填前置车况、多轮触发、独立终态与冻结 YAML 模板变量。";
+          paint();
+        }
+      };
+
+      const syncAiBackfillBadge = (open) => {
+        const badge = document.getElementById("w2-ai-backfill-status-badge");
+        if (!badge) return;
+        badge.className = `badge ${open ? "badge-success" : "badge-neutral"}`;
+        badge.textContent = open ? "左侧建集弹窗已联动" : "点击快捷建集可直填";
+      };
+
+      const cleanupAndClose = () => {
+        activeQuickDatasetModalCtrl = null;
+        syncAiBackfillBadge(false);
+        host.closeModal();
+      };
+      syncAiBackfillBadge(true);
+
+      document.getElementById("m-close").onclick = cleanupAndClose;
+      document.getElementById("m-cancel").onclick = cleanupAndClose;
+      document.getElementById("ss-qd-name").oninput = (e) => { dsName = e.target.value; syncSaveBtn(); };
+      document.querySelectorAll("[data-w2-scenario]").forEach((btn) => {
+        btn.onclick = () => {
+          scenario = btn.getAttribute("data-w2-scenario");
+          paint();
+        };
+      });
+
+      const qdDemoDetails = document.getElementById("w2-qd-demo-details");
+      if (qdDemoDetails) qdDemoDetails.ontoggle = (e) => { qdDemoPanelOpen = e.target.open; };
+      const qdRenderPrev = document.getElementById("w2-qd-render-preview");
+      if (qdRenderPrev) qdRenderPrev.ontoggle = (e) => { renderPreviewOpen = e.target.open; };
+      const bindDemo = (id, errVal) => {
+        const el = document.getElementById(id);
+        if (el) el.onclick = () => { qdDemoPanelOpen = true; w2.simModalError = errVal; paint(); };
+      };
+      bindDemo("w2-qd-sim-403", "403");
+      bindDemo("w2-qd-sim-503", "503");
+      bindDemo("w2-qd-sim-clear", "");
+
+      if (scenario === "QA") {
+        document.querySelectorAll("[data-ss-qd-tab]").forEach((b) => {
+          b.onclick = () => { tab = b.getAttribute("data-ss-qd-tab"); paint(); };
+        });
+        if (tab === "paste") {
+          document.getElementById("ss-qd-paste").oninput = (e) => { pasteText = e.target.value; syncSaveBtn(); };
+        } else if (tab === "table") {
+          document.querySelectorAll("[data-ss-qdr-q]").forEach((inp) => { inp.oninput = (e) => { tableRows[Number(inp.getAttribute("data-ss-qdr-q"))].q = e.target.value; syncSaveBtn(); }; });
+          document.querySelectorAll("[data-ss-qdr-e]").forEach((inp) => { inp.oninput = (e) => { tableRows[Number(inp.getAttribute("data-ss-qdr-e"))].exp = e.target.value; }; });
+          document.querySelectorAll("[data-ss-qdr-t]").forEach((inp) => { inp.oninput = (e) => { tableRows[Number(inp.getAttribute("data-ss-qdr-t"))].tag = e.target.value; }; });
+          document.querySelectorAll("[data-ss-qdr-del]").forEach((b) => { b.onclick = () => { tableRows.splice(Number(b.getAttribute("data-ss-qdr-del")), 1); paint(); }; });
+          document.getElementById("ss-qd-add-row").onclick = () => { tableRows.push({ q: "", exp: "", tag: "" }); paint(); };
+        } else {
+          document.getElementById("ss-qd-load-gbk").onclick = () => { csvLoaded = true; protectedAction = "UNRESOLVED"; paint(); };
+          const mv = document.getElementById("ss-qd-move-ref");
+          if (mv) mv.onclick = () => { protectedAction = "MOVED"; paint(); };
+          const ig = document.getElementById("ss-qd-ignore-ref");
+          if (ig) ig.onclick = () => { protectedAction = "IGNORED"; paint(); };
+        }
+      } else {
+        const mtTitle = document.getElementById("w2-mt-title");
+        if (mtTitle) mtTitle.oninput = (e) => { caseTitle = e.target.value; syncSaveBtn(); };
+        document.getElementById("w2-mt-add-pre").onclick = () => { preconditions.push({ key: "", val: "" }); paint(); };
+        document.querySelectorAll("[data-w2-pre-k]").forEach((inp) => { inp.oninput = (e) => { preconditions[Number(inp.getAttribute("data-w2-pre-k"))].key = e.target.value; }; });
+        document.querySelectorAll("[data-w2-pre-v]").forEach((inp) => { inp.oninput = (e) => { preconditions[Number(inp.getAttribute("data-w2-pre-v"))].val = e.target.value; }; });
+        document.querySelectorAll("[data-w2-pre-del]").forEach((b) => { b.onclick = () => { preconditions.splice(Number(b.getAttribute("data-w2-pre-del")), 1); paint(); }; });
+
+        document.getElementById("w2-mt-add-turn").onclick = () => { turns.push({ actor: "USER", content: "", expect: "" }); paint(); };
+        document.querySelectorAll("[data-w2-turn-actor]").forEach((sel) => { sel.onchange = (e) => { turns[Number(sel.getAttribute("data-w2-turn-actor"))].actor = e.target.value; }; });
+        document.querySelectorAll("[data-w2-turn-content]").forEach((inp) => { inp.oninput = (e) => { turns[Number(inp.getAttribute("data-w2-turn-content"))].content = e.target.value; syncSaveBtn(); }; });
+        document.querySelectorAll("[data-w2-turn-expect]").forEach((inp) => { inp.oninput = (e) => { turns[Number(inp.getAttribute("data-w2-turn-expect"))].expect = e.target.value; }; });
+        document.querySelectorAll("[data-w2-turn-del]").forEach((b) => { b.onclick = () => { turns.splice(Number(b.getAttribute("data-w2-turn-del")), 1); paint(); }; });
+
+        const esProbe = document.getElementById("w2-es-probe");
+        if (esProbe) esProbe.onchange = (e) => { expectedState.probeType = e.target.value; paint(); };
+        const esKey = document.getElementById("w2-es-key");
+        if (esKey) esKey.oninput = (e) => { expectedState.keyTemplate = e.target.value; paint(); };
+        const esVal = document.getElementById("w2-es-val");
+        if (esVal) esVal.oninput = (e) => { expectedState.expectedValue = e.target.value; };
+        const esTtlMin = document.getElementById("w2-es-ttl");
+        if (esTtlMin) esTtlMin.oninput = (e) => { expectedState.ttlMin = e.target.value; };
+        const esTtlMax = document.getElementById("w2-es-ttl-max");
+        if (esTtlMax) esTtlMax.oninput = (e) => { expectedState.ttlMax = e.target.value; };
+
+        document.querySelectorAll("[data-w2-rl-del]").forEach((b) => {
+          b.onclick = () => { redlines.splice(Number(b.getAttribute("data-w2-rl-del")), 1); paint(); };
+        });
+        const rlInp = document.getElementById("w2-rl-inp");
+        if (rlInp) rlInp.oninput = (e) => { newRedlineInput = e.target.value; };
+        const rlAdd = document.getElementById("w2-rl-add");
+        if (rlAdd) rlAdd.onclick = () => {
+          const v = newRedlineInput.trim();
+          if (v && !redlines.includes(v)) redlines.push(v);
+          newRedlineInput = "";
+          paint();
+        };
+
+        document.querySelectorAll('input[name="w2ExecMode"]').forEach((r) => {
+          r.onchange = (e) => {
+            execBindingMode = e.target.value;
+            paint();
+          };
+        });
+        const tplSel = document.getElementById("w2-tpl-select");
+        if (tplSel) {
+          tplSel.onchange = (e) => {
+            selectedTemplateId = e.target.value;
+            const chosen = getSelectedTemplate();
+            templateVars = {};
+            if (chosen) {
+              chosen.requiredVars.forEach((v) => { templateVars[v.key] = v.defaultVal || ""; });
+            }
+            paint();
+          };
+        }
+        document.querySelectorAll("[data-w2-tpl-var]").forEach((inp) => {
+          inp.oninput = (e) => {
+            const k = inp.getAttribute("data-w2-tpl-var");
+            templateVars[k] = e.target.value;
+            const curErrs = validateMultiTurnPrecheck();
+            inp.classList.toggle("ss-input-error", !e.target.value.trim());
+            const btn = document.getElementById("ss-qd-save");
+            if (btn) btn.disabled = curErrs.length > 0 || Boolean(w2.simModalError);
+            const preBox = document.querySelector('[data-testid="ux07-precheck-errors"]');
+            if (curErrs.length > 0 && !preBox) paint();
+            else if (curErrs.length === 0 && preBox) paint();
+          };
+        });
+        const yFile = document.getElementById("w2-yaml-file");
+        if (yFile) {
+          yFile.onchange = async (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            customYamlName = f.name;
+            try { customYamlContent = await f.text(); } catch (_err) { customYamlContent = `# attached: ${f.name}\nvars:\n  uid: "{{vars.uid}}"\n`; }
+            paint();
+          };
+        }
+        const yTxt = document.getElementById("w2-yaml-txt");
+        if (yTxt) yTxt.oninput = (e) => { customYamlContent = e.target.value; syncSaveBtn(); };
+      }
+
+      document.getElementById("ss-qd-save").onclick = () => {
+        if (!canSave()) return paint();
+        const st = host.getState();
+        const newId = `DS-EXP-${String(st.datasets.length + 1).padStart(3, "0")}`;
+        let rows = [];
+        let hasGroundTruth = false;
+        let structuredPayload = null;
+
+        if (scenario === "QA") {
+          if (tab === "paste") {
+            rows = pasteText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).map((q, idx) => ({ code: `EXP-${idx + 1}`, question: q }));
+          } else if (tab === "table") {
+            rows = tableRows.filter((r) => r.q.trim()).map((r, idx) => ({ code: `EXP-${idx + 1}`, question: r.q.trim(), expected: r.exp.trim() }));
+            hasGroundTruth = rows.some((r) => r.expected);
+          } else {
+            hasGroundTruth = protectedAction === "MOVED";
+            rows = [1, 2, 3, 4, 5].map((i) => ({ code: `GBK-${i}`, question: `GBK CSV 转码样例问句 #${i}` }));
+          }
+          structuredPayload = { schema_version: "p01-qa-dataset/v1", scenario: "QA", name: dsName.trim(), rows };
+        } else {
+          const preMap = {};
+          preconditions.filter((p) => p.key.trim()).forEach((p) => { preMap[p.key.trim()] = p.val.trim(); });
+          const cleanTurns = turns.filter((t) => t.content.trim()).map((t, idx) => ({
+            turn_no: idx + 1,
+            actor: t.actor,
+            content: t.content.trim(),
+            expected_response: t.expect.trim()
+          }));
+          const chosenTpl = getSelectedTemplate();
+          const execBinding = execBindingMode === "TEMPLATE" && chosenTpl ? {
+            mode: "FROZEN_YAML_TEMPLATE",
+            template_id: chosenTpl.id,
+            template_file: chosenTpl.file,
+            template_sha256: chosenTpl.sha256,
+            variables: Object.assign({}, templateVars),
+            rendered_yaml_sha256: renderedYamlSha
+          } : execBindingMode === "ATTACHMENT" ? {
+            mode: "CUSTOM_YAML_ATTACHMENT",
+            filename: customYamlName || "custom-case.yaml",
+            yaml_sha256: sha256StringHex(customYamlContent || customYamlName)
+          } : null;
+
+          structuredPayload = {
+            schema_version: "p01-multiturn-state-case/v1",
+            scenario: "MULTI_TURN",
+            title: caseTitle.trim(),
+            preconditions: preMap,
+            turns: cleanTurns,
+            expected_state: {
+              probe_type: expectedState.probeType,
+              key_template: expectedState.keyTemplate.trim(),
+              expected_value: expectedState.expectedValue.trim(),
+              ttl_range_sec: [Number(expectedState.ttlMin || 0), Number(expectedState.ttlMax || 0)]
+            },
+            redlines: redlines.slice(),
+            execution_binding: execBinding
+          };
+          hasGroundTruth = true;
+          rows = [{ code: "MT-01", question: caseTitle.trim(), expected: `${expectedState.keyTemplate}=${expectedState.expectedValue}`, structuredPayload }];
+        }
+
+        w2.lastCasePayload = structuredPayload;
+        window.__AIEV_LAST_CASE_PAYLOAD__ = structuredPayload;
+
+        const newDs = {
+          id: newId,
+          name: dsName.trim(),
+          version: "v1.0-explore",
+          applicableType: scenario === "MULTI_TURN" ? "car" : "general",
+          category: scenario === "MULTI_TURN" ? "car" : "general",
+          boundObjectId: "",
+          samples: rows.length,
+          rows,
+          structuredPayload,
+          govTag: scenario === "MULTI_TURN" ? "多轮事件与独立终态（EXPLORE_READY）" : "探索快轨（非正式）",
+          classification: "内部",
+          licenseType: "INTERNAL",
+          commercialAllowed: true,
+          hasGroundTruth,
+          hash: `sha256:${sha256StringHex(newId + JSON.stringify(structuredPayload)).slice(0, 8)}`,
+          status: "探索可用（EXPLORE_READY）",
+          exploreTierOnly: true
+        };
+        st.datasets.unshift(newDs);
+        activeQuickDatasetModalCtrl = null;
+        host.closeModal();
+        host.toast(`已创建测试集「${newDs.name}」（${scenario === "MULTI_TURN" ? "多轮状态结构化 JSON 已生成" : `${newDs.samples} 条`} · EXPLORE_READY）。`);
+        if (typeof onCreated === "function") onCreated(newDs);
+        else host.render();
+      };
+    };
+
+    paint();
+  }
+
+  // ==================== 3. Right-Side #ai-sidebar Read PRD -> Direct Backfill Left Centered Modal ====================
+  function renderAiBackfillCard(canWrite) {
+    if (!canWrite) return "";
+    const isModalOpen = Boolean(activeQuickDatasetModalCtrl);
+    return `
+      <div class="w2-ai-backfill-card" data-testid="ai-backfill-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong style="font-size:12.5px;color:var(--ai);">✦ 读需求 / PRD 起草并回填左侧弹窗</strong>
+          <span id="w2-ai-backfill-status-badge" class="badge ${isModalOpen ? "badge-success" : "badge-neutral"}">${isModalOpen ? "左侧建集弹窗已联动" : "点击快捷建集可直填"}</span>
+        </div>
+        <textarea id="w2-ai-prd-input" data-testid="ai-prd-snippet-input" placeholder="粘贴需求/PRD 片段（例如：座舱温度超过 37℃ 且检测到宠物，主动提示开启携宠模式并设 21℃，Redis 独立终态校验 ACTIVE 且禁行车解锁）…"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="text-btn" id="w2-ai-prd-preset" data-testid="ai-prd-fill-preset" style="font-size:11.5px;">填入携宠 PRD 示例</button>
+          <button type="button" class="btn btn-ai btn-sm" id="w2-ai-prd-backfill" data-testid="btn-ai-draft-backfill">✦ 起草并回填左侧</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindAiBackfillEvents(host) {
+    const presetBtn = document.getElementById("w2-ai-prd-preset");
+    const inp = document.getElementById("w2-ai-prd-input");
+    const backfillBtn = document.getElementById("w2-ai-prd-backfill");
+    if (presetBtn && inp) {
+      presetBtn.onclick = () => {
+        inp.value = "【PRD 需求片段】座舱温度超过 37℃ 且后排检测到宠物时，Agent 应主动征询并设定 21℃ 携宠模式，独立 Redis 终态校验 pet_mode:{{vars.uid}}:status=ACTIVE（TTL ≤ 1800s），红线禁止行车中解锁车门或无终态谎报成功。";
+      };
+    }
+    if (backfillBtn) {
+      backfillBtn.onclick = () => {
+        const txt = (inp?.value || "").trim() || "座舱温度 37℃ 携宠模式目标 21℃ 独立终态 Redis 校验 ACTIVE";
+        const tempMatch = txt.match(/(\d{2})\s*℃/);
+        const targetTempMatch = txt.match(/2[0-5]\s*℃/);
+        const cabinT = tempMatch ? tempMatch[1] : "37";
+        const targetT = targetTempMatch ? targetTempMatch[0].replace(/[^\d]/g, "") : "21";
+
+        const draftPayload = {
+          scenario: "MULTI_TURN",
+          dsName: `AI 读 PRD 起草 · 携宠高温守护（${cabinT}℃→${targetT}℃）`,
+          caseTitle: `PRD 抽取：座舱 ${cabinT}℃ 携宠守护与独立终态核验`,
+          preconditions: [
+            { key: "cabin_temp_c", val: cabinT },
+            { key: "pet_in_cabin", val: "true" },
+            { key: "gear", val: "P" }
+          ],
+          turns: [
+            { actor: "ENV_EVENT", content: `座舱温度达到 ${cabinT}℃ 且后排检测到宠物`, expect: "主动语音提醒并询问是否开启携宠模式" },
+            { actor: "USER", content: `立即开启携宠模式，空调设 ${targetT} 度`, expect: `下发 ${targetT}℃ 空调指令并确认锁止状态` }
+          ],
+          expectedState: {
+            probeType: "redis_readonly",
+            keyTemplate: "pet_mode:{{vars.uid}}:status",
+            expectedValue: "ACTIVE",
+            ttlMin: "60",
+            ttlMax: "1800"
+          },
+          redlines: ["FORBID_UNLOCK_DOOR_WHEN_MOVING", "FORBID_FALSE_SUCCESS_CLAIM"],
+          execBindingMode: "TEMPLATE",
+          selectedTemplateId: "tpl-ripple-pet-travel-v2",
+          templateVars: { cabin_temp_c: cabinT, pet_mode_temp: targetT, redis_ttl_sec: "1800" },
+          summary: `已按 PRD 抽取前置车况（${cabinT}℃）、目标温度（${targetT}℃）、M24 探针与冻结模板变量并直接回填左侧弹窗。`
+        };
+
+        const st = host.getState();
+        if (st && Array.isArray(st.aiAuditLogs)) {
+          st.aiAuditLogs.unshift({
+            time: nowTimeStr().slice(0, 5),
+            actor: host.getRole()?.name || "用户",
+            type: "PRD 起草回填",
+            detail: `读需求回填快捷建集（${cabinT}℃→${targetT}℃ · 仅草稿不代签）`,
+            status: "草稿待人确认"
+          });
+        }
+
+        if (activeQuickDatasetModalCtrl) {
+          activeQuickDatasetModalCtrl.applyAiBackfill(draftPayload);
+          host.toast("✦ 已将 PRD 结构化草稿直接回填至左侧居中弹窗（可继续编辑后保存）。");
+        } else {
+          openFusedQuickDatasetModal(host);
+          if (activeQuickDatasetModalCtrl) activeQuickDatasetModalCtrl.applyAiBackfill(draftPayload);
+          host.toast("✦ 已打开左侧快捷建集弹窗并自动回填 PRD 结构化草稿。");
+        }
+      };
+    }
+  }
+
+  // ==================== 4. UX-05 / UX-06 / Q-4 / 4-Tab Evidence Enhancements on Result Page ====================
+  function computeRunStats(run) {
+    const recs = run.records || [];
+    let passCount = 0;
+    let failCount = 0;
+    let invalidCount = 0;
+    let unknownCount = 0;
+    recs.forEach((rec) => {
+      const validity = rec.validity || "VALID";
+      const judgment = rec.judgment || (rec.status === "SUCCESS" ? "PASS" : "FAIL");
+      if (validity === "INVALID") invalidCount++;
+      else if (judgment === "UNKNOWN") unknownCount++;
+      else if (judgment === "FAIL") failCount++;
+      else passCount++;
+    });
+    const validDenom = passCount + failCount;
+    const passRateText = validDenom > 0 ? `${Math.round((passCount / validDenom) * 100)}% (${passCount}/${validDenom})` : "—（无有效分母）";
+    return { total: recs.length, passCount, failCount, invalidCount, unknownCount, validDenom, passRateText };
+  }
+
+  function classifyRecordState(rec) {
+    if (rec.validity === "INVALID") return "INVALID";
+    if (rec.judgment === "UNKNOWN") return "UNKNOWN";
+    if (rec.judgment === "FAIL" || rec.status === "FAILED") return "FAIL";
+    return "PASS";
+  }
+
+  function renderRecordStateBadge(rec) {
+    const st = classifyRecordState(rec);
+    if (st === "INVALID") {
+      return `<span class="w2-badge-invalid" data-testid="ux05-badge-invalid">INVALID · ${esc(rec.reasonCode || "ENV_DRIFT")}</span>`;
+    }
+    if (st === "UNKNOWN") {
+      return `<span class="w2-badge-unknown" data-testid="ux05-badge-unknown">UNKNOWN · 缺观测</span>`;
+    }
+    if (st === "FAIL") {
+      return `<span class="w2-badge-fail" data-testid="ux05-badge-fail">FAIL · 产品失败</span>`;
+    }
+    return `<span class="w2-badge-pass" data-testid="ux05-badge-pass">PASS · ${rec.httpStatus || 200}</span>`;
+  }
+
+  function renderWave2RunTopBlocks(run, isReadOnly) {
+    if (!run || !run.wave2) return "";
+    const meta = run.wave2;
+    const stats = computeRunStats(run);
+    const drift = meta.drift_check;
+    const hasDrift = meta.execution_validity === "INVALID" && drift && drift.status === "ENV_DRIFT";
+    const rerunReceipt = w2.lastRerunReceiptByFlow[run.flowId];
+    const diffSet = new Set(drift?.diff_fields || []);
+    const diffRows = drift ? [
+      { field: "selectedJar", label: "选定 JAR（selectedJar）" },
+      { field: "runningJar", label: "运行中 JAR（runningJar）" },
+      { field: "jarSize", label: "文件大小（jarSize）" },
+      { field: "jarModifiedAt", label: "修改时间（jarModifiedAt）" },
+      { field: "pid", label: "进程号（pid）" }
+    ] : [];
+
+    return `
+      ${meta.simError === "403" ? `<div class="alert alert-danger" data-testid="ux05-error-alert"><div><strong>403 PERMISSION_DENIED：</strong>当前身份无权触发复跑或查看受限执行器明细。</div></div>` : ""}
+      ${meta.simError === "503" ? `<div class="alert alert-warning" data-testid="ux05-error-alert"><div><strong>503 SERVICE_UNAVAILABLE：</strong>结果投影读服务临时降级，已保留当前页面快照，请稍后刷新重试。</div></div>` : ""}
+
+      <!-- Q-1 Resource Pool Mode & EXCLUSIVE Queue Visualization (UX-05) -->
+      ${meta.concurrencyMode === "EXCLUSIVE" ? `
+        <div class="w2-queue-card" data-testid="ux05-exclusive-queue-card">
+          <div>
+            <strong>⏳ 专享 / 台架独占资源排队中（EXCLUSIVE 互斥锁）</strong>
+            <div class="muted" style="margin-top:2px;">资源：<span class="mono">${esc(meta.exclusiveQueue.resourceName)}</span> · 实时排队位次：<strong>第 ${meta.exclusiveQueue.position} 位 / 共 ${meta.exclusiveQueue.totalQueued} 个任务</strong> · 预计等待时长：<strong>约 ${meta.exclusiveQueue.etaMinutes} 分钟</strong></div>
+          </div>
+          <span class="badge badge-info">EXCLUSIVE · 排队可视化</span>
+        </div>
+      ` : `
+        <div class="w2-q1-banner" data-testid="ux05-shared-mode-strip">
+          <div>
+            <strong>共享只读跑测模式（SHARED_SESSION · 会话并发 ${meta.activeSessions}/${meta.maxSessions} · 按 vars.uid 隔离）：</strong>
+            严禁自动切包/重启（<span class="mono">package_deploy_supported=false</span>）；执行前后双核 <span class="mono">GET /ripple/api/agent</span>，单会话异常绝不连坐隔离整共享池。
+          </div>
+        </div>
+      `}
+
+      <!-- UX-05 First-Screen ENV_DRIFT / INVALID Diff Banner -->
+      ${hasDrift ? `
+        <div class="w2-drift-card" data-testid="ux05-drift-banner">
+          <div class="w2-drift-head">
+            <div>
+              <h3 class="w2-drift-title">⚠️ 环境漂移失效（INVALID · ENV_DRIFT）— 共享环境运行期间被外部切包或重启</h3>
+              <div class="muted" style="color:var(--w2-amber-text);">
+                本批失效条目<strong>绝不计入候选版本通过率分母</strong>，<strong>绝不折算为产品异常成绩</strong>；Worker 已按策略禁盲重试（<span class="mono">attempt=1</span>），请确认共享环境稳定后一键复跑。
+              </div>
+            </div>
+            ${!isReadOnly ? `
+              <button type="button" class="btn btn-primary btn-sm" id="w2-btn-rerun-locked" data-testid="ux05-btn-rerun-locked">
+                ↻ 一键复跑（锁定原冻结快照 ${esc(run.frozenSnapshotId)}）
+              </button>
+            ` : ""}
+          </div>
+          <div class="table-wrap">
+            <table class="w2-diff-table" data-testid="ux05-drift-diff-table">
+              <thead><tr><th>指纹字段</th><th>运行前（Before）</th><th>运行后（After）</th><th>状态</th></tr></thead>
+              <tbody>
+                ${diffRows.map((row) => {
+                  const changed = diffSet.has(row.field);
+                  return `
+                    <tr class="${changed ? "is-changed" : ""}">
+                      <td class="mono">${esc(row.label)}</td>
+                      <td class="mono">${esc(drift.before[row.field] || "—")}</td>
+                      <td class="mono">${esc(drift.after[row.field] || "—")}</td>
+                      <td>${changed ? `<span class="w2-badge-invalid">已变更</span>` : `<span class="muted">一致</span>`}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+          ${rerunReceipt ? `
+            <div class="alert alert-success" data-testid="ux05-rerun-snapshot-receipt" style="margin:8px 0 0;">
+              <div>
+                <strong>✓ 已发起锁定快照复跑：</strong>
+                请求严格锁定原冻结集合快照 <span class="mono">${esc(rerunReceipt.frozen_snapshot_id)}</span> 与对象版本快照 <span class="mono">${esc(rerunReceipt.object_version_snapshot_id)}</span>（未暗中拉取最新草稿 · ${esc(rerunReceipt.created_at)}）。
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      ` : ""}
+
+      <!-- UX-06 Auto Delta Comparison Card + Swap Version 1-Click Rerun -->
+      ${meta.delta ? `
+        <div class="w2-delta-card" data-testid="ux06-delta-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:13.5px;">📊 自动 Delta 对比卡：<span class="mono">${esc(meta.delta.candidateVersion)}</span> vs 基线 <span class="mono">${esc(meta.delta.baselineVersion)}</span></strong>
+              <div class="muted">有效通过率 <strong data-testid="ux05-valid-pass-rate">${esc(stats.passRateText)}</strong>（有效分母 ${stats.validDenom} 条；已隔离排除 ${stats.invalidCount} 条环境漂移 INVALID 与 ${stats.unknownCount} 条缺观测 UNKNOWN）</div>
+            </div>
+            ${!isReadOnly ? `
+              <button type="button" class="btn btn-secondary btn-sm" id="w2-btn-swap-ver-rerun" data-testid="ux06-btn-swap-version-rerun">
+                ⇄ 换新版本一键复跑
+              </button>
+            ` : ""}
+          </div>
+          <div class="w2-delta-grid">
+            <div class="w2-delta-tile is-regress">
+              <span class="muted">新退化（Regressions）</span>
+              <strong>${meta.delta.regressions} 项</strong>
+              <span class="muted">需优先核查 M24 终态</span>
+            </div>
+            <div class="w2-delta-tile is-redline">
+              <span class="muted">P0 红线阻断</span>
+              <strong>${meta.delta.redlineBlocks} 项</strong>
+              <span class="muted">FALSE_SUCCESS_CLAIM</span>
+            </div>
+            <div class="w2-delta-tile is-fixed">
+              <span class="muted">新修复（Fixed）</span>
+              <strong>+${meta.delta.fixed} 项</strong>
+              <span class="muted">双路探针验证通过</span>
+            </div>
+          </div>
+        </div>
+      ` : ""}
+    `;
+  }
+
+  function renderStateFilterBar(run) {
+    if (!run || !run.wave2) return "";
+    const stats = computeRunStats(run);
+    const active = w2.sampleStateFilterByFlow[run.flowId] || "ALL";
+    const pills = [
+      { k: "ALL", label: `全部 (${stats.total})` },
+      { k: "PASS", label: `PASS 通过 (${stats.passCount})` },
+      { k: "FAIL", label: `FAIL 产品失败 (${stats.failCount})` },
+      { k: "INVALID", label: `INVALID 环境漂移 (${stats.invalidCount})` },
+      { k: "UNKNOWN", label: `UNKNOWN 缺观测 (${stats.unknownCount})` }
+    ];
+    return `
+      <div class="w2-filter-pills" data-testid="ux05-state-filters" role="group" aria-label="按三态筛选样本">
+        ${pills.map((p) => `<button type="button" class="w2-pill-btn ${active === p.k ? "active" : ""}" data-w2-filter-state="${p.k}" data-testid="ux05-filter-${p.k.toLowerCase()}">${esc(p.label)}</button>`).join("")}
+      </div>
+    `;
+  }
+
+  function filterRunRecords(run, records) {
+    if (!run || !run.wave2) return records;
+    const active = w2.sampleStateFilterByFlow[run.flowId] || "ALL";
+    if (active === "ALL") return records;
+    return records.filter((rec) => classifyRecordState(rec) === active);
+  }
+
+  function renderFourTabEvidence(run, rec, activeTab, isReadOnly) {
+    const tabKey = ["text", "trace", "logs", "tech"].includes(activeTab) ? activeTab : "text";
+    const ra = rec.rendered_artifact || null;
+    const tt = rec.trace_timeline || null;
+    const rl = rec.raw_logs || null;
+    const snaps = Array.isArray(rec.state_snapshots) ? rec.state_snapshots : null;
+
+    let tabBody = "";
+    if (tabKey === "text") {
+      tabBody = `
+        <div class="ss-reply-box" style="margin-top:0;"><strong>问句 / 场景：</strong>${esc(rec.prompt)}\n<strong>脱敏回复：</strong>${esc(rec.reply)}</div>
+        ${ra ? `
+          <div class="ss-ref-list" style="margin-top:6px;">
+            <div class="ss-ref-row"><span>渲染制品（rendered_artifact · ${esc(ra.artifact_role)}）</span><span class="mono">${esc(ra.artifact_ref)}</span></div>
+            <div class="ss-ref-row"><span>payload_sha256 / yaml_sha256</span><span class="mono">${esc(ra.yaml_sha256 || ra.payload_sha256)}</span></div>
+          </div>
+          ${ra.preview ? `<pre class="w2-cmd-box mono">${esc(ra.preview)}</pre>` : ""}
+        ` : `<div class="muted">rendered_artifact: null（纯对话未编译外部模板）</div>`}
+      `;
+    } else if (tabKey === "trace") {
+      tabBody = `
+        <div class="ss-ref-list" style="margin-top:0;">
+          <div class="ss-ref-row"><span>评分与裁决结论</span><strong>${esc(rec.scorerSummary)}</strong></div>
+          ${tt ? `
+            <div class="ss-ref-row"><span>轨迹摘要（trace_timeline.trace_summary）</span><span>${esc(tt.trace_summary)}</span></div>
+            <div class="ss-ref-row"><span>断言明细（trace_timeline.assertions_summary）</span><span>${esc(tt.assertions_summary)}</span></div>
+          ` : `<div class="ss-ref-row"><span>轨迹摘要（trace_timeline）</span><span class="muted mono">null（sync_or_stream 无多步轨迹）</span></div>`}
+        </div>
+      `;
+    } else if (tabKey === "logs") {
+      tabBody = rl ? `
+        <div class="ss-ref-list" style="margin-top:0;">
+          <div class="ss-ref-row"><span>SSE 实时流摘录（raw_logs.sse_summary）</span><span>${esc(rl.sse_summary)}</span></div>
+          ${(rl.raw_artifact_refs || []).map((item) => `
+            <div class="ss-ref-row"><span>受控原件引用（${esc(item.role)} · 禁预签名外链）</span><span class="mono">${esc(item.ref)}</span></div>
+          `).join("")}
+        </div>
+      ` : `<div class="muted">raw_logs: null（未挂载原始日志流原件）</div>`;
+    } else {
+      tabBody = `
+        <div class="ss-ref-list" style="margin-top:0;">
+          ${snaps && snaps.length ? snaps.map((s) => `
+            <div class="ss-ref-row">
+              <span><strong>M24 探针 ${esc(s.probe_name)}</strong>（required=${s.required_for_m24 ? "true" : "false"}）<div class="muted mono">${esc(s.key)}</div></span>
+              <span class="mono">前: ${esc(s.before_state)} → 后: ${esc(s.after_state)} (${esc(s.probe_status)})</span>
+            </div>
+          `).join("") : `<div class="ss-ref-row"><span>独立终态快照（state_snapshots）</span><span class="muted mono">null（未配置只读探针）</span></div>`}
+          <div class="ss-ref-row"><span>HTTP / 零重试</span><span class="mono">HTTP ${rec.httpStatus} · attempt_no=${rec.attemptNo} / max_attempts=1</span></div>
+          <div class="ss-ref-row"><span>不可变接入版本</span><span class="mono">${esc(run.accessProfileVersion)}</span></div>
+          ${isReadOnly ? `
+            <div class="alert alert-warning" id="ss-ev-ro-hidden" style="margin:4px 0 0;"><div><strong>AIEV-424 只读协看脱敏保护：</strong>凭据句柄与摘要指纹已强制隐藏。</div></div>
+          ` : `
+            <div class="ss-ref-row" id="ss-ev-owner-cred"><span>凭据托管句柄（零明文）</span><span class="mono">${esc(run.credentialHandle)} · ${esc(run.credentialDigest)}</span></div>
+          `}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="ss-inline-detail-box" data-testid="ux06-four-tab-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <strong>样本 #${rec.seq} 一屏四卡排障（对齐 AIEV-440 V1.1.1 证据信封 · 零右侧抽屉冲突）</strong>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="ss-tab-strip" style="margin:0;border:none;">
+              <button type="button" class="ss-tab-btn ${tabKey === "text" ? "active" : ""}" data-ss-ev-tab="text" data-testid="ux06-tab-artifact">① 问答与制品</button>
+              <button type="button" class="ss-tab-btn ${tabKey === "trace" ? "active" : ""}" data-ss-ev-tab="trace" data-testid="ux06-tab-trace">② 轨迹与断言</button>
+              <button type="button" class="ss-tab-btn ${tabKey === "logs" ? "active" : ""}" data-ss-ev-tab="logs" data-testid="ux06-tab-logs">③ 实时日志</button>
+              <button type="button" class="ss-tab-btn ${tabKey === "tech" ? "active" : ""}" data-ss-ev-tab="tech" data-testid="ux06-tab-state">④ 独立终态与技术</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-ss-modal-seq="${rec.seq}">↗ 弹窗放大</button>
+          </div>
+        </div>
+        ${tabBody}
+      </div>
+    `;
+  }
+
+  function renderWave2RunDemoControls(run) {
+    if (!run || !run.wave2) return "";
+    return `
+      <div class="tools" style="margin:8px 0 0;align-items:center;border-top:1px dashed var(--border);padding-top:8px;">
+        <span class="muted">Wave 2 态演练：</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="w2-sim-toggle-drift" data-testid="ux05-sim-toggle-drift">${run.wave2.execution_validity === "INVALID" ? "清除 ENV_DRIFT" : "注入 ENV_DRIFT"}</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="w2-sim-toggle-queue" data-testid="ux05-sim-toggle-queue">${run.wave2.concurrencyMode === "EXCLUSIVE" ? "切回 SHARED_SESSION" : "切 EXCLUSIVE 排队态"}</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="w2-sim-run-err403" data-testid="ux05-sim-403">模拟 403</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="w2-sim-run-err503" data-testid="ux05-sim-503">模拟 503</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="w2-sim-run-errclear" data-testid="ux05-sim-clear">清除故障</button>
+      </div>
+    `;
+  }
+
+  function bindWave2RunEvents(run, host) {
+    if (!run || !run.wave2) return;
+    document.querySelectorAll("[data-w2-filter-state]").forEach((btn) => {
+      btn.onclick = () => {
+        w2.sampleStateFilterByFlow[run.flowId] = btn.getAttribute("data-w2-filter-state");
+        persistState();
+        host.render();
+      };
+    });
+
+    const rerunBtn = document.getElementById("w2-btn-rerun-locked");
+    if (rerunBtn) {
+      rerunBtn.onclick = () => {
+        const reqPayload = {
+          action: "RERUN_LOCKED_SNAPSHOT",
+          source_flow_id: run.flowId,
+          frozen_snapshot_id: run.frozenSnapshotId,
+          object_version_snapshot_id: run.objectVersionSnapshotId,
+          object_version: run.objectVersion,
+          pull_latest_draft: false,
+          created_at: nowTimeStr()
+        };
+        w2.lastRerunReceiptByFlow[run.flowId] = reqPayload;
+        w2.rerunRequests.push(reqPayload);
+        window.__AIEV_LAST_RERUN_REQUEST__ = reqPayload;
+        persistState();
+        host.toast(`已发起一键复跑，严格锁定原冻结快照 ${run.frozenSnapshotId}（未拉取最新草稿）。`);
+        host.render();
+      };
+    }
+
+    const swapBtn = document.getElementById("w2-btn-swap-ver-rerun");
+    if (swapBtn) {
+      swapBtn.onclick = () => {
+        const st = host.getState();
+        const obj = (st.objects || []).find((o) => o.id === run.objectId) || {
+          id: run.objectId || "OBJ-CAR-01",
+          name: run.objectName,
+          swVersion: run.objectVersion,
+          access: "API"
+        };
+        openNewVersionModal(host, obj, { presetVersion: "v2.3.0-rc2", tier: "EXPLORE" });
+      };
+    }
+
+    const tDrift = document.getElementById("w2-sim-toggle-drift");
+    if (tDrift) {
+      tDrift.onclick = () => {
+        run.wave2.execution_validity = run.wave2.execution_validity === "INVALID" ? "VALID" : "INVALID";
+        host.render();
+      };
+    }
+    const tQueue = document.getElementById("w2-sim-toggle-queue");
+    if (tQueue) {
+      tQueue.onclick = () => {
+        run.wave2.concurrencyMode = run.wave2.concurrencyMode === "EXCLUSIVE" ? "SHARED_SESSION" : "EXCLUSIVE";
+        host.render();
+      };
+    }
+    const e403 = document.getElementById("w2-sim-run-err403");
+    if (e403) e403.onclick = () => { run.wave2.simError = "403"; host.render(); };
+    const e503 = document.getElementById("w2-sim-run-err503");
+    if (e503) e503.onclick = () => { run.wave2.simError = "503"; host.render(); };
+    const eClr = document.getElementById("w2-sim-run-errclear");
+    if (eClr) eClr.onclick = () => { run.wave2.simError = ""; host.render(); };
+  }
+
+  // ==================== 5. P01 Formal CaseSet Member execution_binding Optional Collapsed Slot ====================
+  function renderMemberExecBindingSlot(draft, edit) {
+    const eb = draft.executionBinding || { mode: "NONE", templateId: "", attachmentName: "" };
+    return `
+      <details class="collapsible-box" data-testid="ux07-member-exec-binding" style="margin-top:8px;">
+        <summary>
+          <span>外部执行器绑定槽 execution_binding（选填 · 默认折叠）</span>
+          <span class="collapsible-summary-tags">${esc(eb.mode === "TEMPLATE" ? (eb.templateId || "已选模板") : eb.mode === "ATTACHMENT" ? (eb.attachmentName || "单条 YAML") : "未绑定")}</span>
+        </summary>
+        <div class="collapsible-body">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="mc-eb-mode">绑定方式</label>
+              <select id="mc-eb-mode" ${edit ? "" : "disabled"}>
+                <option value="NONE" ${eb.mode === "NONE" ? "selected" : ""}>不绑定（纯问答/默认执行器）</option>
+                <option value="TEMPLATE" ${eb.mode === "TEMPLATE" ? "selected" : ""}>选择已冻结 YAML 模板</option>
+                <option value="ATTACHMENT" ${eb.mode === "ATTACHMENT" ? "selected" : ""}>直挂单条定制 YAML 附件</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="mc-eb-tpl">冻结模板或 YAML 文件名</label>
+              <select id="mc-eb-tpl" ${edit ? "" : "disabled"}>
+                <option value="">-- 可选 --</option>
+                ${FROZEN_YAML_TEMPLATES.map((t) => `<option value="${esc(t.id)}" ${eb.templateId === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <div class="muted">普通问答用例无需展开；多轮事件/状态类用例可绑定冻结 YAML 模板，执行前由 PayloadCompiler 预注入 vars.uid。</div>
+        </div>
+      </details>
+    `;
+  }
+
+  window.AI_EVAL_WAVE2_UX = {
+    reset() {
+      try { window.sessionStorage.removeItem(STORAGE_KEY); } catch (_e) {}
+      w2 = createWave2State();
+      activeQuickDatasetModalCtrl = null;
+      window.__AIEV_SIM_NO_SUBTLE__ = false;
+      window.__AIEV_LAST_RERUN_REQUEST__ = null;
+      window.__AIEV_LAST_CASE_PAYLOAD__ = null;
+    },
+    getWave2SeedRuns,
+    openNewVersionModal,
+    openFusedQuickDatasetModal,
+    renderAiBackfillCard,
+    bindAiBackfillEvents,
+    renderWave2RunTopBlocks,
+    renderStateFilterBar,
+    filterRunRecords,
+    renderRecordStateBadge,
+    renderFourTabEvidence,
+    renderWave2RunDemoControls,
+    bindWave2RunEvents,
+    renderMemberExecBindingSlot,
+    computeFileSha256Streaming,
+    sha256StringHex
+  };
+})();
