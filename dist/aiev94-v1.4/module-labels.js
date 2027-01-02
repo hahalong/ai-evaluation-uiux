@@ -85,7 +85,9 @@
     if (main.querySelector("#rm-mod")) return null; // Index controls have no business FR.
     if (main.querySelector("#btn-bi-next,#btn-bi-finish")) return describe("FR-P01-02", "P12");
     return target(main.querySelector(".step-item.active[data-goto-step],.active:is([data-human-sub],[data-runs-sub],[data-asset-sub],[data-admin-sub],[data-quality-sub])"))
-      || target(main.querySelector(".module-tab.active")) || describe("FR-P13-04", "P02");
+      || target(main.querySelector(".module-tab.active"))
+      || target(main.querySelector(".page-header"))
+      || describe("FR-P13-04", "P02");
   }
 
   function action(el, context) {
