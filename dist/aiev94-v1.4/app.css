@@ -1403,7 +1403,7 @@ fieldset { border:none; padding:0; margin:0; min-inline-size:0; }
 }
 .ds-sample-detail-box { display: flex; flex-direction: column; gap: 8px; }
 .ds-sample-kv {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 12px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 6px 12px;
   font-size: 12px;
 }
 .ds-sample-kv-item { padding: 6px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
@@ -1433,4 +1433,55 @@ fieldset { border:none; padding:0; margin:0; min-inline-size:0; }
 }
 .ds-empty-card {
   border: 1px dashed var(--border); background: var(--surface-subtle); color: var(--text-secondary);
+}
+
+/* AIEV-489: Unified read-only structured asset detail modal (8 regular asset kinds) */
+.asset-ro-stack {
+  display: flex; flex-direction: column; gap: 12px;
+}
+.asset-ro-block {
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 12px; background: var(--surface);
+}
+.asset-ro-block-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 8px;
+}
+.asset-ro-block-head h4 {
+  margin: 0; font-size: 13.5px; color: var(--text-primary);
+}
+.asset-ro-list {
+  margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px;
+}
+.asset-ro-compliance {
+  border: 1px solid #dbeafe; border-radius: var(--radius-sm);
+  padding: 10px 12px; background: #f8fafc; font-size: 12.5px;
+}
+.asset-ro-compliance-title {
+  font-weight: 600; color: var(--text-primary); margin-bottom: 6px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.asset-ro-ref-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: none; border: none; padding: 0; color: var(--primary);
+  font: inherit; font-weight: 600; cursor: pointer; text-align: left;
+  text-decoration: underline; text-underline-offset: 2px;
+}
+.asset-ro-ref-btn:hover { color: var(--primary-hover, #1d4ed8); }
+.asset-ro-prose {
+  margin: 0; font-size: 13px; color: var(--text-primary); line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.asset-ro-block .badge {
+  max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left;
+}
+@media (max-width: 480px) {
+  .ds-sample-kv { grid-template-columns: 1fr; }
+  .asset-ro-block, .ds-samples-section { padding: 8px; }
+  .ds-detail-meta { padding: 8px; }
+  .modal-card:has(.review-detail) { width: calc(100vw - 12px); max-width: calc(100vw - 12px); padding: 10px; }
+}
+@media (max-width: 360px) {
+  .brand-sub { max-width: 125px; }
+  .project-switcher-btn { max-width: 96px; padding: 4px 6px; }
 }
