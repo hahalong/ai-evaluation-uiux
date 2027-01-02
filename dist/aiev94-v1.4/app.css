@@ -1403,7 +1403,7 @@ fieldset { border:none; padding:0; margin:0; min-inline-size:0; }
 }
 .ds-sample-detail-box { display: flex; flex-direction: column; gap: 8px; }
 .ds-sample-kv {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 12px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 6px 12px;
   font-size: 12px;
 }
 .ds-sample-kv-item { padding: 6px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
@@ -1474,4 +1474,10 @@ fieldset { border:none; padding:0; margin:0; min-inline-size:0; }
 }
 .asset-ro-block .badge {
   max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left;
+}
+@media (max-width: 480px) {
+  .ds-sample-kv { grid-template-columns: 1fr; }
+  .asset-ro-block, .ds-samples-section { padding: 8px; }
+  .ds-detail-meta { padding: 8px; }
+  .modal-card:has(.review-detail) { width: calc(100vw - 12px); max-width: calc(100vw - 12px); padding: 10px; }
 }

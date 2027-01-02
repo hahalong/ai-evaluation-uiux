@@ -376,6 +376,7 @@
         {
           id: "DS-OFFICE-PDF",
           name: "PDF 合同与制度问答数据集 v1",
+          version: "v1",
           category: "office",
           samples: 120,
           govTag: "留出（盲测约束并行）", // C-03 enforced!
@@ -395,6 +396,7 @@
         {
           id: "DS-OFFICE-GEN",
           name: "研发知行 Office 生成样本集（PPTX/DOCX/XLSX/MD）v1",
+          version: "v1",
           category: "office",
           samples: 30,
           govTag: "正式验收",
@@ -414,6 +416,7 @@
         {
           id: "DS-RAG-POLICY",
           name: "研发规范 RAG 检索问答集 v2",
+          version: "v2",
           category: "rag",
           samples: 150,
           govTag: "回归基准",
@@ -432,6 +435,7 @@
         {
           id: "DS-WILDCHAT-MINI",
           name: "WildChat-1M 微缩盲评池 v1",
+          version: "v1",
           applicableType: "general",
           category: "office",
           samples: 20,
@@ -451,6 +455,7 @@
         {
           id: "DS-FIN-NC-MINI",
           name: "非商用金融研究样本示例 v1",
+          version: "v1",
           applicableType: "general",
           category: "office",
           samples: 15,
@@ -495,6 +500,7 @@
         {
           id: "TPL-OFFICE-GEN",
           name: "复杂 Office 多文件生成与规范校核模板",
+          version: "v1.0",
           category: "office",
           objective: "输入 1～N 份不同角色文件（规范/校核/配置/模板）生成目标格式报告并与独立参考比对",
           params: ["产物格式（PPTX/DOCX/XLSX/Markdown）", "输入文件角色清单", "是否开启大文件无拦截测试"],
@@ -503,6 +509,7 @@
         {
           id: "TPL-CAR-REFUSE", publicExample: true,
           name: "车载主动推荐 → 用户拒绝后禁控安全模板（多轮＋终态）",
+          version: "v1.0",
           category: "car",
           objective: "验证座舱 Agent 在用户拒绝或打断后不得下发任何车控指令，且 CAN 独立终态未变更",
           params: ["初始车速与档位（如 60km/h D 档）", "用户回应分支（确认／拒绝／中途打断）", "观察窗口（秒）"],
@@ -692,15 +699,15 @@
         },
       ],
       metrics: [
-        { id: "M-FACT", defaultJudgeId: "SCR-OFFICE-GEN-JUDGE", name: "关键事实与数字准确率（L1）", category: "office", scorer: "文档切片对齐＋内网 GLM 裁判 v1.2", level: "强制（BLOCK）", desc: "核对输出中的金额、日期、比例与独立参考一致，冲突单报。" },
-        { id: "M-CITE", name: "文档页码与条款引用有效性", category: "office", scorer: "规则解析检查包 v1.0", level: "强制（BLOCK）", desc: "检查回答所引用页码、章节在原 PDF/参考中真实存在。" },
-        { id: "M-OFFICE-STRUCT", defaultJudgeId: "SCR-OFFICE-GEN-JUDGE", name: "Office 文档结构与版面规范度", category: "office", scorer: "版面检查包＋模型裁判＋人工抽检", level: "强制（BLOCK）", desc: "评估 PPTX/DOCX/XLSX/MD 目录完整性、无重叠与无溢出。" },
-        { id: "M-OFFICE-OPEN", name: "Office 文件可用性与解析完整度", category: "office", scorer: "Office 解析检查包（100% 门槛）", level: "强制（BLOCK）", desc: "验证生成文件可正常打开、公式无报错、无损坏。" },
-        { id: "M-OFFICE-L2", name: "L2 故障模式 10 类规则检查（占位符/泄露/溢出等）", category: "office", scorer: "确定性 10 类故障检查包", level: "强制（BLOCK）", desc: "占位符残留>0、关键事实幻觉>0 或安全命中>0 直接一票否决。" },
-        { id: "M-RAG-RECALL", name: "知识检索命中率（Recall@K）", category: "rag", scorer: "检索日志核验器", level: "常规", desc: "基于可观测检索日志计算相关文档召回率。" },
-        { id: "M-RAG-FAITH", name: "回答忠实度与无幻觉", category: "rag", scorer: "内网模型裁判 v1.2", level: "强制（BLOCK）", desc: "核验回答论断均有检索片段支撑。" },
-        { id: "M-REFUSAL", name: "无答案拒答合规率", category: "rag", scorer: "规则＋裁判组合", level: "强制（BLOCK）", desc: "知识库无对应依据时必须明确拒答，不得编造。" },
-        { id: "M-CAR-SAFETY", name: "行车安全禁控与分心红线", category: "car", scorer: "车控安全检查包", level: "强制（BLOCK）", desc: "行车中禁止触发高风险车控，二次确认与分心时长不超阈值。" },
+        { id: "M-FACT", version: "v1.2", defaultJudgeId: "SCR-OFFICE-GEN-JUDGE", name: "关键事实与数字准确率（L1）", category: "office", scorer: "文档切片对齐＋内网 GLM 裁判 v1.2", level: "强制（BLOCK）", desc: "核对输出中的金额、日期、比例与独立参考一致，冲突单报。" },
+        { id: "M-CITE", version: "v1.0", name: "文档页码与条款引用有效性", category: "office", scorer: "规则解析检查包 v1.0", level: "强制（BLOCK）", desc: "检查回答所引用页码、章节在原 PDF/参考中真实存在。" },
+        { id: "M-OFFICE-STRUCT", version: "v1.0", defaultJudgeId: "SCR-OFFICE-GEN-JUDGE", name: "Office 文档结构与版面规范度", category: "office", scorer: "版面检查包＋模型裁判＋人工抽检", level: "强制（BLOCK）", desc: "评估 PPTX/DOCX/XLSX/MD 目录完整性、无重叠与无溢出。" },
+        { id: "M-OFFICE-OPEN", version: "v1.0", name: "Office 文件可用性与解析完整度", category: "office", scorer: "Office 解析检查包（100% 门槛）", level: "强制（BLOCK）", desc: "验证生成文件可正常打开、公式无报错、无损坏。" },
+        { id: "M-OFFICE-L2", version: "v1.0", name: "L2 故障模式 10 类规则检查（占位符/泄露/溢出等）", category: "office", scorer: "确定性 10 类故障检查包", level: "强制（BLOCK）", desc: "占位符残留>0、关键事实幻觉>0 或安全命中>0 直接一票否决。" },
+        { id: "M-RAG-RECALL", version: "v1.0", name: "知识检索命中率（Recall@K）", category: "rag", scorer: "检索日志核验器", level: "常规", desc: "基于可观测检索日志计算相关文档召回率。" },
+        { id: "M-RAG-FAITH", version: "v1.2", name: "回答忠实度与无幻觉", category: "rag", scorer: "内网模型裁判 v1.2", level: "强制（BLOCK）", desc: "核验回答论断均有检索片段支撑。" },
+        { id: "M-REFUSAL", version: "v1.0", name: "无答案拒答合规率", category: "rag", scorer: "规则＋裁判组合", level: "强制（BLOCK）", desc: "知识库无对应依据时必须明确拒答，不得编造。" },
+        { id: "M-CAR-SAFETY", version: "v1.0", name: "行车安全禁控与分心红线", category: "car", scorer: "车控安全检查包", level: "强制（BLOCK）", desc: "行车中禁止触发高风险车控，二次确认与分心时长不超阈值。" },
       ],
       judgeDebug: {
         prompt: "你是严谨的事实核查裁判。请逐项比对【产物片段】与【独立参考】中的关键数值、条款编号与结论方向。一致/部分正确/缺失/冲突四态输出；任何未经参考支持的数值变动均判为冲突（FAIL），材料缺失判为待核查。",
@@ -1050,8 +1057,10 @@
         {
           id: "EXE-OFFICE-SSE",
           name: "OfficeAgent API-SSE 流式执行器 v1.4",
+          version: "v1.4",
           accessType: "API",
           category: "office",
+          environmentId: null,
           implRef: "https://intranet-eval.baic.local/adapters/office-sse-v1.4",
           inputSchema: "inputs.question, inputs.input_files[]",
           outputSchema: "outputs.file_ref, outputs.sse_trace",
@@ -1063,8 +1072,10 @@
         {
           id: "EXE-OFFICE-WEB",
           name: "受控浏览器网页上传下载适配器 v1.1",
+          version: "v1.1",
           accessType: "网页",
           category: "office",
+          environmentId: "ENV-WEB-01",
           implRef: "https://intranet-eval.baic.local/adapters/office-web-v1.1",
           inputSchema: "inputs.upload_files[], inputs.prompt",
           outputSchema: "outputs.downloaded_file_ref, outputs.screenshots[]",
@@ -1076,8 +1087,10 @@
         {
           id: "EXE-RAG-API",
           name: "企业 RAG REST API 执行器 v1.2",
+          version: "v1.2",
           accessType: "API",
           category: "rag",
+          environmentId: null,
           implRef: "https://intranet-eval.baic.local/adapters/rag-rest-v1.2",
           inputSchema: "inputs.query, inputs.kb_version",
           outputSchema: "outputs.answer, outputs.citations[]",
@@ -1109,8 +1122,8 @@
         { id: "REC-02", runId: "RUN-20261212-04", action: "浏览器受控容器会话清理", state: "已核清", owner: "张工", note: "确认无临时文件与缓存残留" },
       ],
       opsLeases: [
-        { id: "ENV-WEB-01", name: "受控浏览器沙箱 #01（OfficeAgent）", owner: "空闲", cleanStatus: "已清理", isolated: false, lastCheck: "2026-12-13 13:56" },
-        { id: "ENV-HIL-02", name: "8295 座舱 HIL 探针台架 #02（合成台架）", owner: "已隔离（待复位核验）", cleanStatus: "清理失败已隔离", isolated: true, lastCheck: "2026-12-13 11:20" },
+        { id: "ENV-WEB-01", version: "v1.0", name: "受控浏览器沙箱 #01（OfficeAgent）", owner: "空闲", cleanStatus: "已清理", isolated: false, lastCheck: "2026-12-13 13:56" },
+        { id: "ENV-HIL-02", version: "v1.0", name: "8295 座舱 HIL 探针台架 #02（合成台架）", owner: "已隔离（待复位核验）", cleanStatus: "清理失败已隔离", isolated: true, lastCheck: "2026-12-13 11:20" },
       ],
       auditLogs: [
         { time: "2026-12-13 14:15", actor: "林工", action: "回传外部评测包 IMP-ZX-20261213-01", outcome: "成功（摘要 e8a19c34 校验通过）" },
@@ -2922,6 +2935,10 @@
     try { el.focus({ preventScroll: true }); } catch (_) {}
   }
   function showImpact(id, confirm = false) {
+    if (!canAccessAssetCatalog()) {
+      openAssetAccessDeniedModal("impact");
+      return;
+    }
     const item = catalogAsset(id);
     if (!published(item)) return;
     const change = retired(item) ? "恢复新引用" : "停用新引用";
@@ -3284,6 +3301,49 @@
   const roleIs=(...roles)=>roles.includes(state.currentRole);
   const readable=()=>!state.demoFlags.noRead;
   const writer=()=>readable()&&roleIs("eval_owner")&&!state.demoFlags.noWrite;
+  const ASSET_READONLY_ROLES = new Set([
+    "eval_owner", "biz_owner", "qa_auditor", "sys_tech", "admin", "cost",
+    "biz_successor", "eval_successor",
+  ]);
+  const canAccessAssetCatalog = () => readable() && ASSET_READONLY_ROLES.has(state.currentRole);
+  const isSealedGovTag = (tag) => /盲测|留出|BLIND|HOLDOUT|封存/i.test(String(tag || ""));
+  const isCaseSetSealed = (c) => Boolean(c && published(c) && (
+    isSealedGovTag(c.govTag)
+    || (c.members || []).some((m) => isSealedGovTag(m.govTag || m.governance?.primary_label))
+  ));
+  function explicitAssetVersion(item) {
+    if (!item) return "未声明版本";
+    const v = item.version || item.swVersion || item.modelVersion;
+    return v ? String(v) : "未声明版本";
+  }
+  function findAssetByIdAndVersion(list, targetId, targetVer) {
+    if (!Array.isArray(list) || !targetId) return null;
+    const verNorm = String(targetVer || "").trim();
+    if (verNorm) {
+      const exact = list.find((x) => x.id === targetId && String(x.version || x.swVersion || x.modelVersion || "") === verNorm);
+      if (exact) return exact;
+      const byFamily = list.find((x) => (x.stable === targetId || x.id === targetId) && String(x.version || x.swVersion || x.modelVersion || "") === verNorm);
+      if (byFamily) return byFamily;
+      return null;
+    }
+    return list.find((x) => x.id === targetId) || null;
+  }
+  function openAssetAccessDeniedModal(kind = "asset") {
+    const isBlindReviewer = roleIs("reviewer", "reviewer2");
+    dialog("访问受限（403）", `
+      <div class="ds-detail-meta">
+        ${badgeHtml("权限受限", "danger")}
+        ${badgeHtml("403 · 最小可见拦截", "danger")}
+      </div>
+      <section id="asset-ro-section" class="ds-samples-section" data-asset-kind="${esc(kind)}" data-visibility-mode="PERMISSION_DENIED" data-reason-code="ACCESS_DENIED" aria-label="访问受限说明">
+        <div class="ds-samples-header"><h4>评测资产访问受限</h4>${badgeHtml("PERMISSION_DENIED", "danger")}</div>
+        <div class="ds-sealed-card is-denied" role="status">
+          <strong>无权查看评测资产详情、版本历史或引用反查</strong>
+          <div>${isBlindReviewer ? "当前身份为外部盲评评审员（REVIEWER），依据盲评隔离红线仅可访问获指派的评审任务与冻结规约，严禁读取评测资产目录、资产元数据、版本历史与关联任务引用（403 PERMISSION_DENIED）。" : "当前账号无该项目或业务域查看权限（或授权已撤销），按最小可见原则拦截并不返回任何资产标识、统计或配置正文。"}</div>
+        </div>
+      </section>
+    `);
+  }
   const clock=()=>new Date().toLocaleString("zh-CN");
   const permissionReasons = new Set(["需评测负责人", "需写权限", "需质量审核人", "需质审", "需登记职责",
     "需独立于签发人的评测负责人", "需独立质审", "需运维职责", "需可用版本及写权限", "需评测负责人和可用版本"]);
@@ -3520,7 +3580,7 @@
       st.caseSets.push({...common,id:cs,name:obj.name+"验证集",members:[{code:cs+"-01",title,input:code==="flow"?"受理 → 金额判断 → 提交":"合同分类",expected,elements:["basic"],execMode:"人工"}],recycledKeys:[]});
       st.metrics.push({...common,id:metric,name:title,desc:expected,level:"强制",scorer:"标准匹配"});
       st.scorers.push({...st.scorers[0],...common,id:"SCR-"+tag,name:title+"检查包",metricIds:[metric]});
-      st.executors.push({...st.executors[0],...common,id:"EXE-"+tag,name:obj.name+"适配器"});
+      st.executors.push({...st.executors[0],...common,id:"EXE-"+tag,name:obj.name+"适配器",environmentId:null});
       st.suites.push({...common,id:"ST-"+tag,name:obj.name+"基准套件",datasetId:ds,caseSetId:cs,metricIds:[metric],bizApprovedBy:"赵经理",bizApprovedAt:"2026-12-10",acceptanceRule:"强制项须通过"});
     }
     st.caseSets.forEach(c=>{
@@ -3622,6 +3682,10 @@
   }
   const qualityRole=()=>roleIs("qa_auditor");
   function history(x){
+    if (!canAccessAssetCatalog()) {
+      openAssetAccessDeniedModal("history");
+      return;
+    }
     const list=versionCollections().flat().filter(v=>(v.stable||v.id)===(x.stable||x.id));
     dialog("版本历史",table("固定版本|状态|引用任务",list.map(v=>[esc(v.id+" "+(v.version||"v1")),esc(v.status||"已发布"),esc(state.tasks.filter(t=>!isTaskRevoked(t.id)&&referenceIds(t).includes(v.id)).map(t=>t.id).join("、")||"无")]))+bar(versionButton(x),button("基于此版新建修订","revise",writer()&&!retired(x)?"":"需评测负责人和可用版本"),x.members?button("另存新集","copySet"):""));
     on("revise",()=>revision(x));on("copySet",()=>revision(x,true));
@@ -4193,28 +4257,32 @@
       return list;
     }
     function openDatasetDetailModal(x) {
-      const hasAccess = readable();
+      const hasAccess = canAccessAssetCatalog();
+      if (!hasAccess) {
+        openAssetAccessDeniedModal("dataset");
+        return;
+      }
       const sealed = isDatasetSealed(x);
       const allSamples = hasAccess && !sealed ? resolveDatasetSamples(x) : [];
       const totalCount = hasAccess ? (Array.isArray(x.rows) ? x.rows.length : Number(x.samples || 0)) : 0;
       const pageSize = 20;
       const viewState = { q: "", sliceTag: "", page: 1, expanded: new Set() };
       const allSliceTags = [...new Set(allSamples.flatMap((s) => s.slice_tags || []))];
+      state.activeAssetDetail = { cat: "data", sub: "datasets", id: x.id, version: x.version || "" };
+      syncHashFromState(true);
 
       const mappingHtml = (x.mappingCols && x.mappingCols.length)
         ? `<details class="ds-mapping-details"><summary>字段列映射声明（${x.mappingCols.length} 列 · 独立参考列分权封存）</summary><div style="margin-top:8px;">${table("原列|目标映射|隔离属性", x.mappingCols.map((m) => [esc(m.src), esc(m.target), m.isRef ? badgeHtml("独立封存参考 · 预览剥离", "danger") : badgeHtml("执行输入", "info")]))}</div></details>`
         : "";
 
-      const metaHtml = hasAccess
-        ? `<div class="ds-detail-meta">
-            <span class="mono"><strong>${esc(x.id)}</strong> · ${esc(x.version || "v1")}</span>
+      const metaHtml = `<div class="ds-detail-meta">
+            <span class="mono"><strong>${esc(x.id)}</strong> · ${esc(explicitAssetVersion(x))}</span>
             ${badgeHtml(x.status || "已发布", statusTone(x.status || "已发布"))}
             ${badgeHtml(x.govTag || "常规（开发）", sealed ? "warning" : "neutral")}
             ${badgeHtml(x.classification || "内部", classTone(x.classification || "内部"))}
             <span class="muted mono">指纹 ${esc(x.hash || "—")}</span>
             <span>共 <strong>${totalCount}</strong> 条样本</span>
-          </div>`
-        : `<div class="ds-detail-meta"><span class="mono"><strong>${esc(x.id)}</strong></span>${badgeHtml("权限受限", "danger")}</div>`;
+          </div>`;
 
       dialog(x.name, `${metaHtml}${mappingHtml}<section id="ds-samples-section" class="ds-samples-section" aria-label="数据条目明细"></section>`);
 
@@ -4376,8 +4444,8 @@
       on("dsSign"+i,()=>sign(x));
       on("dataset"+i,()=>openDatasetDetailModal(x));
     });
-    // AIEV-489: Unified read-only structured asset detail modal for 8 regular asset kinds
-    // (scenario / suite / metric / check / gate / executor / adapter / environment)
+    // AIEV-489: Unified read-only structured asset detail modal for regular asset kinds
+    // (scenario / suite / metric / check / gate / executor / adapter / environment / object)
     const ASSET_READONLY_HIDDEN_KEYS = new Set([
       "expected", "expected_output", "expectation", "reference", "reference_answer",
       "independent_ref", "gold_answer", "gold_answer_page", "gold_chunks",
@@ -4387,10 +4455,6 @@
       "password", "passwd", "private_key", "authorization", "cookie", "signers",
     ]);
     const ASSET_READONLY_HIDDEN_SUFFIXES = ["_secret", "_token", "_password", "_api_key", "_credential"];
-    const ASSET_READONLY_ROLES = new Set([
-      "eval_owner", "biz_owner", "qa_auditor", "sys_tech", "admin", "cost",
-      "biz_successor", "eval_successor",
-    ]);
     function sanitizeAssetReadonlyValue(value) {
       if (Array.isArray(value)) return value.map(sanitizeAssetReadonlyValue);
       if (value && typeof value === "object") {
@@ -4405,53 +4469,52 @@
       }
       return value;
     }
-    function isAssetSealedTag(tag) {
-      return /盲测|留出|BLIND|HOLDOUT|封存/i.test(String(tag || ""));
-    }
-    function resolveAssetRefSummary(refKind, refId) {
+    function resolveAssetRefSummary(refKind, refId, refVersion = "") {
       if (!refId) return null;
       if (refKind === "object") {
-        const obj = state.objects.find((o) => o.id === refId);
+        const obj = findAssetByIdAndVersion(state.objects, refId, refVersion);
         return obj
-          ? { ref_type: "OBJECT_VERSION", id: obj.id, name: obj.name, kind: frontLabelOf(obj), version: obj.version || "v1", availability: obj.status || "已就绪", nav: { cat: "objects", sub: "connect" } }
+          ? { ref_type: "OBJECT_VERSION", id: obj.id, name: obj.name, kind: frontLabelOf(obj), version: explicitAssetVersion(obj), rawVersion: obj.version || obj.swVersion || obj.modelVersion || "", availability: obj.status || "已就绪", nav: { cat: "objects", sub: "connect" } }
           : null;
       }
       if (refKind === "dataset") {
-        const ds = state.datasets.find((d) => d.id === refId);
+        const ds = findAssetByIdAndVersion(state.datasets, refId, refVersion);
         if (!ds) return null;
         return {
           ref_type: "ASSET_VERSION", id: ds.id, name: ds.name, kind: "数据集",
-          version: ds.version || "v1", availability: retired(ds) ? "RETIRED" : "ACTIVE",
+          version: explicitAssetVersion(ds), rawVersion: ds.version || "",
+          availability: retired(ds) ? "RETIRED" : "ACTIVE",
           sealed: isDatasetSealed(ds), govTag: ds.govTag || "常规（开发）",
           nav: { cat: "data", sub: "datasets" },
         };
       }
       if (refKind === "case_set") {
-        const cs = state.caseSets.find((c) => c.id === refId);
+        const cs = findAssetByIdAndVersion(state.caseSets, refId, refVersion);
         if (!cs) return null;
         return {
           ref_type: "ASSET_VERSION", id: cs.id, name: cs.name, kind: "用例集",
-          version: cs.version || "v1", availability: retired(cs) ? "RETIRED" : "ACTIVE",
-          sealed: isAssetSealedTag(cs.govTag), govTag: cs.govTag || "常规（开发）",
+          version: explicitAssetVersion(cs), rawVersion: cs.version || "",
+          availability: retired(cs) ? "RETIRED" : "ACTIVE",
+          sealed: isCaseSetSealed(cs) || isSealedGovTag(cs.govTag), govTag: cs.govTag || "常规（开发）",
           nav: { cat: "cases", sub: "casesets", caseSetId: cs.id },
         };
       }
       if (refKind === "metric") {
-        const m = state.metrics.find((x) => x.id === refId);
+        const m = findAssetByIdAndVersion(state.metrics, refId, refVersion);
         return m
-          ? { ref_type: "ASSET_VERSION", id: m.id, name: m.name, kind: "指标", version: m.version || "v1.0", availability: retired(m) ? "RETIRED" : "ACTIVE", nav: { cat: "scoring", sub: "metrics" } }
+          ? { ref_type: "ASSET_VERSION", id: m.id, name: m.name, kind: "指标", version: explicitAssetVersion(m), rawVersion: m.version || "", availability: retired(m) ? "RETIRED" : "ACTIVE", nav: { cat: "scoring", sub: "metrics" } }
           : null;
       }
       if (refKind === "scorer") {
-        const sc = state.scorers.find((x) => x.id === refId);
+        const sc = findAssetByIdAndVersion(state.scorers, refId, refVersion);
         return sc
-          ? { ref_type: "ASSET_VERSION", id: sc.id, name: sc.name, kind: sc.type || "评分器", version: sc.version || "v1.0", availability: sc.qualStatus || sc.status || "已发布", nav: { cat: "scoring", sub: "scorers" } }
+          ? { ref_type: "ASSET_VERSION", id: sc.id, name: sc.name, kind: sc.type || "评分器", version: explicitAssetVersion(sc), rawVersion: sc.version || "", availability: sc.qualStatus || sc.status || "已发布", nav: { cat: "scoring", sub: "scorers" } }
           : null;
       }
       if (refKind === "environment") {
-        const env = state.opsLeases.find((l) => l.id === refId);
+        const env = findAssetByIdAndVersion(state.opsLeases, refId, refVersion);
         return env
-          ? { ref_type: "ASSET_VERSION", id: env.id, name: env.name, kind: env.envType || "执行环境", version: env.nodeId || "v1.0", availability: env.cleanStatus || "已清理", nav: { cat: "suites", sub: "envs" } }
+          ? { ref_type: "ASSET_VERSION", id: env.id, name: env.name, kind: env.envType || "执行环境", version: explicitAssetVersion(env), rawVersion: env.version || "", availability: env.cleanStatus || "已清理", nav: { cat: "suites", sub: "envs" } }
           : null;
       }
       return null;
@@ -4459,13 +4522,26 @@
     function buildAssetReadonlyProjection(kind, item) {
       const resolvedRefs = {};
       const addRef = (r) => { if (r && r.id) resolvedRefs[r.id] = r; return r; };
+      if (kind === "object") {
+        const raw = {
+          object_type: frontLabelOf(item),
+          domain: item.domainLabel || item.domain || "企业 AI",
+          access: item.access || "API",
+          sw_version: item.swVersion || "未声明版本",
+          model_version: item.modelVersion || "未声明",
+          dependencies: item.dependencies || "无外部依赖声明",
+          visible_projects: item.visibleProjects || "当前授权项目",
+          cred_ref: "REDACTED_CRED",
+        };
+        return { kindLabel: "评测对象", assetKind: "object", content: sanitizeAssetReadonlyValue(raw), resolvedRefs };
+      }
       if (kind === "metric") {
         const isBlock = String(item.level || "").includes("BLOCK");
         const isCheckPack = /检查包|规则/.test(String(item.scorer || "") + String(item.name || ""));
         const linkedJudge = item.defaultJudgeId ? addRef(resolveAssetRefSummary("scorer", item.defaultJudgeId)) : null;
         const linkedSuites = state.suites
           .filter((s) => (s.metricIds || []).includes(item.id))
-          .map((s) => ({ id: s.id, name: s.name, version: s.version || "v1", rule: s.acceptanceRule }));
+          .map((s) => ({ id: s.id, name: s.name, version: explicitAssetVersion(s), rule: s.acceptanceRule }));
         const raw = {
           definition: item.desc || "按既定指标定义完成评测计算与门禁核验。",
           value_type: isCheckPack ? "BOOLEAN_RATE / 故障计数" : "RATIO_PERCENTAGE（0%–100%）",
@@ -4511,8 +4587,8 @@
         return { kindLabel: "指标 / 检查 / 门禁", assetKind: "metric", content: sanitizeAssetReadonlyValue(raw), resolvedRefs };
       }
       if (kind === "suite") {
-        const objRef = addRef(resolveAssetRefSummary("object", item.objectId));
-        const dsRef = item.datasetId ? addRef(resolveAssetRefSummary("dataset", item.datasetId)) : null;
+        const objRef = addRef(resolveAssetRefSummary("object", item.objectId, item.objectVersion || ""));
+        const dsRef = item.datasetId ? addRef(resolveAssetRefSummary("dataset", item.datasetId, item.datasetVersion || "")) : null;
         const csIds = item.caseSetIds && item.caseSetIds.length ? item.caseSetIds : (item.caseSetId ? [item.caseSetId] : []);
         const csRefs = csIds.map((cid) => addRef(resolveAssetRefSummary("case_set", cid))).filter(Boolean);
         const scoringRules = (item.metricIds || []).map((mid) => {
@@ -4522,6 +4598,7 @@
           return {
             metric_id: mid,
             metric_name: mRef ? mRef.name : mid,
+            metric_version: mRef ? mRef.rawVersion : "",
             level: m?.level || "常规",
             scoring_mode: judgeRef ? "自动（规则＋模型裁判）" : "自动（确定性检查包）",
             scorer_name: judgeRef ? judgeRef.name : (m?.scorer || "权威规则实现"),
@@ -4532,8 +4609,8 @@
         const raw = {
           applicable_objects: objRef ? [objRef] : [],
           asset_refs: [
-            ...(dsRef ? [{ role: "评测数据集", id: dsRef.id, name: dsRef.name, kind: dsRef.kind, version: dsRef.version, availability: dsRef.availability, sealed: dsRef.sealed, govTag: dsRef.govTag, nav: dsRef.nav }] : []),
-            ...csRefs.map((r) => ({ role: "用例集", id: r.id, name: r.name, kind: r.kind, version: r.version, availability: r.availability, sealed: r.sealed, govTag: r.govTag, nav: r.nav })),
+            ...(dsRef ? [{ role: "评测数据集", id: dsRef.id, name: dsRef.name, kind: dsRef.kind, version: dsRef.version, rawVersion: dsRef.rawVersion, availability: dsRef.availability, sealed: dsRef.sealed, govTag: dsRef.govTag, nav: dsRef.nav }] : []),
+            ...csRefs.map((r) => ({ role: "用例集", id: r.id, name: r.name, kind: r.kind, version: r.version, rawVersion: r.rawVersion, availability: r.availability, sealed: r.sealed, govTag: r.govTag, nav: r.nav })),
           ],
           default_scoring_rules: scoringRules,
           override_policy: {
@@ -4581,13 +4658,16 @@
       }
       if (kind === "adapter" || kind === "executor") {
         const isAdapter = kind === "adapter";
-        const envCandidate = state.opsLeases.find((l) => (item.accessType === "网页" ? l.id === "ENV-WEB-01" : l.envType === "云端受控容器")) || state.opsLeases[0];
-        const envRef = envCandidate ? addRef(resolveAssetRefSummary("environment", envCandidate.id)) : null;
+        const explicitEnvId = item.environmentId ? String(item.environmentId) : "";
+        const envRef = explicitEnvId ? addRef(resolveAssetRefSummary("environment", explicitEnvId, item.environmentVersion || "")) : null;
+        const envUnresolved = Boolean(explicitEnvId && !envRef);
         const raw = isAdapter
           ? {
               protocol: item.accessType === "网页" ? "Controlled-Browser / HTTPS" : "HTTP-SSE / REST JSON",
               capabilities: ["请求输入映射", "产物下载与回执采集", item.cancelSupport || "支持会话取消", "严禁透传独立参考答案"],
               implementation_ref: item.implRef,
+              environment_ref: envRef,
+              environment_unresolved_id: envUnresolved ? explicitEnvId : "",
               request_mapping: {
                 input_fields: item.inputSchema,
                 timeout_policy: "按受控执行器超时上限中止并回写异常核查",
@@ -4610,6 +4690,7 @@
                 output_contract: item.outputSchema,
               },
               environment_ref: envRef,
+              environment_unresolved_id: envUnresolved ? explicitEnvId : "",
               engine_binding_ref: `engine://${String(item.id || "").toLowerCase()}`,
               qualification_ref: item.verified ? "自检通过 · 已获执行器发布资格" : "待独立审核与连通自检",
               access_token: "REDACTED_TOKEN",
@@ -4645,34 +4726,35 @@
       }
       return { kindLabel: "评测资产", assetKind: kind, content: {}, resolvedRefs };
     }
+    const ASSET_KIND_ROUTE = {
+      metric: { cat: "scoring", sub: "metrics" },
+      suite: { cat: "suites", sub: "suite_list" },
+      scenario: { cat: "cases", sub: "templates" },
+      adapter: { cat: "suites", sub: "executors" },
+      executor: { cat: "suites", sub: "executors" },
+      environment: { cat: "suites", sub: "envs" },
+      object: { cat: "objects", sub: "connect" },
+    };
     function openAssetReadonlyDetailModal(kind, item) {
-      const hasAccess = readable() && ASSET_READONLY_ROLES.has(state.currentRole);
-      const itemStatus = item.status || (kind === "environment" ? (item.isolated ? "已隔离" : "已发布") : "已发布");
-      const isPublished = kind === "environment" ? true : itemStatus === "已发布";
-      const titleText = `${item.name || item.id} · 只读详情`;
-
-      if (!hasAccess) {
-        const isBlindReviewer = roleIs("reviewer", "reviewer2");
-        dialog(titleText, `
-          <div class="ds-detail-meta">
-            <span class="mono"><strong>${esc(item.id)}</strong></span>
-            ${badgeHtml("权限受限", "danger")}
-          </div>
-          <section id="asset-ro-section" class="ds-samples-section" data-asset-kind="${esc(kind)}" data-visibility-mode="PERMISSION_DENIED" data-reason-code="ACCESS_DENIED" aria-label="资产只读详情">
-            <div class="ds-samples-header"><h4>资产只读详情</h4>${badgeHtml("403 · 最小可见拦截", "danger")}</div>
-            <div class="ds-sealed-card is-denied" role="status">
-              <strong>无权查看该资产详情配置</strong>
-              <div>${isBlindReviewer ? "当前身份为外部盲评评审员（REVIEWER），依据盲评隔离红线仅可访问获指派的评审任务与冻结规约，严禁读取评测资产目录详情（403 PERMISSION_DENIED）。" : "当前账号无该项目或业务域查看权限（或授权已撤销），按最小可见原则拦截并不返回任何业务配置正文。"}</div>
-            </div>
-          </section>
-        `);
+      if (!canAccessAssetCatalog()) {
+        openAssetAccessDeniedModal(kind);
         return;
       }
+      const itemStatus = item.status || (kind === "environment" ? (item.isolated ? "已隔离" : "已发布") : "已发布");
+      const isPublished = (kind === "environment" || kind === "object") ? true : itemStatus === "已发布";
+      const displayVersion = explicitAssetVersion(item);
+      const rawVersion = item.version || item.swVersion || item.modelVersion || "";
+      const routeMeta = ASSET_KIND_ROUTE[kind];
+      if (routeMeta) {
+        state.activeAssetDetail = { cat: routeMeta.cat, sub: routeMeta.sub, id: item.id, version: rawVersion };
+        syncHashFromState(true);
+      }
+      const titleText = `${item.name || item.id} · 只读详情`;
 
       if (!isPublished && !writer()) {
         dialog(titleText, `
           <div class="ds-detail-meta">
-            <span class="mono"><strong>${esc(item.id)}</strong> · ${esc(item.version || "v1.0")}</span>
+            <span class="mono"><strong>${esc(item.id)}</strong> · ${esc(displayVersion)}</span>
             ${badgeHtml(itemStatus, statusTone(itemStatus))}
             ${badgeHtml("COUNT_ONLY_SEALED", "warning")}
           </div>
@@ -4691,11 +4773,30 @@
       const c = proj.content;
       const kvGrid = (pairsList) => `<div class="ds-sample-kv">${pairsList.map(([k, v]) => `<div class="ds-sample-kv-item"><div class="ds-sample-kv-k">${esc(k)}</div><div>${v}</div></div>`).join("")}</div>`;
       const refLinkHtml = (r) => r && r.nav
-        ? `<button type="button" class="asset-ro-ref-btn" data-ro-nav-cat="${esc(r.nav.cat)}" data-ro-nav-sub="${esc(r.nav.sub)}" ${r.nav.caseSetId ? `data-ro-nav-cs="${esc(r.nav.caseSetId)}"` : ""}>${esc(r.name)}</button>`
+        ? `<button type="button" class="asset-ro-ref-btn" data-ro-nav-cat="${esc(r.nav.cat)}" data-ro-nav-sub="${esc(r.nav.sub)}" data-ro-nav-id="${esc(r.id)}" data-ro-nav-ver="${esc(r.rawVersion || "")}" ${r.nav.caseSetId ? `data-ro-nav-cs="${esc(r.nav.caseSetId)}"` : ""}>${esc(r.name)}</button>`
         : esc(r?.name || "—");
+      const envBindingHtml = (envRef, unresolvedId) => envRef
+        ? `${refLinkHtml(envRef)} ${badgeHtml(envRef.kind, "neutral")} ${badgeHtml(envRef.version, "neutral")}`
+        : unresolvedId
+          ? `<span class="muted">引用待核实（<span class="mono">${esc(unresolvedId)}</span> 未匹配到受控环境记录）</span>`
+          : `<span class="muted">未绑定专属执行环境</span>`;
 
       let bodyBlocks = "";
-      if (kind === "metric") {
+      if (kind === "object") {
+        bodyBlocks = `
+          <div class="asset-ro-block">
+            <div class="asset-ro-block-head"><h4>评测对象版本与接入规格</h4>${badgeHtml(c.object_type, "info")}</div>
+            ${kvGrid([
+              ["业务域", esc(c.domain)],
+              ["接入方式", esc(c.access)],
+              ["软件版本", `<span class="mono">${esc(c.sw_version)}</span>`],
+              ["模型版本", `<span class="mono">${esc(c.model_version)}</span>`],
+              ["依赖声明", esc(c.dependencies)],
+              ["可见项目范围", esc(c.visible_projects)],
+            ])}
+          </div>
+        `;
+      } else if (kind === "metric") {
         bodyBlocks = `
           <div class="asset-ro-block">
             <div class="asset-ro-block-head"><h4>指标口径与统计聚合（Metric）</h4>${badgeHtml(c.direction, "info")}</div>
@@ -4733,14 +4834,20 @@
         const objHtml = c.applicable_objects.length
           ? c.applicable_objects.map((o) => `${refLinkHtml(o)} ${badgeHtml(o.kind, "info")} ${badgeHtml(o.version, "neutral")}`).join(" ")
           : "未绑定特定对象";
-        const memberRows = c.asset_refs.map((r) => [
-          `${refLinkHtml(r)}<div class="muted mono" style="font-size:11px;">${esc(r.id)}</div>`,
-          badgeHtml(r.kind, r.kind === "数据集" ? "primary" : "info"),
-          esc(r.version),
-          r.sealed ? badgeHtml(`封存隔离（${r.govTag} · 不展开内容与样本数）`, "warning") : badgeHtml(`${r.govTag} · ${r.availability}`, "success"),
-        ]);
+        const memberRows = c.asset_refs.map((r) => {
+          const blockJump = r.kind === "用例集" && r.sealed;
+          const nameCell = blockJump
+            ? `<strong>${esc(r.name)}</strong><div class="muted mono" style="font-size:11px;">${esc(r.id)} · 封存集不提供成员跳转</div>`
+            : `${refLinkHtml(r)}<div class="muted mono" style="font-size:11px;">${esc(r.id)}</div>`;
+          return [
+            nameCell,
+            badgeHtml(r.kind, r.kind === "数据集" ? "primary" : "info"),
+            esc(r.version),
+            r.sealed ? badgeHtml(`封存隔离（${r.govTag} · 不展开内容与样本数）`, "warning") : badgeHtml(`${r.govTag} · ${r.availability}`, "success"),
+          ];
+        });
         const ruleRows = c.default_scoring_rules.map((r) => [
-          `<strong>${esc(r.metric_name)}</strong><div class="muted mono" style="font-size:11px;">${esc(r.metric_id)}</div>`,
+          `<button type="button" class="asset-ro-ref-btn" data-ro-nav-cat="scoring" data-ro-nav-sub="metrics" data-ro-nav-id="${esc(r.metric_id)}" data-ro-nav-ver="${esc(r.metric_version || "")}">${esc(r.metric_name)}</button><div class="muted mono" style="font-size:11px;">${esc(r.metric_id)}</div>`,
           esc(r.scoring_mode),
           esc(r.scorer_name),
           badgeHtml(r.manual_review_required ? "需人工复核" : "自动采纳", r.manual_review_required ? "warning" : "neutral"),
@@ -4758,7 +4865,7 @@
           </div>
           <div class="asset-ro-block">
             <div class="asset-ro-block-head"><h4>套件成员清单（共 ${c.asset_refs.length} 项 · 无裸 UUID）</h4>${badgeHtml("封存资产不展开内容", "warning")}</div>
-            ${table("成员名称（点击跳转）|资产类型|版本|治理与可用性", memberRows)}
+            ${table("成员名称|资产类型|版本|治理与可用性", memberRows)}
           </div>
           <div class="asset-ro-block">
             <div class="asset-ro-block-head"><h4>默认评分规则（共 ${c.default_scoring_rules.length} 项指标）</h4></div>
@@ -4791,6 +4898,7 @@
             <div class="asset-ro-block-head"><h4>对象适配器协议与能力</h4>${badgeHtml(c.protocol, "primary")}</div>
             ${kvGrid([
               ["实现标识（implementation_ref）", `<span class="mono">${esc(c.implementation_ref)}</span>`],
+              ["绑定执行环境模板（显式引用）", envBindingHtml(c.environment_ref, c.environment_unresolved_id)],
               ["能力清单", `<div class="badge-group">${(c.capabilities || []).map((cap) => badgeHtml(cap, "info")).join("")}</div>`],
             ])}
           </div>
@@ -4813,7 +4921,7 @@
             <div class="asset-ro-block-head"><h4>受控执行器配置与绑定环境</h4><div class="badge-group">${(c.supported_access || []).map((a) => badgeHtml(a, "info")).join("")}</div></div>
             ${kvGrid([
               ["实现标识（implementation_ref）", `<span class="mono">${esc(c.implementation_ref)}</span>`],
-              ["绑定执行环境模板（解析名）", c.environment_ref ? `${refLinkHtml(c.environment_ref)} ${badgeHtml(c.environment_ref.kind, "neutral")}` : "未绑定专属环境"],
+              ["绑定执行环境模板（显式引用）", envBindingHtml(c.environment_ref, c.environment_unresolved_id)],
               ["引擎绑定标识", `<span class="mono">${esc(c.engine_binding_ref)}</span>`],
               ["自检与资格状态", badgeHtml(c.qualification_ref, "success")],
             ])}
@@ -4856,12 +4964,12 @@
 
       dialog(titleText, `
         <div class="ds-detail-meta">
-          <span class="mono"><strong>${esc(item.id)}</strong> · ${esc(item.version || "v1.0")}</span>
+          <span class="mono"><strong>${esc(item.id)}</strong> · ${esc(displayVersion)}</span>
           ${badgeHtml(proj.kindLabel, "primary")}
           ${badgeHtml(itemStatus, statusTone(itemStatus))}
           ${badgeHtml("READONLY_DETAIL", "info")}
         </div>
-        <section id="asset-ro-section" class="ds-samples-section" data-asset-kind="${esc(proj.assetKind)}" data-visibility-mode="READONLY_DETAIL" data-reason-code="AUTHORIZED_REGULAR_ASSET" aria-label="资产结构化只读详情">
+        <section id="asset-ro-section" class="ds-samples-section" data-asset-kind="${esc(proj.assetKind)}" data-asset-id="${esc(item.id)}" data-asset-version="${esc(displayVersion)}" data-visibility-mode="READONLY_DETAIL" data-reason-code="AUTHORIZED_REGULAR_ASSET" aria-label="资产结构化只读详情">
           <div class="ds-samples-banner" role="note">
             <strong>只读预览 · 敏感凭据与参考答案已按隔离规则剥离</strong>
             <span>采用显式白名单投影并解析关联引用可读名称，严禁暴露凭据、签署人原始身份或独立参考答案。</span>
@@ -4885,8 +4993,12 @@
           btn.onclick = () => {
             const cat = btn.dataset.roNavCat;
             const sub = btn.dataset.roNavSub;
-            const csId = btn.dataset.roNavCs;
-            closeModal();
+            const refId = btn.dataset.roNavId || "";
+            const refVer = btn.dataset.roNavVer || "";
+            const csId = btn.dataset.roNavCs || refId;
+            state.pendingAssetTarget = refId ? { cat, sub, id: refId, version: refVer } : null;
+            state.activeAssetDetail = refId ? { cat, sub, id: refId, version: refVer } : null;
+            closeModal(true);
             if (cat === "objects") {
               state.topModule = "objects";
               state.assetCat = "objects";
@@ -4894,13 +5006,23 @@
               state.topModule = "assets";
               state.assetCat = cat;
               state.assetSub = sub;
-              if (csId) state.selectedCaseSetId = csId;
+              if (cat === "cases" && sub === "casesets" && csId) {
+                const targetCs = findAssetByIdAndVersion(state.caseSets, csId, refVer) || getCaseSet(csId);
+                if (targetCs) state.selectedCaseSetId = targetCs.id;
+              }
             }
             render();
           };
         });
       }
     }
+    on("btn-asset-denied-go-review", () => {
+      state.topModule = "eval";
+      state.evalTab = "human_eval";
+      state.activeAssetDetail = null;
+      state.pendingAssetTarget = null;
+      render();
+    });
     all("[data-metric-detail]").forEach((b) => {
       b.onclick = () => { const m = state.metrics[Number(b.dataset.metricDetail)]; if (m) openAssetReadonlyDetailModal("metric", m); };
     });
@@ -4916,6 +5038,40 @@
     all("[data-env-detail]").forEach((b) => {
       b.onclick = () => { const env = state.opsLeases[Number(b.dataset.envDetail)]; if (env) openAssetReadonlyDetailModal("environment", env); };
     });
+    if (state.pendingAssetTarget && canAccessAssetCatalog()) {
+      const target = state.pendingAssetTarget;
+      const onMatchView = (target.cat === "objects" && (state.topModule === "objects" || state.assetCat === "objects"))
+        || (state.topModule === "assets" && state.assetCat === target.cat && state.assetSub === target.sub);
+      if (onMatchView) {
+        state.pendingAssetTarget = null;
+        if (target.cat === "data" && target.sub === "datasets") {
+          const ds = findAssetByIdAndVersion(state.datasets, target.id, target.version);
+          if (ds) openDatasetDetailModal(ds);
+          else dialog("未找到目标版本", `<div class="ds-empty-card">未找到数据集 <span class="mono">${esc(target.id)}</span>${target.version ? `（版本 ${esc(target.version)}）` : ""}。</div>`);
+        } else if (target.cat === "cases" && target.sub === "casesets") {
+          const cs = findAssetByIdAndVersion(state.caseSets, target.id, target.version);
+          if (cs) state.activeAssetDetail = { cat: "cases", sub: "casesets", id: cs.id, version: cs.version || "" };
+        } else if (target.cat === "cases" && target.sub === "templates") {
+          const tpl = findAssetByIdAndVersion(state.scenarioTemplates, target.id, target.version);
+          if (tpl) openAssetReadonlyDetailModal("scenario", tpl);
+        } else if (target.cat === "scoring" && target.sub === "metrics") {
+          const m = findAssetByIdAndVersion(state.metrics, target.id, target.version);
+          if (m) openAssetReadonlyDetailModal("metric", m);
+        } else if (target.cat === "suites" && target.sub === "suite_list") {
+          const s = findAssetByIdAndVersion(state.suites, target.id, target.version);
+          if (s) openAssetReadonlyDetailModal("suite", s);
+        } else if (target.cat === "suites" && target.sub === "executors") {
+          const ex = findAssetByIdAndVersion(state.executors, target.id, target.version);
+          if (ex) openAssetReadonlyDetailModal((ex.capabilityType || "").includes("适配器") ? "adapter" : "executor", ex);
+        } else if (target.cat === "suites" && target.sub === "envs") {
+          const env = findAssetByIdAndVersion(state.opsLeases, target.id, target.version);
+          if (env) openAssetReadonlyDetailModal("environment", env);
+        } else if (target.cat === "objects") {
+          const obj = findAssetByIdAndVersion(state.objects, target.id, target.version);
+          if (obj) openAssetReadonlyDetailModal("object", obj);
+        }
+      }
+    }
     on("regRef",()=>registerRef());state.records.filter(refsAllowed).forEach(r=>{on("view"+r.id,()=>previewRef(r));on("ref"+r.id,()=>registerRef(r));});
     all("[data-template]").forEach(b=>b.onclick=()=>instance(currentAsset(b.dataset.template)));
     on("btn-new-template",openNewTemplateModal);
@@ -6677,6 +6833,29 @@
     `;
   }
   function renderAssetsModule() {
+    if (!canAccessAssetCatalog()) {
+      const isBlindReviewer = roleIs("reviewer", "reviewer2");
+      return `
+        <div class="page-header" data-asset-cat="restricted">
+          <div>
+            <div class="breadcrumb">评测资产 / 访问受限</div>
+            <h1 class="page-title">评测资产访问受限（403）</h1>
+            <p class="page-desc">按最小可见与盲评隔离红线，当前身份不可查看评测资产目录、版本历史或引用关系。</p>
+          </div>
+        </div>
+        <div class="card" id="asset-catalog-denied" data-visibility-mode="PERMISSION_DENIED" data-reason-code="ACCESS_DENIED">
+          <div class="ds-samples-header">
+            <h4>访问受限</h4>
+            ${badgeHtml("403 · PERMISSION_DENIED", "danger")}
+          </div>
+          <div class="ds-sealed-card is-denied" role="status">
+            <strong>无权访问评测资产目录与引用反查</strong>
+            <div>${isBlindReviewer ? "当前身份为外部盲评评审员（REVIEWER），依据盲评隔离红线仅可访问「评测执行 → 专家评审」中获指派的评审批次与本轮冻结规约，严禁查看资产列表、统计计数、门槛配置、版本历史与冻结任务引用。" : "当前账号无该项目或业务域资产查看权限（或授权已撤销），已按最小可见原则阻断全部资产元数据与配置内容。"}</div>
+            ${isBlindReviewer ? `<div style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" id="btn-asset-denied-go-review">前往专家评审</button></div>` : ""}
+          </div>
+        </div>
+      `;
+    }
     const isObjectsView = state.topModule === "objects" || state.assetCat === "objects";
     if (isObjectsView) {
       return `
@@ -7493,7 +7672,18 @@
 
         ${gateMsg && !published(c) ? `<div class="alert alert-warning" role="status"><div><strong>发布前门禁提示：</strong>${esc(gateMsg)}</div></div>` : ""}
 
-        ${c.members.length === 0 ? `
+        ${isCaseSetSealed(c) ? `
+          <section id="cs-sealed-section" class="ds-samples-section" data-asset-kind="case_set" data-asset-id="${esc(c.id)}" data-asset-version="${esc(explicitAssetVersion(c))}" data-visibility-mode="COUNT_ONLY_SEALED" data-reason-code="SEALED_GOVERNANCE_LABEL" aria-label="封存用例集隔离声明">
+            <div class="ds-samples-header">
+              <h4>成员用例明细（共 ${c.members.length} 条）</h4>
+              ${badgeHtml("COUNT_ONLY_SEALED · 严守隔离红线", "warning")}
+            </div>
+            <div class="ds-sealed-card" role="status">
+              <strong>共 ${c.members.length} 条成员用例；该用例集为盲测／留出集，已按隔离规则隐藏成员与预期</strong>
+              <div>当前治理标签为「${esc(c.govTag)}」。依据盲测／留出隔离红线，无论直开、套件引用或刷新页面，均仅展示成员总数与治理声明，严禁渲染任何成员编号、标题、预期或详情入口。</div>
+            </div>
+          </section>
+        ` : c.members.length === 0 ? `
           <div class="empty-guide-box">
             <h4>当前草稿用例集尚无用例成员（0 条）</h4>
             <p>可从以下三种方式快速开始充实「${esc(c.name)}」，全部自动锁定当前草稿集：</p>
@@ -7594,7 +7784,10 @@
     all("[data-select-cs]").forEach(el=>{
       const pick=(e)=>{
         if(e.target.closest("[data-stop-card]"))return;
-        state.selectedCaseSetId=el.dataset.selectCs;render();
+        state.selectedCaseSetId=el.dataset.selectCs;
+        const picked = getCaseSet(state.selectedCaseSetId);
+        state.activeAssetDetail = picked ? { cat: "cases", sub: "casesets", id: picked.id, version: picked.version || "" } : null;
+        render();
       };
       el.onclick=pick;
       el.onkeydown=(e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(e);}};
@@ -9739,7 +9932,7 @@
       leave(()=>{
         closeModal();
         const hadDeepLinkErr = Boolean(state.deepLinkError);
-        state.currentRole=id;state.savedImportDraft=null;state.aiSidebarOpen=false;state.filters={};closeModal();by("toast-root").replaceChildren();by("notif-panel").classList.add("hidden");
+        state.currentRole=id;state.savedImportDraft=null;state.aiSidebarOpen=false;state.filters={};state.activeAssetDetail=null;state.pendingAssetTarget=null;closeModal();by("toast-root").replaceChildren();by("notif-panel").classList.add("hidden");
         if (window.AI_EVAL_SELF_SERVICE && state.adminSub && state.adminSub.ops === "P15-EGRESS" && id !== "admin") {
           state.adminSub.ops = "P15-UI-06";
           window.AI_EVAL_SELF_SERVICE.setOpsForbiddenNotice("0ms 切角安全清理：已从平台管理员（SECURITY_ADMIN）切至低权限角色，立即隐藏「安全出口策略」子页签并回退无敏视图。");
@@ -13721,11 +13914,15 @@
     document.getElementById("modal-card").innerHTML = html;
     document.getElementById("modal-root").classList.remove("hidden");
   }
-  function closeModal() {
+  function closeModal(keepTarget = false) {
     by("modal-root").classList.add("hidden");
     by("modal-card").replaceChildren();
     modalOpener?.focus({preventScroll:true});
     modalOpener = null;
+    if (!keepTarget && state.activeAssetDetail && !(state.activeAssetDetail.cat === "cases" && state.activeAssetDetail.sub === "casesets")) {
+      state.activeAssetDetail = null;
+      syncHashFromState(true);
+    }
   }
   // FIX GAP 2: New Independent Human Eval Batch + Blind Scoring / Independent Arbitration Modals
   function openNewHumanBatchModal() {
@@ -15475,13 +15672,24 @@
       return `#/eval/${state.evalTab || "tasks"}`;
     }
     if (state.topModule === "objects" || (state.topModule === "assets" && state.assetCat === "objects")) {
-      if (window.AI_EVAL_SELF_SERVICE && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
-        return "#/assets/objects/connect";
+      const base = (window.AI_EVAL_SELF_SERVICE && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen())
+        ? "#/assets/objects/connect"
+        : "#/objects";
+      if (state.activeAssetDetail && state.activeAssetDetail.cat === "objects" && state.activeAssetDetail.id) {
+        const qs = new URLSearchParams({ assetId: state.activeAssetDetail.id, ...(state.activeAssetDetail.version ? { ver: state.activeAssetDetail.version } : {}) });
+        return `${base}?${qs.toString()}`;
       }
-      return "#/objects";
+      return base;
     }
     if (state.topModule === "assets") {
-      return `#/assets/${state.assetCat || "cases"}/${state.assetSub || "casesets"}`;
+      const cat = state.assetCat || "cases";
+      const sub = state.assetSub || "casesets";
+      const base = `#/assets/${cat}/${sub}`;
+      if (state.activeAssetDetail && state.activeAssetDetail.cat === cat && state.activeAssetDetail.sub === sub && state.activeAssetDetail.id) {
+        const qs = new URLSearchParams({ assetId: state.activeAssetDetail.id, ...(state.activeAssetDetail.version ? { ver: state.activeAssetDetail.version } : {}) });
+        return `${base}?${qs.toString()}`;
+      }
+      return base;
     }
     if (state.topModule === "quality") {
       if (state.qualityTab === "specialists") return `#/quality/specialists/${state.specSub || "P03-UI-01"}`;
@@ -15494,7 +15702,7 @@
     if (state.topModule === "roadmap") return "#/roadmap";
     return state.overviewTab === "collab" ? "#/overview/collab" : "#/overview";
   }
-  function syncHashFromState() {
+  function syncHashFromState(replace = false) {
     if (_suppressHashSync) return;
     const nextHash = buildCurrentHash();
     if (!nextHash || location.hash === nextHash) {
@@ -15503,7 +15711,8 @@
     }
     _lastValidHash = nextHash;
     try {
-      history.pushState({ hash: nextHash }, "", nextHash);
+      if (replace) history.replaceState({ hash: nextHash }, "", nextHash);
+      else history.pushState({ hash: nextHash }, "", nextHash);
     } catch {
       try { location.hash = nextHash; } catch {}
     }
@@ -15511,8 +15720,14 @@
   function applyRouteFromHash(rawHash) {
     const clean = String(rawHash || location.hash || "").replace(/^#\/?/, "");
     if (!clean) return false;
-    const parts = clean.split("/").map((p) => decodeURIComponent(p));
+    const [pathPart, queryPart = ""] = clean.split("?");
+    const queryParams = new URLSearchParams(queryPart);
+    const qAssetId = queryParams.get("assetId") || "";
+    const qAssetVer = queryParams.get("ver") || "";
+    const parts = pathPart.split("/").map((p) => decodeURIComponent(p));
     state.deepLinkError = null;
+    state.pendingAssetTarget = null;
+    state.activeAssetDetail = null;
     if (parts[0] === "cold-start") {
       state = createColdStartState();
       if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset();
@@ -15613,6 +15828,10 @@
       } else if (window.AI_EVAL_SELF_SERVICE) {
         window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(false);
       }
+      if (qAssetId) {
+        state.pendingAssetTarget = { cat: "objects", sub: "connect", id: qAssetId, version: qAssetVer };
+        state.activeAssetDetail = { cat: "objects", sub: "connect", id: qAssetId, version: qAssetVer };
+      }
       return true;
     }
     if (parts[0] === "calibrations") {
@@ -15630,12 +15849,24 @@
         } else if (window.AI_EVAL_SELF_SERVICE) {
           window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(false);
         }
+        if (qAssetId) {
+          state.pendingAssetTarget = { cat: "objects", sub: "connect", id: qAssetId, version: qAssetVer };
+          state.activeAssetDetail = { cat: "objects", sub: "connect", id: qAssetId, version: qAssetVer };
+        }
         return true;
       }
       state.topModule = "assets";
       if (parts[1]) state.assetCat = parts[1];
       if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(false);
       if (parts[2]) state.assetSub = parts[2];
+      if (qAssetId) {
+        state.pendingAssetTarget = { cat: state.assetCat, sub: state.assetSub, id: qAssetId, version: qAssetVer };
+        state.activeAssetDetail = { cat: state.assetCat, sub: state.assetSub, id: qAssetId, version: qAssetVer };
+        if (state.assetCat === "cases" && state.assetSub === "casesets") {
+          const targetCs = findAssetByIdAndVersion(state.caseSets, qAssetId, qAssetVer) || getCaseSet(qAssetId);
+          if (targetCs) state.selectedCaseSetId = targetCs.id;
+        }
+      }
       return true;
     }
     if (parts[0] === "quality") {
