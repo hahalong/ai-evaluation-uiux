@@ -3306,11 +3306,56 @@
     "biz_successor", "eval_successor",
   ]);
   const canAccessAssetCatalog = () => readable() && ASSET_READONLY_ROLES.has(state.currentRole);
-  const isSealedGovTag = (tag) => /盲测|留出|BLIND|HOLDOUT|封存/i.test(String(tag || ""));
-  const isCaseSetSealed = (c) => Boolean(c && published(c) && (
-    isSealedGovTag(c.govTag)
-    || (c.members || []).some((m) => isSealedGovTag(m.govTag || m.governance?.primary_label))
-  ));
+  const isSealedGovTag = (tag) => /盲测|留出|BLIND|HOLDOUT|QUALIFICATION_HOLDOUT|GOVERNANCE_CONFLICT|封存/i.test(String(tag || ""));
+  function collectGovernanceSignals(node, out = new Set(), depth = 0) {
+    if (!node || depth > 6) return out;
+    if (typeof node === "string") {
+      if (isSealedGovTag(node)) out.add(node);
+      return out;
+    }
+    if (Array.isArray(node)) {
+      node.forEach((item) => collectGovernanceSignals(item, out, depth + 1));
+      return out;
+    }
+    if (typeof node === "object") {
+      for (const k of ["govTag", "primary_label", "governance_label", "label", "usage_purposes", "purposes"]) {
+        if (node[k] !== undefined && node[k] !== null) collectGovernanceSignals(node[k], out, depth + 1);
+      }
+      for (const ck of ["governance_conflict", "conflict", "governanceConflict"]) {
+        if (node[ck] === true || (typeof node[ck] === "string" && node[ck].trim())) out.add("GOVERNANCE_CONFLICT");
+      }
+      for (const nk of ["governance", "metadata", "sample_binding", "binding"]) {
+        if (node[nk] && typeof node[nk] === "object") collectGovernanceSignals(node[nk], out, depth + 1);
+      }
+      const boundDsId = node.dataset_id || node.datasetId || node.source_dataset_id;
+      if (boundDsId && state && Array.isArray(state.datasets)) {
+        const ds = state.datasets.find((d) => d.id === boundDsId);
+        if (ds && (isSealedGovTag(ds.govTag) || collectGovernanceSignals(ds.governance).size > 0)) {
+          out.add(ds.govTag || "SEALED_DATASET");
+        }
+      }
+    }
+    return out;
+  }
+  function collectCaseSetSealSignals(c) {
+    const signals = new Set();
+    if (!c) return signals;
+    collectGovernanceSignals(c, signals, 0);
+    (c.members || []).forEach((m) => collectGovernanceSignals(m, signals, 0));
+    return signals;
+  }
+  const isCaseSetSealed = (c) => Boolean(c && published(c) && collectCaseSetSealSignals(c).size > 0);
+  function openAssetVersionMismatchModal(kindLabel, targetId, targetVer) {
+    dialog("未找到目标版本", `
+      <section id="asset-version-mismatch" class="ds-samples-section" data-error-code="ASSET_VERSION_NOT_FOUND" data-target-id="${esc(targetId)}" data-target-version="${esc(targetVer || "")}" aria-label="目标版本未找到">
+        <div class="ds-samples-header"><h4>未找到指定的${esc(kindLabel)}版本</h4>${badgeHtml("404 · VERSION_NOT_FOUND", "warning")}</div>
+        <div class="ds-empty-card" role="status">
+          <strong>未找到${esc(kindLabel)} <span class="mono">${esc(targetId)}</span>${targetVer ? `（版本 <span class="mono">${esc(targetVer)}</span>）` : ""}</strong>
+          <div>该链接指定的版本不存在或已失效。为防止审核人员误核错误版本，系统已清空旧详情并阻断自动回退至其他版本，请关闭弹窗后从列表核对最新可用版本。</div>
+        </div>
+      </section>
+    `);
+  }
   function explicitAssetVersion(item) {
     if (!item) return "未声明版本";
     const v = item.version || item.swVersion || item.modelVersion;
@@ -4491,11 +4536,13 @@
       if (refKind === "case_set") {
         const cs = findAssetByIdAndVersion(state.caseSets, refId, refVersion);
         if (!cs) return null;
+        const sealSignals = [...collectCaseSetSealSignals(cs)];
+        const sealed = isCaseSetSealed(cs) || sealSignals.length > 0;
         return {
           ref_type: "ASSET_VERSION", id: cs.id, name: cs.name, kind: "用例集",
           version: explicitAssetVersion(cs), rawVersion: cs.version || "",
           availability: retired(cs) ? "RETIRED" : "ACTIVE",
-          sealed: isCaseSetSealed(cs) || isSealedGovTag(cs.govTag), govTag: cs.govTag || "常规（开发）",
+          sealed, govTag: sealed && !isSealedGovTag(cs.govTag) ? `成员绑定封存（${sealSignals.join(" / ")}）` : (cs.govTag || "常规（开发）"),
           nav: { cat: "cases", sub: "casesets", caseSetId: cs.id },
         };
       }
@@ -5007,8 +5054,14 @@
               state.assetCat = cat;
               state.assetSub = sub;
               if (cat === "cases" && sub === "casesets" && csId) {
-                const targetCs = findAssetByIdAndVersion(state.caseSets, csId, refVer) || getCaseSet(csId);
-                if (targetCs) state.selectedCaseSetId = targetCs.id;
+                const targetCs = findAssetByIdAndVersion(state.caseSets, csId, refVer);
+                if (targetCs) {
+                  state.selectedCaseSetId = targetCs.id;
+                  state.caseSetVersionMismatch = null;
+                } else {
+                  state.selectedCaseSetId = null;
+                  state.caseSetVersionMismatch = { id: csId, version: refVer };
+                }
               }
             }
             render();
@@ -5047,28 +5100,37 @@
         if (target.cat === "data" && target.sub === "datasets") {
           const ds = findAssetByIdAndVersion(state.datasets, target.id, target.version);
           if (ds) openDatasetDetailModal(ds);
-          else dialog("未找到目标版本", `<div class="ds-empty-card">未找到数据集 <span class="mono">${esc(target.id)}</span>${target.version ? `（版本 ${esc(target.version)}）` : ""}。</div>`);
+          else openAssetVersionMismatchModal("数据集", target.id, target.version);
         } else if (target.cat === "cases" && target.sub === "casesets") {
           const cs = findAssetByIdAndVersion(state.caseSets, target.id, target.version);
-          if (cs) state.activeAssetDetail = { cat: "cases", sub: "casesets", id: cs.id, version: cs.version || "" };
+          if (cs) {
+            state.caseSetVersionMismatch = null;
+            state.activeAssetDetail = { cat: "cases", sub: "casesets", id: cs.id, version: cs.version || "" };
+          }
         } else if (target.cat === "cases" && target.sub === "templates") {
           const tpl = findAssetByIdAndVersion(state.scenarioTemplates, target.id, target.version);
           if (tpl) openAssetReadonlyDetailModal("scenario", tpl);
+          else openAssetVersionMismatchModal("场景模板", target.id, target.version);
         } else if (target.cat === "scoring" && target.sub === "metrics") {
           const m = findAssetByIdAndVersion(state.metrics, target.id, target.version);
           if (m) openAssetReadonlyDetailModal("metric", m);
+          else openAssetVersionMismatchModal("指标", target.id, target.version);
         } else if (target.cat === "suites" && target.sub === "suite_list") {
           const s = findAssetByIdAndVersion(state.suites, target.id, target.version);
           if (s) openAssetReadonlyDetailModal("suite", s);
+          else openAssetVersionMismatchModal("评测套件", target.id, target.version);
         } else if (target.cat === "suites" && target.sub === "executors") {
           const ex = findAssetByIdAndVersion(state.executors, target.id, target.version);
           if (ex) openAssetReadonlyDetailModal((ex.capabilityType || "").includes("适配器") ? "adapter" : "executor", ex);
+          else openAssetVersionMismatchModal("执行器／适配器", target.id, target.version);
         } else if (target.cat === "suites" && target.sub === "envs") {
           const env = findAssetByIdAndVersion(state.opsLeases, target.id, target.version);
           if (env) openAssetReadonlyDetailModal("environment", env);
+          else openAssetVersionMismatchModal("执行环境", target.id, target.version);
         } else if (target.cat === "objects") {
           const obj = findAssetByIdAndVersion(state.objects, target.id, target.version);
           if (obj) openAssetReadonlyDetailModal("object", obj);
+          else openAssetVersionMismatchModal("评测对象", target.id, target.version);
         }
       }
     }
@@ -7518,7 +7580,8 @@
       </div>
     ` : "";
 
-    const c=getCaseSet(state.selectedCaseSetId) || state.caseSets[0];
+    const csMismatch = state.caseSetVersionMismatch || null;
+    const c = csMismatch ? null : (getCaseSet(state.selectedCaseSetId) || state.caseSets[0]);
     if(c) state.selectedCaseSetId = c.id;
     const f = state.filters.casesets || {};
     const statusOpts = ["已发布","草稿","待确认","已停用"];
@@ -7590,7 +7653,21 @@
       </aside>
     `;
 
-    const rightCol = !c ? `<div class="card"><div class="empty-guide-box"><h4>暂无用例集</h4><p>点击左侧「+ 新建用例集」创建第一个草稿用例集。</p></div></div>` : `
+    const rightCol = csMismatch ? `
+      <div class="card" id="cs-right-col" style="margin:0;">
+        <section id="cs-version-mismatch" class="ds-samples-section" data-error-code="ASSET_VERSION_NOT_FOUND" data-target-id="${esc(csMismatch.id)}" data-target-version="${esc(csMismatch.version || "")}" aria-label="目标用例集版本未找到">
+          <div class="ds-samples-header">
+            <h4>未找到指定的用例集版本</h4>
+            ${badgeHtml("404 · VERSION_NOT_FOUND", "warning")}
+          </div>
+          <div class="ds-empty-card" role="status">
+            <strong>未找到用例集 <span class="mono">${esc(csMismatch.id)}</span>${csMismatch.version ? `（版本 <span class="mono">${esc(csMismatch.version)}</span>）` : ""}</strong>
+            <div>该链接指定的用例集版本不存在或已失效。为防止审核人员误核其他版本成员，系统已阻止自动回退，请从左侧列表选择可用版本。</div>
+            <div style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" id="btn-cs-mismatch-reset">查看当前可用用例集</button></div>
+          </div>
+        </section>
+      </div>
+    ` : !c ? `<div class="card"><div class="empty-guide-box"><h4>暂无用例集</h4><p>点击左侧「+ 新建用例集」创建第一个草稿用例集。</p></div></div>` : `
       <div class="card" id="cs-right-col" style="margin:0;">
         <div class="card-header">
           <div>
@@ -7679,8 +7756,8 @@
               ${badgeHtml("COUNT_ONLY_SEALED · 严守隔离红线", "warning")}
             </div>
             <div class="ds-sealed-card" role="status">
-              <strong>共 ${c.members.length} 条成员用例；该用例集为盲测／留出集，已按隔离规则隐藏成员与预期</strong>
-              <div>当前治理标签为「${esc(c.govTag)}」。依据盲测／留出隔离红线，无论直开、套件引用或刷新页面，均仅展示成员总数与治理声明，严禁渲染任何成员编号、标题、预期或详情入口。</div>
+              <strong>共 ${c.members.length} 条成员用例；该用例集或集内成员绑定命中盲测／留出／治理冲突，已按隔离规则整集隐藏成员与预期</strong>
+              <div>触发治理信号：「${esc([...collectCaseSetSealSignals(c)].join("、") || c.govTag)}」。依据盲测／留出整集 fail-closed 红线，无论直开、套件引用或刷新页面，均仅展示成员总数与治理声明，严禁渲染任何成员编号、标题、预期或详情入口。</div>
             </div>
           </section>
         ` : c.members.length === 0 ? `
@@ -7780,10 +7857,17 @@
         window.addEventListener("mouseup", onUp);
       };
     }
-    const c=getCaseSet(state.selectedCaseSetId);
+    const c=state.caseSetVersionMismatch ? null : getCaseSet(state.selectedCaseSetId);
+    on("btn-cs-mismatch-reset", () => {
+      state.caseSetVersionMismatch = null;
+      state.activeAssetDetail = null;
+      state.selectedCaseSetId = state.caseSets[0]?.id || null;
+      render();
+    });
     all("[data-select-cs]").forEach(el=>{
       const pick=(e)=>{
         if(e.target.closest("[data-stop-card]"))return;
+        state.caseSetVersionMismatch = null;
         state.selectedCaseSetId=el.dataset.selectCs;
         const picked = getCaseSet(state.selectedCaseSetId);
         state.activeAssetDetail = picked ? { cat: "cases", sub: "casesets", id: picked.id, version: picked.version || "" } : null;
@@ -9932,7 +10016,7 @@
       leave(()=>{
         closeModal();
         const hadDeepLinkErr = Boolean(state.deepLinkError);
-        state.currentRole=id;state.savedImportDraft=null;state.aiSidebarOpen=false;state.filters={};state.activeAssetDetail=null;state.pendingAssetTarget=null;closeModal();by("toast-root").replaceChildren();by("notif-panel").classList.add("hidden");
+        state.currentRole=id;state.savedImportDraft=null;state.aiSidebarOpen=false;state.filters={};state.activeAssetDetail=null;state.pendingAssetTarget=null;state.caseSetVersionMismatch=null;closeModal();by("toast-root").replaceChildren();by("notif-panel").classList.add("hidden");
         if (window.AI_EVAL_SELF_SERVICE && state.adminSub && state.adminSub.ops === "P15-EGRESS" && id !== "admin") {
           state.adminSub.ops = "P15-UI-06";
           window.AI_EVAL_SELF_SERVICE.setOpsForbiddenNotice("0ms 切角安全清理：已从平台管理员（SECURITY_ADMIN）切至低权限角色，立即隐藏「安全出口策略」子页签并回退无敏视图。");
@@ -15728,6 +15812,7 @@
     state.deepLinkError = null;
     state.pendingAssetTarget = null;
     state.activeAssetDetail = null;
+    state.caseSetVersionMismatch = null;
     if (parts[0] === "cold-start") {
       state = createColdStartState();
       if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset();
@@ -15863,8 +15948,14 @@
         state.pendingAssetTarget = { cat: state.assetCat, sub: state.assetSub, id: qAssetId, version: qAssetVer };
         state.activeAssetDetail = { cat: state.assetCat, sub: state.assetSub, id: qAssetId, version: qAssetVer };
         if (state.assetCat === "cases" && state.assetSub === "casesets") {
-          const targetCs = findAssetByIdAndVersion(state.caseSets, qAssetId, qAssetVer) || getCaseSet(qAssetId);
-          if (targetCs) state.selectedCaseSetId = targetCs.id;
+          const targetCs = findAssetByIdAndVersion(state.caseSets, qAssetId, qAssetVer);
+          if (targetCs) {
+            state.selectedCaseSetId = targetCs.id;
+            state.caseSetVersionMismatch = null;
+          } else {
+            state.selectedCaseSetId = null;
+            state.caseSetVersionMismatch = { id: qAssetId, version: qAssetVer };
+          }
         }
       }
       return true;
@@ -16009,6 +16100,7 @@
         _suppressHashSync = false;
         leave(() => {
           _suppressHashSync = true;
+          closeModal(true);
           applyRouteFromHash(targetHash);
           _lastValidHash = targetHash;
           render();
@@ -16017,6 +16109,7 @@
         return;
       }
       _suppressHashSync = true;
+      closeModal(true);
       applyRouteFromHash(targetHash);
       _lastValidHash = targetHash;
       render();

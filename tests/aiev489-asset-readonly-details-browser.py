@@ -133,12 +133,38 @@ def check_viewport(browser, url, width, height, screenshots_dir=None):
     page.click("#review-close")
     switch_role(page, "biz_owner")
 
-    # U4: Explicit version mismatch must NOT silently open wrong version
+    # U4: Explicit version mismatch on dataset must NOT silently open wrong version
     page.goto(f"{url}#/assets/data/datasets?assetId=DS-RAG-POLICY&ver=v99", wait_until="networkidle")
-    page.wait_for_selector("#modal-root:not(.hidden)", timeout=5000)
+    page.wait_for_selector("#asset-version-mismatch", timeout=5000)
     mismatch_txt = page.locator("#modal-root").inner_text()
-    assert_eq("未找到目标版本" in mismatch_txt and "v99" in mismatch_txt, "U4: Explicit version mismatch shows '未找到目标版本' instead of wrong version")
+    assert_eq("未找到目标版本" in mismatch_txt and "v99" in mismatch_txt, "U4: Dataset version mismatch shows '未找到目标版本' instead of wrong version")
     page.click("#review-close")
+
+    # U4: Same-page hash switch from valid suite v1.2 modal to mismatched suite v99 MUST clear stale v1.2 modal
+    page.goto(f"{url}#/assets/suites/suite_list", wait_until="networkidle")
+    page.wait_for_selector('[data-suite-detail="ST-OFFICE-PDF"]', timeout=5000)
+    page.click('[data-suite-detail="ST-OFFICE-PDF"]')
+    page.wait_for_selector("#asset-ro-section", timeout=5000)
+    assert_eq("默认评分规则" in page.locator("#modal-root").inner_text(), "U4: Suite ST-OFFICE-PDF v1.2 modal initially open")
+    page.goto(f"{url}#/assets/suites/suite_list?assetId=ST-OFFICE-PDF&ver=v99", wait_until="networkidle")
+    page.wait_for_selector("#asset-version-mismatch", timeout=5000)
+    suite_mm_txt = page.locator("#modal-root").inner_text()
+    assert_eq("未找到目标版本" in suite_mm_txt and "v99" in suite_mm_txt and "默认评分规则" not in suite_mm_txt, "U4: Same-page switch to suite v99 clears stale v1.2 modal and shows mismatch")
+    if screenshots_dir and width == 1440:
+        page.screenshot(path=str(pathlib.Path(screenshots_dir) / "aiev489_r3_u4_suite_mismatch.png"))
+    page.click("#review-close")
+
+    # U4: CaseSet version mismatch (#/assets/cases/casesets?assetId=CS-OFFICE-GEN-PUB&ver=v99) direct & reload MUST NOT show v1 members
+    page.goto(f"{url}#/assets/cases/casesets?assetId=CS-OFFICE-GEN-PUB&ver=v99", wait_until="networkidle")
+    page.wait_for_selector("#cs-version-mismatch", timeout=5000)
+    cs_mm_txt = page.locator("#cs-right-col").inner_text()
+    assert_eq("v99" in cs_mm_txt and "CASE-FILE-001" not in cs_mm_txt and "CASE-OFF-001" not in cs_mm_txt, "U4: CaseSet v99 shows mismatch without falling back to v1 members")
+    if screenshots_dir and width == 1440:
+        page.screenshot(path=str(pathlib.Path(screenshots_dir) / "aiev489_r3_u4_caseset_mismatch.png"))
+    page.reload(wait_until="networkidle")
+    page.wait_for_selector("#cs-version-mismatch", timeout=5000)
+    assert_eq("CASE-FILE-001" not in page.locator("#cs-right-col").inner_text(), "U4: Reload on CaseSet v99 still blocks v1 members")
+    switch_role(page, "biz_owner")
 
     # U1: Direct open + reload of sealed case_set CS-OFFICE-01 MUST hide all members & expectations
     page.goto(f"{url}#/assets/cases/casesets?assetId=CS-OFFICE-01&ver=v1", wait_until="networkidle")
@@ -282,12 +308,12 @@ def check_mobile_320(browser, url):
         page.wait_for_selector(sel, timeout=5000)
         page.locator(sel).first.evaluate("el => el.click()")
         page.wait_for_selector("#asset-ro-section", timeout=5000)
-        mc_sw, mc_cw, mc_right = page.evaluate("""() => {
+        sw, iw, mc_sw, mc_cw, mc_right = page.evaluate("""() => {
             const mc = document.getElementById('modal-card');
             const r = mc.getBoundingClientRect();
-            return [mc.scrollWidth, mc.clientWidth, Math.round(r.right)];
+            return [document.documentElement.scrollWidth, window.innerWidth, mc.scrollWidth, mc.clientWidth, Math.round(r.right)];
         }""")
-        assert_eq(mc_sw <= mc_cw + 1 and mc_right <= 320, f"320x800 {route}: modal has 0 horizontal overflow (scrollWidth={mc_sw}, clientWidth={mc_cw}, right={mc_right})")
+        assert_eq(sw <= iw and mc_sw <= mc_cw + 1 and mc_right <= 320, f"320x800 {route}: 0 horizontal overflow on page & modal (doc={sw}/{iw}, modal={mc_sw}/{mc_cw}, right={mc_right})")
         page.click("#review-close")
     ctx.close()
 

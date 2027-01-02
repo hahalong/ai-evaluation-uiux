@@ -1481,3 +1481,7 @@ fieldset { border:none; padding:0; margin:0; min-inline-size:0; }
   .ds-detail-meta { padding: 8px; }
   .modal-card:has(.review-detail) { width: calc(100vw - 12px); max-width: calc(100vw - 12px); padding: 10px; }
 }
+@media (max-width: 360px) {
+  .brand-sub { max-width: 125px; }
+  .project-switcher-btn { max-width: 96px; padding: 4px 6px; }
+}
