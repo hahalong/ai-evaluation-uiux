@@ -35,16 +35,16 @@ test("AIEV-198: 2x3 正交评测模型、离线评测门禁统一与实时评分
 test("AIEV-198: 评测中心三 Tab 与五大工作域去重归位守卫", () => {
   const app = read("dist/aiev94-v1.4/app.js");
 
-  // Eval Center strictly 3 tabs: 评测任务 | 执行记录 | 专家评审
+  // Eval Center strictly 3 sub-entries: 评测任务 | 执行记录 | 专家评审
   const emIdx = app.indexOf("function renderEvalModule()");
-  const emBlock = app.slice(emIdx, emIdx + 1800);
+  const emBlock = app.slice(emIdx, emIdx + 2200);
   assert.ok(
     emBlock.includes('{ k: "tasks", label: "评测任务" }') &&
     emBlock.includes('{ k: "runs", label: "执行记录" }') &&
     emBlock.includes('{ k: "human_eval", label: "专家评审" }'),
-    "评测中心主 Tab 必须精确为「评测任务 | 执行记录 | 专家评审」"
+    "评测执行子项必须精确为「评测任务 | 执行记录 | 专家评审」"
   );
-  assert.ok(!emBlock.includes('{ k: "specialists"'), "评测中心主 Tab 不得再保留 specialists 第 4 个 Tab");
+  assert.ok(!emBlock.includes('{ k: "specialists"'), "评测执行不得再保留 specialists 第 4 项");
   assert.ok(emBlock.includes("+ 新建独立金标批次"), "专家评审右上角应保留「+ 新建独立金标批次」");
 
   // Runs sub-tabs strictly 4: 平台运行记录 | 离线结果包核验 | 自动评分作业 | 环境清理状态
@@ -69,35 +69,35 @@ test("AIEV-198: 评测中心三 Tab 与五大工作域去重归位守卫", () =>
     "专家评审子页签必须为「评审批次与仲裁 | 分派与评审员资格 | 质审抽检与锁定」"
   );
 
-  // Workbench (Overview): 我的待办与动态 | 协作与待办, P12-UI-06 removed
+  // Workbench (Overview): 我的待办与动态 | 协作与交接, P12-UI-06 removed
   const ovIdx = app.indexOf("function renderOverview()");
   const ovBlock = app.slice(ovIdx, ovIdx + 2400);
-  assert.ok(ovBlock.includes("我的待办与动态") && ovBlock.includes("协作与待办"), "工作台主 Tab 应为「我的待办与动态 | 协作与待办」");
-  assert.ok(!ovBlock.includes("P12-UI-06"), "工作台协作与待办不应再重复保留 P12-UI-06");
+  assert.ok(ovBlock.includes("我的待办与动态") && ovBlock.includes("协作与交接"), "工作台主 Tab 应为「我的待办与动态 | 协作与交接」");
+  assert.ok(!ovBlock.includes("P12-UI-06"), "工作台协作与交接不应再重复保留 P12-UI-06");
   assert.ok(app.includes("专家评审工作台") && app.includes("离线评测（结果包核验）"), "工作台快捷入口未同步更新");
 
-  // Assets scoring strictly 5 static capability pages
+  // Assets scoring strictly 5 static capability pages (AIEV-484: 指标与评分)
   const asIdx = app.indexOf("function renderAssetsModule()");
-  const asBlock = app.slice(asIdx, asIdx + 2200);
-  assert.ok(asBlock.includes('{ k: "scoring", label: "指标与评分能力" }'), "资产与对象应命名为「指标与评分能力」");
-  assert.ok(!asBlock.includes('{ k: "scorejobs"') && !asBlock.includes('{ k: "drift"'), "资产与对象评分能力页不得保留运行态 scorejobs 或监测态 drift");
+  const asBlock = app.slice(asIdx, asIdx + 2400);
+  assert.ok(asBlock.includes('{ k: "scoring", label: "指标与评分" }'), "评测资产评分分组应命名为「指标与评分」");
+  assert.ok(!asBlock.includes('{ k: "scorejobs"') && !asBlock.includes('{ k: "drift"'), "评测资产评分页不得保留运行态 scorejobs 或监测态 drift");
 
-  // Quality Operations strictly 4 tabs with P06-UI-06 & P08-UI-07 in continuous
+  // Quality Operations strictly 4 domains with P06-UI-06 & P08-UI-07 in continuous
   const qIdx = app.indexOf("function renderQualityModule()");
   const qBlock = app.slice(qIdx, qIdx + 2000);
   assert.ok(
-    qBlock.includes('{ k: "compare", label: "实验与选型对比" }') &&
-    qBlock.includes('{ k: "specialists", label: "专项结果分析" }') &&
+    qBlock.includes('{ k: "compare", label: "实验与选型" }') &&
+    qBlock.includes('{ k: "specialists", label: "专项分析" }') &&
     qBlock.includes('{ k: "diagnosis", label: "问题诊断" }') &&
-    qBlock.includes('{ k: "continuous", label: "持续评测与监测" }'),
-    "质量运营主 Tab 必须精确为 4 项"
+    qBlock.includes('{ k: "continuous", label: "持续监测" }'),
+    "质量运营二级子项必须精确为 4 项"
   );
-  assert.ok(qBlock.includes("P06-UI-06") && qBlock.includes("P08-UI-07"), "质量运营持续评测与监测必须整合 P06-UI-06 与 P08-UI-07");
+  assert.ok(qBlock.includes("P06-UI-06") && qBlock.includes("P08-UI-07"), "质量运营持续监测必须整合 P06-UI-06 与 P08-UI-07");
 
   // Admin: 预算与用量
   const adIdx = app.indexOf("function renderAdminModule()");
   const adBlock = app.slice(adIdx, adIdx + 700);
-  assert.ok(adBlock.includes('{ k: "usage", label: "预算与用量" }'), "平台管理 Tab 应统一命名为「预算与用量」");
+  assert.ok(adBlock.includes('{ k: "usage", label: "预算与用量" }'), "平台管理子项应统一命名为「预算与用量」");
 });
 
 test("AIEV-198: RUL-14 前台二元分类、零禁用词与底层三值契约守卫", () => {

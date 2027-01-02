@@ -51,6 +51,20 @@ def assert_no_overflow(page, label, vp):
     assert ov == 0, f"Horizontal overflow {ov}px on {label} at {vp}"
 
 
+def switch_role(page, role_id):
+    if page.locator("#user-menu-popover.hidden").count() > 0:
+        page.click("#btn-user-menu")
+    page.select_option("#role-select", role_id)
+    if page.locator("#user-menu-popover:not(.hidden)").count() > 0:
+        page.keyboard.press("Escape")
+
+
+def open_demo_drawer(page):
+    if page.locator("#user-menu-popover.hidden").count() > 0:
+        page.click("#btn-user-menu")
+    page.click("#btn-demo-drawer")
+
+
 def main():
     httpd, port = start_server()
     base_url = f"http://127.0.0.1:{port}/aiev94-v1.4/index.html"
@@ -349,7 +363,7 @@ def main():
             # ==================== 439-09 (P0): Blind Reviewers (reviewer / reviewer2) Strictly Blocked ====================
             page.keyboard.press("Escape")
             for blind_role in ("reviewer", "reviewer2"):
-                page.select_option("#role-select", blind_role)
+                switch_role(page, blind_role)
                 page.goto(base_url + "#/assets/objects", wait_until="networkidle")
                 assert page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').is_disabled(), f"439-09: {blind_role} must have disabled 换包建新版 button"
                 runs_before = page.evaluate("() => window.AI_EVAL_SELF_SERVICE.getExploreRuns().length")
@@ -357,7 +371,7 @@ def main():
                 assert page.locator('[data-testid="ux05-btn-rerun-locked"]').count() == 0, f"439-09: {blind_role} must NOT see rerun button on result page"
                 assert page.locator('[data-testid="ux06-btn-swap-version-rerun"]').count() == 0, f"439-09: {blind_role} must NOT see swap-version button on result page"
                 assert page.evaluate("() => window.AI_EVAL_SELF_SERVICE.getExploreRuns().length") == runs_before
-            page.select_option("#role-select", "eval_owner")
+            switch_role(page, "eval_owner")
             page.goto(base_url + "#/assets/objects", wait_until="networkidle")
             page.locator('[data-w2-inherit-ver="OBJ-OFFICE-01"]').click()
             page.wait_for_selector('[data-testid="ux01-new-version-modal"]', timeout=3000)
@@ -587,9 +601,9 @@ def main():
                 verify_btn.click()
             assert "核验通过" in page.locator("#main-content table.data-table tbody tr").first.inner_text(), "AIEV-403: Verified offline manifest row must display 核验通过"
             # Verify unauthorized role (reviewer) cannot import offline result package (zero write)
-            page.select_option("#role-select", "reviewer")
+            switch_role(page, "reviewer")
             assert page.locator("#btn-sim-import").is_disabled(), "AIEV-403: Blind reviewer must be blocked from offline manifest import"
-            page.select_option("#role-select", "eval_owner")
+            switch_role(page, "eval_owner")
 
             # ==================== 439-05 (P1): Dataset & Run Reload Persistence + Explicit Reset ====================
             page.goto(base_url + "#/assets/data/datasets", wait_until="networkidle")
@@ -601,7 +615,7 @@ def main():
             assert page.locator('[data-testid="ux06-delta-card"]').get_attribute("data-object-id") == "OBJ-OFFICE-01", "439-05: Created run must persist across reload"
 
             # Explicit reset via Demo Drawer clears persisted session delta (including member binding!)
-            page.click("#btn-demo-drawer")
+            open_demo_drawer(page)
             page.click("#btn-reset-demo")
             page.locator('#demo-drawer [data-close="demo-drawer"]').first.click()
             page.goto(base_url + "#/assets/data/datasets", wait_until="networkidle")

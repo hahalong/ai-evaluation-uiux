@@ -559,6 +559,20 @@
     padding: 3px 7px;
     font-size: 11px;
   }
+  #app .topbar-left {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  #app .topbar-left .brand {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  #app .topbar-left .brand-sub {
+    max-width: 125px;
+  }
+  #app .project-switcher-btn {
+    max-width: 110px;
+  }
 }
 
 /* ==================== PR #39 In-HTML Change Annotation & Approval Guide ==================== */

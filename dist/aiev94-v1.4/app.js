@@ -21,11 +21,66 @@
     "运行与评分",
     "复核、报告与验收",
   ];
+  const PROJECTS = [
+    { id: "ALL", name: "全部项目", domain: "all", badge: "全局" },
+    { id: "PRJ-COCKPIT", name: "座舱智能助手评测", domain: "cockpit", badge: "车载" },
+    { id: "PRJ-ENT-RAG", name: "企业知识库 RAG 评测", domain: "enterprise", badge: "企业" },
+    { id: "PRJ-OFFICE", name: "办公文档 Agent 评测", domain: "enterprise", badge: "企业" },
+  ];
+  const NAV_ICONS = {
+    overview: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2" width="5.2" height="5.2" rx="1.4" fill="currentColor"/><rect x="8.8" y="2" width="5.2" height="5.2" rx="1.4" fill="currentColor" opacity="0.82"/><rect x="2" y="8.8" width="5.2" height="5.2" rx="1.4" fill="currentColor" opacity="0.82"/><rect x="8.8" y="8.8" width="5.2" height="5.2" rx="1.4" fill="currentColor" opacity="0.65"/></svg>',
+    objects: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.1v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="1.8" r="1.1" fill="currentColor"/><rect x="2.5" y="4.3" width="11" height="8.8" rx="3" stroke="currentColor" stroke-width="1.5"/><circle cx="6" cy="8.6" r="1.2" fill="currentColor"/><circle cx="10" cy="8.6" r="1.2" fill="currentColor"/><path d="M6.2 11.1h3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+    eval: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="currentColor" opacity="0.18"/><circle cx="8" cy="8" r="6.1" stroke="currentColor" stroke-width="1.4"/><path d="M6.7 5.5 11 8l-4.3 2.5V5.5Z" fill="currentColor"/></svg>',
+    assets: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.2 13.8 5.2 8 8.2 2.2 5.2 8 2.2Z" fill="currentColor"/><path d="M2.6 8.3 8 11.1l5.4-2.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.6 11.1 8 13.9l5.4-2.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    quality: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.3" y="9.2" width="2.8" height="4.6" rx="1" fill="currentColor" opacity="0.65"/><rect x="6.6" y="6.2" width="2.8" height="7.6" rx="1" fill="currentColor" opacity="0.85"/><rect x="10.9" y="2.6" width="2.8" height="11.2" rx="1" fill="currentColor"/></svg>',
+    admin: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.9 13.1 4v3.8c0 3.2-2.1 5.4-5.1 6.4-3-1-5.1-3.2-5.1-6.4V4L8 1.9Z" fill="currentColor" opacity="0.16" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m5.8 8.1 1.5 1.5 3.1-3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+  const NAV_TREE = [
+    { id: "overview", label: "工作台", short: "工作台", dividerBefore: false, children: [] },
+    { id: "objects", label: "评测对象", short: "对象", dividerBefore: false, children: [] },
+    {
+      id: "eval", label: "评测执行", short: "评测", dividerBefore: true,
+      children: [
+        { k: "tasks", label: "评测任务" },
+        { k: "runs", label: "执行记录" },
+        { k: "human_eval", label: "专家评审" },
+      ],
+    },
+    {
+      id: "assets", label: "评测资产", short: "资产", dividerBefore: false,
+      children: [
+        { k: "cases", label: "场景与用例" },
+        { k: "data", label: "数据与参考" },
+        { k: "scoring", label: "指标与评分" },
+        { k: "suites", label: "套件与环境" },
+      ],
+    },
+    {
+      id: "quality", label: "质量运营", short: "质量", dividerBefore: false,
+      children: [
+        { k: "compare", label: "实验与选型" },
+        { k: "specialists", label: "专项分析" },
+        { k: "diagnosis", label: "问题诊断" },
+        { k: "continuous", label: "持续监测" },
+      ],
+    },
+    {
+      id: "admin", label: "平台管理", short: "管理", dividerBefore: true,
+      children: [
+        { k: "permissions", label: "权限与隔离" },
+        { k: "usage", label: "预算与用量" },
+        { k: "ops", label: "运行与审计" },
+      ],
+    },
+  ];
   function createInitialState() {
     const st = {
       currentRole: "eval_owner",
-      // Clean Hierarchical Navigation State
-      topModule: "overview", // overview | eval | assets | quality | admin | roadmap
+      currentProject: "ALL",
+      // Clean 6-Domain Accordion Navigation State (AIEV-484)
+      topModule: "overview", // overview | objects | eval | assets | quality | admin | roadmap
+      navOpenGroup: null, // null | "eval" | "assets" | "quality" | "admin"
+      _lastActiveNavGroup: "overview",
       overviewTab: "summary", // summary | collab
       p12Sub: "P12-UI-02",
       evalTab: "tasks", // tasks | runs | human_eval
@@ -4009,7 +4064,7 @@
   function bindWorkspace(){
     filterRows();bindCases();bindHuman();bindEnvironment();bindCalibration();bindWizard(getActiveTaskObj());
     on("guide",help);
-    on("roles",()=>dialog("职责速查",table("身份|职责",ROLES.map(r=>[r.name,r.title]))+"请向平台管理员申请职责与数据授权。未绑定者不可代签。"));
+    on("roles",()=>{document.getElementById("user-menu-popover")?.classList.add("hidden");document.getElementById("btn-user-menu")?.setAttribute("aria-expanded","false");dialog("职责速查",table("身份|职责",ROLES.map(r=>[r.name,r.title]))+"请向平台管理员申请职责与数据授权。未绑定者不可代签。");});
     all("[data-history]").forEach(b=>b.onclick=()=>history(currentAsset(b.dataset.history)));
     on("btn-add-object",()=>objectForm());
     getVisibleObjects().forEach(x=>{
@@ -4017,10 +4072,309 @@
       on("task"+x.id,()=>{startNewTask("formal");by("wiz-object").value=x.id;by("wiz-object").onchange({target:by("wiz-object")});});
     });
     on("btn-open-ds-import",()=>importer(null,true));on("btn-open-ds-import-2",()=>importer(null,true));
+    const DS_SAMPLE_HIDDEN_KEYS = new Set([
+      "expected", "reference", "ref", "hidden_rubric", "independent_ref",
+      "gold_answer", "gold_answer_page", "gold_chunks", "reference_answer",
+      "scoring_rubric", "rubric", "secret_ref", "credentials", "token",
+      "answers", "anchors",
+    ]);
+    function sanitizeDatasetSample(value) {
+      if (Array.isArray(value)) return value.map(sanitizeDatasetSample);
+      if (value && typeof value === "object") {
+        const out = {};
+        Object.keys(value).forEach((k) => {
+          if (DS_SAMPLE_HIDDEN_KEYS.has(String(k).toLowerCase())) return;
+          out[k] = sanitizeDatasetSample(value[k]);
+        });
+        return out;
+      }
+      return value;
+    }
+    function isDatasetSealed(ds) {
+      const label = String(ds?.primaryLabel || "").toUpperCase();
+      if (label === "BLIND" || label === "HOLDOUT") return true;
+      const tag = String(ds?.govTag || "");
+      return /留出|盲测|盲评|BLIND|HOLDOUT/i.test(tag);
+    }
+    function resolveDatasetSamples(ds) {
+      if (!ds || isDatasetSealed(ds)) return [];
+      if (Array.isArray(ds.rows)) {
+        return ds.rows.map((m, idx) => {
+          const clean = sanitizeDatasetSample(m);
+          const id = String(clean.source_sample_id || clean.code || `${ds.id}-S${String(idx + 1).padStart(3, "0")}`);
+          const inputs = sanitizeDatasetSample(
+            clean.inputs && typeof clean.inputs === "object"
+              ? clean.inputs
+              : { input: clean.input || "", context: clean.context || "" }
+          );
+          const summary = String(clean.summary || clean.input || Object.values(inputs).filter(Boolean).join(" · ") || "—");
+          const sliceTags = Array.isArray(clean.slice_tags)
+            ? clean.slice_tags
+            : (clean.context ? [String(clean.context)] : ["imported"]);
+          return {
+            source_sample_id: id,
+            summary,
+            inputs,
+            slice_tags: sliceTags,
+            attachment_source: String(clean.attachment_source || clean.context || "导入样本"),
+          };
+        });
+      }
+      const total = Math.max(0, Number(ds.samples || 0));
+      if (total === 0) return [];
+      const presets = {
+        "DS-OFFICE-GEN": {
+          prefix: "GEN",
+          slices: [["pptx-gen", "multi-file"], ["docx-spec", "compliance"], ["xlsx-summary", "formula"], ["md-report", "large-attachment"]],
+          templates: [
+            (n) => ({
+              summary: `基于研发周报与里程碑表格生成评审汇报 PPTX（场景 #${n}）`,
+              inputs: { requirement_text: `整合 2 份研发输入文档生成 12 页评审汇报 PPTX，保留数据口径出处（样本 #${n}）`, output_format: "PPTX", input_files_with_role: [{ role: "spec", name: `design_spec_${n}.docx` }, { role: "data", name: `metrics_${n}.xlsx` }] },
+              attachment_source: `附件 2 份（${(6.2 + (n % 9) * 1.4).toFixed(1)} MB）· 对象存储引用`,
+            }),
+            (n) => ({
+              summary: `依据规范模板与变更清单输出正式 DOCX 评审纪要（场景 #${n}）`,
+              inputs: { requirement_text: `按标准纪要模板汇总跨模块接口评审结论与风险项（样本 #${n}）`, output_format: "DOCX", input_files_with_role: [{ role: "template", name: `minutes_tpl_${n}.docx` }] },
+              attachment_source: `附件 1 份（${(1.8 + (n % 5) * 0.6).toFixed(1)} MB）· 合成来源`,
+            }),
+          ],
+        },
+        "DS-RAG-POLICY": {
+          prefix: "RAG",
+          slices: [["policy-2026", "conflict-resolution"], ["unanswerable", "refusal"], ["multi-hop", "citation"], ["effective-date", "versioning"]],
+          templates: [
+            (n) => ({
+              summary: `差旅/采购/研发制度 2026 修订条款与旧版口径冲突问答（样本 #${n}）`,
+              inputs: { query: `请依据现行有效制度说明第 ${(n % 12) + 1} 条审批上限及例外条件（样本 #${n}）`, domain: "enterprise-policy", top_k: 5, require_citation: true },
+              attachment_source: `制度语料切片 v2 · 来源库 REF-DOC-${String((n % 18) + 1).padStart(2, "0")}`,
+            }),
+            (n) => ({
+              summary: `未公开敏感边界问题拒答校验（无答案样本 #${n}）`,
+              inputs: { query: `查询未公开薪资档位或未发布项目预算明细（边界拒答样本 #${n}）`, domain: "boundary-refusal", top_k: 5, require_citation: true },
+              attachment_source: `纯文本提问 · 合成拒答切片`,
+            }),
+          ],
+        },
+        "DS-FIN-NC-MINI": {
+          prefix: "FIN",
+          slices: [["macro-research", "non-commercial"], ["ratio-analysis", "table-qa"], ["risk-disclosure", "summary"]],
+          templates: [
+            (n) => ({
+              summary: `公开年报摘要指标提取与非商用研究问答（样本 #${n}）`,
+              inputs: { question: `对比公开样本财报近两期毛利率变化及主要驱动因素（样本 #${n}）`, license_scope: "CC-BY-NC-4.0", language: "zh-CN" },
+              attachment_source: `公开研究语料摘要 · CC-BY-NC-4.0`,
+            }),
+          ],
+        },
+      };
+      const cfg = presets[ds.id] || {
+        prefix: String(ds.id || "SMP").replace(/[^A-Z0-9]/gi, "").slice(0, 6).toUpperCase() || "SMP",
+        slices: [["general", "readonly-preview"], ["boundary", "sanity"]],
+        templates: [
+          (n) => ({
+            summary: `${ds.name} 常规只读评测样本输入 #${n}`,
+            inputs: { prompt: `常规只读样本输入内容 #${n}（资产 ${ds.id}）`, locale: "zh-CN" },
+            attachment_source: `合成样本来源 · ${ds.id}`,
+          }),
+        ],
+      };
+      const list = [];
+      for (let idx = 1; idx <= total; idx += 1) {
+        const tpl = cfg.templates[(idx - 1) % cfg.templates.length](idx);
+        const sliceTags = cfg.slices[(idx - 1) % cfg.slices.length];
+        list.push(sanitizeDatasetSample({
+          source_sample_id: `${cfg.prefix}-${String(idx).padStart(3, "0")}`,
+          summary: tpl.summary,
+          inputs: tpl.inputs,
+          slice_tags: sliceTags,
+          attachment_source: tpl.attachment_source,
+        }));
+      }
+      return list;
+    }
+    function openDatasetDetailModal(x) {
+      const hasAccess = readable();
+      const sealed = isDatasetSealed(x);
+      const allSamples = hasAccess && !sealed ? resolveDatasetSamples(x) : [];
+      const totalCount = hasAccess ? (Array.isArray(x.rows) ? x.rows.length : Number(x.samples || 0)) : 0;
+      const pageSize = 20;
+      const viewState = { q: "", sliceTag: "", page: 1, expanded: new Set() };
+      const allSliceTags = [...new Set(allSamples.flatMap((s) => s.slice_tags || []))];
+
+      const mappingHtml = (x.mappingCols && x.mappingCols.length)
+        ? `<details class="ds-mapping-details"><summary>字段列映射声明（${x.mappingCols.length} 列 · 独立参考列分权封存）</summary><div style="margin-top:8px;">${table("原列|目标映射|隔离属性", x.mappingCols.map((m) => [esc(m.src), esc(m.target), m.isRef ? badgeHtml("独立封存参考 · 预览剥离", "danger") : badgeHtml("执行输入", "info")]))}</div></details>`
+        : "";
+
+      const metaHtml = hasAccess
+        ? `<div class="ds-detail-meta">
+            <span class="mono"><strong>${esc(x.id)}</strong> · ${esc(x.version || "v1")}</span>
+            ${badgeHtml(x.status || "已发布", statusTone(x.status || "已发布"))}
+            ${badgeHtml(x.govTag || "常规（开发）", sealed ? "warning" : "neutral")}
+            ${badgeHtml(x.classification || "内部", classTone(x.classification || "内部"))}
+            <span class="muted mono">指纹 ${esc(x.hash || "—")}</span>
+            <span>共 <strong>${totalCount}</strong> 条样本</span>
+          </div>`
+        : `<div class="ds-detail-meta"><span class="mono"><strong>${esc(x.id)}</strong></span>${badgeHtml("权限受限", "danger")}</div>`;
+
+      dialog(x.name, `${metaHtml}${mappingHtml}<section id="ds-samples-section" class="ds-samples-section" aria-label="数据条目明细"></section>`);
+
+      const sectionEl = document.getElementById("ds-samples-section");
+      if (!sectionEl) return;
+
+      function renderSamplesSection() {
+        if (!hasAccess) {
+          sectionEl.dataset.visibilityMode = "PERMISSION_DENIED";
+          sectionEl.dataset.reasonCode = "ACCESS_DENIED";
+          sectionEl.innerHTML = `
+            <div class="ds-samples-header"><h4>数据条目明细</h4>${badgeHtml("403 · 最小可见拦截", "danger")}</div>
+            <div class="ds-sealed-card is-denied" role="status">
+              <strong>无权查看该数据集条目明细</strong>
+              <div>当前账号无该项目或业务域查看权限（或授权已撤销），按最小可见原则不返回样本总数与任何条目内容。</div>
+            </div>`;
+          return;
+        }
+        if (sealed) {
+          sectionEl.dataset.visibilityMode = "COUNT_ONLY_SEALED";
+          sectionEl.dataset.reasonCode = "SEALED_GOVERNANCE_LABEL";
+          sectionEl.innerHTML = `
+            <div class="ds-samples-header">
+              <h4>数据条目明细（共 ${totalCount} 条）</h4>
+              ${badgeHtml("COUNT_ONLY_SEALED · 严守隔离红线", "warning")}
+            </div>
+            <div class="ds-sealed-card" role="status">
+              <strong>共 ${totalCount} 条样本；该数据集为盲测／留出集，已按隔离规则隐藏条目明细</strong>
+              <div>当前治理标签为「${esc(x.govTag)}」。依据盲测／留出与独立参考隔离红线，后端与界面仅展示样本总数与治理声明，严禁返回或预览任何样本行内容及独立封存参考答案。</div>
+            </div>`;
+          return;
+        }
+        if (totalCount === 0 || allSamples.length === 0) {
+          sectionEl.dataset.visibilityMode = "EMPTY";
+          sectionEl.dataset.reasonCode = "NO_SAMPLES";
+          sectionEl.innerHTML = `
+            <div class="ds-samples-header"><h4>数据条目明细（共 0 条）</h4>${badgeHtml("暂无条目", "neutral")}</div>
+            <div class="ds-empty-card" role="status">
+              <strong>当前版本暂无数据条目</strong>
+              <div>请在草稿态使用「批量导入与列映射」导入样本数据，经校验与双人确认后发布版本。</div>
+              ${writer() ? `<div><button type="button" class="btn btn-primary btn-sm" id="btn-ds-empty-import">前往草稿态导入</button></div>` : ""}
+            </div>`;
+          const importBtn = document.getElementById("btn-ds-empty-import");
+          if (importBtn) importBtn.onclick = () => { closeModal(); importer(null, true); };
+          return;
+        }
+
+        sectionEl.dataset.visibilityMode = "READONLY_SAMPLES";
+        sectionEl.dataset.reasonCode = "AUTHORIZED_REGULAR_DATASET";
+        const qNorm = viewState.q.trim().toLowerCase();
+        const filtered = allSamples.filter((row) => {
+          const hitSlice = !viewState.sliceTag || (row.slice_tags || []).includes(viewState.sliceTag);
+          if (!hitSlice) return false;
+          if (!qNorm) return true;
+          return row.source_sample_id.toLowerCase().includes(qNorm)
+            || row.summary.toLowerCase().includes(qNorm)
+            || row.attachment_source.toLowerCase().includes(qNorm)
+            || JSON.stringify(row.inputs).toLowerCase().includes(qNorm);
+        });
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        if (viewState.page > totalPages) viewState.page = totalPages;
+        const startIdx = (viewState.page - 1) * pageSize;
+        const pageItems = filtered.slice(startIdx, startIdx + pageSize);
+
+        const rowsHtml = pageItems.length
+          ? pageItems.map((row) => {
+              const isOpen = viewState.expanded.has(row.source_sample_id);
+              const inputEntries = Object.entries(row.inputs || {});
+              return `
+                <tr data-ds-sample-row="${esc(row.source_sample_id)}">
+                  <td class="mono col-nowrap"><strong>${esc(row.source_sample_id)}</strong></td>
+                  <td class="ds-sample-summary">${esc(row.summary)}</td>
+                  <td><div class="badge-group">${(row.slice_tags || []).map((t) => badgeHtml(t, "neutral")).join("")}</div></td>
+                  <td class="muted">${esc(row.attachment_source)}</td>
+                  <td class="col-actions"><button type="button" class="text-btn" data-ds-sample-toggle="${esc(row.source_sample_id)}" aria-expanded="${isOpen ? "true" : "false"}">${isOpen ? "收起" : "展开查看"}</button></td>
+                </tr>
+                ${isOpen ? `
+                  <tr class="ds-sample-expand-row" data-ds-sample-detail="${esc(row.source_sample_id)}">
+                    <td colspan="5">
+                      <div class="ds-sample-detail-box">
+                        <div class="ds-sample-kv">
+                          ${inputEntries.map(([k, v]) => `<div class="ds-sample-kv-item"><div class="ds-sample-kv-k mono">${esc(k)}</div><div>${esc(typeof v === "string" ? v : JSON.stringify(v))}</div></div>`).join("")}
+                        </div>
+                        <pre class="ds-sample-json">${esc(JSON.stringify(row.inputs, null, 2))}</pre>
+                        <div class="ds-sample-guard-note">只读输入投影 · 已按隔离规则剥离独立封存参考答案（independent_ref / gold_answer / hidden_rubric）与评分标尺。</div>
+                      </div>
+                    </td>
+                  </tr>
+                ` : ""}`;
+            }).join("")
+          : `<tr><td colspan="5" class="muted" style="text-align:center;padding:16px;">未找到符合当前搜索或切片筛选条件的数据条目。</td></tr>`;
+
+        sectionEl.innerHTML = `
+          <div class="ds-samples-header">
+            <h4>数据条目明细（共 ${totalCount} 条）</h4>
+            ${badgeHtml("只读预览 · 独立参考答案已剥离", "info")}
+          </div>
+          <div class="ds-samples-banner" role="note">
+            <strong>只读预览 · 独立参考答案已按隔离规则剥离</strong>
+            <span>当前为常规已发布数据集，项目内获授权角色可分页只读核对执行输入字段（默认每页 ${pageSize} 条）。</span>
+          </div>
+          <div class="ds-samples-toolbar">
+            <input type="search" id="ds-sample-search" aria-label="搜索样本编号或输入关键词" placeholder="按样本编号或输入关键词搜索…" value="${esc(viewState.q)}" />
+            <select id="ds-sample-slice" aria-label="按切片标签筛选">
+              <option value="">全部切片标签（${allSliceTags.length}）</option>
+              ${allSliceTags.map((tag) => `<option value="${esc(tag)}"${viewState.sliceTag === tag ? " selected" : ""}>${esc(tag)}</option>`).join("")}
+            </select>
+            <span class="ds-samples-count">命中 ${filtered.length} / 共 ${totalCount} 条</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table ds-samples-table">
+              <thead><tr><th>样本编号</th><th>输入内容摘要</th><th>切片标签</th><th>附件 / 来源标识</th><th>操作</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+          <div class="ds-pagination">
+            <span id="ds-sample-page-info" class="muted">第 ${viewState.page} / ${totalPages} 页 · 显示第 ${filtered.length ? startIdx + 1 : 0}–${Math.min(startIdx + pageSize, filtered.length)} 条（每页 ${pageSize} 条）</span>
+            <div class="ds-pagination-controls">
+              <button type="button" class="btn btn-secondary btn-sm" id="ds-sample-prev" ${viewState.page <= 1 ? "disabled" : ""}>上一页</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="ds-sample-next" ${viewState.page >= totalPages ? "disabled" : ""}>下一页</button>
+            </div>
+          </div>`;
+
+        const searchEl = document.getElementById("ds-sample-search");
+        if (searchEl) {
+          searchEl.oninput = (ev) => {
+            viewState.q = ev.target.value;
+            viewState.page = 1;
+            renderSamplesSection();
+            const nextInput = document.getElementById("ds-sample-search");
+            if (nextInput) { nextInput.focus(); nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length); }
+          };
+        }
+        const sliceEl = document.getElementById("ds-sample-slice");
+        if (sliceEl) {
+          sliceEl.onchange = (ev) => {
+            viewState.sliceTag = ev.target.value;
+            viewState.page = 1;
+            renderSamplesSection();
+          };
+        }
+        const prevBtn = document.getElementById("ds-sample-prev");
+        if (prevBtn) prevBtn.onclick = () => { if (viewState.page > 1) { viewState.page -= 1; renderSamplesSection(); } };
+        const nextBtn = document.getElementById("ds-sample-next");
+        if (nextBtn) nextBtn.onclick = () => { if (viewState.page < totalPages) { viewState.page += 1; renderSamplesSection(); } };
+        sectionEl.querySelectorAll("[data-ds-sample-toggle]").forEach((btn) => {
+          btn.onclick = () => {
+            const sid = btn.dataset.dsSampleToggle;
+            if (viewState.expanded.has(sid)) viewState.expanded.delete(sid);
+            else viewState.expanded.add(sid);
+            renderSamplesSection();
+          };
+        });
+      }
+
+      renderSamplesSection();
+    }
     state.datasets.forEach((x,i)=>{
       on("dsSign"+i,()=>sign(x));
-      on("dataset"+i,()=>dialog(x.name,`<p>${esc(x.id+" · "+x.status+" · "+x.classification+" · "+x.govTag)} · ${x.samples} 条</p>`+
-        (x.rows?table("编号|执行输入|上下文|参考版本",x.rows.map(m=>[esc(m.code),esc(m.input),esc(m.context),esc(state.records.filter(r=>refsAllowed(r)&&r.asset===x.id&&r.code===m.code).map(r=>r.revision).join("、"))])):table("原列|映射",(x.mappingCols||[]).map(m=>[esc(m.src),esc(m.target)])))));
+      on("dataset"+i,()=>openDatasetDetailModal(x));
     });
     on("regRef",()=>registerRef());state.records.filter(refsAllowed).forEach(r=>{on("view"+r.id,()=>previewRef(r));on("ref"+r.id,()=>registerRef(r));});
     all("[data-template]").forEach(b=>b.onclick=()=>instance(currentAsset(b.dataset.template)));
@@ -4746,57 +5100,165 @@
     if (state.sidebarManualMode === "rail") return { isRail: true, temporary: false };
     return { isRail: false, temporary: false };
   }
+  let _flyoutHideTimer = null;
+  function getActiveNavGroup() {
+    if (state.topModule === "objects" || (state.topModule === "assets" && state.assetCat === "objects")) return "objects";
+    return state.topModule;
+  }
+  function isNavChildActive(groupId, subKey) {
+    const activeGroup = getActiveNavGroup();
+    if (activeGroup !== groupId) return false;
+    if (groupId === "eval") return (state.evalTab || "tasks") === subKey;
+    if (groupId === "assets") return (state.assetCat || "cases") === subKey;
+    if (groupId === "quality") return (state.qualityTab || "compare") === subKey;
+    if (groupId === "admin") return (state.adminTab || "permissions") === subKey;
+    return false;
+  }
+  function navigateToNav(mod, sub) {
+    state.deepLinkError = null;
+    if (mod === "objects") {
+      state.topModule = "objects";
+      state.assetCat = "objects";
+      state.batchImportState = null;
+      state.autoAssocState = null;
+      state.navOpenGroup = null;
+    } else if (mod === "overview") {
+      state.topModule = "overview";
+      state.navOpenGroup = null;
+    } else if (mod === "eval") {
+      state.topModule = "eval";
+      state.navOpenGroup = "eval";
+      state.evalTab = sub || state.evalTab || "tasks";
+      state.activeTaskId = null;
+      state.isCreatingDraft = false;
+    } else if (mod === "assets") {
+      state.topModule = "assets";
+      state.navOpenGroup = "assets";
+      const targetCat = sub || (state.assetCat && state.assetCat !== "objects" ? state.assetCat : "cases");
+      state.assetCat = targetCat;
+      if (targetCat === "cases") state.assetSub = "casesets";
+      else if (targetCat === "data") state.assetSub = "datasets";
+      else if (targetCat === "scoring") state.assetSub = "metrics";
+      else if (targetCat === "suites") state.assetSub = "suite_list";
+      state.batchImportState = null;
+      state.autoAssocState = null;
+    } else if (mod === "quality") {
+      state.topModule = "quality";
+      state.navOpenGroup = "quality";
+      if (sub) state.qualityTab = sub;
+    } else if (mod === "admin") {
+      state.topModule = "admin";
+      state.adminOpen = true;
+      state.navOpenGroup = "admin";
+      if (sub) state.adminTab = sub;
+    }
+    state._lastActiveNavGroup = getActiveNavGroup();
+    closeRailFlyout();
+    closeMobileSidebar();
+    render();
+  }
+  function closeRailFlyout() {
+    if (_flyoutHideTimer) { clearTimeout(_flyoutHideTimer); _flyoutHideTimer = null; }
+    const fly = document.getElementById("nav-rail-flyout");
+    if (!fly) return;
+    fly.classList.add("hidden");
+    fly.removeAttribute("data-flyout-group");
+    fly.removeAttribute("data-flyout-trigger");
+  }
+  function openRailFlyout(groupId, anchorEl, trigger = "hover") {
+    if (_flyoutHideTimer) { clearTimeout(_flyoutHideTimer); _flyoutHideTimer = null; }
+    const fly = document.getElementById("nav-rail-flyout");
+    const group = NAV_TREE.find((g) => g.id === groupId);
+    if (!fly || !group || !group.children.length || !anchorEl) return;
+    fly.dataset.navTheme = group.id;
+    fly.dataset.flyoutGroup = group.id;
+    fly.dataset.flyoutTrigger = trigger;
+    fly.innerHTML = `
+      <div class="nav-rail-flyout-title">
+        <span class="nav-rail-flyout-dot" aria-hidden="true"></span>
+        <span>${esc(group.label)}</span>
+      </div>
+      ${group.children.map((ch) => `
+        <button type="button" class="nav-rail-flyout-item ${isNavChildActive(group.id, ch.k) ? "active" : ""}" role="menuitem" data-nav-mod="${group.id}" data-nav-sub="${ch.k}">
+          ${esc(ch.label)}
+        </button>
+      `).join("")}
+    `;
+    fly.classList.remove("hidden");
+    const rect = anchorEl.getBoundingClientRect();
+    const flyH = fly.offsetHeight || 180;
+    const maxTop = Math.max(12, window.innerHeight - flyH - 12);
+    const clampedTop = Math.min(maxTop, Math.max(12, Math.round(rect.top)));
+    fly.style.left = `${Math.round(rect.right + 8)}px`;
+    fly.style.top = `${clampedTop}px`;
+    fly.querySelectorAll("[data-nav-mod]").forEach((btn) => {
+      btn.addEventListener("click", () => navigateToNav(btn.dataset.navMod, btn.dataset.navSub));
+    });
+  }
+  function scheduleHideRailFlyout() {
+    const fly = document.getElementById("nav-rail-flyout");
+    if (fly && fly.dataset.flyoutTrigger === "click") return;
+    if (_flyoutHideTimer) clearTimeout(_flyoutHideTimer);
+    _flyoutHideTimer = setTimeout(() => closeRailFlyout(), 160);
+  }
   function renderSidebar() {
     const sidebarEl = document.getElementById("sidebar");
     const container = document.getElementById("nav-container");
     const railState = computeSidebarRail();
     const isRail = railState.isRail;
+    const activeGroup = getActiveNavGroup();
+    if (state._lastActiveNavGroup !== activeGroup) {
+      const grpObj = NAV_TREE.find((g) => g.id === activeGroup);
+      state.navOpenGroup = grpObj && grpObj.children.length ? activeGroup : null;
+      state.adminOpen = state.navOpenGroup === "admin";
+      state._lastActiveNavGroup = activeGroup;
+    }
+    if (!isRail) closeRailFlyout();
     sidebarEl.classList.toggle("rail", isRail);
     sidebarEl.dataset.railMode = railState.temporary ? "temp-auto" : (state.sidebarManualMode || "expanded");
-    const primaryNav = [
-      { id: "overview", icon: "台", label: "工作台", short: "工作台" },
-      { id: "eval", icon: "评", label: "评测中心", short: "评测" },
-      { id: "assets", icon: "资", label: "资产与对象", short: "资产" },
-      { id: "quality", icon: "质", label: "质量运营", short: "运营" },
-    ];
-    container.innerHTML = `
-      <div class="sidebar-head-row">
-        <div class="nav-section-label" style="padding:0 6px;">工作空间</div>
-        <button type="button" class="sidebar-collapse-btn" id="btn-sidebar-collapse" title="${isRail ? "展开主导航" : "收起为紧凑图标栏"}">${isRail ? "▶" : "◀ 收起"}</button>
-      </div>
-      ${primaryNav.map((item) => {
-        const isActive = state.topModule === item.id;
-        return `
-          <button class="nav-primary-item ${isActive ? "active" : ""}" data-nav-mod="${item.id}" title="${esc(item.label)}">
+
+    container.innerHTML = NAV_TREE.map((item) => {
+      const hasChildren = item.children.length > 0;
+      const isActive = activeGroup === item.id;
+      const isExpanded = hasChildren && state.navOpenGroup === item.id;
+      return `
+        ${item.dividerBefore ? '<hr class="nav-divider" />' : ""}
+        <div class="nav-group" data-nav-theme="${item.id}" data-nav-group="${item.id}">
+          <button
+            type="button"
+            class="nav-primary-item ${isActive ? "active" : ""} ${isExpanded ? "expanded" : ""}"
+            data-nav-mod="${item.id}"
+            data-nav-theme="${item.id}"
+            ${hasChildren ? `aria-expanded="${String(isExpanded)}" aria-haspopup="${isRail ? "menu" : "false"}"` : `aria-current="${isActive ? "page" : "false"}"`}
+            ${item.id === "admin" ? 'id="btn-toggle-admin"' : ""}
+            title="${esc(item.label)}"
+          >
             <span class="nav-primary-left">
-              <span class="nav-icon">${item.icon}</span>
+              <span class="nav-icon" aria-hidden="true">${NAV_ICONS[item.id] || ""}</span>
               <span class="nav-label-full">${esc(item.label)}</span>
               <span class="nav-label-short">${esc(item.short)}</span>
             </span>
+            ${hasChildren ? '<span class="nav-chevron" aria-hidden="true">▸</span>' : ""}
           </button>
-        `;
-      }).join("")}
-      <hr class="nav-divider" />
-      <button class="nav-collapse-btn" id="btn-toggle-admin" title="平台管理（权限、用量与保障）">
-        <span class="nav-label-full">${state.adminOpen ? "▾" : "▸"} 平台管理</span>
-        <span class="nav-label-short">${state.adminOpen ? "▾" : "▸"}管理</span>
-        <span class="nav-tag">3</span>
-      </button>
-      ${state.adminOpen ? `
-        <div class="nav-sub-list" style="margin-top:4px;">
-          ${[
-            { k: "permissions", label: "权限与业务隔离", short: "权限" },
-            { k: "usage", label: "预算与用量", short: "预算" },
-            { k: "ops", label: "运行保障与审计", short: "保障" },
-          ].map((a) => `
-            <button class="nav-sub-item ${state.topModule === "admin" && state.adminTab === a.k ? "active" : ""}" data-nav-mod="admin" data-nav-sub="${a.k}" title="${esc(a.label)}">
-              <span class="nav-label-full">${esc(a.label)}</span>
-              <span class="nav-label-short">${esc(a.short)}</span>
-            </button>
-          `).join("")}
+          ${hasChildren && isExpanded ? `
+            <div class="nav-sub-list" data-nav-sublist="${item.id}">
+              ${item.children.map((ch) => `
+                <button
+                  type="button"
+                  class="nav-sub-item ${isNavChildActive(item.id, ch.k) ? "active" : ""}"
+                  data-nav-mod="${item.id}"
+                  data-nav-sub="${ch.k}"
+                  title="${esc(ch.label)}"
+                >
+                  <span class="nav-label-full">${esc(ch.label)}</span>
+                </button>
+              `).join("")}
+            </div>
+          ` : ""}
         </div>
-      ` : ""}
-    `;
+      `;
+    }).join("");
+
     const totalPagesCount = (window.AI_EVAL_ALL_89 && window.AI_EVAL_ALL_89.length) || 89;
     const rmBtn = document.getElementById("btn-nav-roadmap");
     rmBtn.classList.toggle("active", state.topModule === "roadmap");
@@ -4807,8 +5269,15 @@
     if (rmFull) rmFull.textContent = `全平台 ${totalPagesCount} 页总览`;
     if (rmShort) rmShort.textContent = `${totalPagesCount}页`;
     if (rmTag) rmTag.textContent = `${totalPagesCount} 页`;
+
     const collapseBtn = document.getElementById("btn-sidebar-collapse");
     if (collapseBtn) {
+      collapseBtn.title = isRail ? "展开主导航" : "收起为紧凑图标栏";
+      collapseBtn.setAttribute("aria-label", isRail ? "展开主导航" : "收起侧栏");
+      const cFull = collapseBtn.querySelector(".nav-label-full");
+      const cShort = collapseBtn.querySelector(".nav-label-short");
+      if (cFull) cFull.textContent = isRail ? "▶ 展开侧栏" : "◀ 收起侧栏";
+      if (cShort) cShort.textContent = isRail ? "▶" : "◀";
       collapseBtn.onclick = () => {
         const w = typeof window !== "undefined" ? window.innerWidth : 1440;
         if (state.aiSidebarOpen && w >= AI_SIDEBAR_DESKTOP_MIN) {
@@ -4816,50 +5285,87 @@
         } else {
           state.sidebarManualMode = isRail ? "expanded" : "rail";
         }
+        closeRailFlyout();
         render();
       };
     }
-    container.querySelectorAll("[data-nav-mod]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.deepLinkError = null;
-        const mod = btn.dataset.navMod;
-        const sub = btn.dataset.navSub;
-        state.topModule = mod;
-        if (mod === "eval") {
-          state.evalTab = sub || "tasks";
-          state.activeTaskId = null; state.isCreatingDraft = false;
-        } else if (mod === "assets") {
-          if (sub) {
-            state.assetCat = sub;
-            if (sub === "cases") state.assetSub = "casesets";
-            if (sub === "data") state.assetSub = "datasets";
-            if (sub === "scoring") state.assetSub = "metrics";
-            if (sub === "suites") state.assetSub = "suite_list";
+
+    container.querySelectorAll(".nav-primary-item").forEach((btn) => {
+      const mod = btn.dataset.navMod;
+      const grp = NAV_TREE.find((g) => g.id === mod);
+      const hasChildren = Boolean(grp && grp.children.length);
+      btn.addEventListener("click", (e) => {
+        if (isRail && window.innerWidth > 820 && hasChildren) {
+          e.stopPropagation();
+          const fly = document.getElementById("nav-rail-flyout");
+          if (fly && !fly.classList.contains("hidden") && fly.dataset.flyoutGroup === mod && fly.dataset.flyoutTrigger === "click") {
+            closeRailFlyout();
+          } else {
+            openRailFlyout(mod, btn, "click");
           }
-          state.batchImportState = null; state.autoAssocState = null;
-        } else if (mod === "quality") {
-          if (sub) state.qualityTab = sub;
-        } else if (mod === "admin") {
-          state.adminOpen = true;
-          if (sub) state.adminTab = sub;
+          return;
         }
-        closeMobileSidebar();
-        render();
+        if (hasChildren) {
+          const alreadyOpen = state.navOpenGroup === mod;
+          if (activeGroup === mod) {
+            state.navOpenGroup = alreadyOpen ? null : mod;
+            state.adminOpen = state.navOpenGroup === "admin";
+            renderSidebar();
+            return;
+          }
+          navigateToNav(mod, null);
+          return;
+        }
+        navigateToNav(mod, null);
       });
+      if (hasChildren) {
+        btn.addEventListener("mouseenter", () => {
+          if (isRail && window.innerWidth > 820) openRailFlyout(mod, btn, "hover");
+        });
+        btn.addEventListener("mouseleave", () => {
+          if (isRail && window.innerWidth > 820) scheduleHideRailFlyout();
+        });
+      }
     });
-    const toggleAdmin = document.getElementById("btn-toggle-admin");
-    if (toggleAdmin) {
-      toggleAdmin.onclick = () => {
-        state.deepLinkError = null;
-        state.adminOpen = !state.adminOpen;
-        if (state.adminOpen && state.topModule !== "admin") {
-          state.topModule = "admin";
-        }
-        render();
-      };
-    }
+    container.querySelectorAll(".nav-sub-item").forEach((btn) => {
+      btn.addEventListener("click", () => navigateToNav(btn.dataset.navMod, btn.dataset.navSub));
+    });
+  }
+  function getProjectObj() {
+    return PROJECTS.find((p) => p.id === state.currentProject) || PROJECTS[0];
   }
   function renderTopbar() {
+    const role = getRoleObj();
+    const proj = getProjectObj();
+    const projLbl = document.getElementById("project-switcher-label");
+    if (projLbl) projLbl.textContent = proj.name;
+    const projMenu = document.getElementById("project-menu");
+    if (projMenu) {
+      projMenu.innerHTML = PROJECTS.map((p) => `
+        <button type="button" class="project-menu-item ${p.id === proj.id ? "active" : ""}" role="option" aria-selected="${String(p.id === proj.id)}" data-project-id="${p.id}">
+          <span>${esc(p.name)}</span>
+          <span class="project-menu-badge">${esc(p.badge)}</span>
+        </button>
+      `).join("");
+      projMenu.querySelectorAll("[data-project-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.currentProject = btn.dataset.projectId;
+          projMenu.classList.add("hidden");
+          document.getElementById("btn-project-switcher")?.setAttribute("aria-expanded", "false");
+          renderTopbar();
+          toast(`已切换工作项目视图：${getProjectObj().name}`);
+        });
+      });
+    }
+    const avatarEl = document.getElementById("user-avatar");
+    const nameEl = document.getElementById("user-name-label");
+    const fullEl = document.getElementById("user-menu-fullname");
+    const scopeEl = document.getElementById("user-menu-scope");
+    if (avatarEl) avatarEl.textContent = role.name.slice(0, 1);
+    if (nameEl) nameEl.textContent = role.name;
+    if (fullEl) fullEl.textContent = `${role.name} · ${role.title}`;
+    if (scopeEl) scopeEl.textContent = `当前项目：${proj.name}`;
+
     const sel = document.getElementById("role-select");
     if (!sel.options.length) {
       ROLES.forEach((r) => {
@@ -4873,13 +5379,13 @@
     const todos = getPendingTodosForRole(state.currentRole);
     const badge = document.getElementById("notif-badge");
     badge.textContent = String(todos.length);
-    badge.className = `badge ${todos.length > 0 ? "badge-danger" : "badge-neutral"}`;
+    badge.className = `badge notif-dot-badge ${todos.length > 0 ? "badge-danger" : "badge-neutral"}`;
     const dot = document.getElementById("ai-status-dot");
     dot.className = `status-dot ${state.aiEnabled ? "dot-on" : "dot-off"}`;
     document.getElementById("chk-ai-enabled").checked = state.aiEnabled;
     const listEl = document.getElementById("notif-list");
     if (!todos.length) {
-      listEl.innerHTML = `<div class="muted" style="padding:14px;text-align:center;">当前身份（${esc(getRoleObj().name)}）暂无待办事项。</div>`;
+      listEl.innerHTML = `<div class="muted" style="padding:14px;text-align:center;">当前身份（${esc(role.name)}）暂无待办事项。</div>`;
     } else {
       listEl.innerHTML = todos.map((td, idx) => `
         <div class="notif-item">
@@ -4901,9 +5407,10 @@
   }
   // ================= AI ASSISTANT SIDEBAR (Rev5 Context-Aware Multi-Turn Copilot) =================
   function currentCopilotContext() {
-    const modNames = { overview: "工作台", eval: "评测中心", assets: "资产与对象", quality: "质量运营", admin: "平台管理", roadmap: "全平台 89 页总览" };
-    let detail = modNames[state.topModule] || "平台";
-    if (state.topModule === "assets") {
+    const modNames = { overview: "工作台", objects: "评测对象", eval: "评测执行", assets: "评测资产", quality: "质量运营", admin: "平台管理", roadmap: "全平台 89 页总览" };
+    const activeGroup = getActiveNavGroup();
+    let detail = modNames[activeGroup] || "平台";
+    if (activeGroup === "assets") {
       if (state.batchImportState) detail += ` · 三路批量导入（步骤 ${state.batchImportState.step}）`;
       else if (state.autoAssocState) detail += " · 关联自动化程序";
       else if (state.assetCat === "cases" && state.assetSub === "casesets") {
@@ -5506,7 +6013,7 @@
     return `
       <div class="page-header">
         <div>
-          <div class="breadcrumb">工作台${state.overviewTab === "collab" ? " / 协作与待办" : ""}</div>
+          <div class="breadcrumb">工作台${state.overviewTab === "collab" ? " / 协作与交接" : ""}</div>
           <h1 class="page-title">工作台 · ${esc(role.name)}（${esc(role.title)}）</h1>
           <p class="page-desc">聚合本人待办交接、评测任务四态、常用快捷操作与协作事项。</p>
         </div>
@@ -5517,7 +6024,7 @@
       </div>
       <div class="module-tabs">
         <button class="module-tab ${state.overviewTab === "summary" ? "active" : ""}" data-ov-tab="summary">我的待办与动态</button>
-        <button class="module-tab ${state.overviewTab === "collab" ? "active" : ""}" data-ov-tab="collab">协作与待办</button>
+        <button class="module-tab ${state.overviewTab === "collab" ? "active" : ""}" data-ov-tab="collab">协作与交接</button>
       </div>
       ${state.overviewTab === "collab" ? `
         <div class="sub-pills">
@@ -5636,13 +6143,27 @@
     `;
   }
   function renderAssetsModule() {
+    const isObjectsView = state.topModule === "objects" || state.assetCat === "objects";
+    if (isObjectsView) {
+      return `
+        <div class="page-header" data-asset-cat="objects">
+          <div>
+            <div class="breadcrumb">评测对象</div>
+            <h1 class="page-title">评测对象</h1>
+            <p class="page-desc">对象登记、固定版本与接入验证（自主 Agent / 工作流 Agent / 模型）。</p>
+          </div>
+        </div>
+        ${draftReturnBanner()}
+        ${renderObjectsInner()}
+      `;
+    }
     const catTabs = [
-      { k: "objects", label: "被测对象" },
-      { k: "data", label: "数据与参考" },
       { k: "cases", label: "场景与用例" },
-      { k: "scoring", label: "指标与评分能力" },
+      { k: "data", label: "数据与参考" },
+      { k: "scoring", label: "指标与评分" },
       { k: "suites", label: "套件与环境" },
     ];
+    if (!catTabs.some((c) => c.k === state.assetCat)) state.assetCat = "cases";
     const subMap = {
       data: [{ k: "datasets", label: "数据集与列映射" }, { k: "references", label: "独立封存参考" }, { k: "ref_dicts", label: "参考字典 / 规则白名单" }],
       cases: [{ k: "casesets", label: "用例集" }, { k: "templates", label: "场景模板" }],
@@ -5664,8 +6185,7 @@
       state.assetSub = subs[0].k;
     }
     let inner = "";
-    if (state.assetCat === "objects") inner = renderObjectsInner();
-    else if (state.assetCat === "data") inner = state.assetSub === "references" ? renderReferencesInner() : state.assetSub === "ref_dicts" ? renderRefDictsInner() : renderDatasetsInner();
+    if (state.assetCat === "data") inner = state.assetSub === "references" ? renderReferencesInner() : state.assetSub === "ref_dicts" ? renderRefDictsInner() : renderDatasetsInner();
     else if (state.assetCat === "cases") {
       inner = state.assetSub === "templates" ? renderTemplatesInner() : renderCaseSetsInner();
     } else if (state.assetCat === "scoring") {
@@ -5679,20 +6199,18 @@
       else if (state.assetSub === "envs") inner = renderEnvsInner();
       else inner = renderSuitesInner();
     }
+    const curCatLabel = catTabs.find((c) => c.k === state.assetCat)?.label || "场景与用例";
     return `
-      <div class="page-header">
+      <div class="page-header" data-asset-cat="${esc(state.assetCat)}">
         <div>
-          <div class="breadcrumb">资产与对象 / ${esc(catTabs.find((c) => c.k === state.assetCat)?.label || "")}</div>
-          <h1 class="page-title">资产与对象中心</h1>
-          <p class="page-desc">先选资产大类，再平铺切换子类型，每类资产全平台单一归口维护。</p>
+          <div class="breadcrumb">评测资产 / ${esc(curCatLabel)}</div>
+          <h1 class="page-title">${esc(curCatLabel)}</h1>
+          <p class="page-desc">全平台单一归口维护，由左栏手风琴切换资产分类，页内仅保留单层轻量切页。</p>
         </div>
       </div>
       ${draftReturnBanner()}
-      <div class="module-tabs" role="tablist">
-        ${catTabs.map((c) => `<button class="module-tab ${state.assetCat === c.k ? "active" : ""}" data-asset-cat="${c.k}">${esc(c.label)}</button>`).join("")}
-      </div>
       ${subs.length ? `
-        <div class="sub-pills">
+        <div class="sub-pills" role="tablist">
           ${subs.map((s) => `<button class="sub-pill ${state.assetSub === s.k ? "active" : ""}" data-asset-sub="${s.k}">${esc(s.label)}</button>`).join("")}
         </div>
       ` : ""}
@@ -9853,10 +10371,10 @@
   function renderQualityModule() {
     const tab = state.qualityTab || "compare";
     const tabs = [
-      { k: "compare", label: "实验与选型对比" },
-      { k: "specialists", label: "专项结果分析" },
+      { k: "compare", label: "实验与选型" },
+      { k: "specialists", label: "专项分析" },
       { k: "diagnosis", label: "问题诊断" },
-      { k: "continuous", label: "持续评测与监测" },
+      { k: "continuous", label: "持续监测" },
     ];
     const subPages = {
       compare: [
@@ -9892,16 +10410,14 @@
       : window.AI_EVAL_EXT_MODULE.renderPage(curSub, {
           ...extCtx(), qualityTools: curSub === QUALITY_HOME[tab] ? renderQualityTools(tab) : ""
         });
+    const curLabel = tabs.find((t) => t.k === tab)?.label || "实验与选型";
     return `
-      <div class="page-header">
+      <div class="page-header" data-quality-tab="${esc(tab)}">
         <div>
-          <div class="breadcrumb">质量运营 / ${esc(tabs.find((t) => t.k === tab)?.label || "")}</div>
-          <h1 class="page-title">质量运营</h1>
+          <div class="breadcrumb">质量运营 / ${esc(curLabel)}</div>
+          <h1 class="page-title">${esc(curLabel)}</h1>
           <p class="page-desc">实验选型对比、模型／自主 Agent／工作流 Agent 专项结果分析、问题诊断以及持续评测、裁判漂移与 CI 门禁监测。</p>
         </div>
-      </div>
-      <div class="module-tabs">
-        ${tabs.map((t) => `<button data-quality-tab="${t.k}" class="module-tab ${tab === t.k ? "active" : ""}">${esc(t.label)}</button>`).join("")}
       </div>
       ${list.length ? `
       <div class="sub-pills">
@@ -10412,11 +10928,12 @@
     if (state.evalTab === "tasks") inner = renderTasksListInner();
     else if (state.evalTab === "runs") inner = renderRunsInner();
     else inner = renderHumanEvalInner();
+    const curEvalLabel = tabs.find((t) => t.k === state.evalTab)?.label || "评测任务";
     return `
-      <div class="page-header">
+      <div class="page-header" data-eval-tab="${esc(state.evalTab)}">
         <div>
-          <div class="breadcrumb">评测中心 / ${esc(tabs.find((t) => t.k === state.evalTab)?.label || "")}</div>
-          <h1 class="page-title">评测中心</h1>
+          <div class="breadcrumb">评测执行 / ${esc(curEvalLabel)}</div>
+          <h1 class="page-title">${esc(curEvalLabel)}</h1>
           <p class="page-desc">统一管理全部评测任务（在线评测／离线评测 × 自动／人工／混合评分）、执行记录与独立专家评审。</p>
         </div>
         <div class="header-actions">
@@ -10429,9 +10946,6 @@
             <button class="btn btn-primary" id="btn-new-hb">+ 新建独立金标批次</button>
           `}
         </div>
-      </div>
-      <div class="module-tabs">
-        ${tabs.map((t) => `<button class="module-tab ${state.evalTab === t.k ? "active" : ""}" data-eval-tab="${t.k}">${esc(t.label)}</button>`).join("")}
       </div>
       ${inner}
     `;
@@ -12275,9 +12789,9 @@
   function renderAdminModule() {
     const role = getRoleObj();
     const tabs = [
-      { k: "permissions", label: "权限与业务隔离" },
+      { k: "permissions", label: "权限与隔离" },
       { k: "usage", label: "预算与用量" },
-      { k: "ops", label: "运行保障与审计" },
+      { k: "ops", label: "运行与审计" },
     ];
     const subPages = {
       permissions: [
@@ -12605,9 +13119,14 @@
       inner = window.AI_EVAL_EXT_MODULE.renderPage(curSub, extCtx());
     }
     const opsNotice = state.adminTab === "ops" && window.AI_EVAL_SELF_SERVICE ? window.AI_EVAL_SELF_SERVICE.getOpsForbiddenNotice() : "";
+    const curAdminLabel = tabs.find((t) => t.k === state.adminTab)?.label || "权限与隔离";
     return `
-      <div class="page-header"><div><div class="breadcrumb">平台管理</div><h1 class="page-title">平台管理</h1></div></div>
-      <div class="module-tabs">${tabs.map((t) => `<button class="module-tab ${state.adminTab === t.k ? "active" : ""}" data-admin-tab="${t.k}">${esc(t.label)}</button>`).join("")}</div>
+      <div class="page-header" data-admin-tab="${esc(state.adminTab)}">
+        <div>
+          <div class="breadcrumb">平台管理 / ${esc(curAdminLabel)}</div>
+          <h1 class="page-title">${esc(curAdminLabel)}</h1>
+        </div>
+      </div>
       <div class="sub-pills">${subPages[state.adminTab].map((p) => `<button class="sub-pill ${curSub === p.k ? "active" : ""}" data-admin-sub="${p.k}">${esc(p.label)}</button>`).join("")}</div>
       ${opsNotice ? `<div class="alert alert-danger" id="v14-ops-egress-403" style="margin-bottom:10px;"><div><strong>${esc(opsNotice)}</strong></div></div>` : ""}
       ${inner}
@@ -14454,10 +14973,13 @@
       if (state.evalTab === "runs") return `#/eval/runs/${state.runsSub || "global"}`;
       return `#/eval/${state.evalTab || "tasks"}`;
     }
-    if (state.topModule === "assets") {
-      if (state.assetCat === "objects" && window.AI_EVAL_SELF_SERVICE && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
+    if (state.topModule === "objects" || (state.topModule === "assets" && state.assetCat === "objects")) {
+      if (window.AI_EVAL_SELF_SERVICE && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
         return "#/assets/objects/connect";
       }
+      return "#/objects";
+    }
+    if (state.topModule === "assets") {
       return `#/assets/${state.assetCat || "cases"}/${state.assetSub || "casesets"}`;
     }
     if (state.topModule === "quality") {
@@ -14585,15 +15107,37 @@
       state.isCreatingDraft = false;
       return true;
     }
+    if (parts[0] === "objects") {
+      state.topModule = "objects";
+      state.assetCat = "objects";
+      if (parts[1] === "connect" && window.AI_EVAL_SELF_SERVICE) {
+        window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(true);
+      } else if (window.AI_EVAL_SELF_SERVICE) {
+        window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(false);
+      }
+      return true;
+    }
+    if (parts[0] === "calibrations") {
+      state.topModule = "assets";
+      state.assetCat = "scoring";
+      state.assetSub = "calibration";
+      return true;
+    }
     if (parts[0] === "assets") {
+      if (parts[1] === "objects") {
+        state.topModule = "objects";
+        state.assetCat = "objects";
+        if (parts[2] === "connect" && window.AI_EVAL_SELF_SERVICE) {
+          window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(true);
+        } else if (window.AI_EVAL_SELF_SERVICE) {
+          window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(false);
+        }
+        return true;
+      }
       state.topModule = "assets";
       if (parts[1]) state.assetCat = parts[1];
-      if (parts[1] === "objects" && parts[2] === "connect" && window.AI_EVAL_SELF_SERVICE) {
-        window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(true);
-      } else {
-        if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(false);
-        if (parts[2]) state.assetSub = parts[2];
-      }
+      if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(false);
+      if (parts[2]) state.assetSub = parts[2];
       return true;
     }
     if (parts[0] === "quality") {
@@ -14655,6 +15199,7 @@
     }
     switch (state.topModule) {
       case "overview": main.innerHTML = coldBanner + renderOverview(); break;
+      case "objects": main.innerHTML = coldBanner + renderAssetsModule(); break;
       case "eval":
         main.innerHTML = coldBanner + (
           state.evalTab === "tasks" && window.AI_EVAL_SELF_SERVICE && window.AI_EVAL_SELF_SERVICE.getActiveExploreRunId()
@@ -14678,7 +15223,7 @@
       const ssHost = selfServiceHost();
       const btnQC = document.getElementById("btn-v14-open-quick-connect");
       if (btnQC) btnQC.onclick = () => { window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(true, "EXPLORE"); render(); };
-      if (state.topModule === "assets" && state.assetCat === "objects" && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
+      if ((state.topModule === "objects" || (state.topModule === "assets" && state.assetCat === "objects")) && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
         window.AI_EVAL_SELF_SERVICE.bindQuickConnectEvents(ssHost);
       }
       const btnQD = document.getElementById("btn-v14-quick-dataset");
@@ -14789,6 +15334,58 @@
         }
       });
     }
+    const navFlyout = document.getElementById("nav-rail-flyout");
+    if (navFlyout) {
+      navFlyout.addEventListener("mouseenter", () => {
+        if (_flyoutHideTimer) { clearTimeout(_flyoutHideTimer); _flyoutHideTimer = null; }
+      });
+      navFlyout.addEventListener("mouseleave", () => scheduleHideRailFlyout());
+    }
+    const btnProj = document.getElementById("btn-project-switcher");
+    const projMenu = document.getElementById("project-menu");
+    if (btnProj && projMenu) {
+      btnProj.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isHidden = projMenu.classList.toggle("hidden");
+        btnProj.setAttribute("aria-expanded", String(!isHidden));
+        document.getElementById("user-menu-popover")?.classList.add("hidden");
+        document.getElementById("btn-user-menu")?.setAttribute("aria-expanded", "false");
+      });
+    }
+    const btnUserMenu = document.getElementById("btn-user-menu");
+    const userPopover = document.getElementById("user-menu-popover");
+    if (btnUserMenu && userPopover) {
+      btnUserMenu.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isHidden = userPopover.classList.toggle("hidden");
+        btnUserMenu.setAttribute("aria-expanded", String(!isHidden));
+        projMenu?.classList.add("hidden");
+        btnProj?.setAttribute("aria-expanded", "false");
+      });
+      document.getElementById("btn-logout-demo")?.addEventListener("click", () => {
+        userPopover.classList.add("hidden");
+        btnUserMenu.setAttribute("aria-expanded", "false");
+        backup = null; materials.clear(); closeModal();
+        state = createInitialState();
+        if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset();
+        if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.reset();
+        render();
+        toast("已退出并重置演示会话，返回工作台。");
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (projMenu && !projMenu.classList.contains("hidden") && !projMenu.contains(e.target) && !btnProj?.contains(e.target)) {
+        projMenu.classList.add("hidden");
+        btnProj?.setAttribute("aria-expanded", "false");
+      }
+      if (userPopover && !userPopover.classList.contains("hidden") && !userPopover.contains(e.target) && !btnUserMenu?.contains(e.target)) {
+        userPopover.classList.add("hidden");
+        btnUserMenu?.setAttribute("aria-expanded", "false");
+      }
+      if (navFlyout && !navFlyout.classList.contains("hidden") && !navFlyout.contains(e.target) && !e.target.closest?.(".nav-primary-item")) {
+        closeRailFlyout();
+      }
+    });
     state.aiSidebarWidth = loadAiSidebarWidth();
     document.getElementById("btn-notifs").addEventListener("click", () => { document.getElementById("notif-panel").classList.toggle("hidden"); });
     document.getElementById("btn-ai-toggle").addEventListener("click", () => { setAiSidebarOpen(!state.aiSidebarOpen); });
@@ -14854,12 +15451,30 @@
       setAiSidebarOpen(false);
     });
     document.getElementById("chk-ai-enabled").addEventListener("change", (e) => { state.aiEnabled = e.target.checked; render(); toast(state.aiEnabled ? "已启用 资产 AI 辅助" : "已关闭 AI 辅助（手动降级模式）"); });
-    document.getElementById("btn-demo-drawer").addEventListener("click", () => { renderDemoDrawer(); document.getElementById("demo-drawer").classList.remove("hidden"); });
+    document.getElementById("btn-demo-drawer").addEventListener("click", () => {
+      document.getElementById("user-menu-popover")?.classList.add("hidden");
+      document.getElementById("btn-user-menu")?.setAttribute("aria-expanded", "false");
+      renderDemoDrawer();
+      document.getElementById("demo-drawer").classList.remove("hidden");
+    });
     document.getElementById("btn-reset-demo").addEventListener("click", () => { backup=null;materials.clear();closeModal();state = createInitialState(); if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset(); if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.reset(); render(); toast("已恢复默认演示数据。"); });
     document.getElementById("btn-nav-roadmap").addEventListener("click", () => { state.deepLinkError = null; state.topModule = "roadmap"; closeMobileSidebar(); render(); });
     document.querySelectorAll("[data-close]").forEach((el) => { el.addEventListener("click", () => { document.getElementById(el.dataset.close).classList.add("hidden"); }); });
     document.getElementById("modal-backdrop").addEventListener("click", closeModal);
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeRailFlyout();
+        const pm = document.getElementById("project-menu");
+        if (pm && !pm.classList.contains("hidden")) {
+          pm.classList.add("hidden");
+          document.getElementById("btn-project-switcher")?.setAttribute("aria-expanded", "false");
+        }
+        const um = document.getElementById("user-menu-popover");
+        if (um && !um.classList.contains("hidden")) {
+          um.classList.add("hidden");
+          document.getElementById("btn-user-menu")?.setAttribute("aria-expanded", "false");
+        }
+      }
       if (e.key === "Escape" && !by("modal-root").classList.contains("hidden")) {
         e.preventDefault();
         closeModal();
