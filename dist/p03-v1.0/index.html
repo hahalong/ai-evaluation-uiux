@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>P03 模型评测（AIEV-6 · V1.0）｜高保真交互 UI/UX 原型</title>
+<title>P03 模型评测（AIEV-6 · V1.1）｜高保真交互 UI/UX 原型</title>
 <style>
 :root{
   --bg:#f4f7f9;--card:#ffffff;--surface-2:#f8fafc;--text:#0f172a;--muted:#475569;--subtle:#64748b;
@@ -29,7 +29,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;}
 .pill-teal{background:#115e59;color:#ccfbf1;}
 .top-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;}
-.top-sel{padding:5px 9px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#f8fafc;min-width:0;max-width:280px;}
+.top-sel{padding:5px 9px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#f8fafc;min-width:0;max-width:290px;}
 .prd-nav-link{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:7px;background:#0f766e;color:#fff;text-decoration:none;font-size:12px;font-weight:600;border:1px solid #0d9488;white-space:nowrap;}
 .prd-nav-link:hover{background:#115e59;}
 
@@ -92,6 +92,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .record-title{font-weight:700;font-size:13.8px;overflow-wrap:anywhere;}
 .record-meta{font-size:12.2px;color:var(--muted);overflow-wrap:anywhere;}
 .record-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.sub-row{border-top:1px dashed var(--border-strong);padding-top:8px;margin-top:4px;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:center;}
 
 .code-box{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:11.6px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;}
 .empty-box{text-align:center;padding:20px 14px;border:1px dashed var(--border-strong);border-radius:10px;background:var(--surface-2);}
@@ -105,16 +106,18 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 
 .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:80;padding:14px;}
 .modal-bg.open{display:flex;}
-.modal-box{background:#fff;border-radius:12px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);border:1px solid var(--border);}
+.modal-box{background:#fff;border-radius:12px;max-width:620px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);border:1px solid var(--border);}
 .modal-head{padding:13px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .modal-head h3{margin:0;font-size:14.8px;}
 .modal-body{padding:14px 16px;display:flex;flex-direction:column;gap:10px;}
 .modal-foot{padding:11px 16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
 .field{display:flex;flex-direction:column;gap:4px;}
 .field label{font-size:12px;font-weight:600;color:var(--muted);}
+.field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
 .field-err{font-size:12px;color:var(--err);font-weight:600;}
+.check-line{display:flex;align-items:center;gap:6px;font-size:12.4px;color:var(--text);}
 
-.toast-wrap{position:fixed;right:14px;bottom:14px;z-index:90;display:flex;flex-direction:column;gap:8px;width:380px;max-width:calc(100vw - 28px);pointer-events:none;}
+.toast-wrap{position:fixed;right:14px;bottom:14px;z-index:90;display:flex;flex-direction:column;gap:8px;width:390px;max-width:calc(100vw - 28px);pointer-events:none;}
 .toast{pointer-events:auto;background:#0f172a;color:#f8fafc;border-radius:9px;padding:10px 13px;font-size:12.4px;border-left:4px solid #0d9488;box-shadow:0 8px 24px rgba(15,23,42,.22);overflow-wrap:anywhere;}
 .toast.ok{border-left-color:#22c55e;} .toast.err{border-left-color:#ef4444;} .toast.warn{border-left-color:#f59e0b;}
 
@@ -127,7 +130,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
 
 @media(max-width:1024px){.grid-4,.grid-3{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:720px){
-  .grid-4,.grid-3,.grid-2{grid-template-columns:1fr;}
+  .grid-4,.grid-3,.grid-2,.field-row{grid-template-columns:1fr;}
   .topbar,.tabs,.wrap{padding-left:12px;padding-right:12px;}
   .top-sel{max-width:100%;width:100%;}
   .tab-btn{flex:1 1 calc(50% - 6px);justify-content:center;font-size:12px;padding:7px 8px;}
@@ -142,21 +145,22 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   <div class="brand-row">
     <span class="brand-mark" aria-hidden="true">M3</span>
     <span class="brand-name">AI 评测平台 · P03 模型评测</span>
-    <span class="pill pill-teal">AIEV-6 · V1.0</span>
+    <span class="pill pill-teal">AIEV-6 · V1.1</span>
   </div>
   <div class="top-controls">
     <select id="projSelect" class="top-sel" aria-label="切换当前项目">
       <option value="PRJ-CAR">PRJ-CAR 智驾座舱模型</option>
       <option value="PRJ-ENT">PRJ-ENT 企业知识模型</option>
     </select>
-    <select id="roleSelect" class="top-sel" aria-label="切换系统角色">
+    <select id="roleSelect" class="top-sel" aria-label="切换现行 P13 角色">
       <option value="EVALUATOR">EVALUATOR 评测负责人</option>
-      <option value="MODEL_TECH">MODEL_TECH 模型技术负责人</option>
-      <option value="BUSINESS_OWNER">BUSINESS_OWNER 业务负责人</option>
-      <option value="DEVICE_OPS">DEVICE_OPS 设备运维负责人</option>
-      <option value="VIEWER">VIEWER 只读访客</option>
+      <option value="EVALUATION_OWNER">EVALUATION_OWNER 评测归口负责人</option>
+      <option value="TECHNICAL">TECHNICAL 技术/设备运维负责人</option>
+      <option value="BUSINESS">BUSINESS 业务负责人</option>
+      <option value="SECURITY_ADMIN">SECURITY_ADMIN 安全管理员</option>
+      <option value="READONLY_MEMBER">只读访客（项目只读范围）</option>
     </select>
-    <a class="prd-nav-link" href="./prd-v1.0.html">阅读 P03 图文 PRD ↗</a>
+    <a class="prd-nav-link" href="./prd-v1.0.html">阅读 P03 V1.1 图文 PRD ↗</a>
   </div>
 </header>
 
@@ -188,18 +192,18 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     <div class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">模型对象版本、分级准入与已知样本自测（op012 / op013 / op014 / op148）</h2>
-          <p class="card-sub">严格区分 SELF_HOSTED 与 MANAGED_BLACKBOX；仅 URL 缺 build_digest 仅允许存草稿且硬阻断冻结（422）；未获准供应商 API 拒调（403）；停用恢复共用严格 CAS 校验</p>
+          <h2 class="card-title">模型对象版本、分级准入与已知样本自测（op012 / op013 / op014 / op180）</h2>
+          <p class="card-sub">对齐现行 hosting_tier、blackbox_declaration 与 dependencies.build_sha256；registry.object_version 不可原地改写，补摘要登记新版本；可用性与匹配态双维度正交</p>
         </div>
         <div class="record-actions">
           <input id="f029Search" class="input" type="search" placeholder="筛选模型版本 / 档位..." aria-label="筛选模型对象"/>
+          <button type="button" class="btn btn-sm btn-brand" id="btnOpenRegisterModel">+ 登记模型版本（op012）</button>
+          <button type="button" class="btn btn-sm" id="btnOpenParamConfig">配置冻结参数（op013）</button>
         </div>
       </div>
       <div class="toolbar" id="f029ParamGuardBar">
-        <span class="tag t-info">冻结参数快照：temperature=0.2, top_p=0.9, max_tokens=1024</span>
-        <span class="mono" id="paramFpDisplay">fingerprint: sha256:fp_92a1b4</span>
-        <button type="button" class="btn btn-sm" id="btnTestValidParam">变更合法参数(重算指纹)</button>
-        <button type="button" class="btn btn-sm btn-warn" id="btnTestUnboundOverride">注入未绑定参数覆盖(422)</button>
+        <span class="tag t-info" id="paramSummaryTag">冻结参数快照：temperature=0.2, top_p=0.9, max_tokens=1024</span>
+        <span class="mono" id="paramFpDisplay">param_fingerprint: sha256:fp_92a1b4</span>
       </div>
       <div class="record-list" id="f029ModelList"></div>
     </div>
@@ -212,7 +216,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         <div class="card-head">
           <div>
             <h2 class="card-title">上游 P01 已发布资产引用（只读不复制写表单）</h2>
-            <p class="card-sub">仅加载 PUBLISHED 精确版本（op003 / op068 / op069）；空态提供新标签跳 P01 与刷新按钮</p>
+            <p class="card-sub">仅加载 PUBLISHED 精确版本（op003 / op068 / op069）；空态提供新标签跳转 P01 占位路由与刷新按钮</p>
           </div>
           <div class="record-actions">
             <button type="button" class="btn btn-sm" id="btnRefreshP01">刷新上游资产</button>
@@ -224,10 +228,13 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       <div class="card" style="margin-bottom:0;">
         <div class="card-head">
           <div>
-            <h2 class="card-title">首期领域套件、夹具试评与双人确认发布（F031）</h2>
-            <p class="card-sub">跑通正/反/缺记录三类夹具；事件任务强检无事件暴露量分母；异账号双签发布（op006 / op007）</p>
+            <h2 class="card-title">首期领域套件、夹具校验与双人发布（F031 / AssetPayload_suite）</h2>
+            <p class="card-sub">经 /asset-versions/{id}/fixture-validations 跑通正/反/缺记录三类夹具；PUBLISHED 不可变版本全角色禁再签</p>
           </div>
-          <input id="f031Search" class="input" type="search" placeholder="筛选套件..." aria-label="筛选领域套件"/>
+          <div class="record-actions">
+            <input id="f031Search" class="input" type="search" placeholder="筛选套件..." aria-label="筛选领域套件"/>
+            <button type="button" class="btn btn-sm btn-brand" id="btnOpenAssembleSuite">+ 装配领域套件</button>
+          </div>
         </div>
         <div class="record-list" id="f031SuiteList"></div>
       </div>
@@ -237,9 +244,12 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       <div class="card-head">
         <div>
           <h2 class="card-title">F032 七类专业评测套件扩展目录（P1 延后 · B3 目录门控生效）</h2>
-          <p class="card-sub">七类目录未验证子范围恒显「待建设 / 未验证」；仅凭候选框架名无验证材料禁止发布（422）；未授权安全攻击范围拒绝（403）</p>
+          <p class="card-sub">七类目录未验证子范围恒显「待建设 / 未验证」；通过统一「提交扩展草稿」表单校验验证材料与安全书面授权</p>
         </div>
-        <span class="tag t-gray">首批必需安全反例随 B3 交付</span>
+        <div class="record-actions">
+          <span class="tag t-gray">首批必需安全反例随 B3 交付</span>
+          <button type="button" class="btn btn-sm btn-brand" id="btnOpenF032Draft">+ 提交扩展草稿（F032）</button>
+        </div>
       </div>
       <div class="grid-3" id="f032CatalogList"></div>
     </div>
@@ -254,6 +264,8 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         <span class="mono" style="margin-left:8px;">上次成功同步：<span id="lastSyncVal">2027-01-02T05:10:00Z</span></span>
       </div>
       <div class="record-actions">
+        <button type="button" class="btn btn-sm btn-brand" id="btnOpenNewRun">+ 新建批量评测与预检</button>
+        <button type="button" class="btn btn-sm btn-danger" id="btnOpenCancelRun">取消运行（op023）</button>
         <button type="button" class="btn btn-sm" id="btnManualPoll">手动刷新状态</button>
       </div>
     </div>
@@ -264,14 +276,14 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       <div class="card" style="margin-bottom:0;">
         <div class="card-head">
           <div>
-            <h2 class="card-title">分片执行恢复、错答守卫与异步回执（op044 / op045）</h2>
-            <p class="card-sub">技术恢复仅增 attempt 不改计划 trial 与独立样本数 n；模型错答零重试（409）；完成回执复用 canViewJob() 同源鉴权（无权 404）</p>
+            <h2 class="card-title">分片检查点恢复与对账（单一入口 op024）</h2>
+            <p class="card-sub">计划 trial 严格守恒（S1=60 含样本行 Q3 + S2=60 = 120）；op024 恢复按失败 trial 数累加 attempt 并清对应漏样；op044 仅提交运维工单</p>
           </div>
           <input id="f030Search" class="input" type="search" placeholder="筛选分片/样本..." aria-label="筛选分片与样本"/>
         </div>
         <div class="record-list" id="f030ShardList"></div>
         <div style="margin-top:12px;">
-          <h4 style="margin:0 0 8px;font-size:13px;color:var(--muted);">漏样本与重复冲突对账明细（严禁静默剔除）</h4>
+          <h4 style="margin:0 0 8px;font-size:13px;color:var(--muted);">漏样本与重复冲突对账明细（R3 终态前必须清零归账）</h4>
           <div class="record-list" id="f030GapList"></div>
         </div>
       </div>
@@ -279,8 +291,8 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       <div class="card" style="margin-bottom:0;">
         <div class="card-head">
           <div>
-            <h2 class="card-title">SSE 流式规范化输出解析与任务受影响摘要</h2>
-            <p class="card-sub">分离 reasoning / text / ttft_ms，剔除 provider_debug，usage=0 显式标 UPSTREAM_USAGE_UNAVAILABLE；受影响摘要严格按 run_id 显式过滤</p>
+            <h2 class="card-title">SSE 规范化解析、结果移交与任务受影响摘要</h2>
+            <p class="card-sub">剔除 provider_debug、分离 reasoning/ttft_ms，缺用量对齐 pricing_state=UNPRICED；前端移交走 PUBLIC_HTTP op033/036/120/034（绝不直调 op055）</p>
           </div>
           <span class="tag t-teal">封存参考零外发</span>
         </div>
@@ -299,13 +311,12 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     <div class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">原模型 / 微调 / 量化 / 端侧版本对照矩阵（F033）</h2>
+          <h2 class="card-title">原模型 / 微调 / 量化 / 端侧版本对照矩阵（F033 · 双项目开放）</h2>
           <p class="card-sub">微调并列目标收益与既有能力退化；量化提速绝不抵消质量强制 FAIL；量化兼换硬件标 PARTIAL；页面不内置训练/量化生产按钮</p>
         </div>
         <div class="record-actions">
           <input id="f033Search" class="input" type="search" placeholder="筛选版本/形态..." aria-label="筛选版本对照"/>
-          <button type="button" class="btn btn-sm" id="btnCheckNoBaseline">无基准宣称微调提升(422)</button>
-          <button type="button" class="btn btn-sm" id="btnCheckNoWindow">缺设备窗口冻结(409)</button>
+          <button type="button" class="btn btn-sm btn-brand" id="btnOpenNewCompare">+ 新建版本/设备对照方案</button>
         </div>
       </div>
       <div class="record-list" id="f033CompareList"></div>
@@ -314,8 +325,8 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     <div class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">目标设备实机性能采集（EX09）、测量中断隔离与高危告警结案（op144）</h2>
-          <p class="card-sub">实机/台架/云端模拟标签只读独立；中断或复原失败标 UNVERIFIED 并隔离（QUARANTINED）；结案强检双侧 isolation_id 非空且严格相等</p>
+          <h2 class="card-title">目标设备实机性能采集（EX09 DeviceMeasurement）与闭集 op144 结案</h2>
+          <p class="card-sub">按项目独立隔离物理设备；中断时运行态仅标 UNVERIFIED，设备池独立转 QUARANTINED；op144 仅交闭集字段并由服务端验 422 EVIDENCE_NOT_RELATED</p>
         </div>
         <span class="tag t-crit" id="edgeDeviceStateTag">QUARANTINED</span>
       </div>
@@ -323,23 +334,28 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     </div>
   </section>
 
-  <!-- BOTTOM COLLAPSIBLE DRILL CONSOLE -->
+  <!-- BOTTOM COLLAPSIBLE DRILL CONSOLE (All fault injections & async transitions live ONLY here) -->
   <details class="qa-panel" id="drillConsole">
     <summary>
-      <span>评审与测试演练台（故障注入 / 推进异步 202 作业 / 6 项防呆核验 · 正式业务主屏隐藏）</span>
+      <span>评审与测试演练台（故障注入 / 推进异步 202 作业 / 边界断言演练 · 业务主屏零演示按钮）</span>
       <span class="tag t-gray">展开 / 收起 ▾</span>
     </summary>
     <div class="qa-grid">
       <button type="button" class="btn btn-sm btn-danger" id="drillToggle503">注入 / 解除 503 后端故障</button>
       <button type="button" class="btn btn-sm btn-warn" id="drillToggleCasStale">切换 CAS 过期版本提示(409)</button>
       <button type="button" class="btn btn-sm btn-brand" id="drillAdvanceOk">推进当前 202 作业 → SUCCEEDED</button>
-      <button type="button" class="btn btn-sm btn-warn" id="drillAdvanceFailUnknown">推进当前 202 作业 → FAILED (外部保 UNKNOWN)</button>
-      <button type="button" class="btn btn-sm btn-info" id="drillCompleteRun">完成批次评分 → 终态 COMPLETED (停轮询)</button>
+      <button type="button" class="btn btn-sm btn-warn" id="drillAdvanceSchemaFail">推进自测 202 → Schema 失败(FAILED)</button>
+      <button type="button" class="btn btn-sm btn-warn" id="drillAdvance504">推进自测 202 → 504 超时(TIMEOUT)</button>
+      <button type="button" class="btn btn-sm btn-warn" id="drillAdvanceFailUnknown">推进当前 202 作业 → 查询失败(保 UNKNOWN)</button>
+      <button type="button" class="btn btn-sm" id="drillReconcileConflicts">人工核清重复冲突缺口(sample_044)</button>
+      <button type="button" class="btn btn-sm btn-info" id="drillCompleteRun">推进批次评分完成 → 终态 COMPLETED(R3守卫)</button>
       <button type="button" class="btn btn-sm" id="drillInjectCrossTask">注入跨任务/无 run_id 告警(验零串单)</button>
-      <button type="button" class="btn btn-sm" id="drillInjectBadEvidence">注入缺批次/旧批次隔离证据(验 422)</button>
+      <button type="button" class="btn btn-sm" id="drillInjectBadEvidence">注入缺批次隔离证据(验 422 EVIDENCE_NOT_RELATED)</button>
+      <button type="button" class="btn btn-sm" id="drillTryWrongAnswerRecover">演练：对错答 Q3 调 op024 恢复(409)</button>
+      <button type="button" class="btn btn-sm" id="drillTrySameAccountBizSign">演练：同账号调业务批准(403)</button>
       <button type="button" class="btn btn-sm" id="drillReset">重置演示态</button>
     </div>
-    <p class="qa-note" id="drillStatusNote">演练台状态：正常模式（503=关 · CAS 过期注入=关 · 当前活跃 202 作业数=0 · 已建作业总数=0）。</p>
+    <p class="qa-note" id="drillStatusNote">演练台状态：正常模式。</p>
   </details>
 </main>
 
@@ -362,11 +378,12 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   'use strict';
 
   const ACCOUNT_BY_ROLE = {
-    EVALUATOR: 'acct_eval_01',
-    MODEL_TECH: 'acct_mtech_01',
-    BUSINESS_OWNER: 'acct_biz_02',
-    DEVICE_OPS: 'acct_devops_01',
-    VIEWER: 'acct_viewer_09'
+    EVALUATOR: { account: 'acct_eval_01', person: 'person_eval_01' },
+    EVALUATION_OWNER: { account: 'acct_eowner_01', person: 'person_eowner_01' },
+    TECHNICAL: { account: 'acct_tech_01', person: 'person_tech_01' },
+    BUSINESS: { account: 'acct_biz_02', person: 'person_biz_02' },
+    SECURITY_ADMIN: { account: 'acct_sec_01', person: 'person_sec_01' },
+    READONLY_MEMBER: { account: 'acct_ro_09', person: 'person_ro_09' }
   };
 
   function makeInitialState() {
@@ -376,9 +393,14 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       activeTab: 'f029',
       outage503: false,
       casStaleHint: false,
+      frozenParams: { temperature: 0.2, top_p: 0.9, max_tokens: 1024 },
       paramFp: 'sha256:fp_92a1b4',
       paramStep: 1,
       jobSeq: 2,
+      verSeq: 10,
+      suiteSeq: 10,
+      runSeq: 10,
+      cmpSeq: 10,
       jobs: [
         {
           id: 'op_job_001',
@@ -390,6 +412,8 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           status: 'SUCCEEDED',
           externalFact: 'MATCHED',
           evidenceRef: 'ev_selftest_car_001',
+          verdicts: { connectivity: 'PASS', schema: 'PASS', task_capability: 'PASS' },
+          rawOutput: { text: '前方 30m 行人横穿，触发 AEB 预警', structured: { risk: 'HIGH' }, latency_ms: 194 },
           summary: '连通 PASS · Schema PASS · 任务能力 PASS'
         }
       ],
@@ -397,79 +421,104 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         'PRJ-CAR': [
           {
             id: 'objv_car_v32',
+            objectId: 'obj_car_llm_v3',
             name: 'CarLLM-v3.2-FP16',
-            tier: 'SELF_HOSTED',
-            digest: 'sha256:9f84c2b7e10a44d1',
+            hosting_tier: 'SELF_HOSTED',
+            build_sha256: '9f84c2b7e10a44d1a90e7f3c6a128b0f4e2d8c7a913b5c4d6e7f8091a2b3c4d5',
+            blackbox_declaration: null,
             manifest: 'ARTIFACT_BUNDLE_MANIFEST v1.0 (完整)',
             lineage: 'BASE_FP16 → SFT_V32 (训练集 ds_car_train_v2)',
-            envForm: '实机 REAL_DEVICE',
+            collection_mode: 'REAL_DEVICE',
             matchState: 'MATCHED',
             availability: 'ACTIVE',
+            ownerPerson: 'person_tech_01',
+            impactHash: 'sha256:imp_car_v32_01',
             rowVersion: 3,
             latestJobId: 'op_job_001',
-            canFreeze: true,
+            selfTestHistory: ['op_job_001'],
             vendorApproved: true
           },
           {
             id: 'objv_car_v32_sft',
+            objectId: 'obj_car_llm_v3',
             name: 'CarLLM-v3.2-SFT-Candidate',
-            tier: 'SELF_HOSTED',
-            digest: 'sha256:7d31aa09e41bc22f',
+            hosting_tier: 'SELF_HOSTED',
+            build_sha256: '7d31aa09e41bc22fa90e7f3c6a128b0f4e2d8c7a913b5c4d6e7f8091a2b3c4d5',
+            blackbox_declaration: null,
             manifest: 'ARTIFACT_BUNDLE_MANIFEST v1.0 (完整)',
             lineage: 'BASE_FP16 → SFT_V32_CAND (独立留出待自测)',
-            envForm: '台架 BENCH',
+            collection_mode: 'BENCH',
             matchState: 'DRAFT',
             availability: 'ACTIVE',
+            ownerPerson: 'person_tech_01',
+            impactHash: 'sha256:imp_car_sft_02',
             rowVersion: 2,
             latestJobId: null,
-            canFreeze: true,
+            selfTestHistory: [],
             vendorApproved: true
           },
           {
             id: 'objv_car_draft_url',
-            name: 'CarLLM-v3.3-Candidate (仅服务 URL)',
-            tier: 'SELF_HOSTED',
-            digest: '',
-            manifest: '缺失',
-            lineage: '待模型技术负责人补齐',
-            envForm: '台架 BENCH',
+            objectId: 'obj_car_llm_v3',
+            name: 'CarLLM-v3.3-Candidate (仅服务 URL · 缺摘要)',
+            hosting_tier: 'SELF_HOSTED',
+            build_sha256: '',
+            blackbox_declaration: null,
+            manifest: '缺失（不可变行 · 补摘要须经 op012 登记新版本）',
+            lineage: '待 TECHNICAL 补齐后建新版本',
+            collection_mode: 'BENCH',
             matchState: 'DRAFT',
             availability: 'ACTIVE',
+            ownerPerson: 'person_tech_01',
+            impactHash: 'sha256:imp_car_url_03',
             rowVersion: 1,
             latestJobId: null,
-            canFreeze: false,
+            selfTestHistory: [],
             vendorApproved: true
           },
           {
             id: 'objv_ext_unapproved',
+            objectId: 'obj_ext_vendor',
             name: 'ExternalVendor-Pro-API (未获准供应商)',
-            tier: 'MANAGED_BLACKBOX',
-            digest: 'vendor-snap-202701',
-            manifest: '受控黑盒 API（出网未批准）',
+            hosting_tier: 'MANAGED_BLACKBOX',
+            build_sha256: '',
+            blackbox_declaration: {
+              version_or_window: '2027-01-01/2027-01-31',
+              non_reproducible_reason: '外部托管闭源权重',
+              approval_ref: 'PENDING_SECURITY_REVIEW',
+              observation_level: 'RESPONSE_ONLY'
+            },
+            manifest: '受控黑盒声明（出网审批未通过）',
             lineage: 'MANAGED_BLACKBOX',
-            envForm: '云端模拟 CLOUD_SIM',
+            collection_mode: 'SIMULATION',
             matchState: 'DRAFT',
             availability: 'ACTIVE',
+            ownerPerson: 'person_tech_01',
+            impactHash: 'sha256:imp_ext_04',
             rowVersion: 1,
             latestJobId: null,
-            canFreeze: false,
+            selfTestHistory: [],
             vendorApproved: false
           }
         ],
         'PRJ-ENT': [
           {
             id: 'objv_ent_rag_v2',
+            objectId: 'obj_ent_rag',
             name: 'EntKnowledge-v2.1-BF16',
-            tier: 'SELF_HOSTED',
-            digest: 'sha256:44ab91cd2099ef01',
+            hosting_tier: 'SELF_HOSTED',
+            build_sha256: '44ab91cd2099ef01a90e7f3c6a128b0f4e2d8c7a913b5c4d6e7f8091a2b3c4d5',
+            blackbox_declaration: null,
             manifest: 'ARTIFACT_BUNDLE_MANIFEST v1.0 (完整)',
             lineage: 'BASE_72B → SFT_ENT_V21',
-            envForm: '云端模拟 CLOUD_SIM',
+            collection_mode: 'OFFLINE',
             matchState: 'MATCHED',
             availability: 'ACTIVE',
+            ownerPerson: 'person_tech_01',
+            impactHash: 'sha256:imp_ent_v2_01',
             rowVersion: 2,
             latestJobId: null,
-            canFreeze: true,
+            selfTestHistory: [],
             vendorApproved: true
           }
         ]
@@ -478,7 +527,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         'PRJ-CAR': [
           { id: 'ds_car_indep_v4@4', label: '数据集：车载独立留出集 v4 (PUBLISHED · sha256:aa12)' },
           { id: 'metric_car_event_v2@2', label: '指标：感知事件误报率/召回率 v2 (PUBLISHED · sha256:bb34)' },
-          { id: 'ref_car_sealed_v4@4', label: '参考：封存真值参考 v4 (PUBLISHED · 仅 P06 可读)' }
+          { id: 'ref_car_sealed_v4@4', label: '参考：封存真值参考 v4 (PUBLISHED · 仅 P06 op055 可读)' }
         ],
         'PRJ-ENT': []
       },
@@ -489,6 +538,8 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
             name: '座舱知识与数值问答首期套件',
             kind: 'KNOWLEDGE_NUM',
             status: 'CANDIDATE',
+            asset_refs: ['ds_car_indep_v4@4', 'ref_car_sealed_v4@4'],
+            business_scope: 'PRJ-CAR 座舱验收',
             fixtureDone: false,
             fixtureResult: null,
             exposureReady: true,
@@ -501,12 +552,28 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
             name: '前向感知事件套件（缺无事件暴露量分母）',
             kind: 'EVENT',
             status: 'DRAFT',
+            asset_refs: ['metric_car_event_v2@2'],
+            business_scope: 'PRJ-CAR 感知事件',
             fixtureDone: false,
             fixtureResult: null,
             exposureReady: false,
             techSigner: null,
             bizSigner: null,
             rowVersion: 1
+          },
+          {
+            id: 'suite_car_pub_v1',
+            name: '车载基础安全与问答基线套件 v1',
+            kind: 'KNOWLEDGE_NUM',
+            status: 'PUBLISHED',
+            asset_refs: ['ds_car_indep_v4@4'],
+            business_scope: 'PRJ-CAR 正式回归',
+            fixtureDone: true,
+            fixtureResult: '正例 PASS / 反例 FAIL / 缺记录 UNKNOWN（evidence.record 已归档）',
+            exposureReady: true,
+            techSigner: 'acct_eval_01',
+            bizSigner: 'acct_biz_02',
+            rowVersion: 4
           }
         ],
         'PRJ-ENT': [
@@ -515,6 +582,8 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
             name: '企业制度检索问答套件',
             kind: 'KNOWLEDGE_NUM',
             status: 'PUBLISHED',
+            asset_refs: ['ds_ent_qa_v3@3'],
+            business_scope: 'PRJ-ENT 制度检索',
             fixtureDone: true,
             fixtureResult: '正例 PASS / 反例 FAIL / 缺记录 UNKNOWN',
             exposureReady: true,
@@ -536,22 +605,48 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       runs: {
         'PRJ-CAR': {
           runId: 'run_car_20270102_01',
-          suiteName: '座舱知识与数值问答首期套件',
-          status: 'RUNNING', // RUNNING | SCORING | COMPLETED | CANCEL_REQUESTED | UNKNOWN
+          modelVersionId: 'objv_car_v32',
+          suiteName: '车载基础安全与问答基线套件 v1',
+          purpose: 'INDEPENDENT_HOLDOUT',
+          status: 'RUNNING', // RUNNING | SCORING | COMPLETED | CANCEL_REQUESTED | CANCELLED | UNKNOWN
           scoringDone: false,
           plannedTrials: 120,
           independentGroups: 48,
           actualAttempts: 120,
           lastSyncAt: '2027-01-02T05:10:00Z',
           rowVersion: 5,
+          cancelJobId: null,
           shards: [
-            { id: 'shard_s1', label: '分片 S1 (样本 001–060)', state: 'SUCCEEDED', kind: 'TECH_OK', trials: 60, attempts: 60, recoveryJobId: null },
-            { id: 'shard_s2', label: '分片 S2 (样本 061–120 · SSE 网关超时)', state: 'TIMEOUT', kind: 'TECH_FAIL', trials: 60, attempts: 60, recoveryJobId: null },
-            { id: 'sample_q3', label: '单例 Q3 (模型答错 · 有效质量结果)', state: 'MODEL_WRONG', kind: 'QUALITY_FAIL', trials: 1, attempts: 1, recoveryJobId: null }
+            {
+              id: 'shard_s1',
+              checkpointId: 'chk_s1_001',
+              label: '分片 S1（样本 001–060）',
+              state: 'SUCCEEDED',
+              kind: 'TECH_OK',
+              trials: 60,
+              failedTrials: 0,
+              attempts: 60,
+              recoveryJobId: null,
+              qualitySamples: [
+                { id: 'sample_q3', label: '样本行 Q3（归属 S1 · 模型答错 · 有效质量结果，禁恢复重试）', state: 'MODEL_WRONG' }
+              ]
+            },
+            {
+              id: 'shard_s2',
+              checkpointId: 'chk_s2_002',
+              label: '分片 S2（样本 061–120 · SSE 网关超时 12 条）',
+              state: 'TIMEOUT',
+              kind: 'TECH_FAIL',
+              trials: 60,
+              failedTrials: 12,
+              attempts: 60,
+              recoveryJobId: null,
+              qualitySamples: []
+            }
           ],
           gaps: [
-            { type: 'MISSING_SAMPLE', id: 'sample_089', detail: '漏样本缺口：待恢复分片回填，严禁静默剔除分母' },
-            { type: 'DUPLICATE_CONFLICT', id: 'sample_044', detail: '重复回传内容哈希冲突：已送人工对账，不任取一条' }
+            { type: 'MISSING_SAMPLE', id: 'sample_089', shardId: 'shard_s2', detail: '漏样本缺口（归属分片 S2）：恢复成功后自动回填清零，严禁静默剔除分母' },
+            { type: 'DUPLICATE_CONFLICT', id: 'sample_044', shardId: 'shard_s1', detail: '重复回传内容哈希冲突：须人工对账归账，不任取一条' }
           ],
           sseSample: {
             sample_id: 'sample_042',
@@ -562,13 +657,16 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
             ttft_ms: 218,
             stream_total_latency_ms: 1462,
             usage_status: 'UPSTREAM_USAGE_UNAVAILABLE',
+            pricing_state: 'UNPRICED',
             dropped_fields: ['provider_debug'],
             sealed_reference_sent: false
           }
         },
         'PRJ-ENT': {
           runId: 'run_ent_20270102_02',
+          modelVersionId: 'objv_ent_rag_v2',
           suiteName: '企业制度检索问答套件',
+          purpose: 'REGRESSION',
           status: 'COMPLETED',
           scoringDone: true,
           plannedTrials: 60,
@@ -576,8 +674,9 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           actualAttempts: 60,
           lastSyncAt: '2027-01-02T04:55:00Z',
           rowVersion: 3,
+          cancelJobId: null,
           shards: [
-            { id: 'shard_e1', label: '分片 E1 (样本 001–060)', state: 'SUCCEEDED', kind: 'TECH_OK', trials: 60, attempts: 60, recoveryJobId: null }
+            { id: 'shard_e1', checkpointId: 'chk_e1_001', label: '分片 E1（样本 001–060）', state: 'SUCCEEDED', kind: 'TECH_OK', trials: 60, failedTrials: 0, attempts: 60, recoveryJobId: null, qualitySamples: [] }
           ],
           gaps: [],
           sseSample: {
@@ -589,43 +688,64 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
             ttft_ms: 164,
             stream_total_latency_ms: 912,
             usage_status: 'UPSTREAM_USAGE_UNAVAILABLE',
+            pricing_state: 'UNPRICED',
             dropped_fields: ['provider_debug'],
             sealed_reference_sent: false
           }
         }
       },
       taskEvents: [
-        { id: 'evt_1', run_id: 'run_car_20270102_01', level: 'WARN', text: '分片 S2 发生 SSE 网关超时，等待受控恢复（仅追加 attempt）' },
-        { id: 'evt_2', run_id: 'run_ent_20270102_02', level: 'OK', text: '企业知识批次评分已完成，已产出只读 result_snapshot' }
+        { id: 'evt_1', run_id: 'run_car_20270102_01', level: 'WARN', text: '分片 S2 发生 SSE 网关超时（12 条 trial），等待 op024 检查点恢复' },
+        { id: 'evt_2', run_id: 'run_ent_20270102_02', level: 'OK', text: '企业知识批次已完成评分，经 PUBLIC_HTTP op033/036/120/034 移交只读快照' }
       ],
-      edgeDevice: {
-        deviceId: 'dev_orin_bench_02',
-        envForm: '实机 REAL_DEVICE',
-        state: 'QUARANTINED',
-        measurementStatus: 'UNVERIFIED',
-        alertId: 'alt_res_reset_09',
-        alertStatus: 'OPEN',
-        isolationId: 'ISO-20270102-02',
-        rowVersion: 3,
-        metrics: {
-          cold_latency_ms: '842.5 ms',
-          hot_latency_ms: '116.2 ms',
-          throughput_tps: '34.8 tok/s',
-          peak_memory_mb: '6140 MB',
-          power_watt: '缺失 (中断未采 · 禁填 0)',
-          frame_drop_rate: '缺失 (中断未采 · 禁填 0)'
-        },
-        evidences: [
-          { id: 'ev_reset_t8_009', label: 'ev_reset_t8_009 · 本次 T8 复位证据 (isolation_id=ISO-20270102-02)', isolation_id: 'ISO-20270102-02' },
-          { id: 'ev_reset_old_001', label: 'ev_reset_old_001 · 上轮旧批次证据 (isolation_id=ISO-20270101-01)', isolation_id: 'ISO-20270101-01' },
-          { id: 'ev_reset_missing_id', label: 'ev_reset_missing_id · 缺 isolation_id 字段异常证据', isolation_id: '' }
+      comparisons: {
+        'PRJ-CAR': [
+          { id: 'cmp_car_sft', title: '基准 FP16 vs 微调 SFT-v3.2', mode: 'BENCH', grade: 'FULL', gradeTag: 't-ok', gradeLabel: 'FULL 完全可比', detail: '目标任务收益：+6.4% ｜ 既有能力回归：-2.1%（并列展示退化切片，支持逐例下钻）' },
+          { id: 'cmp_car_q_fail', title: '基准 FP16 vs 量化 INT4-v1（同硬件）', mode: 'BENCH', grade: 'FAIL', gradeTag: 't-crit', gradeLabel: '总体 FAIL（提速不可抵消）', detail: '推理提速 +38%，但关键安全实体识别率跌破门槛触发强制 FAIL → 总体判定保持 FAIL' },
+          { id: 'cmp_car_q_hw', title: '基准 A100-FP16 vs 端侧 Orin-INT4（量化兼换硬件）', mode: 'REAL_DEVICE', grade: 'PARTIAL', gradeTag: 't-warn', gradeLabel: 'PARTIAL 部分可比', detail: '硬件与量化同时变化：归因受限，不可将全部变化归因量化；经 op036 移交 P09 附归因限制声明' }
+        ],
+        'PRJ-ENT': [
+          { id: 'cmp_ent_sft', title: '基准 Ent-72B-Base vs 微调 EntKnowledge-v2.1-BF16', mode: 'OFFLINE', grade: 'FULL', gradeTag: 't-ok', gradeLabel: 'FULL 完全可比', detail: '企业制度检索收益：+8.2% ｜ 通用合规问答回归：-0.6%（双项目均支持版本/微调/量化对照）' }
         ]
+      },
+      // R1-07: Strictly per-project edgeDevices — PRJ-ENT has NO physical device data!
+      edgeDevices: {
+        'PRJ-CAR': {
+          deviceId: 'dev_orin_bench_02',
+          collectionMode: 'REAL_DEVICE',
+          state: 'QUARANTINED',
+          deploymentVerdict: 'UNVERIFIED',
+          alertId: 'alt_res_reset_09',
+          alertStatus: 'OPEN',
+          isolationId: 'ISO-20270102-02',
+          rowVersion: 3,
+          measurements: [
+            { kind: 'COLD_LATENCY', availability: 'AVAILABLE', value: '842.5 ms', raw_file_id: 'file_ex09_cold_001' },
+            { kind: 'HOT_LATENCY', availability: 'AVAILABLE', value: '116.2 ms', raw_file_id: 'file_ex09_hot_001' },
+            { kind: 'THROUGHPUT', availability: 'AVAILABLE', value: '34.8 tok/s', raw_file_id: 'file_ex09_tps_001' },
+            { kind: 'MEMORY', availability: 'AVAILABLE', value: '6140 MB', raw_file_id: 'file_ex09_mem_001' },
+            { kind: 'POWER', availability: 'UNAVAILABLE', value: 'UNAVAILABLE (THERMAL_PROBE_DISCONNECTED · 禁填 0)', raw_file_id: null },
+            { kind: 'DROPPED_FRAMES', availability: 'UNAVAILABLE', value: 'UNAVAILABLE (MEASUREMENT_INTERRUPTED · 禁填 0)', raw_file_id: null }
+          ],
+          evidences: [
+            { id: 'ev_reset_t8_009', label: 'ev_reset_t8_009 · 本次 T8 复位证据', isolation_id: 'ISO-20270102-02' },
+            { id: 'ev_reset_old_001', label: 'ev_reset_old_001 · 上轮旧批次证据', isolation_id: 'ISO-20270101-01' },
+            { id: 'ev_reset_missing_id', label: 'ev_reset_missing_id · 缺 isolation_id 异常证据', isolation_id: '' }
+          ]
+        },
+        'PRJ-ENT': null
       }
     };
   }
 
   let state = makeInitialState();
   let pollTimer = null;
+  let lastModalTrigger = null;
+
+  function escHtml(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
   // ============================================================================
   // GUARDRAIL #2: clearTransientUi() on frame 0 of role/project switch
@@ -637,6 +757,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     document.getElementById('modalTitle').textContent = '';
     document.getElementById('modalBody').innerHTML = '';
     document.getElementById('modalFoot').innerHTML = '';
+    lastModalTrigger = null;
     ['f029Search', 'f031Search', 'f030Search', 'f033Search'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = '';
@@ -653,29 +774,49 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   }
 
   // ============================================================================
-  // GUARDRAIL #4: Shared canViewJob() for list AND receipt viewer (404 zero leak)
+  // P2-01: Centralized 503 Fail-Closed guard for ALL writes across all 4 tabs
+  // ============================================================================
+  function failClosed503(errBoxId) {
+    if (!state.outage503) return false;
+    const msg = '503 DEPENDENCY_UNAVAILABLE：后端依赖故障，所有写操作 Fail-Closed 拒绝';
+    if (errBoxId) {
+      const box = document.getElementById(errBoxId);
+      if (box) box.textContent = msg;
+    }
+    showToast(msg, 'err');
+    return true;
+  }
+
+  // ============================================================================
+  // GUARDRAIL #4 & R1-06: Shared canViewJob() used in BOTH list rendering AND modal
   // ============================================================================
   function canViewJob(job) {
     if (!job) return false;
     if (job.project !== state.project) return false;
-    if (state.role === 'VIEWER') return false;
+    if (state.role === 'READONLY_MEMBER') return false;
     if (state.role === 'EVALUATOR' && job.ownerRole === 'EVALUATOR') return true;
-    if (state.role === 'MODEL_TECH' && job.ownerRole === 'MODEL_TECH') return true;
-    if (state.role === 'DEVICE_OPS' && job.kind === 'DEVICE_RESET') return true;
+    if (state.role === 'TECHNICAL' && (job.ownerRole === 'TECHNICAL' || job.kind === 'DEVICE_RESET')) return true;
+    if (state.role === 'EVALUATION_OWNER' && job.ownerRole === 'EVALUATION_OWNER') return true;
+    if (state.role === 'SECURITY_ADMIN' && job.ownerRole === 'SECURITY_ADMIN') return true;
     return false;
   }
 
   // ============================================================================
-  // GUARDRAIL #5: Shared validateExpectedVersion() across ALL write modals
+  // GUARDRAIL #5 & P2-08: Strict un-trimmed /^[1-9]\d*$/ expected_version check
   // ============================================================================
   function validateExpectedVersion(rawVal, currentVer) {
-    const s = String(rawVal === undefined || rawVal === null ? '' : rawVal).trim();
-    if (!s || !/^\d+$/.test(s)) {
-      return { ok: false, status: 422, code: 'INVALID_EXPECTED_VERSION', msg: '422 INVALID_EXPECTED_VERSION：expected_version 必填且须为正整数（空串、负数如 -99 或非整数一律拒收，零新建作业）' };
+    const raw = String(rawVal === undefined || rawVal === null ? '' : rawVal);
+    if (!/^[1-9]\d*$/.test(raw)) {
+      return {
+        ok: false,
+        status: 422,
+        code: 'INVALID_EXPECTED_VERSION',
+        msg: '422 INVALID_EXPECTED_VERSION：expected_version 须为严格正整数（不接受前导零、前后空白、+号、0、负数或小数，零新建作业）'
+      };
     }
-    const n = Number(s);
+    const n = Number(raw);
     if (!Number.isSafeInteger(n) || n <= 0) {
-      return { ok: false, status: 422, code: 'INVALID_EXPECTED_VERSION', msg: '422 INVALID_EXPECTED_VERSION：expected_version 须为大于 0 的整数（零新建作业）' };
+      return { ok: false, status: 422, code: 'INVALID_EXPECTED_VERSION', msg: '422 INVALID_EXPECTED_VERSION：expected_version 超出安全整数范围' };
     }
     if (n !== currentVer) {
       return { ok: false, status: 409, code: 'VERSION_CONFLICT', msg: `409 VERSION_CONFLICT：提交版本 ${n} 已过期，当前最新版本为 ${currentVer}（零新建作业）` };
@@ -731,15 +872,13 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   }
 
   // ============================================================================
-  // AUTHORIZED TABS & HASH SYNC
+  // AUTHORIZED TABS & HASH SYNC (P2-07: history.replaceState on invalid hash)
   // ============================================================================
   function getAllowedTabs() {
-    // PRJ-ENT has no vehicle edge devices -> hide F033 vehicle edge tab to demonstrate project isolation & hash guard
-    if (state.project === 'PRJ-ENT') return ['f029', 'f031', 'f030'];
     return ['f029', 'f031', 'f030', 'f033'];
   }
 
-  function switchTab(tab, updateHash) {
+  function switchTab(tab, updateHash, useReplace) {
     const allowed = getAllowedTabs();
     const target = allowed.includes(tab) ? tab : allowed[0];
     state.activeTab = target;
@@ -756,66 +895,266 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     });
     if (updateHash) {
       const want = '#tab=' + target;
-      if (window.location.hash !== want) window.location.hash = want;
+      if (window.location.hash !== want) {
+        if (useReplace && window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, '', want);
+        } else {
+          window.location.hash = want;
+        }
+      }
     }
   }
 
   function syncFromHash() {
-    const m = (window.location.hash || '').match(/tab=(f029|f031|f030|f033)/);
-    const req = m ? m[1] : 'f029';
-    const allowed = getAllowedTabs();
-    if (!allowed.includes(req)) {
-      clearTransientUi();
-      switchTab(allowed[0], true);
-      showToast(`当前项目 ${state.project} 无权访问 #tab=${req}，已零数据收口至授权视图`, 'warn');
-    } else {
-      switchTab(req, false);
+    const rawHash = window.location.hash || '';
+    if (!rawHash) {
+      switchTab('f029', false, false);
+      return;
     }
+    const m = rawHash.match(/^#tab=(f029|f031|f030|f033)$/);
+    if (!m) {
+      clearTransientUi();
+      switchTab('f029', true, true); // P2-07: replaceState so Back is never trapped
+      showToast('无效或无权访问的路由 Hash，已通过 replaceState 安全收口至 #tab=f029', 'warn');
+      return;
+    }
+    switchTab(m[1], false, false);
   }
 
   // ============================================================================
-  // MODAL HELPERS
+  // P2-06: ACCESSIBLE MODAL HELPERS (focus trap entry + Esc close + return focus)
   // ============================================================================
-  function openModal(title, bodyHtml, footHtml) {
+  function openModal(title, bodyHtml, footHtml, triggerEl) {
+    lastModalTrigger = triggerEl || document.activeElement;
     document.getElementById('modalTitle').textContent = title;
     document.getElementById('modalBody').innerHTML = bodyHtml;
     document.getElementById('modalFoot').innerHTML = footHtml;
-    document.getElementById('writeModal').classList.add('open');
+    const modal = document.getElementById('writeModal');
+    modal.classList.add('open');
+    const firstFocus = modal.querySelector('input:not([disabled]), select:not([disabled]), textarea:not([disabled]), #modalCloseX');
+    if (firstFocus && typeof firstFocus.focus === 'function') {
+      firstFocus.focus();
+    }
   }
 
-  function closeModal() {
+  function closeModal(restoreFocus) {
     const m = document.getElementById('writeModal');
+    if (!m.classList.contains('open')) return;
     m.classList.remove('open');
     document.getElementById('modalTitle').textContent = '';
     document.getElementById('modalBody').innerHTML = '';
     document.getElementById('modalFoot').innerHTML = '';
+    const trig = lastModalTrigger;
+    lastModalTrigger = null;
+    if (restoreFocus !== false && trig && document.contains(trig) && typeof trig.focus === 'function') {
+      trig.focus();
+    }
   }
 
-  function openReceiptModal(jobId) {
+  function openReceiptModal(jobId, triggerEl) {
     const job = state.jobs.find(j => j.id === jobId);
     if (!canViewJob(job)) {
-      // Guardrail #4: 404 zero leak of job ID or evidence ref
       openModal(
         '404 OPERATION_NOT_FOUND',
         '<div class="banner b-err" style="margin:0;">404 OPERATION_NOT_FOUND：当前角色无权查看该异步作业回执，系统不回显他人作业号或证据引用。</div>',
-        '<button type="button" class="btn btn-sm" id="btnCloseModalFoot">关闭</button>'
+        '<button type="button" class="btn btn-sm" id="btnCloseModalFoot">关闭</button>',
+        triggerEl
       );
-      document.getElementById('btnCloseModalFoot').onclick = closeModal;
+      document.getElementById('btnCloseModalFoot').onclick = () => closeModal(true);
       showToast('404 OPERATION_NOT_FOUND（同源鉴权拦截，零泄漏）', 'err');
-      return;
+      return { status: 404, code: 'OPERATION_NOT_FOUND' };
     }
     const factBadge = job.externalFact === 'UNKNOWN'
       ? '<span class="tag t-warn">外部事实：UNKNOWN（严禁宣告已通过或已释放）</span>'
-      : `<span class="tag t-ok">外部事实：${job.externalFact}</span>`;
+      : `<span class="tag ${job.status === 'SUCCEEDED' ? 't-ok' : 't-crit'}">外部事实：${escHtml(job.externalFact)}</span>`;
+    let verdictBlock = '';
+    if (job.verdicts) {
+      const vCls = v => v === 'PASS' ? 't-ok' : v === 'UNKNOWN' ? 't-warn' : 't-crit';
+      verdictBlock = `
+        <div class="grid-3" style="margin-bottom:0;">
+          <div class="kpi-card"><div class="kpi-lbl">1. 连通性</div><span class="tag ${vCls(job.verdicts.connectivity)}">${escHtml(job.verdicts.connectivity)}</span></div>
+          <div class="kpi-card"><div class="kpi-lbl">2. Schema 校验</div><span class="tag ${vCls(job.verdicts.schema)}">${escHtml(job.verdicts.schema)}</span></div>
+          <div class="kpi-card"><div class="kpi-lbl">3. 任务能力匹配</div><span class="tag ${vCls(job.verdicts.task_capability)}">${escHtml(job.verdicts.task_capability)}</span></div>
+        </div>
+        <details style="margin-top:4px;"><summary style="cursor:pointer;font-weight:600;font-size:12.2px;">展开原始请求与脱敏输出证据</summary><div class="code-box" style="margin-top:6px;">${escHtml(JSON.stringify(job.rawOutput || { note: '无有效输出' }, null, 2))}</div></details>`;
+    }
     openModal(
       `异步作业完成回执 · ${job.id}`,
-      `<div class="record-badges"><span class="tag t-info">作业状态：${job.status}</span>${factBadge}</div>
-       <div class="record-meta">目标对象：<span class="mono">${job.targetId}</span></div>
-       <div class="record-meta">证据引用：<span class="mono">${job.evidenceRef || '无（查询未产出完成证据）'}</span></div>
-       <div class="record-meta">摘要：${job.summary}</div>`,
-      '<button type="button" class="btn btn-sm" id="btnCloseModalFoot">关闭</button>'
+      `<div class="record-badges"><span class="tag t-info">作业状态：${escHtml(job.status)}</span>${factBadge}</div>
+       <div class="record-meta">目标对象：<span class="mono">${escHtml(job.targetId)}</span></div>
+       <div class="record-meta">证据引用：<span class="mono">${escHtml(job.evidenceRef || '无（查询未产出完成证据）')}</span></div>
+       <div class="record-meta">摘要：${escHtml(job.summary)}</div>
+       ${verdictBlock}`,
+      '<button type="button" class="btn btn-sm" id="btnCloseModalFoot">关闭</button>',
+      triggerEl
     );
-    document.getElementById('btnCloseModalFoot').onclick = closeModal;
+    document.getElementById('btnCloseModalFoot').onclick = () => closeModal(true);
+    return { status: 200, job };
+  }
+
+  // ============================================================================
+  // CORE BUSINESS API LOGIC (Also exposed on window.__p03Api for direct tests)
+  // ============================================================================
+  function submitOp180(modelId, payload) {
+    if (failClosed503()) return { ok: false, status: 503, code: 'DEPENDENCY_UNAVAILABLE' };
+    const m = (state.models[state.project] || []).find(x => x.id === modelId);
+    if (!m) return { ok: false, status: 404, code: 'OBJECT_NOT_FOUND' };
+    const actor = ACCOUNT_BY_ROLE[state.role];
+    if (state.role === 'TECHNICAL' || actor.person === m.ownerPerson) {
+      const msg = '403 INDEPENDENCE_REQUIRED：禁止对象技术负责人自审停用/恢复（AIEV-385 人员级 SoD）';
+      showToast(msg, 'err');
+      return { ok: false, status: 403, code: 'INDEPENDENCE_REQUIRED', msg };
+    }
+    if (state.role !== 'EVALUATION_OWNER' && state.role !== 'SECURITY_ADMIN') {
+      const msg = '403 ROLE_FORBIDDEN：仅 EVALUATION_OWNER 或 SECURITY_ADMIN 持显式授权可执行 op180';
+      showToast(msg, 'err');
+      return { ok: false, status: 403, code: 'ROLE_FORBIDDEN', msg };
+    }
+    if (m.matchState === 'VALIDATING') {
+      const msg = '409 OBJECT_VERSION_VALIDATING：对象正在自测（VALIDATING）期间禁止停用';
+      showToast(msg, 'err');
+      return { ok: false, status: 409, code: 'OBJECT_VERSION_VALIDATING', msg };
+    }
+    const v = validateExpectedVersion(payload.expected_version, m.rowVersion);
+    if (!v.ok) {
+      showToast(v.msg, 'err');
+      return v;
+    }
+    if (!payload.confirmed || !String(payload.reason || '').trim() || payload.impact_hash !== m.impactHash) {
+      const msg = '422 IMPACT_CONFIRMATION_REQUIRED：必须核对 impact_hash、勾选 confirmed=true 并填写变更原因';
+      showToast(msg, 'err');
+      return { ok: false, status: 422, code: 'IMPACT_CONFIRMATION_REQUIRED', msg };
+    }
+    const act = payload.action === 'RESTORE' ? 'RESTORE' : 'RETIRE';
+    // R1-05: Orthogonal availability update — NEVER mutates m.matchState!
+    m.availability = act === 'RETIRE' ? 'RETIRED' : 'ACTIVE';
+    m.rowVersion += 1;
+    showToast(`op180 成功：${m.id} availability=${m.availability}（match_status 保持 ${m.matchState} 不变，row_version=${m.rowVersion}）`, 'ok');
+    renderAll();
+    return { ok: true, status: 200, availability: m.availability, matchState: m.matchState };
+  }
+
+  function signSuiteTech(suiteId) {
+    if (failClosed503()) return { ok: false, status: 503, code: 'DEPENDENCY_UNAVAILABLE' };
+    const s = (state.suites[state.project] || []).find(x => x.id === suiteId);
+    if (!s) return { ok: false, status: 404, code: 'SUITE_NOT_FOUND' };
+    if (s.status === 'PUBLISHED') {
+      const msg = '409 SUITE_ALREADY_PUBLISHED：已发布不可变套件禁止原地再签或修改，请基于此版本创建新草稿';
+      showToast(msg, 'err');
+      return { ok: false, status: 409, code: 'SUITE_ALREADY_PUBLISHED', msg };
+    }
+    if (state.role !== 'EVALUATOR') {
+      const msg = '403 SUITE_PUBLISH_DENIED：仅 EVALUATOR 可提交技术确认';
+      showToast(msg, 'err');
+      return { ok: false, status: 403, code: 'SUITE_PUBLISH_DENIED', msg };
+    }
+    if (!s.fixtureDone) {
+      const msg = '422 QUALIFICATION_EVIDENCE_REQUIRED：请先完成三类夹具资格校验';
+      showToast(msg, 'err');
+      return { ok: false, status: 422, code: 'QUALIFICATION_EVIDENCE_REQUIRED', msg };
+    }
+    s.techSigner = ACCOUNT_BY_ROLE[state.role].account;
+    s.rowVersion += 1;
+    showToast(`技术确认已签认（账号 ${s.techSigner}），等待异账号 BUSINESS 业务批准`, 'ok');
+    renderF031();
+    return { ok: true, status: 200 };
+  }
+
+  function signSuiteBiz(suiteId) {
+    if (failClosed503()) return { ok: false, status: 503, code: 'DEPENDENCY_UNAVAILABLE' };
+    const s = (state.suites[state.project] || []).find(x => x.id === suiteId);
+    if (!s) return { ok: false, status: 404, code: 'SUITE_NOT_FOUND' };
+    if (s.status === 'PUBLISHED') {
+      const msg = '409 SUITE_ALREADY_PUBLISHED：已发布不可变套件禁止重新签认或重复发布';
+      showToast(msg, 'err');
+      return { ok: false, status: 409, code: 'SUITE_ALREADY_PUBLISHED', msg };
+    }
+    if (state.role === 'READONLY_MEMBER' || state.role === 'TECHNICAL' || state.role === 'SECURITY_ADMIN') {
+      const msg = '403 SUITE_PUBLISH_DENIED：无业务批准或发布权限';
+      showToast(msg, 'err');
+      return { ok: false, status: 403, code: 'SUITE_PUBLISH_DENIED', msg };
+    }
+    if (!s.techSigner) {
+      const msg = '409 TECH_CONFIRMATION_REQUIRED：请先完成 EVALUATOR 技术确认';
+      showToast(msg, 'err');
+      return { ok: false, status: 409, code: 'TECH_CONFIRMATION_REQUIRED', msg };
+    }
+    const acct = ACCOUNT_BY_ROLE[state.role].account;
+    if (s.techSigner === acct || state.role !== 'BUSINESS') {
+      const msg = '403 SELF_APPROVAL_FORBIDDEN：同账号自签或非 BUSINESS 角色禁止提交业务批准';
+      showToast(msg, 'err');
+      return { ok: false, status: 403, code: 'SELF_APPROVAL_FORBIDDEN', msg };
+    }
+    s.bizSigner = acct;
+    s.status = 'PUBLISHED';
+    s.rowVersion += 1;
+    showToast(`异账号双签通过（${s.techSigner} + ${s.bizSigner}），套件已发布为不可变 PUBLISHED 版本`, 'ok');
+    renderAll();
+    return { ok: true, status: 200 };
+  }
+
+  function submitRecoveryOp024(shardOrSampleId, expectedVerRaw) {
+    if (failClosed503()) return { ok: false, status: 503, code: 'DEPENDENCY_UNAVAILABLE' };
+    const run = state.runs[state.project];
+    if (run.status === 'COMPLETED' || run.status === 'CANCELLED') {
+      const msg = `409 RUN_ALREADY_TERMINAL：批次已处终态 ${run.status}，禁止再发起恢复`;
+      showToast(msg, 'err');
+      return { ok: false, status: 409, code: 'RUN_ALREADY_TERMINAL', msg };
+    }
+    if (shardOrSampleId === 'sample_q3') {
+      const msg = '409 QUALITY_ERROR_NOT_RECOVERABLE：模型错答（sample_q3）属于有效质量结果，严禁通过 op024 恢复重试或挑优 attempt';
+      showToast(msg, 'err');
+      return { ok: false, status: 409, code: 'QUALITY_ERROR_NOT_RECOVERABLE', msg };
+    }
+    const sh = run.shards.find(x => x.id === shardOrSampleId);
+    if (!sh) return { ok: false, status: 404, code: 'SHARD_NOT_FOUND' };
+    const v = validateExpectedVersion(expectedVerRaw, run.rowVersion);
+    if (!v.ok) {
+      showToast(v.msg, 'err');
+      return v;
+    }
+    const jobId = 'op_job_' + String(state.jobSeq++).padStart(3, '0');
+    state.jobs.push({
+      id: jobId,
+      kind: 'SHARD_RECOVERY',
+      project: state.project,
+      ownerRole: state.role,
+      ownerAccount: ACCOUNT_BY_ROLE[state.role].account,
+      targetId: sh.id,
+      status: 'QUEUED',
+      externalFact: 'PENDING',
+      evidenceRef: null,
+      summary: `op024 检查点恢复（${sh.checkpointId}）202 ACK 已受理，待重跑 ${sh.failedTrials} 条失败 trial`
+    });
+    sh.state = 'RECOVERY_QUEUED';
+    sh.recoveryJobId = jobId;
+    run.rowVersion += 1;
+    showToast(`op024 202 ACK：已受理分片检查点恢复（琥珀中间态 RECOVERY_QUEUED）`, 'warn');
+    renderAll();
+    return { ok: true, status: 202, jobId };
+  }
+
+  function completeRunWithR3Guard() {
+    if (failClosed503()) return { ok: false, status: 503, code: 'DEPENDENCY_UNAVAILABLE' };
+    const r = state.runs[state.project];
+    if (r.status === 'COMPLETED' || r.status === 'CANCELLED') {
+      showToast(`当前批次已处于终态 ${r.status}`, 'warn');
+      return { ok: false, status: 409, code: 'RUN_ALREADY_TERMINAL' };
+    }
+    const unresolvedShards = r.shards.filter(s => s.state !== 'SUCCEEDED').map(s => `${s.id}(${s.state})`);
+    const unresolvedGaps = r.gaps.map(g => `${g.id}(${g.type})`);
+    if (unresolvedShards.length > 0 || unresolvedGaps.length > 0) {
+      const details = [...unresolvedShards, ...unresolvedGaps].join('、');
+      const msg = `409 SNAPSHOT_SCORING_INCOMPLETE：存在未决分片或未清缺口 [${details}]，R3 守卫禁止进入 COMPLETED`;
+      showToast(msg, 'err');
+      return { ok: false, status: 409, code: 'SNAPSHOT_SCORING_INCOMPLETE', blockers: [...unresolvedShards, ...unresolvedGaps], msg };
+    }
+    r.scoringDone = true;
+    r.status = 'COMPLETED';
+    syncPollingTimer();
+    showToast(`R3 守卫通过：批次 ${r.runId} 已进入终态 COMPLETED，轮询自动停止且全部写入口已禁用`, 'ok');
+    renderAll();
+    return { ok: true, status: 200 };
   }
 
   // ============================================================================
@@ -825,10 +1164,10 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     const el = document.getElementById('globalBanners');
     const parts = [];
     if (state.outage503) {
-      parts.push('<div class="banner b-err"><strong>503 DEPENDENCY_UNAVAILABLE：</strong>后端依赖故障演练已开启，所有写操作 Fail-Closed 拦截，轮询已暂停且手动刷新绝不推进同步时间。</div>');
+      parts.push('<div class="banner b-err"><strong>503 DEPENDENCY_UNAVAILABLE：</strong>后端依赖故障演练已开启，全部 4 页签所有写操作均 Fail-Closed 拒绝，轮询已暂停且手动刷新绝不推进同步时间。</div>');
     }
-    if (state.role === 'VIEWER') {
-      parts.push('<div class="banner b-info">当前身份为 <strong>VIEWER 只读访客</strong>：全部写入口、发布按钮与私有回执已按最小权限收口隐藏或拒绝。</div>');
+    if (state.role === 'READONLY_MEMBER') {
+      parts.push('<div class="banner b-info">当前身份为 <strong>只读访客（项目只读范围，无写角色）</strong>：全部写入口、发布按钮与作业回执已按最小权限隐藏或拒绝（DOM 零作业号泄漏）。</div>');
     }
     el.innerHTML = parts.join('');
   }
@@ -837,91 +1176,101 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     const models = state.models[state.project] || [];
     const suites = state.suites[state.project] || [];
     const run = state.runs[state.project];
+    const cmps = state.comparisons[state.project] || [];
     document.getElementById('cnt-f029').textContent = String(models.length);
     document.getElementById('cnt-f031').textContent = String(suites.length);
     document.getElementById('cnt-f030').textContent = String(run.shards.length);
-    const f033Cnt = document.getElementById('cnt-f033');
-    if (state.role === 'VIEWER') {
-      f033Cnt.textContent = '只读';
-    } else {
-      f033Cnt.textContent = state.project === 'PRJ-CAR' ? '4' : '0';
-    }
+    document.getElementById('cnt-f033').textContent = String(cmps.length);
   }
 
   function renderF029() {
     const models = state.models[state.project] || [];
     const q = (document.getElementById('f029Search').value || '').trim().toLowerCase();
-    const filtered = models.filter(m => !q || (m.name + m.tier + m.matchState + m.availability).toLowerCase().includes(q));
-    const canWriteObj = state.role === 'EVALUATOR' || state.role === 'MODEL_TECH';
+    const filtered = models.filter(m => !q || (m.name + m.hosting_tier + m.matchState + m.availability).toLowerCase().includes(q));
+    const canRegister = state.role === 'EVALUATOR' || state.role === 'TECHNICAL';
     const canRunTest = state.role === 'EVALUATOR';
+    const canRetireRestore = state.role === 'EVALUATION_OWNER' || state.role === 'SECURITY_ADMIN';
 
-    // KPIs clipped by role
-    const kpiHtml = state.role === 'VIEWER'
+    document.getElementById('btnOpenRegisterModel').classList.toggle('hidden', !canRegister);
+    document.getElementById('btnOpenParamConfig').classList.toggle('hidden', !canRegister);
+    document.getElementById('f029ParamGuardBar').classList.toggle('hidden', state.role === 'READONLY_MEMBER');
+    const fp = state.frozenParams;
+    document.getElementById('paramSummaryTag').textContent = `冻结参数快照：temperature=${fp.temperature}, top_p=${fp.top_p}, max_tokens=${fp.max_tokens}`;
+    document.getElementById('paramFpDisplay').textContent = 'param_fingerprint: ' + state.paramFp;
+
+    const kpiHtml = state.role === 'READONLY_MEMBER'
       ? `<div class="kpi-card"><div class="kpi-lbl">可见模型版本</div><div class="kpi-val">${models.length}</div><div class="kpi-foot">仅授权项目只读</div></div>
-         <div class="kpi-card"><div class="kpi-lbl">已匹配任务版本</div><div class="kpi-val">${models.filter(m=>m.matchState==='MATCHED'&&m.availability==='ACTIVE').length}</div><div class="kpi-foot">不含已停用版本</div></div>
+         <div class="kpi-card"><div class="kpi-lbl">已匹配且可用</div><div class="kpi-val">${models.filter(m=>m.matchState==='MATCHED'&&m.availability==='ACTIVE').length}</div><div class="kpi-foot">不含已停用版本</div></div>
          <div class="kpi-card"><div class="kpi-lbl">当前项目作用域</div><div class="kpi-val">${state.project}</div><div class="kpi-foot">跨项目零可见</div></div>
-         <div class="kpi-card"><div class="kpi-lbl">写操作权限</div><div class="kpi-val">只读</div><div class="kpi-foot">VIEWER 禁写</div></div>`
-      : `<div class="kpi-card"><div class="kpi-lbl">项目已登记模型版本</div><div class="kpi-val">${models.length}</div><div class="kpi-foot">${state.project} 严格隔离</div></div>
+         <div class="kpi-card"><div class="kpi-lbl">写操作权限</div><div class="kpi-val">只读</div><div class="kpi-foot">无写角色</div></div>`
+      : `<div class="kpi-card"><div class="kpi-lbl">项目已登记版本</div><div class="kpi-val">${models.length}</div><div class="kpi-foot">${state.project} 严格隔离</div></div>
          <div class="kpi-card"><div class="kpi-lbl">已匹配且可用</div><div class="kpi-val">${models.filter(m=>m.matchState==='MATCHED'&&m.availability==='ACTIVE').length}</div><div class="kpi-foot">连通/Schema/任务三项过</div></div>
-         <div class="kpi-card"><div class="kpi-lbl">异步自测作业(202)</div><div class="kpi-val">${state.jobs.filter(j=>j.project===state.project&&j.status==='QUEUED').length}</div><div class="kpi-foot">琥珀中间态待推进</div></div>
-         <div class="kpi-card"><div class="kpi-lbl">已停用版本(AIEV-385)</div><div class="kpi-val">${models.filter(m=>m.availability==='DISABLED').length}</div><div class="kpi-foot">预检 409 · 历史只读</div></div>`;
+         <div class="kpi-card"><div class="kpi-lbl">进行中自测(202)</div><div class="kpi-val">${state.jobs.filter(j=>j.project===state.project&&j.kind==='SELF_TEST'&&j.status==='QUEUED').length}</div><div class="kpi-foot">琥珀中间态待推进</div></div>
+         <div class="kpi-card"><div class="kpi-lbl">已停用版本(op180)</div><div class="kpi-val">${models.filter(m=>m.availability==='RETIRED').length}</div><div class="kpi-foot">新预检 409 · 历史只读</div></div>`;
     document.getElementById('kpi-f029').innerHTML = kpiHtml;
-    document.getElementById('paramFpDisplay').textContent = 'fingerprint: ' + state.paramFp;
-    document.getElementById('f029ParamGuardBar').classList.toggle('hidden', state.role === 'VIEWER');
 
     const listEl = document.getElementById('f029ModelList');
     if (!filtered.length) {
-      listEl.innerHTML = '<div class="empty-box"><h4>无匹配模型版本</h4><p>调整筛选关键词或切换项目查看。</p></div>';
+      listEl.innerHTML = '<div class="empty-box"><h4>无匹配模型版本</h4><p>调整筛选关键词或点击右上角登记新模型版本。</p></div>';
       return;
     }
 
     listEl.innerHTML = filtered.map(m => {
-      const tierCls = m.tier === 'SELF_HOSTED' ? 't-teal' : 't-purple';
-      let matchTag = '<span class="tag t-gray">DRAFT 草稿</span>';
-      if (m.matchState === 'VALIDATING') matchTag = '<span class="tag t-warn">VALIDATING（202 ACK 琥珀中间态）</span>';
-      else if (m.matchState === 'MATCHED') matchTag = '<span class="tag t-ok">MATCHED（连通/Schema/任务通过）</span>';
+      const tierCls = m.hosting_tier === 'SELF_HOSTED' ? 't-teal' : 't-purple';
+      let matchTag = '<span class="tag t-gray">DRAFT 待自测</span>';
+      if (m.matchState === 'VALIDATING') matchTag = '<span class="tag t-warn">VALIDATING（202 ACK 琥珀态）</span>';
+      else if (m.matchState === 'MATCHED') matchTag = '<span class="tag t-ok">MATCHED（三项独立通过）</span>';
+      else if (m.matchState === 'FAILED') matchTag = '<span class="tag t-crit">FAILED（自测失败 · 需修订重测）</span>';
       else if (m.matchState === 'UNKNOWN') matchTag = '<span class="tag t-warn">UNKNOWN（查询失败 · 禁误判通过）</span>';
-      const availTag = m.availability === 'DISABLED' ? '<span class="tag t-crit">DISABLED 已停用</span>' : '<span class="tag t-info">ACTIVE 可用</span>';
+      const availTag = m.availability === 'RETIRED' ? '<span class="tag t-crit">RETIRED 已停用</span>' : '<span class="tag t-info">ACTIVE 可用</span>';
 
-      const job = m.latestJobId ? state.jobs.find(j => j.id === m.latestJobId) : null;
-      const isSettled = m.matchState === 'MATCHED' && job && job.status === 'SUCCEEDED';
+      const latestJob = m.latestJobId ? state.jobs.find(j => j.id === m.latestJobId) : null;
+      const isSettled = m.matchState === 'MATCHED' && latestJob && latestJob.status === 'SUCCEEDED';
       const isInFlight = m.matchState === 'VALIDATING';
 
       const actions = [];
-      if (canRunTest) {
-        if (!m.digest) {
-          actions.push(`<button type="button" class="btn btn-sm" data-act="save-draft" data-id="${m.id}">保存草稿</button>`);
-          actions.push(`<button type="button" class="btn btn-sm btn-danger" data-act="freeze-check" data-id="${m.id}">尝试正式冻结(422)</button>`);
-        } else if (!m.vendorApproved) {
-          actions.push(`<button type="button" class="btn btn-sm btn-danger" data-act="vendor-test" data-id="${m.id}">启用未获准供应商 API(403)</button>`);
-        } else {
-          const disabledAttr = (isSettled || isInFlight || m.availability === 'DISABLED') ? 'disabled' : '';
-          actions.push(`<button type="button" class="btn btn-sm btn-brand" data-act="run-selftest" data-id="${m.id}" ${disabledAttr}>${isInFlight ? '自测进行中(202)' : isSettled ? '已确证通过(禁重发)' : '发起已知样本自测(op014)'}</button>`);
-        }
+      if (canRegister && m.hosting_tier === 'SELF_HOSTED' && !m.build_sha256) {
+        actions.push(`<button type="button" class="btn btn-sm btn-brand" data-act="upgrade-digest" data-id="${escHtml(m.id)}">补齐摘要登记新版本（op012）</button>`);
       }
-      if (canWriteObj && m.digest && m.vendorApproved) {
-        const lbl = m.availability === 'DISABLED' ? '恢复版本(CAS)' : '停用版本(AIEV-385)';
-        actions.push(`<button type="button" class="btn btn-sm" data-act="toggle-avail" data-id="${m.id}">${lbl}</button>`);
+      if (canRunTest && (m.hosting_tier === 'MANAGED_BLACKBOX' || m.build_sha256)) {
+        const dis = (isSettled || isInFlight || m.availability === 'RETIRED') ? 'disabled' : '';
+        const lbl = isInFlight ? '自测进行中（202）' : isSettled ? '已确证通过（当前指纹）' : '发起已知样本自测（op014）';
+        actions.push(`<button type="button" class="btn btn-sm btn-brand" data-act="run-selftest" data-id="${escHtml(m.id)}" ${dis}>${lbl}</button>`);
       }
-      if (m.latestJobId) {
-        // Show receipt button so we can explicitly test Guardrail #4 (same-source canViewJob -> 404 zero leak)
-        actions.push(`<button type="button" class="btn btn-sm" data-act="view-receipt" data-job="${m.latestJobId}">查看完成回执(op045)</button>`);
+      if (canRetireRestore) {
+        const lbl = m.availability === 'RETIRED' ? '恢复版本（op180）' : '停用版本（op180）';
+        const dis = isInFlight ? 'disabled title="VALIDATING 期间禁止停用(409)"' : '';
+        actions.push(`<button type="button" class="btn btn-sm" data-act="toggle-avail" data-id="${escHtml(m.id)}" ${dis}>${lbl}</button>`);
       }
 
-      return `<div class="record-card" data-model-card="${m.id}">
+      // R1-06 + P2-04: Filter selfTestHistory strictly through canViewJob() so ZERO op_job_ appears in DOM for unauthorized roles!
+      const visibleHistory = (m.selfTestHistory || [])
+        .map(jid => state.jobs.find(j => j.id === jid))
+        .filter(j => j && canViewJob(j));
+
+      const historyHtml = visibleHistory.length
+        ? `<div class="sub-row"><span>自测追加历史（共 ${visibleHistory.length} 次 · 不覆盖前次失败）：</span><div class="record-actions">${visibleHistory.map((j, idx) => `<button type="button" class="btn btn-sm" data-act="view-receipt" data-job="${escHtml(j.id)}">#${idx + 1} ${escHtml(j.status)} 回执</button>`).join('')}</div></div>`
+        : '';
+
+      const digestInfo = m.hosting_tier === 'MANAGED_BLACKBOX'
+        ? `黑盒声明窗口：<span class="mono">${escHtml(m.blackbox_declaration.version_or_window)}</span>（审批号：<span class="mono">${escHtml(m.blackbox_declaration.approval_ref)}</span> · 禁传 build_sha256）`
+        : `build_sha256：<span class="mono">${escHtml(m.build_sha256 ? m.build_sha256.slice(0, 20) + '…' : '缺失（仅 URL · 预检阻断冻结）')}</span>`;
+
+      return `<div class="record-card" data-model-card="${escHtml(m.id)}">
         <div class="record-top">
           <div>
-            <div class="record-title">${m.name} <span class="mono">(${m.id})</span></div>
-            <div class="record-meta">构建摘要：<span class="mono">${m.digest || '缺失（仅 URL）'}</span> ｜ 产物清单：${m.manifest} ｜ 形态：<span class="tag t-gray">${m.envForm}</span></div>
-            <div class="record-meta">上游血缘：${m.lineage} ｜ row_version=<span class="mono">${m.rowVersion}</span></div>
+            <div class="record-title">${escHtml(m.name)} <span class="mono">(${escHtml(m.id)})</span></div>
+            <div class="record-meta">${digestInfo} ｜ 清单：${escHtml(m.manifest)} ｜ 采集形态：<span class="tag t-gray">${escHtml(m.collection_mode)}</span></div>
+            <div class="record-meta">上游血缘：${escHtml(m.lineage)} ｜ row_version=<span class="mono">${m.rowVersion}</span></div>
           </div>
           <div class="record-badges">
-            <span class="tag ${tierCls}">${m.tier}</span>
+            <span class="tag ${tierCls}">${escHtml(m.hosting_tier)}</span>
             ${matchTag}
             ${availTag}
           </div>
         </div>
         <div class="record-actions">${actions.join('')}</div>
+        ${historyHtml}
       </div>`;
     }).join('');
   }
@@ -929,12 +1278,13 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   function renderF031() {
     const assets = state.p01Assets[state.project] || [];
     const p01Wrap = document.getElementById('p01SelectorWrap');
+    const p01PlaceholderHref = '../aiev94-v1.4/index.html#/assets/data/datasets';
     if (!assets.length) {
       p01Wrap.innerHTML = `<div class="empty-box">
-        <h4>当前项目（${state.project}）暂无已发布 P01 上游资产</h4>
+        <h4>当前项目（${escHtml(state.project)}）暂无已发布 P01 上游资产</h4>
         <p>遵循单写边界，P03 不复制 P01 资产创建表单。请前往 P01 资产库新建并发布后回来点击刷新。</p>
         <div class="record-actions" style="justify-content:center;">
-          <a class="btn btn-brand btn-sm" href="./prd-v1.0.html#sec-4-2" target="_blank" rel="noopener" style="text-decoration:none;">新标签页前往 P01 新建并发布 ↗</a>
+          <a class="btn btn-brand btn-sm" href="${p01PlaceholderHref}" target="_blank" rel="noopener" style="text-decoration:none;">新标签页前往 P01 资产库（占位路由） ↗</a>
           <button type="button" class="btn btn-sm" id="btnEmptyRefreshP01">刷新上游资产列表</button>
         </div>
       </div>`;
@@ -943,10 +1293,13 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     } else {
       p01Wrap.innerHTML = `<div class="field">
         <label for="p01AssetSelect">已发布精确版本下拉框（仅 PUBLISHED · 零草稿与 latest）</label>
-        <select id="p01AssetSelect" class="select">${assets.map(a => `<option value="${a.id}">${a.label}</option>`).join('')}</select>
+        <select id="p01AssetSelect" class="select">${assets.map(a => `<option value="${escHtml(a.id)}">${escHtml(a.label)}</option>`).join('')}</select>
       </div>
-      <div class="record-meta" style="margin-top:8px;">已绑定 <span class="mono">suite_spec</span> 与 <span class="mono">metric_bindings</span> 精确版本哈希；未找到目标版本可 <a href="./prd-v1.0.html#sec-4-2" target="_blank" rel="noopener">新标签跳转 P01 ↗</a> 后点击右上角刷新。</div>`;
+      <div class="record-meta" style="margin-top:8px;">已绑定 <span class="mono">AssetPayload_suite.asset_refs</span> 精确版本哈希；未找到目标版本可 <a href="${p01PlaceholderHref}" target="_blank" rel="noopener">新标签跳转 P01 资产库（占位路由） ↗</a> 后点击右上角刷新。</div>`;
     }
+
+    document.getElementById('btnOpenAssembleSuite').classList.toggle('hidden', state.role !== 'EVALUATOR');
+    document.getElementById('btnOpenF032Draft').classList.toggle('hidden', state.role !== 'EVALUATOR');
 
     const suites = state.suites[state.project] || [];
     const q = (document.getElementById('f031Search').value || '').trim().toLowerCase();
@@ -955,27 +1308,27 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     listEl.innerHTML = filtered.map(s => {
       const stCls = s.status === 'PUBLISHED' ? 't-ok' : 't-warn';
       const btns = [];
-      if (s.kind === 'EVENT' && !s.exposureReady) {
-        btns.push(`<button type="button" class="btn btn-sm btn-danger" data-act="freeze-event-suite" data-id="${s.id}">尝试冻结事件套件(缺暴露量 422)</button>`);
+      // R1-03: PUBLISHED suites hide ALL confirm/publish buttons across ALL roles, leaving ONLY "clone to new draft" for EVALUATOR!
+      if (s.status === 'PUBLISHED') {
+        if (state.role === 'EVALUATOR') {
+          btns.push(`<button type="button" class="btn btn-sm" data-act="clone-suite-draft" data-id="${escHtml(s.id)}">基于此版本创建新草稿</button>`);
+        }
       } else {
         if (state.role === 'EVALUATOR') {
-          btns.push(`<button type="button" class="btn btn-sm" data-act="run-fixture" data-id="${s.id}" ${s.fixtureDone ? 'disabled' : ''}>${s.fixtureDone ? '三类夹具已通过' : '运行正/反/缺记录夹具'}</button>`);
-          btns.push(`<button type="button" class="btn btn-sm btn-brand" data-act="sign-tech" data-id="${s.id}">提交技术确认(op006)</button>`);
-          btns.push(`<button type="button" class="btn btn-sm btn-warn" data-act="sign-biz" data-id="${s.id}">尝试同账号业务批准(403)</button>`);
-        } else if (state.role === 'BUSINESS_OWNER') {
-          btns.push(`<button type="button" class="btn btn-sm btn-brand" data-act="sign-biz" data-id="${s.id}">业务批准并发布(op006/007)</button>`);
-        } else if (state.role === 'VIEWER') {
-          btns.push(`<button type="button" class="btn btn-sm" data-act="viewer-publish" data-id="${s.id}">尝试发布(验 403)</button>`);
+          btns.push(`<button type="button" class="btn btn-sm" data-act="run-fixture" data-id="${escHtml(s.id)}" ${s.fixtureDone ? 'disabled' : ''}>${s.fixtureDone ? '三类夹具已通过' : '运行夹具校验（Δ3）'}</button>`);
+          btns.push(`<button type="button" class="btn btn-sm btn-brand" data-act="sign-tech" data-id="${escHtml(s.id)}" ${s.techSigner ? 'disabled' : ''}>${s.techSigner ? '技术确认已签' : '提交技术确认（op006）'}</button>`);
+        } else if (state.role === 'BUSINESS') {
+          btns.push(`<button type="button" class="btn btn-sm btn-brand" data-act="sign-biz" data-id="${escHtml(s.id)}">业务批准并发布（op006/007）</button>`);
         }
       }
-      return `<div class="record-card" data-suite-card="${s.id}">
+      return `<div class="record-card" data-suite-card="${escHtml(s.id)}">
         <div class="record-top">
           <div>
-            <div class="record-title">${s.name}</div>
-            <div class="record-meta">夹具结果：${s.fixtureResult || '待运行（须验 PASS / FAIL / UNKNOWN）'} ｜ 暴露量分母：${s.exposureReady ? '已配置' : '缺失'}</div>
-            <div class="record-meta">技术确认：<span class="mono">${s.techSigner || '待签'}</span> ｜ 业务批准：<span class="mono">${s.bizSigner || '待签'}</span></div>
+            <div class="record-title">${escHtml(s.name)} <span class="mono">(${escHtml(s.id)})</span></div>
+            <div class="record-meta">夹具结果：${escHtml(s.fixtureResult || '待运行（须验 PASS / FAIL / UNKNOWN）')} ｜ 暴露量分母：${s.exposureReady ? '已配置' : '缺失（发布或冻结引用运行阻断）'}</div>
+            <div class="record-meta">AssetPayload_suite.business_scope：${escHtml(s.business_scope)} ｜ 技术确认：<span class="mono">${escHtml(s.techSigner || '待签')}</span> ｜ 业务批准：<span class="mono">${escHtml(s.bizSigner || '待签')}</span></div>
           </div>
-          <span class="tag ${stCls}">${s.status}</span>
+          <span class="tag ${stCls}">${escHtml(s.status)}</span>
         </div>
         <div class="record-actions">${btns.join('')}</div>
       </div>`;
@@ -984,14 +1337,10 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     document.getElementById('f032CatalogList').innerHTML = state.f032Catalog.map(c => `
       <div class="record-card">
         <div class="record-top">
-          <div class="record-title">${c.name}</div>
-          <span class="tag t-warn">${c.status}</span>
+          <div class="record-title">${escHtml(c.name)}</div>
+          <span class="tag t-warn">${escHtml(c.status)}</span>
         </div>
-        <div class="record-meta">${c.note}</div>
-        <div class="record-actions">
-          <button type="button" class="btn btn-sm" data-act="f032-publish" data-code="${c.code}">尝试发布支持状态(422)</button>
-          ${c.code === 'SECURITY' ? '<button type="button" class="btn btn-sm btn-danger" data-act="f032-sec-unauth">未授权安全范围(403)</button>' : ''}
-        </div>
+        <div class="record-meta">${escHtml(c.note)}</div>
       </div>
     `).join('');
   }
@@ -1000,12 +1349,24 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     const run = state.runs[state.project];
     renderPollingBar();
 
-    const overallText = run.scoringDone ? '已完成评分（可交 P09/P08）' : '待评分（评分完前禁判 PASS）';
+    const isTerminal = run.status === 'COMPLETED' || run.status === 'CANCELLED';
+    const isEval = state.role === 'EVALUATOR';
+    document.getElementById('btnOpenNewRun').classList.toggle('hidden', !isEval);
+    const cancelBtn = document.getElementById('btnOpenCancelRun');
+    cancelBtn.classList.toggle('hidden', !isEval);
+    cancelBtn.disabled = isTerminal || run.status === 'CANCEL_REQUESTED';
+
+    let overallText = '待评分（评分完前禁判 PASS）';
+    if (run.status === 'COMPLETED') overallText = '已完成评分（op033/036/120/034 移交 P09/P08）';
+    else if (run.status === 'CANCEL_REQUESTED') overallText = 'CANCEL_REQUESTED（202 琥珀态 · 核清中）';
+    else if (run.status === 'UNKNOWN') overallText = 'UNKNOWN（取消查询失败 · 禁宣称已释放）';
+    else if (run.status === 'CANCELLED') overallText = 'CANCELLED（已取消终态）';
+
     document.getElementById('kpi-f030').innerHTML = `
       <div class="kpi-card"><div class="kpi-lbl">计划试验单位 (trial)</div><div class="kpi-val" id="valPlannedTrials">${run.plannedTrials}</div><div class="kpi-foot">独立组 n=${run.independentGroups}（重试不变）</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">实际执行尝试 (attempt)</div><div class="kpi-val" id="valActualAttempts">${run.actualAttempts}</div><div class="kpi-foot">技术恢复仅增 attempt</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">运行状态</div><div class="kpi-val" id="valRunStatus">${run.status}</div><div class="kpi-foot">row_version=${run.rowVersion}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">总体质量结论</div><div class="kpi-val" style="font-size:15px;">${overallText}</div><div class="kpi-foot">漏样与冲突显式列账</div></div>`;
+      <div class="kpi-card"><div class="kpi-lbl">实际执行尝试 (attempt)</div><div class="kpi-val" id="valActualAttempts">${run.actualAttempts}</div><div class="kpi-foot">恢复按失败 trial 数追加</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">运行状态</div><div class="kpi-val" id="valRunStatus">${escHtml(run.status)}</div><div class="kpi-foot">row_version=${run.rowVersion}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">总体质量结论</div><div class="kpi-val" style="font-size:14px;">${escHtml(overallText)}</div><div class="kpi-foot">漏样与冲突显式列账</div></div>`;
 
     const q = (document.getElementById('f030Search').value || '').trim().toLowerCase();
     const shards = run.shards.filter(s => !q || (s.label + s.state).toLowerCase().includes(q));
@@ -1014,48 +1375,51 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       if (s.state === 'TIMEOUT') badge = '<span class="tag t-crit">TIMEOUT 技术失败</span>';
       else if (s.state === 'RECOVERY_QUEUED') badge = '<span class="tag t-warn">RECOVERY_QUEUED（202 琥珀态）</span>';
       else if (s.state === 'UNKNOWN') badge = '<span class="tag t-warn">UNKNOWN（查询失败 · 禁误放行）</span>';
-      else if (s.state === 'MODEL_WRONG') badge = '<span class="tag t-purple">MODEL_WRONG 模型错答</span>';
 
       const btns = [];
-      if (state.role === 'EVALUATOR') {
-        if (s.kind === 'TECH_FAIL' && s.state !== 'SUCCEEDED') {
-          const dis = s.state === 'RECOVERY_QUEUED' ? 'disabled' : '';
-          btns.push(`<button type="button" class="btn btn-sm btn-brand" data-act="open-recover" data-shard="${s.id}" ${dis}>${s.state === 'RECOVERY_QUEUED' ? '恢复排队中(202)' : '发起分片恢复(op044 CAS)'}</button>`);
-        }
-        if (s.kind === 'QUALITY_FAIL') {
-          btns.push(`<button type="button" class="btn btn-sm btn-danger" data-act="recover-wrong" data-shard="${s.id}">尝试恢复错答(409)</button>`);
-        }
+      if (isEval && s.kind === 'TECH_FAIL' && s.state !== 'SUCCEEDED') {
+        const dis = (s.state === 'RECOVERY_QUEUED' || isTerminal) ? 'disabled' : '';
+        btns.push(`<button type="button" class="btn btn-sm btn-brand" data-act="open-recover" data-shard="${escHtml(s.id)}" ${dis}>${s.state === 'RECOVERY_QUEUED' ? '恢复排队中（202）' : '发起分片恢复（op024）'}</button>`);
       }
+      // R1-06: Gate receipt button via canViewJob() at render time so ZERO op_job_ appears in DOM for unauthorized roles!
       if (s.recoveryJobId) {
-        btns.push(`<button type="button" class="btn btn-sm" data-act="view-receipt" data-job="${s.recoveryJobId}">查看恢复回执(op045)</button>`);
+        const rJob = state.jobs.find(j => j.id === s.recoveryJobId);
+        if (rJob && canViewJob(rJob)) {
+          btns.push(`<button type="button" class="btn btn-sm" data-act="view-receipt" data-job="${escHtml(rJob.id)}">查看恢复回执（op045）</button>`);
+        }
       }
 
-      return `<div class="record-card" data-shard-card="${s.id}">
+      const sampleRowsHtml = (s.qualitySamples || []).map(qs =>
+        `<div class="sub-row"><span>${escHtml(qs.label)}</span><span class="tag t-purple">${escHtml(qs.state)}</span></div>`
+      ).join('');
+
+      return `<div class="record-card" data-shard-card="${escHtml(s.id)}">
         <div class="record-top">
           <div>
-            <div class="record-title">${s.label}</div>
-            <div class="record-meta">planned_trials=${s.trials} ｜ actual_attempts=${s.attempts}</div>
+            <div class="record-title">${escHtml(s.label)}</div>
+            <div class="record-meta">planned_trials=${s.trials} ｜ actual_attempts=${s.attempts} ｜ checkpoint=<span class="mono">${escHtml(s.checkpointId)}</span></div>
           </div>
           ${badge}
         </div>
         <div class="record-actions">${btns.join('')}</div>
+        ${sampleRowsHtml}
       </div>`;
     }).join('');
 
     const gapEl = document.getElementById('f030GapList');
     gapEl.innerHTML = run.gaps.length
-      ? run.gaps.map(g => `<div class="record-card"><div class="record-top"><span class="record-title">${g.id}</span><span class="tag t-warn">${g.type}</span></div><div class="record-meta">${g.detail}</div></div>`).join('')
-      : '<div class="empty-box"><p style="margin:0;">当前无漏样本或冲突回传缺口。</p></div>';
+      ? run.gaps.map(g => `<div class="record-card"><div class="record-top"><span class="record-title">${escHtml(g.id)}</span><span class="tag t-warn">${escHtml(g.type)}</span></div><div class="record-meta">${escHtml(g.detail)}</div></div>`).join('')
+      : '<div class="empty-box"><p style="margin:0;">当前无漏样本或冲突回传缺口，满足 R3 终态对账条件。</p></div>';
 
     const s = run.sseSample;
     document.getElementById('f030SseViewer').innerHTML = `
       <div class="record-badges" style="margin-bottom:8px;">
         <span class="tag t-info">TTFT: ${s.ttft_ms} ms</span>
         <span class="tag t-info">总时延: ${s.stream_total_latency_ms} ms</span>
-        <span class="tag t-warn">用量状态: ${s.usage_status}（禁虚报 ¥0）</span>
-        <span class="tag t-ok">已剔除: ${s.dropped_fields.join(', ')}</span>
+        <span class="tag t-warn">${escHtml(s.usage_status)} / pricing_state=${escHtml(s.pricing_state)}</span>
+        <span class="tag t-ok">已剔除: ${escHtml(s.dropped_fields.join(', '))}</span>
       </div>
-      <div class="code-box">${JSON.stringify({
+      <div class="code-box">${escHtml(JSON.stringify({
         sample_id: s.sample_id,
         independent_group: s.independent_group,
         text: s.text,
@@ -1063,69 +1427,80 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         finish_reason: s.finish_reason,
         ttft_ms: s.ttft_ms,
         usage_status: s.usage_status,
+        pricing_state: s.pricing_state,
         sealed_reference_sent: s.sealed_reference_sent
-      }, null, 2)}</div>`;
+      }, null, 2))}</div>`;
 
-    // GUARDRAIL #3: Strict run_id binding on task summary (ZERO cross-task leakage!)
     document.getElementById('curRunIdSpan').textContent = run.runId;
     const matchedEvents = state.taskEvents.filter(e => Boolean(e.run_id) && e.run_id === run.runId);
     document.getElementById('taskSummaryList').innerHTML = matchedEvents.length
-      ? matchedEvents.map(e => `<div class="record-card" data-summary-run="${e.run_id}"><div class="record-top"><span class="mono">${e.run_id}</span><span class="tag ${e.level==='OK'?'t-ok':'t-warn'}">${e.level}</span></div><div class="record-meta">${e.text}</div></div>`).join('')
+      ? matchedEvents.map(e => `<div class="record-card" data-summary-run="${escHtml(e.run_id)}"><div class="record-top"><span class="mono">${escHtml(e.run_id)}</span><span class="tag ${e.level==='OK'?'t-ok':'t-warn'}">${escHtml(e.level)}</span></div><div class="record-meta">${escHtml(e.text)}</div></div>`).join('')
       : '<div class="empty-box"><p style="margin:0;">当前任务暂无关联受影响事件。</p></div>';
   }
 
   function renderF033() {
-    if (state.project !== 'PRJ-CAR') return;
-    const dev = state.edgeDevice;
-    document.getElementById('kpi-f033').innerHTML = `
-      <div class="kpi-card"><div class="kpi-lbl">对照变体数</div><div class="kpi-val">4</div><div class="kpi-foot">原模型 / 微调 / 量化 / 端侧</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">量化兼换硬件可比性</div><div class="kpi-val">PARTIAL</div><div class="kpi-foot">单列归因限制交 P09</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">端侧实机部署结论</div><div class="kpi-val" id="valEdgeVerdict">${dev.measurementStatus}</div><div class="kpi-foot">禁云端仿真替代通过</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">受控设备状态</div><div class="kpi-val" id="valEdgeState">${dev.state}</div><div class="kpi-foot">批次 ${dev.isolationId}</div></div>`;
+    // R1-07: ALWAYS re-render F033 for BOTH PRJ-CAR and PRJ-ENT using per-project edgeDevices so ZERO CAR DOM leaks into ENT!
+    const cmps = state.comparisons[state.project] || [];
+    const dev = state.edgeDevices[state.project];
+    document.getElementById('btnOpenNewCompare').classList.toggle('hidden', state.role !== 'EVALUATOR');
 
-    const rows = [
-      { id: 'cmp_sft', title: '基准 FP16 vs 微调 SFT-v3.2', form: '台架 BENCH', badge: '<span class="tag t-ok">FULL 完全可比</span>', detail: '目标任务收益：+6.4% ｜ 既有能力回归：-2.1%（并列展示退化切片，支持逐例下钻）' },
-      { id: 'cmp_q_fail', title: '基准 FP16 vs 量化 INT4-v1（同硬件）', form: '台架 BENCH', badge: '<span class="tag t-crit">总体 FAIL（提速不可抵消）</span>', detail: '推理提速 +38%，但关键安全实体识别率跌破门槛触发强制 FAIL → 总体判定保持 FAIL' },
-      { id: 'cmp_q_hw', title: '基准 A100-FP16 vs 端侧 Orin-INT4（量化兼换硬件）', form: '实机 REAL_DEVICE', badge: '<span class="tag t-warn">PARTIAL 部分可比</span>', detail: '硬件与量化同时变化：归因受限，不可将全部变化归因量化；移交 P09 附归因限制声明' }
-    ];
+    document.getElementById('kpi-f033').innerHTML = `
+      <div class="kpi-card"><div class="kpi-lbl">项目对照方案数</div><div class="kpi-val">${cmps.length}</div><div class="kpi-foot">${escHtml(state.project)} 版本/微调/量化</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">部分可比项 (PARTIAL)</div><div class="kpi-val">${cmps.filter(c=>c.grade==='PARTIAL').length}</div><div class="kpi-foot">单列归因限制经 op036 交 P09</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">端侧部署结论</div><div class="kpi-val" id="valEdgeVerdict">${dev ? escHtml(dev.deploymentVerdict) : '无物理设备'}</div><div class="kpi-foot">${dev ? '与设备隔离态解耦' : '本项目仅云端/离线对照'}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">受控设备状态</div><div class="kpi-val" id="valEdgeState">${dev ? escHtml(dev.state) : 'N/A'}</div><div class="kpi-foot">${dev ? '批次 ' + escHtml(dev.isolationId) : '无受控设备'}</div></div>`;
+
     const q = (document.getElementById('f033Search').value || '').trim().toLowerCase();
-    document.getElementById('f033CompareList').innerHTML = rows
-      .filter(r => !q || (r.title + r.form + r.detail).toLowerCase().includes(q))
-      .map(r => `<div class="record-card"><div class="record-top"><div class="record-title">${r.title}</div><div class="record-badges"><span class="tag t-gray">${r.form}（只读）</span>${r.badge}</div></div><div class="record-meta">${r.detail}</div></div>`)
+    document.getElementById('f033CompareList').innerHTML = cmps
+      .filter(r => !q || (r.title + r.mode + r.detail).toLowerCase().includes(q))
+      .map(r => `<div class="record-card"><div class="record-top"><div class="record-title">${escHtml(r.title)}</div><div class="record-badges"><span class="tag t-gray">collection_mode: ${escHtml(r.mode)}（只读）</span><span class="tag ${escHtml(r.gradeTag)}">${escHtml(r.gradeLabel)}</span></div></div><div class="record-meta">${escHtml(r.detail)}</div></div>`)
       .join('');
 
-    document.getElementById('edgeDeviceStateTag').textContent = `${dev.state} · ${dev.isolationId}`;
-    const canResolve = state.role === 'DEVICE_OPS';
-    document.getElementById('f033DevicePanel').innerHTML = `
+    const stateTag = document.getElementById('edgeDeviceStateTag');
+    const devPanel = document.getElementById('f033DevicePanel');
+    if (!dev) {
+      stateTag.textContent = '无受控物理设备';
+      stateTag.className = 'tag t-gray';
+      devPanel.innerHTML = `<div class="empty-box">
+        <h4>本项目（${escHtml(state.project)}）无受控物理设备</h4>
+        <p>本项目仅展示上方基准 vs 微调/量化版本对照，不加载任何跨项目车载台架或实机隔离数据。</p>
+      </div>`;
+      return;
+    }
+
+    stateTag.textContent = `${dev.state} · ${dev.isolationId}`;
+    stateTag.className = 'tag t-crit';
+    const canResolve = state.role === 'TECHNICAL' || state.role === 'SECURITY_ADMIN';
+    // P2-09: Explicit next-step T8 guidance after alert RESOLVED
+    const t8Banner = dev.alertStatus === 'RESOLVED'
+      ? '<div class="banner b-warn" id="t8UnlockGuidance" style="margin-bottom:0;"><strong>下一步指引：</strong>高危告警已结案（RESOLVED），但设备仍处于 <strong>QUARANTINED</strong>，须经 P14-2 T8 独立复位核验解锁后方可恢复任务分配。</div>'
+      : '';
+
+    devPanel.innerHTML = `
       <div class="record-card">
         <div class="record-top">
           <div>
-            <div class="record-title">目标设备：${dev.deviceId} ｜ 形态：<span class="tag t-info">${dev.envForm}（只读）</span></div>
-            <div class="record-meta">部署必测结论：<strong>${dev.measurementStatus}</strong> ｜ 告警单：<span class="mono">${dev.alertId}</span>（状态：<strong>${dev.alertStatus}</strong> · 隔离批次：<span class="mono">${dev.isolationId}</span> · row_version=${dev.rowVersion}）</div>
+            <div class="record-title">目标设备：${escHtml(dev.deviceId)} ｜ 采集形态：<span class="tag t-info">${escHtml(dev.collectionMode)}（只读）</span></div>
+            <div class="record-meta">运行部署结论：<strong>${escHtml(dev.deploymentVerdict)}</strong>（与设备池解耦） ｜ 告警单：<span class="mono">${escHtml(dev.alertId)}</span>（状态：<strong>${escHtml(dev.alertStatus)}</strong> · 隔离批次：<span class="mono">${escHtml(dev.isolationId)}</span> · row_version=${dev.rowVersion}）</div>
           </div>
           <div class="record-actions">
-            <button type="button" class="btn btn-sm btn-danger" id="btnTrySimSub">尝试用云端仿真补为实机通过(422)</button>
-            ${canResolve ? `<button type="button" class="btn btn-sm btn-brand" id="btnOpenIsoResolve" ${dev.alertStatus==='RESOLVED'?'disabled':''}>${dev.alertStatus==='RESOLVED'?'告警已结案(RESOLVED)':'高危隔离告警结案(op144)'}</button>` : '<span class="tag t-gray">仅 DEVICE_OPS 可执行隔离结案</span>'}
+            ${canResolve ? `<button type="button" class="btn btn-sm btn-brand" id="btnOpenIsoResolve" ${dev.alertStatus==='RESOLVED'?'disabled':''}>${dev.alertStatus==='RESOLVED'?'告警已结案（RESOLVED）':'高危隔离告警结案（op144）'}</button>` : '<span class="tag t-gray">仅 TECHNICAL / SECURITY_ADMIN 可执行 op144 结案</span>'}
           </div>
         </div>
+        ${t8Banner}
         <div class="grid-3" style="margin-bottom:0;margin-top:6px;">
-          <div class="kpi-card"><div class="kpi-lbl">冷 / 热时延</div><div class="mono">${dev.metrics.cold_latency_ms} / ${dev.metrics.hot_latency_ms}</div></div>
-          <div class="kpi-card"><div class="kpi-lbl">吞吐 / 峰值内存</div><div class="mono">${dev.metrics.throughput_tps} / ${dev.metrics.peak_memory_mb}</div></div>
-          <div class="kpi-card"><div class="kpi-lbl">功耗 / 丢帧</div><div class="mono">${dev.metrics.power_watt} ｜ ${dev.metrics.frame_drop_rate}</div></div>
+          ${dev.measurements.map(ms => `<div class="kpi-card"><div class="kpi-lbl">${escHtml(ms.kind)} (${escHtml(ms.availability)})</div><div class="mono">${escHtml(ms.value)}</div><div class="kpi-foot">raw_file_id: ${escHtml(ms.raw_file_id || 'null')}</div></div>`).join('')}
         </div>
       </div>`;
 
-    document.getElementById('btnTrySimSub').onclick = () => {
-      showToast('422 SIMULATION_CANNOT_SUBSTITUTE_DEVICE：云端模拟或离线精度绝不可替代实机验收通过', 'err');
-    };
     const btnIso = document.getElementById('btnOpenIsoResolve');
-    if (btnIso) btnIso.onclick = openIsolationResolveModal;
+    if (btnIso) btnIso.onclick = () => openIsolationResolveModal(btnIso);
   }
 
   function renderDrillNote() {
     const active202 = state.jobs.filter(j => j.status === 'QUEUED').length;
     document.getElementById('drillStatusNote').textContent =
-      `演练台状态：503故障=${state.outage503 ? '开启' : '关闭'} · CAS过期提示=${state.casStaleHint ? '开启' : '关闭'} · 活跃202作业=${active202} · 已建作业总数=${state.jobs.length}`;
+      `演练台状态：503故障=${state.outage503 ? '开启' : '关闭'} · CAS过期提示=${state.casStaleHint ? '开启' : '关闭'} · 活跃202作业=${active202} · 累计作业数=${state.jobs.length}`;
   }
 
   function renderAll() {
@@ -1139,107 +1514,647 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   }
 
   // ============================================================================
-  // INTERACTION HANDLERS (All modals share validateExpectedVersion)
+  // REAL BUSINESS MODALS (All 5 Real UI Entries — R1-02)
   // ============================================================================
-  function openAvailModal(modelId) {
-    const m = (state.models[state.project] || []).find(x => x.id === modelId);
-    if (!m) return;
-    const nextAction = m.availability === 'DISABLED' ? 'RESTORE' : 'DISABLE';
-    const defaultVer = state.casStaleHint ? String(Math.max(1, m.rowVersion - 1)) : String(m.rowVersion);
+
+  // 1A. Register Model Version Modal (op012)
+  function openRegisterModelModal(prefillModel, triggerEl) {
+    const preObj = prefillModel ? prefillModel.objectId : 'obj_car_llm_v3';
+    const preVer = prefillModel ? 'v3.3.1-sha256' : 'v3.4.0-fp16';
     openModal(
-      `${nextAction === 'DISABLE' ? '停用' : '恢复'}模型对象版本（AIEV-385）`,
-      `<div class="record-meta">对象：<span class="mono">${m.id}</span>（当前 row_version = <strong>${m.rowVersion}</strong>）</div>
-       <div class="field"><label for="inpExpectedVer">expected_version（必填正整数 · 共用严格校验）</label><input id="inpExpectedVer" class="input" value="${defaultVer}"/></div>
-       <div class="field"><label for="inpAvailReason">变更原因</label><input id="inpAvailReason" class="input" value="例行版本生命周期管控"/></div>
+      prefillModel ? `补齐摘要并登记新不可变版本（op012 · 原 ${prefillModel.id} 不可原地修改）` : '登记新模型对象版本（op012）',
+      `<div class="field-row">
+         <div class="field"><label for="regObjId">object_id</label><input id="regObjId" class="input" value="${escHtml(preObj)}"/></div>
+         <div class="field"><label for="regVerLabel">version_label</label><input id="regVerLabel" class="input" value="${escHtml(preVer)}"/></div>
+       </div>
+       <div class="field-row">
+         <div class="field"><label for="regTier">hosting_tier（对齐现行 op012）</label>
+           <select id="regTier" class="select">
+             <option value="SELF_HOSTED">SELF_HOSTED 自托管模型</option>
+             <option value="MANAGED_BLACKBOX">MANAGED_BLACKBOX 受控托管黑盒</option>
+           </select>
+         </div>
+         <div class="field"><label for="regMode">collection_mode（采集形态）</label>
+           <select id="regMode" class="select">
+             <option value="REAL_DEVICE">REAL_DEVICE 实机</option>
+             <option value="BENCH">BENCH 台架（Δ4 可选）</option>
+             <option value="OFFLINE">OFFLINE 离线</option>
+             <option value="SIMULATION">SIMULATION 云端模拟</option>
+           </select>
+         </div>
+       </div>
+       <div id="regSelfFields">
+         <div class="field"><label for="regSha">dependencies.build_sha256（64 位十六进制 · 留空则保存缺摘要不可变版本并在 op019 拦冻结）</label>
+           <input id="regSha" class="input mono" placeholder="留空或填 64 位 hex，如 a1b2..." value="${prefillModel ? '11223344556677889900aabbccddeeff11223344556677889900aabbccddeeff' : ''}"/>
+         </div>
+         <div class="field" style="margin-top:8px;"><label for="regLineage">dependencies.lineage（Δ1 血缘）</label>
+           <input id="regLineage" class="input" value="BASE_FP16 → SFT_NEW (独立留出)"/>
+         </div>
+       </div>
+       <div id="regBlackboxFields" class="hidden">
+         <div class="field-row">
+           <div class="field"><label for="bbWindow">blackbox_declaration.version_or_window（必填）</label><input id="bbWindow" class="input" value="2027-01-01/2027-01-31"/></div>
+           <div class="field"><label for="bbApproval">blackbox_declaration.approval_ref（必填）</label><input id="bbApproval" class="input" value="SEC-EGRESS-2027-0018"/></div>
+         </div>
+         <div class="field-row" style="margin-top:8px;">
+           <div class="field"><label for="bbReason">blackbox_declaration.non_reproducible_reason（必填）</label><input id="bbReason" class="input" value="供应商托管闭源权重"/></div>
+           <div class="field"><label for="bbObs">blackbox_declaration.observation_level（必填）</label><input id="bbObs" class="input" value="RESPONSE_AND_LATENCY_ONLY"/></div>
+         </div>
+         <div class="field" style="margin-top:8px;"><label for="bbShaForbidden">dependencies.build_sha256（黑盒禁止填写 · 填写将触发 422）</label><input id="bbShaForbidden" class="input mono" value=""/></div>
+       </div>
        <div class="field-err" id="modalErrBox"></div>`,
       `<button type="button" class="btn btn-sm" id="btnCancelModal">取消</button>
-       <button type="button" class="btn btn-sm btn-brand" id="btnConfirmAvail">提交变更</button>`
+       <button type="button" class="btn btn-sm btn-brand" id="btnConfirmRegister">提交登记（op012）</button>`,
+      triggerEl
     );
-    document.getElementById('btnCancelModal').onclick = closeModal;
-    document.getElementById('btnConfirmAvail').onclick = () => {
-      if (state.outage503) {
-        document.getElementById('modalErrBox').textContent = '503 DEPENDENCY_UNAVAILABLE：后端故障，写操作拒绝';
+    const tierSel = document.getElementById('regTier');
+    tierSel.onchange = () => {
+      const isBB = tierSel.value === 'MANAGED_BLACKBOX';
+      document.getElementById('regSelfFields').classList.toggle('hidden', isBB);
+      document.getElementById('regBlackboxFields').classList.toggle('hidden', !isBB);
+    };
+    document.getElementById('btnCancelModal').onclick = () => closeModal(true);
+    document.getElementById('btnConfirmRegister').onclick = () => {
+      if (failClosed503('modalErrBox')) return;
+      const tier = tierSel.value;
+      const objId = document.getElementById('regObjId').value.trim();
+      const verLabel = document.getElementById('regVerLabel').value.trim();
+      const mode = document.getElementById('regMode').value;
+      if (!objId || !verLabel) {
+        document.getElementById('modalErrBox').textContent = '422 INVALID_INPUT：object_id 与 version_label 必填';
         return;
       }
-      const v = validateExpectedVersion(document.getElementById('inpExpectedVer').value, m.rowVersion);
-      if (!v.ok) {
-        document.getElementById('modalErrBox').textContent = v.msg;
-        showToast(v.msg, 'err');
-        return;
+      let sha = '';
+      let bbDecl = null;
+      let manifest = 'ARTIFACT_BUNDLE_MANIFEST v1.0 (完整)';
+      let lineage = 'MANAGED_BLACKBOX';
+      if (tier === 'MANAGED_BLACKBOX') {
+        const badSha = document.getElementById('bbShaForbidden').value.trim();
+        if (badSha) {
+          const msg = '422 BLACKBOX_BUILD_DIGEST_FORBIDDEN：MANAGED_BLACKBOX 严禁传入 dependencies.build_sha256';
+          document.getElementById('modalErrBox').textContent = msg;
+          showToast(msg, 'err');
+          return;
+        }
+        const w = document.getElementById('bbWindow').value.trim();
+        const a = document.getElementById('bbApproval').value.trim();
+        const r = document.getElementById('bbReason').value.trim();
+        const o = document.getElementById('bbObs').value.trim();
+        if (!w || !a || !r || !o) {
+          document.getElementById('modalErrBox').textContent = '422 BLACKBOX_DECLARATION_INCOMPLETE：MANAGED_BLACKBOX 必须填齐 4 个必填子字段';
+          return;
+        }
+        bbDecl = { version_or_window: w, approval_ref: a, non_reproducible_reason: r, observation_level: o };
+        manifest = '受控黑盒声明（4 必填项完整）';
+      } else {
+        sha = document.getElementById('regSha').value.trim();
+        if (sha && !/^[0-9a-fA-F]{64}$/.test(sha)) {
+          document.getElementById('modalErrBox').textContent = '422 INVALID_BUILD_SHA256：dependencies.build_sha256 须为 64 位十六进制摘要';
+          return;
+        }
+        manifest = sha ? 'ARTIFACT_BUNDLE_MANIFEST v1.0 (完整)' : '缺失（缺摘要版本将在 op019 预检阻断冻结）';
+        lineage = document.getElementById('regLineage').value.trim() || 'SELF_HOSTED';
       }
-      m.availability = nextAction === 'DISABLE' ? 'DISABLED' : 'ACTIVE';
-      m.rowVersion += 1;
-      closeModal();
-      showToast(`对象版本 ${m.id} 已变更为 ${m.availability}（row_version=${m.rowVersion}）`, 'ok');
+      const newId = 'objv_' + state.project.toLowerCase().replace('-', '_') + '_' + (state.verSeq++);
+      state.models[state.project].unshift({
+        id: newId,
+        objectId: objId,
+        name: `${objId}-${verLabel}`,
+        hosting_tier: tier,
+        build_sha256: sha,
+        blackbox_declaration: bbDecl,
+        manifest,
+        lineage,
+        collection_mode: mode,
+        matchState: 'DRAFT',
+        availability: 'ACTIVE',
+        ownerPerson: 'person_tech_01',
+        impactHash: 'sha256:imp_' + newId,
+        rowVersion: 1,
+        latestJobId: null,
+        selfTestHistory: [],
+        vendorApproved: true
+      });
+      closeModal(true);
+      showToast(`op012 登记成功：新不可变版本 ${newId} 已写入 registry.object_version`, 'ok');
       renderAll();
     };
   }
 
-  function openRecoverModal(shardId) {
-    const run = state.runs[state.project];
-    const sh = run.shards.find(x => x.id === shardId);
-    if (!sh) return;
-    const defaultVer = state.casStaleHint ? String(Math.max(1, run.rowVersion - 1)) : String(run.rowVersion);
+  // 1B. Frozen Parameter Configuration Modal (op013 — P2-03 resets MATCHED on valid change)
+  function openParamConfigModal(triggerEl) {
+    const fp = state.frozenParams;
     openModal(
-      `发起技术失败分片受控恢复（op044 · ${sh.id}）`,
-      `<div class="record-meta">仅新增 attempt，计划 trial (${run.plannedTrials}) 与独立样本数 n (${run.independentGroups}) 绝对不变；当前 row_version = <strong>${run.rowVersion}</strong></div>
-       <div class="field"><label for="inpExpectedVer">expected_version（必填正整数 · 共用严格校验）</label><input id="inpExpectedVer" class="input" value="${defaultVer}"/></div>
+      '配置冻结推理参数快照（op013）',
+      `<div class="record-meta">当前参数指纹：<span class="mono">${escHtml(state.paramFp)}</span>（合法参数变更将重算指纹并失效原 MATCHED 匹配态，要求重新自测）</div>
+       <div class="field-row">
+         <div class="field"><label for="inpTemp">temperature（绑定参数）</label><input id="inpTemp" class="input" value="${fp.temperature}"/></div>
+         <div class="field"><label for="inpTopP">top_p（绑定参数）</label><input id="inpTopP" class="input" value="${fp.top_p}"/></div>
+       </div>
+       <div class="field"><label for="inpMaxTok">max_tokens（绑定参数）</label><input id="inpMaxTok" class="input" value="${fp.max_tokens}"/></div>
+       <div class="field"><label for="inpUnboundKey">附加覆盖参数键名（可选 · 未声明/未绑定参数将被 422 拦截）</label><input id="inpUnboundKey" class="input mono" placeholder="留空表示仅提交已绑定参数"/></div>
        <div class="field-err" id="modalErrBox"></div>`,
       `<button type="button" class="btn btn-sm" id="btnCancelModal">取消</button>
-       <button type="button" class="btn btn-sm btn-brand" id="btnConfirmRecover">确认发起恢复 (202 ACK)</button>`
+       <button type="button" class="btn btn-sm btn-brand" id="btnSaveParams">保存冻结参数</button>`,
+      triggerEl
     );
-    document.getElementById('btnCancelModal').onclick = closeModal;
-    document.getElementById('btnConfirmRecover').onclick = () => {
-      if (state.outage503) {
-        document.getElementById('modalErrBox').textContent = '503 DEPENDENCY_UNAVAILABLE：后端故障，零新建作业';
+    document.getElementById('btnCancelModal').onclick = () => closeModal(true);
+    document.getElementById('btnSaveParams').onclick = () => {
+      if (failClosed503('modalErrBox')) return;
+      const unbound = document.getElementById('inpUnboundKey').value.trim();
+      if (unbound) {
+        const msg = `422 UNBOUND_PARAMETER_OVERRIDE：拒绝未绑定覆盖参数 "${unbound}"，冻结快照优先生效`;
+        document.getElementById('modalErrBox').textContent = msg;
+        showToast(msg, 'err');
         return;
       }
+      const t = Number(document.getElementById('inpTemp').value);
+      const p = Number(document.getElementById('inpTopP').value);
+      const m = Number(document.getElementById('inpMaxTok').value);
+      if (Number.isNaN(t) || Number.isNaN(p) || Number.isNaN(m) || m <= 0) {
+        document.getElementById('modalErrBox').textContent = '422 INVALID_PARAMS：参数数值非法';
+        return;
+      }
+      state.frozenParams = { temperature: t, top_p: p, max_tokens: m };
+      state.paramStep += 1;
+      state.paramFp = 'sha256:fp_92a1b' + String(state.paramStep + 3);
+      // P2-03: Changing valid bound parameters invalidates prior MATCHED status so models must re-test!
+      (state.models[state.project] || []).forEach(mod => {
+        if (mod.matchState === 'MATCHED') {
+          mod.matchState = 'DRAFT';
+        }
+      });
+      closeModal(true);
+      showToast(`冻结参数已更新（${state.paramFp}），原 MATCHED 版本已重置为 DRAFT 须按新指纹重测`, 'warn');
+      renderAll();
+    };
+  }
+
+  // 1C. op180 Availability Modal (RETIRE / RESTORE)
+  function openAvailModal(modelId, triggerEl) {
+    const m = (state.models[state.project] || []).find(x => x.id === modelId);
+    if (!m) return;
+    const nextAction = m.availability === 'RETIRED' ? 'RESTORE' : 'RETIRE';
+    const defaultVer = state.casStaleHint ? String(Math.max(1, m.rowVersion - 1)) : String(m.rowVersion);
+    openModal(
+      `${nextAction === 'RETIRE' ? '停用（RETIRE）' : '恢复（RESTORE）'}模型对象版本（op180）`,
+      `<div class="record-meta">对象：<span class="mono">${escHtml(m.id)}</span> ｜ 当前 availability=<strong>${escHtml(m.availability)}</strong> ｜ match_status=<strong>${escHtml(m.matchState)}</strong>（恢复保持不变）</div>
+       <div class="record-meta">op071?view=impact 影响摘要哈希（只读）：<span class="mono">${escHtml(m.impactHash)}</span> ｜ 当前 row_version=<strong>${m.rowVersion}</strong></div>
+       <div class="field"><label for="inpExpectedVer">expected_version（严格正整数 /^[1-9]\\d*$/）</label><input id="inpExpectedVer" class="input" value="${defaultVer}"/></div>
+       <div class="field"><label for="inpAvailReason">变更原因 reason（必填）</label><input id="inpAvailReason" class="input" value="依据版本生命周期评估执行状态管控"/></div>
+       <label class="check-line"><input type="checkbox" id="chkAvailConfirm" checked/> 我已核对 impact_hash 并确认本次操作（confirmed=true）</label>
+       <div class="field-err" id="modalErrBox"></div>`,
+      `<button type="button" class="btn btn-sm" id="btnCancelModal">取消</button>
+       <button type="button" class="btn btn-sm btn-brand" id="btnConfirmAvail">提交 op180 变更</button>`,
+      triggerEl
+    );
+    document.getElementById('btnCancelModal').onclick = () => closeModal(true);
+    document.getElementById('btnConfirmAvail').onclick = () => {
+      const res = submitOp180(m.id, {
+        action: nextAction,
+        expected_version: document.getElementById('inpExpectedVer').value,
+        impact_hash: m.impactHash,
+        reason: document.getElementById('inpAvailReason').value,
+        confirmed: document.getElementById('chkAvailConfirm').checked
+      });
+      if (!res.ok) {
+        const box = document.getElementById('modalErrBox');
+        if (box) box.textContent = res.msg || res.code;
+        return;
+      }
+      closeModal(true);
+    };
+  }
+
+  // 2. Assemble Suite Modal (F031 — AssetPayload_suite)
+  function openAssembleSuiteModal(triggerEl) {
+    const assets = state.p01Assets[state.project] || [];
+    const assetOpts = assets.length
+      ? assets.map(a => `<option value="${escHtml(a.id)}">${escHtml(a.label)}</option>`).join('')
+      : '<option value="">当前项目无 P01 已发布资产（请先刷新或前往 P01 发布）</option>';
+    openModal(
+      '装配 F031 领域套件草稿（映射 AssetPayload_suite）',
+      `<div class="field"><label for="suiteNameInp">套件名称</label><input id="suiteNameInp" class="input" value="新装配领域验收套件 v1"/></div>
+       <div class="field-row">
+         <div class="field"><label for="suiteKindSel">套件类型</label>
+           <select id="suiteKindSel" class="select">
+             <option value="KNOWLEDGE_NUM">KNOWLEDGE_NUM 知识与数值问答</option>
+             <option value="EVENT">EVENT 感知事件（强检无事件暴露量分母）</option>
+           </select>
+         </div>
+         <div class="field"><label for="suiteAssetRef">asset_refs（仅 P01 PUBLISHED 版本）</label><select id="suiteAssetRef" class="select">${assetOpts}</select></div>
+       </div>
+       <div class="field-row">
+         <div class="field"><label for="suiteScopeInp">business_scope（适用业务范围）</label><input id="suiteScopeInp" class="input" value="${escHtml(state.project)} 正式回归"/></div>
+         <div class="field"><label for="suiteScoringInp">default_scoring_rules（权威评分绑定）</label><input id="suiteScoringInp" class="input" value="scorer_exact_v2@2 (唯一绑定)"/></div>
+       </div>
+       <label class="check-line"><input type="checkbox" id="chkExposureReady" checked/> 已配置获批无事件暴露量分母与去重窗（override_policy / denominator_rule）</label>
+       <div class="field-err" id="modalErrBox"></div>`,
+      `<button type="button" class="btn btn-sm" id="btnCancelModal">取消</button>
+       <button type="button" class="btn btn-sm btn-brand" id="btnConfirmAssemble">保存套件草稿</button>`,
+      triggerEl
+    );
+    document.getElementById('btnCancelModal').onclick = () => closeModal(true);
+    document.getElementById('btnConfirmAssemble').onclick = () => {
+      if (failClosed503('modalErrBox')) return;
+      const name = document.getElementById('suiteNameInp').value.trim();
+      const assetRef = document.getElementById('suiteAssetRef').value;
+      if (!name || !assetRef) {
+        document.getElementById('modalErrBox').textContent = '422 ASSET_REF_REQUIRED：必须填写套件名并选择 P01 PUBLISHED 资产版本';
+        return;
+      }
+      const id = 'suite_' + state.project.toLowerCase().replace('-', '_') + '_' + (state.suiteSeq++);
+      state.suites[state.project].unshift({
+        id,
+        name,
+        kind: document.getElementById('suiteKindSel').value,
+        status: 'DRAFT',
+        asset_refs: [assetRef],
+        business_scope: document.getElementById('suiteScopeInp').value.trim() || state.project,
+        fixtureDone: false,
+        fixtureResult: null,
+        exposureReady: document.getElementById('chkExposureReady').checked,
+        techSigner: null,
+        bizSigner: null,
+        rowVersion: 1
+      });
+      closeModal(true);
+      showToast(`已保存套件草稿 ${id}，可继续运行 Δ3 夹具校验与双人发布`, 'ok');
+      renderAll();
+    };
+  }
+
+  // 2B. F032 Submit Extension Draft Modal
+  function openF032DraftModal(triggerEl) {
+    openModal(
+      '提交 F032 专业套件扩展草稿（目录门控）',
+      `<div class="field-row">
+         <div class="field"><label for="f032CatSel">扩展类别（七类专业目录）</label>
+           <select id="f032CatSel" class="select">${state.f032Catalog.map(c => `<option value="${escHtml(c.code)}">${escHtml(c.name)} (${escHtml(c.code)})</option>`).join('')}</select>
+         </div>
+         <div class="field"><label for="f032ActionSel">提交目标</label>
+           <select id="f032ActionSel" class="select">
+             <option value="SAVE_DRAFT">保存为待建设草稿</option>
+             <option value="PUBLISH_SUPPORTED">申请发布为「已支持」状态</option>
+           </select>
+         </div>
+       </div>
+       <div class="field"><label for="f032FwInp">候选框架 / 扩展名称</label><input id="f032FwInp" class="input" value="OpenCompass-Pro-Candidate"/></div>
+       <div class="field"><label for="f032QualEv">独立执行与评分资格证据引用（发布支持状态必填）</label><input id="f032QualEv" class="input mono" placeholder="留空表示仅有候选框架名无验证材料"/></div>
+       <div class="field"><label for="f032SecAuth">专项书面安全授权单号（仅 SECURITY 类别必填）</label><input id="f032SecAuth" class="input mono" placeholder="如 SEC-REDTEAM-2027-01"/></div>
+       <div class="field-err" id="modalErrBox"></div>`,
+      `<button type="button" class="btn btn-sm" id="btnCancelModal">取消</button>
+       <button type="button" class="btn btn-sm btn-brand" id="btnConfirmF032">提交扩展申请</button>`,
+      triggerEl
+    );
+    document.getElementById('btnCancelModal').onclick = () => closeModal(true);
+    document.getElementById('btnConfirmF032').onclick = () => {
+      if (failClosed503('modalErrBox')) return;
+      const cat = document.getElementById('f032CatSel').value;
+      const act = document.getElementById('f032ActionSel').value;
+      const qual = document.getElementById('f032QualEv').value.trim();
+      const secAuth = document.getElementById('f032SecAuth').value.trim();
+      if (cat === 'SECURITY' && !secAuth) {
+        const msg = '403 SECURITY_SCOPE_UNAUTHORIZED：未获专项书面授权的安全攻击范围拒绝提交或执行';
+        document.getElementById('modalErrBox').textContent = msg;
+        showToast(msg, 'err');
+        return;
+      }
+      if (act === 'PUBLISH_SUPPORTED' && !qual) {
+        const msg = '422 QUALIFICATION_EVIDENCE_REQUIRED：仅有候选框架名无真实执行与评分资格证据，禁止发布支持状态';
+        document.getElementById('modalErrBox').textContent = msg;
+        showToast(msg, 'err');
+        return;
+      }
+      const item = state.f032Catalog.find(c => c.code === cat);
+      if (item) {
+        item.note = `已登记扩展草稿：${document.getElementById('f032FwInp').value.trim() || 'Draft'}（仍保持待建设/未验证直到完成 P1 验收）`;
+      }
+      closeModal(true);
+      showToast(`已保存 ${cat} 扩展草稿至 registry.asset_draft`, 'ok');
+      renderF031();
+    };
+  }
+
+  // 3. New Batch Eval + op019 Preflight + op022 Freeze/Start Modal (F030)
+  function openNewRunModal(triggerEl) {
+    const models = state.models[state.project] || [];
+    const pubSuites = (state.suites[state.project] || []).filter(s => s.status === 'PUBLISHED');
+    let preflightPassed = false;
+
+    openModal(
+      '新建批量评测、预检（op019）与冻结启动（op022）',
+      `<div class="field"><label for="selRunModel">选择模型对象版本</label>
+         <select id="selRunModel" class="select">${models.map(m => `<option value="${escHtml(m.id)}">${escHtml(m.name)} [${escHtml(m.availability)} / ${escHtml(m.matchState)}${m.hosting_tier==='SELF_HOSTED'&&!m.build_sha256?' / 缺摘要':''}]</option>`).join('')}</select>
+       </div>
+       <div class="field-row">
+         <div class="field"><label for="selRunSuite">选择已发布套件（仅 PUBLISHED）</label>
+           <select id="selRunSuite" class="select">${pubSuites.length ? pubSuites.map(s => `<option value="${escHtml(s.id)}">${escHtml(s.name)}</option>`).join('') : '<option value="">无已发布套件</option>'}</select>
+         </div>
+         <div class="field"><label for="selRunPurpose">评测用途</label>
+           <select id="selRunPurpose" class="select">
+             <option value="INDEPENDENT_HOLDOUT">INDEPENDENT_HOLDOUT 独立验证</option>
+             <option value="REGRESSION">REGRESSION 回归验证</option>
+             <option value="DIAGNOSTIC">DIAGNOSTIC 诊断试评</option>
+           </select>
+         </div>
+       </div>
+       <div class="field"><label for="selRunDataset">评测数据集版本（独立验证禁选训练/校准重叠集）</label>
+         <select id="selRunDataset" class="select">
+           <option value="ds_car_indep_v4@4">ds_car_indep_v4@4（独立留出集 · 无重叠）</option>
+           <option value="ds_car_train_v2">ds_car_train_v2（曾参与微调训练/校准 · 重叠集）</option>
+         </select>
+       </div>
+       <div id="preflightResultBox"></div>
+       <div class="field-err" id="modalErrBox"></div>`,
+      `<button type="button" class="btn btn-sm" id="btnCancelModal">取消</button>
+       <button type="button" class="btn btn-sm btn-info" id="btnRunPreflight">执行预检（op019）</button>
+       <button type="button" class="btn btn-sm btn-brand" id="btnFreezeStartRun" disabled>冻结并启动运行（op022）</button>`,
+      triggerEl
+    );
+
+    const resetPreflight = () => {
+      preflightPassed = false;
+      document.getElementById('btnFreezeStartRun').disabled = true;
+      document.getElementById('preflightResultBox').innerHTML = '';
+      document.getElementById('modalErrBox').textContent = '';
+    };
+    ['selRunModel', 'selRunSuite', 'selRunPurpose', 'selRunDataset'].forEach(id => {
+      document.getElementById(id).onchange = resetPreflight;
+    });
+
+    document.getElementById('btnCancelModal').onclick = () => closeModal(true);
+    document.getElementById('btnRunPreflight').onclick = () => {
+      if (failClosed503('modalErrBox')) return;
+      const m = models.find(x => x.id === document.getElementById('selRunModel').value);
+      const suiteId = document.getElementById('selRunSuite').value;
+      const purpose = document.getElementById('selRunPurpose').value;
+      const ds = document.getElementById('selRunDataset').value;
+      const blockers = [];
+      if (!m) blockers.push('422 MODEL_REQUIRED：请选择模型版本');
+      else {
+        if (m.availability === 'RETIRED') blockers.push('409 OBJECT_VERSION_RETIRED：所选模型版本已停用，禁止新方案冻结');
+        if (m.hosting_tier === 'SELF_HOSTED' && !m.build_sha256) blockers.push('422 BUILD_DIGEST_REQUIRED：仅填写服务 URL 缺 dependencies.build_sha256，硬阻断正式冻结');
+        if (m.matchState !== 'MATCHED') blockers.push(`422 MODEL_NOT_MATCHED：所选版本匹配态为 ${m.matchState}，须先通过 op014 三项自测`);
+      }
+      if (!suiteId) blockers.push('422 PUBLISHED_SUITE_REQUIRED：必须选择已发布 PUBLISHED 套件');
+      if (purpose === 'INDEPENDENT_HOLDOUT' && ds === 'ds_car_train_v2') {
+        blockers.push('422 DATA_LEAKAGE_OVERLAP：数据集 ds_car_train_v2 曾参与该模型训练/校准，禁止用于独立验证');
+      }
+      const box = document.getElementById('preflightResultBox');
+      if (blockers.length > 0) {
+        preflightPassed = false;
+        document.getElementById('btnFreezeStartRun').disabled = true;
+        box.innerHTML = `<div class="banner b-err" style="margin:0;display:block;"><strong>op019 预检阻断（${blockers.length} 项）：</strong><ul style="margin:6px 0 0;padding-left:18px;">${blockers.map(b => `<li>${escHtml(b)}</li>`).join('')}</ul></div>`;
+        showToast(blockers[0], 'err');
+      } else {
+        preflightPassed = true;
+        document.getElementById('btnFreezeStartRun').disabled = false;
+        box.innerHTML = '<div class="banner b-ok" style="margin:0;"><strong>op019 预检通过（0 阻塞）：</strong>已核验非停用、摘要完整、任务已匹配且无训练重叠，可冻结启动 120 个计划 trial。</div>';
+        showToast('op019 预检通过，可点击冻结启动', 'ok');
+      }
+    };
+
+    document.getElementById('btnFreezeStartRun').onclick = () => {
+      if (failClosed503('modalErrBox')) return;
+      if (!preflightPassed) return;
+      const m = models.find(x => x.id === document.getElementById('selRunModel').value);
+      const s = pubSuites.find(x => x.id === document.getElementById('selRunSuite').value);
+      const newRunId = 'run_' + state.project.toLowerCase().replace('-', '_') + '_' + (state.runSeq++);
+      state.runs[state.project] = {
+        runId: newRunId,
+        modelVersionId: m.id,
+        suiteName: s ? s.name : '已发布套件',
+        purpose: document.getElementById('selRunPurpose').value,
+        status: 'RUNNING',
+        scoringDone: false,
+        plannedTrials: 120,
+        independentGroups: 48,
+        actualAttempts: 120,
+        lastSyncAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+        rowVersion: 1,
+        cancelJobId: null,
+        shards: [
+          { id: 'shard_n1', checkpointId: 'chk_n1', label: '分片 S1（样本 001–060）', state: 'SUCCEEDED', kind: 'TECH_OK', trials: 60, failedTrials: 0, attempts: 60, recoveryJobId: null, qualitySamples: [] },
+          { id: 'shard_n2', checkpointId: 'chk_n2', label: '分片 S2（样本 061–120）', state: 'SUCCEEDED', kind: 'TECH_OK', trials: 60, failedTrials: 0, attempts: 60, recoveryJobId: null, qualitySamples: [] }
+        ],
+        gaps: [],
+        sseSample: state.runs[state.project].sseSample
+      };
+      state.taskEvents.push({ id: 'evt_' + Date.now(), run_id: newRunId, level: 'OK', text: `op022 已冻结并启动新运行 ${newRunId}（计划 trial=120）` });
+      closeModal(true);
+      syncPollingTimer();
+      showToast(`op022 冻结启动成功：${newRunId}（RUNNING）`, 'ok');
+      renderAll();
+    };
+  }
+
+  // 4. Cancel Run Modal (op023 — 202 -> CANCEL_REQUESTED -> CANCELLED / UNKNOWN)
+  function openCancelRunModal(triggerEl) {
+    const run = state.runs[state.project];
+    if (run.status === 'COMPLETED' || run.status === 'CANCELLED') {
+      showToast(`409 RUN_ALREADY_TERMINAL：批次已处于终态 ${run.status}`, 'err');
+      return;
+    }
+    const defaultVer = state.casStaleHint ? String(Math.max(1, run.rowVersion - 1)) : String(run.rowVersion);
+    openModal(
+      `取消批量评测运行（op023 · ${run.runId}）`,
+      `<div class="record-meta">提交后返回 202 ACK 并先进入琥珀色 <strong>CANCEL_REQUESTED</strong> 中间态；若外部在途动作核清查询失败，外部事实严格保持 <strong>UNKNOWN</strong> 绝不宣称已释放。当前 row_version=<strong>${run.rowVersion}</strong></div>
+       <div class="field"><label for="inpExpectedVer">expected_version（严格正整数 /^[1-9]\\d*$/）</label><input id="inpExpectedVer" class="input" value="${defaultVer}"/></div>
+       <div class="field"><label for="inpCancelReason">取消原因（必填）</label><input id="inpCancelReason" class="input" value="发现待测版本前置配置变更，申请中止本次运行"/></div>
+       <div class="field-err" id="modalErrBox"></div>`,
+      `<button type="button" class="btn btn-sm" id="btnCancelModal">放弃</button>
+       <button type="button" class="btn btn-sm btn-danger" id="btnConfirmCancelRun">确认取消（202 ACK）</button>`,
+      triggerEl
+    );
+    document.getElementById('btnCancelModal').onclick = () => closeModal(true);
+    document.getElementById('btnConfirmCancelRun').onclick = () => {
+      if (failClosed503('modalErrBox')) return;
       const v = validateExpectedVersion(document.getElementById('inpExpectedVer').value, run.rowVersion);
       if (!v.ok) {
         document.getElementById('modalErrBox').textContent = v.msg;
         showToast(v.msg, 'err');
         return;
       }
+      const reason = document.getElementById('inpCancelReason').value.trim();
+      if (!reason) {
+        document.getElementById('modalErrBox').textContent = '422 REASON_REQUIRED：取消原因必填';
+        return;
+      }
       const jobId = 'op_job_' + String(state.jobSeq++).padStart(3, '0');
       state.jobs.push({
         id: jobId,
-        kind: 'SHARD_RECOVERY',
+        kind: 'RUN_CANCEL',
         project: state.project,
         ownerRole: state.role,
-        ownerAccount: ACCOUNT_BY_ROLE[state.role],
-        targetId: sh.id,
+        ownerAccount: ACCOUNT_BY_ROLE[state.role].account,
+        targetId: run.runId,
         status: 'QUEUED',
         externalFact: 'PENDING',
         evidenceRef: null,
-        summary: '202 ACK 已受理，等待后台重跑分片（仅追加 attempt）'
+        summary: 'op023 取消请求已受理（202 ACK），等待在途外部动作核清'
       });
-      sh.state = 'RECOVERY_QUEUED';
-      sh.recoveryJobId = jobId;
+      run.status = 'CANCEL_REQUESTED';
+      run.cancelJobId = jobId;
       run.rowVersion += 1;
-      closeModal();
-      showToast(`202 ACK：已受理分片恢复作业 ${jobId}（琥珀中间态 RECOVERY_QUEUED）`, 'warn');
+      closeModal(true);
+      showToast(`op023 202 ACK：运行已进入琥珀态 CANCEL_REQUESTED，等待核清`, 'warn');
       renderAll();
     };
   }
 
-  function openIsolationResolveModal() {
-    const dev = state.edgeDevice;
-    const defaultVer = state.casStaleHint ? String(Math.max(1, dev.rowVersion - 1)) : String(dev.rowVersion);
+  // 4B. Shard Recovery Modal (op024)
+  function openRecoverModal(shardId, triggerEl) {
+    const run = state.runs[state.project];
+    const sh = run.shards.find(x => x.id === shardId);
+    if (!sh) return;
+    const defaultVer = state.casStaleHint ? String(Math.max(1, run.rowVersion - 1)) : String(run.rowVersion);
     openModal(
-      `高危设备隔离告警结案（op144 · ${dev.alertId}）`,
-      `<div class="record-meta">告警批次：<span class="mono">alert.isolation_id = ${dev.isolationId || '(空)'}</span> ｜ 当前 row_version = <strong>${dev.rowVersion}</strong></div>
-       <div class="field"><label for="selIsoEv">选择独立复位证据（强检双侧 isolation_id 均非空且严格相等）</label>
-         <select id="selIsoEv" class="select">${dev.evidences.map(e => `<option value="${e.id}">${e.label}</option>`).join('')}</select>
-       </div>
-       <div class="field"><label for="inpExpectedVer">expected_version（必填正整数 · 共用严格校验）</label><input id="inpExpectedVer" class="input" value="${defaultVer}"/></div>
+      `发起技术失败分片检查点恢复（op024 · ${sh.id}）`,
+      `<div class="record-meta">检查点：<span class="mono">${escHtml(sh.checkpointId)}</span> ｜ 恢复仅按失败 trial 数（+${sh.failedTrials}）追加 attempt，计划 trial (${run.plannedTrials}) 与独立组 n (${run.independentGroups}) 绝对不变；当前 row_version=<strong>${run.rowVersion}</strong></div>
+       <div class="field"><label for="inpExpectedVer">expected_version（严格正整数 /^[1-9]\\d*$/）</label><input id="inpExpectedVer" class="input" value="${defaultVer}"/></div>
        <div class="field-err" id="modalErrBox"></div>`,
       `<button type="button" class="btn btn-sm" id="btnCancelModal">取消</button>
-       <button type="button" class="btn btn-sm btn-brand" id="btnConfirmIsoResolve">校验并结案告警</button>`
+       <button type="button" class="btn btn-sm btn-brand" id="btnConfirmRecover">确认发起 op024 恢复（202 ACK）</button>`,
+      triggerEl
     );
-    document.getElementById('btnCancelModal').onclick = closeModal;
+    document.getElementById('btnCancelModal').onclick = () => closeModal(true);
+    document.getElementById('btnConfirmRecover').onclick = () => {
+      const res = submitRecoveryOp024(sh.id, document.getElementById('inpExpectedVer').value);
+      if (!res.ok) {
+        const box = document.getElementById('modalErrBox');
+        if (box) box.textContent = res.msg || res.code;
+        return;
+      }
+      closeModal(true);
+    };
+  }
+
+  // 5A. New Comparison / Edge Plan Modal (F033)
+  function openNewCompareModal(triggerEl) {
+    const models = state.models[state.project] || [];
+    const dev = state.edgeDevices[state.project];
+    openModal(
+      '新建版本 / 目标设备对照方案（F033）',
+      `<div class="field-row">
+         <div class="field"><label for="cmpTypeSel">对照类型</label>
+           <select id="cmpTypeSel" class="select">
+             <option value="SFT_GAIN">微调收益与退化对照（需合格基准）</option>
+             <option value="QUANT_COMPARE">量化质量与性能对照</option>
+             <option value="EDGE_REAL_DEVICE">端侧实机性能与部署对照（EX09）</option>
+           </select>
+         </div>
+         <div class="field"><label for="cmpModeSel">collection_mode（只读绑定）</label>
+           <select id="cmpModeSel" class="select">
+             <option value="REAL_DEVICE">REAL_DEVICE 实机</option>
+             <option value="BENCH">BENCH 台架（Δ4 可选）</option>
+             <option value="OFFLINE">OFFLINE 离线</option>
+             <option value="SIMULATION">SIMULATION 云端模拟</option>
+           </select>
+         </div>
+       </div>
+       <div class="field-row">
+         <div class="field"><label for="cmpBaseSel">基准版本（baseline）</label>
+           <select id="cmpBaseSel" class="select">
+             <option value="">无合格基准版本</option>
+             ${models.map(m => `<option value="${escHtml(m.id)}" selected>${escHtml(m.name)}</option>`).join('')}
+           </select>
+         </div>
+         <div class="field"><label for="cmpCandSel">候选版本（candidate）</label>
+           <select id="cmpCandSel" class="select">
+             ${models.map(m => `<option value="${escHtml(m.id)}">${escHtml(m.name)}</option>`).join('')}
+           </select>
+         </div>
+       </div>
+       <div class="field"><label for="cmpWinSel">受控设备占用窗口（端侧实机必填）</label>
+         <select id="cmpWinSel" class="select">
+           ${dev ? `<option value="WIN-ORIN-20270102">WIN-ORIN-20270102（已获批窗口 · ${escHtml(dev.deviceId)}）</option>` : ''}
+           <option value="">无可用设备占用窗口</option>
+         </select>
+       </div>
+       <label class="check-line"><input type="checkbox" id="chkHwChanged"/> 本次对照同时更换了目标硬件 / 运行时（将自动标 PARTIAL 部分可比）</label>
+       <div class="field-err" id="modalErrBox"></div>`,
+      `<button type="button" class="btn btn-sm" id="btnCancelModal">取消</button>
+       <button type="button" class="btn btn-sm btn-brand" id="btnConfirmCompare">校验并保存对照方案</button>`,
+      triggerEl
+    );
+    document.getElementById('btnCancelModal').onclick = () => closeModal(true);
+    document.getElementById('btnConfirmCompare').onclick = () => {
+      if (failClosed503('modalErrBox')) return;
+      const ctype = document.getElementById('cmpTypeSel').value;
+      const mode = document.getElementById('cmpModeSel').value;
+      const base = document.getElementById('cmpBaseSel').value;
+      const cand = document.getElementById('cmpCandSel').value;
+      const win = document.getElementById('cmpWinSel').value;
+      const hwChanged = document.getElementById('chkHwChanged').checked;
+
+      if (ctype === 'SFT_GAIN' && !base) {
+        const msg = '422 BASELINE_REQUIRED_FOR_GAIN_CLAIM：无合格基准版本仅允许单版本效果评估，禁止生成「微调提升」结论';
+        document.getElementById('modalErrBox').textContent = msg;
+        showToast(msg, 'err');
+        return;
+      }
+      if (ctype === 'EDGE_REAL_DEVICE' && mode === 'SIMULATION') {
+        const msg = '422 SIMULATION_CANNOT_SUBSTITUTE_DEVICE：云端模拟（SIMULATION）绝不可替代端侧实机（REAL_DEVICE）验收通过';
+        document.getElementById('modalErrBox').textContent = msg;
+        showToast(msg, 'err');
+        return;
+      }
+      if (ctype === 'EDGE_REAL_DEVICE' && !win) {
+        const msg = '409 DEVICE_WINDOW_UNAVAILABLE：目标设备占用窗口缺失，阻断端侧冻结运行';
+        document.getElementById('modalErrBox').textContent = msg;
+        showToast(msg, 'err');
+        return;
+      }
+      const isPartial = hwChanged;
+      state.comparisons[state.project].unshift({
+        id: 'cmp_' + (state.cmpSeq++),
+        title: `${base || '单版本'} vs ${cand}（${ctype}）`,
+        mode,
+        grade: isPartial ? 'PARTIAL' : 'FULL',
+        gradeTag: isPartial ? 't-warn' : 't-ok',
+        gradeLabel: isPartial ? 'PARTIAL 部分可比' : 'FULL 完全可比',
+        detail: isPartial
+          ? '同时更换硬件/运行时：自动标 PARTIAL 并单列归因限制，随 results.comparison 移交 P09'
+          : '固定条件对照方案已保存，将并列展示目标收益、既有能力退化与性能指标'
+      });
+      closeModal(true);
+      showToast(`对照方案已创建（可比性：${isPartial ? 'PARTIAL' : 'FULL'}）`, 'ok');
+      renderAll();
+    };
+  }
+
+  // 5B. Closed-Schema op144 Isolation Alert Resolve Modal (422 EVIDENCE_NOT_RELATED + required reason)
+  function openIsolationResolveModal(triggerEl) {
+    const dev = state.edgeDevices[state.project];
+    if (!dev) return;
+    const defaultVer = state.casStaleHint ? String(Math.max(1, dev.rowVersion - 1)) : String(dev.rowVersion);
+    openModal(
+      `高危设备隔离告警结案（op144 闭集 · ${dev.alertId}）`,
+      `<div class="record-meta">只读核对｜告警侧 <span class="mono">alert.isolation_id = ${escHtml(dev.isolationId)}</span> ｜ 当前 row_version=<strong>${dev.rowVersion}</strong></div>
+       <div class="record-meta" id="readonlyEvIsoLine">只读核对｜证据侧 <span class="mono">evidence.isolation_id = ${escHtml(dev.evidences[0].isolation_id || '(缺失)')}</span>（仅前端人工核对，绝不作为可伪造写字段提交）</div>
+       <div class="field"><label for="selIsoEv">resolution_evidence_refs（服务端凭据链严格核验）</label>
+         <select id="selIsoEv" class="select">${dev.evidences.map(e => `<option value="${escHtml(e.id)}">${escHtml(e.label)}（isolation_id=${escHtml(e.isolation_id || '空')}）</option>`).join('')}</select>
+       </div>
+       <div class="field"><label for="inpIsoReason">结案原因 reason（必填）</label><input id="inpIsoReason" class="input" placeholder="请填写本次故障核查与独立复位说明" value=""/></div>
+       <div class="field"><label for="inpExpectedVer">expected_version（严格正整数 /^[1-9]\\d*$/）</label><input id="inpExpectedVer" class="input" value="${defaultVer}"/></div>
+       <div class="field-err" id="modalErrBox"></div>`,
+      `<button type="button" class="btn btn-sm" id="btnCancelModal">取消</button>
+       <button type="button" class="btn btn-sm btn-brand" id="btnConfirmIsoResolve">提交闭集 op144Request</button>`,
+      triggerEl
+    );
+    const selEl = document.getElementById('selIsoEv');
+    selEl.onchange = () => {
+      const ev = dev.evidences.find(x => x.id === selEl.value);
+      document.getElementById('readonlyEvIsoLine').innerHTML = `只读核对｜证据侧 <span class="mono">evidence.isolation_id = ${escHtml((ev && ev.isolation_id) || '(缺失)')}</span>（仅前端人工核对，绝不作为可伪造写字段提交）`;
+    };
+    document.getElementById('btnCancelModal').onclick = () => closeModal(true);
     document.getElementById('btnConfirmIsoResolve').onclick = () => {
-      if (state.outage503) {
-        document.getElementById('modalErrBox').textContent = '503 DEPENDENCY_UNAVAILABLE：后端故障拒绝结案';
+      if (failClosed503('modalErrBox')) return;
+      if (state.role !== 'TECHNICAL' && state.role !== 'SECURITY_ADMIN') {
+        const msg = '403 ROLE_FORBIDDEN：仅 TECHNICAL 或 SECURITY_ADMIN 可结案高危设备隔离告警';
+        document.getElementById('modalErrBox').textContent = msg;
+        showToast(msg, 'err');
         return;
       }
       const v = validateExpectedVersion(document.getElementById('inpExpectedVer').value, dev.rowVersion);
@@ -1248,29 +2163,39 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
         showToast(v.msg, 'err');
         return;
       }
-      const evId = document.getElementById('selIsoEv').value;
-      const ev = dev.evidences.find(x => x.id === evId);
-      // GUARDRAIL #3: STRICT both non-empty and exact match — NO loose fallback!
-      const batchValid = Boolean(dev.isolationId && ev && ev.isolation_id && dev.isolationId === ev.isolation_id);
-      if (!batchValid) {
-        const msg = `422 ISOLATION_BATCH_MISMATCH：双侧 isolation_id 须均非空且严格相等（告警=${dev.isolationId || '空'}，证据=${(ev && ev.isolation_id) || '空'}），禁止绕过结案`;
+      const reason = document.getElementById('inpIsoReason').value.trim();
+      if (!reason) {
+        const msg = '422 REASON_REQUIRED：结案原因 reason 为必填项';
+        document.getElementById('modalErrBox').textContent = msg;
+        showToast(msg, 'err');
+        return;
+      }
+      const evId = selEl.value;
+      // Closed schema payload strictly matches op144Request: { expected_version, reason, resolution_evidence_refs }
+      const closedRequestPayload = {
+        expected_version: v.value,
+        reason,
+        resolution_evidence_refs: [evId]
+      };
+      // Server-side verification: alert.source_event_id == record.actual.event_id == audit.payload.event_id
+      const ev = dev.evidences.find(x => x.id === closedRequestPayload.resolution_evidence_refs[0]);
+      const related = Boolean(dev.isolationId && ev && ev.isolation_id && dev.isolationId === ev.isolation_id);
+      if (!related) {
+        const msg = `422 EVIDENCE_NOT_RELATED：服务端核验告警批次（${dev.isolationId || '空'}）与复位证据批次（${(ev && ev.isolation_id) || '空'}）不匹配，禁止结案`;
         document.getElementById('modalErrBox').textContent = msg;
         showToast(msg, 'err');
         return;
       }
       dev.alertStatus = 'RESOLVED';
       dev.rowVersion += 1;
-      closeModal();
-      showToast(`告警 ${dev.alertId} 已凭同批次证据 ${ev.id} 结案（设备隔离状态独立保持不变）`, 'ok');
+      closeModal(true);
+      showToast(`op144 结案成功（${dev.alertId} → RESOLVED）；设备仍处于 QUARANTINED 须经 P14-2 T8 独立复位核验解锁`, 'ok');
       renderAll();
     };
   }
 
   function refreshP01Assets() {
-    if (state.outage503) {
-      showToast('503 DEPENDENCY_UNAVAILABLE：刷新 P01 资产失败', 'err');
-      return;
-    }
+    if (failClosed503()) return;
     if (state.project === 'PRJ-ENT' && state.p01Assets['PRJ-ENT'].length === 0) {
       state.p01Assets['PRJ-ENT'].push({ id: 'ds_ent_qa_v3@3', label: '数据集：企业制度问答集 v3 (PUBLISHED · sha256:cc88)' });
       showToast('已从 P01 同步最新已发布资产（1 条）', 'ok');
@@ -1281,7 +2206,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   }
 
   // ============================================================================
-  // EVENT DELEGATION
+  // EVENT BINDINGS
   // ============================================================================
   document.getElementById('roleSelect').addEventListener('change', e => {
     clearTransientUi();
@@ -1299,30 +2224,32 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   });
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab, true));
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab, true, false));
   });
   window.addEventListener('hashchange', syncFromHash);
-  document.getElementById('modalCloseX').addEventListener('click', closeModal);
+  document.getElementById('modalCloseX').addEventListener('click', () => closeModal(true));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.getElementById('writeModal').classList.contains('open')) {
+      closeModal(true);
+    }
+  });
 
   ['f029Search', 'f031Search', 'f030Search', 'f033Search'].forEach(id => {
     document.getElementById(id).addEventListener('input', renderAll);
   });
 
-  document.getElementById('btnTestValidParam').addEventListener('click', () => {
-    state.paramStep += 1;
-    state.paramFp = 'sha256:fp_92a1b' + String(state.paramStep + 3);
-    showToast(`冻结参数已更新，指纹重算为 ${state.paramFp}`, 'ok');
-    renderF029();
-  });
-  document.getElementById('btnTestUnboundOverride').addEventListener('click', () => {
-    showToast('422 UNBOUND_PARAMETER_OVERRIDE：拒绝未声明/未绑定覆盖参数，冻结快照优先生效', 'err');
-  });
+  document.getElementById('btnOpenRegisterModel').addEventListener('click', e => openRegisterModelModal(null, e.currentTarget));
+  document.getElementById('btnOpenParamConfig').addEventListener('click', e => openParamConfigModal(e.currentTarget));
   document.getElementById('btnRefreshP01').addEventListener('click', refreshP01Assets);
+  document.getElementById('btnOpenAssembleSuite').addEventListener('click', e => openAssembleSuiteModal(e.currentTarget));
+  document.getElementById('btnOpenF032Draft').addEventListener('click', e => openF032DraftModal(e.currentTarget));
+  document.getElementById('btnOpenNewRun').addEventListener('click', e => openNewRunModal(e.currentTarget));
+  document.getElementById('btnOpenCancelRun').addEventListener('click', e => openCancelRunModal(e.currentTarget));
+  document.getElementById('btnOpenNewCompare').addEventListener('click', e => openNewCompareModal(e.currentTarget));
 
   document.getElementById('btnManualPoll').addEventListener('click', () => {
     const run = state.runs[state.project];
     if (state.outage503) {
-      // GUARDRAIL #6: 503 manual refresh errors and NEVER advances lastSyncAt
       showToast('503 DEPENDENCY_UNAVAILABLE：后端故障，手动刷新失败（上次同步时间保持不变）', 'err');
       renderPollingBar();
       return;
@@ -1336,99 +2263,96 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     renderPollingBar();
   });
 
-  document.getElementById('btnCheckNoBaseline').addEventListener('click', () => {
-    showToast('422 BASELINE_REQUIRED_FOR_GAIN_CLAIM：无合格基准版本仅允许单版本效果评估，禁止生成「微调提升」结论', 'err');
-  });
-  document.getElementById('btnCheckNoWindow').addEventListener('click', () => {
-    showToast('409 DEVICE_WINDOW_UNAVAILABLE：目标设备占用窗口缺失，阻断端侧冻结运行', 'err');
-  });
-
   document.addEventListener('click', e => {
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
     const act = btn.dataset.act;
     const id = btn.dataset.id;
 
-    if (act === 'save-draft') {
-      showToast('草稿保存成功（已标明缺失 build_digest 与产物清单）', 'ok');
-    } else if (act === 'freeze-check') {
-      showToast('422 BUILD_DIGEST_REQUIRED：仅填写服务 URL 缺 build_digest，允许存草稿但硬阻断正式冻结', 'err');
-    } else if (act === 'vendor-test') {
-      showToast('403 VENDOR_EGRESS_DENIED：未获准外部供应商 API 拒绝调用（零降级放行）', 'err');
+    if (act === 'upgrade-digest') {
+      const m = (state.models[state.project] || []).find(x => x.id === id);
+      if (m) openRegisterModelModal(m, btn);
     } else if (act === 'run-selftest') {
-      if (state.outage503) { showToast('503 DEPENDENCY_UNAVAILABLE：后端故障拒绝发起自测', 'err'); return; }
+      if (failClosed503()) return;
       const m = (state.models[state.project] || []).find(x => x.id === id);
       if (!m || m.matchState === 'VALIDATING') return;
+      if (!m.vendorApproved) {
+        showToast('403 VENDOR_EGRESS_DENIED：未获准外部供应商 API 拒绝调用（零降级放行）', 'err');
+        return;
+      }
       const jobId = 'op_job_' + String(state.jobSeq++).padStart(3, '0');
       state.jobs.push({
         id: jobId,
         kind: 'SELF_TEST',
         project: state.project,
         ownerRole: state.role,
-        ownerAccount: ACCOUNT_BY_ROLE[state.role],
+        ownerAccount: ACCOUNT_BY_ROLE[state.role].account,
         targetId: m.id,
         status: 'QUEUED',
         externalFact: 'PENDING',
         evidenceRef: null,
-        summary: '202 ACK 自测已入队，等待三项能力验证回执'
+        verdicts: null,
+        rawOutput: null,
+        summary: '202 ACK 自测已入队，等待连通性/Schema/任务能力三项独立回执'
       });
       m.matchState = 'VALIDATING';
       m.latestJobId = jobId;
-      showToast(`202 ACK：自测作业 ${jobId} 已受理（琥珀中间态 VALIDATING）`, 'warn');
+      m.selfTestHistory.push(jobId);
+      showToast(`op014 202 ACK：自测已受理（琥珀中间态 VALIDATING）`, 'warn');
       renderAll();
     } else if (act === 'toggle-avail') {
-      openAvailModal(id);
+      openAvailModal(id, btn);
     } else if (act === 'view-receipt') {
-      openReceiptModal(btn.dataset.job);
-    } else if (act === 'freeze-event-suite') {
-      showToast('422 EXPOSURE_DENOMINATOR_REQUIRED：感知事件套件缺少无事件暴露量分母，阻断冻结且绝不填 0', 'err');
+      openReceiptModal(btn.dataset.job, btn);
     } else if (act === 'run-fixture') {
+      if (failClosed503()) return;
       const s = (state.suites[state.project] || []).find(x => x.id === id);
       if (!s) return;
-      s.fixtureDone = true;
-      s.fixtureResult = '正例 PASS / 反例 FAIL / 缺记录 UNKNOWN（已落资格证据）';
-      showToast('三类夹具试评通过：正例 PASS、反例 FAIL、缺记录保持 UNKNOWN', 'ok');
-      renderF031();
-    } else if (act === 'sign-tech') {
-      const s = (state.suites[state.project] || []).find(x => x.id === id);
-      if (!s) return;
-      if (!s.fixtureDone) { showToast('422 QUALIFICATION_EVIDENCE_REQUIRED：请先完成三类夹具资格试评', 'err'); return; }
-      s.techSigner = ACCOUNT_BY_ROLE[state.role];
-      showToast(`技术确认已签认（账号 ${s.techSigner}），等待异账号业务负责人批准`, 'ok');
-      renderF031();
-    } else if (act === 'sign-biz') {
-      const s = (state.suites[state.project] || []).find(x => x.id === id);
-      if (!s) return;
-      const acct = ACCOUNT_BY_ROLE[state.role];
-      if (!s.techSigner) { showToast('409 TECH_CONFIRMATION_REQUIRED：请先完成技术确认', 'err'); return; }
-      if (s.techSigner === acct || state.role !== 'BUSINESS_OWNER') {
-        showToast('403 SELF_APPROVAL_FORBIDDEN：同账号自签或非业务负责人禁止提交业务批准', 'err');
+      if (s.kind === 'EVENT' && !s.exposureReady) {
+        showToast('422 EXPOSURE_DENOMINATOR_REQUIRED：事件套件缺少无事件暴露量分母，阻断发布或冻结引用运行', 'err');
         return;
       }
-      s.bizSigner = acct;
-      s.status = 'PUBLISHED';
-      showToast(`异账号双签通过（${s.techSigner} + ${s.bizSigner}），套件已发布为不可变版本`, 'ok');
+      s.fixtureDone = true;
+      s.fixtureResult = '正例 PASS / 反例 FAIL / 缺记录 UNKNOWN（已经 Δ3 落 evidence.record）';
+      showToast('Δ3 夹具校验通过：正例 PASS、反例 FAIL、缺记录保 UNKNOWN', 'ok');
       renderF031();
-    } else if (act === 'viewer-publish') {
-      showToast('403 SUITE_PUBLISH_DENIED：仅目录查看权禁止发布领域套件', 'err');
-    } else if (act === 'f032-publish') {
-      showToast('422 QUALIFICATION_EVIDENCE_REQUIRED：仅有候选框架名无真实执行与评分验证材料，阻断发布支持状态', 'err');
-    } else if (act === 'f032-sec-unauth') {
-      showToast('403 SECURITY_SCOPE_UNAUTHORIZED：未获专项书面授权的安全攻击范围拒绝执行', 'err');
+    } else if (act === 'sign-tech') {
+      signSuiteTech(id);
+    } else if (act === 'sign-biz') {
+      signSuiteBiz(id);
+    } else if (act === 'clone-suite-draft') {
+      if (failClosed503()) return;
+      const s = (state.suites[state.project] || []).find(x => x.id === id);
+      if (!s) return;
+      const newId = 'suite_draft_' + (state.suiteSeq++);
+      state.suites[state.project].unshift({
+        id: newId,
+        name: s.name + '（基于不可变版本新草稿）',
+        kind: s.kind,
+        status: 'DRAFT',
+        asset_refs: [...(s.asset_refs || [])],
+        business_scope: s.business_scope,
+        fixtureDone: false,
+        fixtureResult: null,
+        exposureReady: s.exposureReady,
+        techSigner: null,
+        bizSigner: null,
+        rowVersion: 1
+      });
+      showToast(`已基于 ${s.id} 创建新草稿 ${newId}（原 PUBLISHED 版本保持不可变）`, 'ok');
+      renderAll();
     } else if (act === 'open-recover') {
-      openRecoverModal(btn.dataset.shard);
-    } else if (act === 'recover-wrong') {
-      showToast('409 QUALITY_ERROR_NOT_RECOVERABLE：模型错答属于有效质量结果，严禁恢复重试或挑优 attempt', 'err');
+      openRecoverModal(btn.dataset.shard, btn);
     }
   });
 
   // ============================================================================
-  // DRILL CONSOLE HANDLERS
+  // DRILL CONSOLE HANDLERS (Fault Injection & Async Progression)
   // ============================================================================
   document.getElementById('drillToggle503').addEventListener('click', () => {
     state.outage503 = !state.outage503;
     syncPollingTimer();
-    showToast(state.outage503 ? '演练台：已注入 503 后端故障（轮询暂停）' : '演练台：已解除 503 后端故障', state.outage503 ? 'err' : 'ok');
+    showToast(state.outage503 ? '演练台：已注入 503 后端故障（全写拒绝 + 轮询暂停）' : '演练台：已解除 503 后端故障', state.outage503 ? 'err' : 'ok');
     renderAll();
   });
 
@@ -1445,52 +2369,103 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     if (job.kind === 'SELF_TEST') {
       job.externalFact = 'MATCHED';
       job.evidenceRef = 'ev_selftest_' + job.id;
+      job.verdicts = { connectivity: 'PASS', schema: 'PASS', task_capability: 'PASS' };
+      job.rawOutput = { text: '目标障碍物检测成功，建议减速', structured: { risk: 'HIGH', speed_kph: 30 }, latency_ms: 215 };
       job.summary = '连通 PASS · Schema PASS · 任务能力 PASS';
       const m = (state.models[job.project] || []).find(x => x.id === job.targetId);
       if (m) m.matchState = 'MATCHED';
     } else if (job.kind === 'SHARD_RECOVERY') {
       job.externalFact = 'RECOVERED';
       job.evidenceRef = 'ev_recover_' + job.id;
-      job.summary = '分片恢复完成：原 trial 新增 1 次 attempt，计划 trial 与 n 不变';
       const r = state.runs[job.project];
       const sh = r.shards.find(x => x.id === job.targetId);
       if (sh) {
+        const inc = sh.failedTrials || 1;
         sh.state = 'SUCCEEDED';
-        sh.attempts += 1;
-        r.actualAttempts += 1;
+        sh.attempts += inc;
+        r.actualAttempts += inc;
+        // P2-02: Clear missing samples belonging to recovered shard!
+        r.gaps = r.gaps.filter(g => !(g.type === 'MISSING_SAMPLE' && g.shardId === sh.id));
+        job.summary = `op024 恢复完成：原 trial 按失败数追加 +${inc} 次 attempt，计划 trial (${r.plannedTrials}) 与 n (${r.independentGroups}) 不变，对应漏样本已清零`;
+      }
+    } else if (job.kind === 'RUN_CANCEL') {
+      job.externalFact = 'CANCELLED';
+      job.evidenceRef = 'ev_cancel_' + job.id;
+      job.summary = '在途外部动作全部核清，批次进入真正终态 CANCELLED';
+      const r = state.runs[job.project];
+      if (r && r.runId === job.targetId) {
+        r.status = 'CANCELLED';
+        syncPollingTimer();
       }
     }
-    showToast(`202 作业 ${job.id} 已推进至 SUCCEEDED`, 'ok');
+    showToast(`202 作业已推进至 SUCCEEDED`, 'ok');
+    renderAll();
+  });
+
+  document.getElementById('drillAdvanceSchemaFail').addEventListener('click', () => {
+    const job = [...state.jobs].reverse().find(j => j.status === 'QUEUED' && j.kind === 'SELF_TEST');
+    if (!job) { showToast('当前无排队中的自测 202 作业', 'warn'); return; }
+    job.status = 'FAILED_SCHEMA';
+    job.externalFact = 'FAILED';
+    job.evidenceRef = 'ev_schema_fail_' + job.id;
+    job.verdicts = { connectivity: 'PASS', schema: 'FAIL', task_capability: 'FAIL' };
+    job.rawOutput = { raw_text: 'unstructured plain output missing risk_level', schema_error: 'required property risk_level missing' };
+    job.summary = '连通 PASS · Schema FAIL（缺少必填字段） · 任务能力 FAIL';
+    const m = (state.models[job.project] || []).find(x => x.id === job.targetId);
+    if (m) m.matchState = 'FAILED';
+    showToast('自测推进为 Schema 失败（历史记录已追加保留）', 'err');
+    renderAll();
+  });
+
+  document.getElementById('drillAdvance504').addEventListener('click', () => {
+    const job = [...state.jobs].reverse().find(j => j.status === 'QUEUED' && j.kind === 'SELF_TEST');
+    if (!job) { showToast('当前无排队中的自测 202 作业', 'warn'); return; }
+    job.status = 'TIMEOUT_504';
+    job.externalFact = 'FAILED';
+    job.evidenceRef = 'ev_timeout_' + job.id;
+    job.verdicts = { connectivity: 'TIMEOUT', schema: 'UNKNOWN', task_capability: 'UNKNOWN' };
+    job.rawOutput = { error_code: '504 SELF_TEST_TIMEOUT', detail: '上游端点响应超时（记技术超时，不计模型答错）' };
+    job.summary = '504 SELF_TEST_TIMEOUT（技术超时不计模型答错，追加保留历史）';
+    const m = (state.models[job.project] || []).find(x => x.id === job.targetId);
+    if (m) m.matchState = 'FAILED';
+    showToast('504 SELF_TEST_TIMEOUT：自测超时（历史记录已追加保留）', 'warn');
     renderAll();
   });
 
   document.getElementById('drillAdvanceFailUnknown').addEventListener('click', () => {
     const job = [...state.jobs].reverse().find(j => j.status === 'QUEUED');
     if (!job) { showToast('当前无排队中的 202 异步作业', 'warn'); return; }
-    // GUARDRAIL #1: Query FAILED only ends query; external fact STRICTLY remains UNKNOWN!
     job.status = 'FAILED';
     job.externalFact = 'UNKNOWN';
     job.evidenceRef = null;
-    job.summary = '异步查询 FAILED：外部动作事实严格保留 UNKNOWN，绝不宣告已通过/已释放/已核清';
     if (job.kind === 'SELF_TEST') {
+      job.verdicts = { connectivity: 'UNKNOWN', schema: 'UNKNOWN', task_capability: 'UNKNOWN' };
+      job.summary = '异步查询 FAILED：外部自测事实严格保留 UNKNOWN，绝不误判通过';
       const m = (state.models[job.project] || []).find(x => x.id === job.targetId);
       if (m) m.matchState = 'UNKNOWN';
     } else if (job.kind === 'SHARD_RECOVERY') {
+      job.summary = '异步查询 FAILED：外部恢复事实严格保留 UNKNOWN，绝不误放行';
       const r = state.runs[job.project];
       const sh = r.shards.find(x => x.id === job.targetId);
       if (sh) sh.state = 'UNKNOWN';
+    } else if (job.kind === 'RUN_CANCEL') {
+      job.summary = '取消状态查询 FAILED：外部在途动作事实严格保持 UNKNOWN，绝不宣称已释放/已取消';
+      const r = state.runs[job.project];
+      if (r && r.runId === job.targetId) r.status = 'UNKNOWN';
     }
-    showToast(`作业 ${job.id} 查询 FAILED → 外部事实严格保留 UNKNOWN（禁误放行）`, 'warn');
+    showToast('异步查询 FAILED → 外部事实严格保留 UNKNOWN（绝不宣称已通过或已释放）', 'warn');
+    renderAll();
+  });
+
+  document.getElementById('drillReconcileConflicts').addEventListener('click', () => {
+    const r = state.runs[state.project];
+    r.gaps = r.gaps.filter(g => g.type !== 'DUPLICATE_CONFLICT');
+    showToast('已完成人工对账：重复冲突缺口（DUPLICATE_CONFLICT）已归账清除', 'ok');
     renderAll();
   });
 
   document.getElementById('drillCompleteRun').addEventListener('click', () => {
-    const r = state.runs[state.project];
-    r.scoringDone = true;
-    r.status = 'COMPLETED';
-    syncPollingTimer();
-    showToast(`批次 ${r.runId} 已进入真正终态 COMPLETED，本地轮询定时器已自动停止`, 'ok');
-    renderAll();
+    completeRunWithR3Guard();
   });
 
   document.getElementById('drillInjectCrossTask').addEventListener('click', () => {
@@ -1503,11 +2478,22 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   });
 
   document.getElementById('drillInjectBadEvidence').addEventListener('click', () => {
-    if (!state.edgeDevice.evidences.some(e => e.id === 'ev_injected_blank')) {
-      state.edgeDevice.evidences.unshift({ id: 'ev_injected_blank', label: 'ev_injected_blank · 注入缺失 isolation_id 证据', isolation_id: '' });
+    const dev = state.edgeDevices[state.project];
+    if (!dev) { showToast('当前项目无受控物理设备', 'warn'); return; }
+    if (!dev.evidences.some(e => e.id === 'ev_injected_blank')) {
+      dev.evidences.unshift({ id: 'ev_injected_blank', label: 'ev_injected_blank · 注入缺失 isolation_id 证据', isolation_id: '' });
     }
-    showToast('已注入缺失 isolation_id 证据至 F033 隔离结案选择器（提交必返 422）', 'warn');
+    showToast('已注入缺失 isolation_id 证据至 F033 隔离结案选择器（提交必返 422 EVIDENCE_NOT_RELATED）', 'warn');
     renderF033();
+  });
+
+  document.getElementById('drillTryWrongAnswerRecover').addEventListener('click', () => {
+    submitRecoveryOp024('sample_q3', state.runs[state.project].rowVersion);
+  });
+
+  document.getElementById('drillTrySameAccountBizSign').addEventListener('click', () => {
+    const s = (state.suites[state.project] || []).find(x => x.status !== 'PUBLISHED');
+    if (s) signSuiteBiz(s.id);
   });
 
   document.getElementById('drillReset').addEventListener('click', () => {
@@ -1515,11 +2501,22 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     state = makeInitialState();
     document.getElementById('projSelect').value = state.project;
     document.getElementById('roleSelect').value = state.role;
-    switchTab('f029', true);
+    switchTab('f029', true, true);
     syncPollingTimer();
     renderAll();
-    showToast('已重置 P03 演示状态', 'ok');
+    showToast('已重置 P03 V1.1 演示状态', 'ok');
   });
+
+  // Expose direct API hooks for automated contract/security probes (R1-03/R1-05/R1-06/P1-1)
+  window.__p03Api = {
+    submitOp180,
+    signSuiteTech,
+    signSuiteBiz,
+    openReceiptModal,
+    submitRecoveryOp024,
+    completeRunWithR3Guard,
+    getStateSnapshot: () => JSON.parse(JSON.stringify(state))
+  };
 
   // Boot
   syncFromHash();

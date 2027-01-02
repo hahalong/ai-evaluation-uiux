@@ -6,13 +6,15 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "..");
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-function parseCsvSimple(text) {
+function parseCsvStrict(text, expectedCols, label) {
   const lines = text.trim().split(/\r?\n/);
   const headers = lines[0].split(",");
+  assert.equal(headers.length, expectedCols, `${label} 表头必须严格 ${expectedCols} 列`);
   return {
     headers,
-    rows: lines.slice(1).map((line) => {
+    rows: lines.slice(1).map((line, i) => {
       const cols = line.split(",");
+      assert.equal(cols.length, expectedCols, `${label} 第 ${i + 2} 行列数(${cols.length})必须等于表头(${expectedCols})`);
       const obj = {};
       headers.forEach((h, idx) => {
         obj[h] = cols[idx] ?? "";
@@ -22,7 +24,7 @@ function parseCsvSimple(text) {
   };
 }
 
-test("AIEV-6｜P03 模型评测（V1.0）文档、CSV 真源、离线 HTML PRD 与高保真原型同步完整且洁净", () => {
+test("AIEV-6｜P03 模型评测（V1.1）文档、CSV 真源、离线 HTML PRD 与高保真原型同步完整且洁净", () => {
   const files = [
     "docs/p03-v1.0/P03_V1.0_operations.csv",
     "docs/p03-v1.0/P03_V1.0_acceptance.csv",
@@ -34,19 +36,21 @@ test("AIEV-6｜P03 模型评测（V1.0）文档、CSV 真源、离线 HTML PRD �
   ];
 
   const forbidden = /(龙海燕|王健|姜都|陶勇兵|田庆博|孙鸿喆|张三|李四|王五|赵六|北汽|baic)/i;
+  const deprecatedCodes = /\b(MODEL_TECH|DEVICE_OPS|BUSINESS_OWNER|VIEWER|op012-ext|ISOLATION_BATCH_MISMATCH|OBJECT_VERSION_DISABLED)\b/;
+
   for (const rel of files) {
     const text = read(rel);
     assert.ok(text.length > 3000, `${rel} 内容异常偏短`);
     assert.doesNotMatch(text, forbidden, `${rel} 严禁包含人名或内部机构名`);
+    assert.doesNotMatch(text, deprecatedCodes, `${rel} 严禁残留非现网角色编码或已废弃合同代号`);
+    assert.ok(!text.includes("冻结事件套件"), `${rel} 严禁出现不当用语「冻结事件套件」`);
     assert.ok(!text.includes("&amp;amp;"), `${rel} 存在双重转义 &amp;amp;`);
     assert.ok(!text.includes("\\*\\*"), `${rel} 存在 Markdown 转义残留 \\*\\*`);
   }
 
-  // 1. Validate CSV headers, counts, and 100% bidirectional symmetry
-  const opsCsv = parseCsvSimple(read("docs/p03-v1.0/P03_V1.0_operations.csv"));
-  const accCsv = parseCsvSimple(read("docs/p03-v1.0/P03_V1.0_acceptance.csv"));
-  assert.equal(opsCsv.headers.length, 20, "operations.csv 必须严格 20 列");
-  assert.equal(accCsv.headers.length, 21, "acceptance.csv 必须严格 21 列");
+  // 1. Validate CSV headers, per-row exact column counts, valid priority, and 100% bidirectional symmetry
+  const opsCsv = parseCsvStrict(read("docs/p03-v1.0/P03_V1.0_operations.csv"), 20, "operations.csv");
+  const accCsv = parseCsvStrict(read("docs/p03-v1.0/P03_V1.0_acceptance.csv"), 21, "acceptance.csv");
   assert.equal(opsCsv.rows.length, 18, "operations.csv 必须包含 18 项操作");
   assert.equal(accCsv.rows.length, 24, "acceptance.csv 必须包含 24 条验收");
 
@@ -57,6 +61,7 @@ test("AIEV-6｜P03 模型评测（V1.0）文档、CSV 真源、离线 HTML PRD �
   }
   const acMap = new Map();
   for (const r of accCsv.rows) {
+    assert.ok(["P0", "P1", "P2"].includes(r["优先级"]), `${r["验收ID"]} 优先级非法: ${r["优先级"]}`);
     acMap.set(r["验收ID"], new Set(r["动作ID"].split("|").map((s) => s.trim()).filter(Boolean)));
   }
   for (const [opId, acSet] of opMap.entries()) {
@@ -72,24 +77,47 @@ test("AIEV-6｜P03 模型评测（V1.0）文档、CSV 真源、离线 HTML PRD �
     }
   }
 
-  // 2. Validate Markdown PRD structure and zero ProseMirror bold traps
+  // 2. Validate Markdown PRD structure, zero ProseMirror traps, zero bold-bracket typos, and V1.1 contract alignment
   const prdMd = read("docs/p03-v1.0/P03-模型评测-细化PRD-V1.0.md");
   assert.ok(!prdMd.toLowerCase().includes("<br"), "Markdown PRD 不得包含原始 <br> 标签");
   assert.doesNotMatch(prdMd, /(?:\*\*[`（“【《]|[`)）】”》]\*\*)/, "Markdown PRD 存在 ProseMirror 紧贴标点加粗风险");
+  assert.doesNotMatch(prdMd, /\*\*[^*\n]*[（(][^*\n）)]*\*\*/, "Markdown PRD 存在括号被 ** 截断排版错误");
   for (const kw of [
+    "V1.1",
     "1.1 本模块主要解决什么问题",
     "1.2 在整个系统中的位置与跨模块关系",
     "1.3 核心设计简要介绍",
     "1.4 术语、代号与平台简称速查表",
+    "hosting_tier",
     "SELF_HOSTED",
     "MANAGED_BLACKBOX",
-    "ARTIFACT_BUNDLE_MANIFEST",
+    "blackbox_declaration",
+    "dependencies.build_sha256",
+    "BLACKBOX_BUILD_DIGEST_FORBIDDEN",
     "BUILD_DIGEST_REQUIRED",
     "VENDOR_EGRESS_DENIED",
     "SEALED_REFERENCE_FORBIDDEN",
     "UNBOUND_PARAMETER_OVERRIDE",
     "UPSTREAM_USAGE_UNAVAILABLE",
-    "ISOLATION_BATCH_MISMATCH",
+    "UNPRICED",
+    "op180",
+    "RETIRED",
+    "OBJECT_VERSION_RETIRED",
+    "INDEPENDENCE_REQUIRED",
+    "op024",
+    "EVIDENCE_NOT_RELATED",
+    "DeviceMeasurement",
+    "/api/v1/asset-versions/{id}/fixture-validations",
+    "AssetPayload_suite",
+    "op033",
+    "op036",
+    "op120",
+    "op034",
+    "registry.object_version_availability",
+    "registry.validation",
+    "workflow.runtime_checkpoint",
+    "reference.item",
+    "results.snapshot",
     "EX01",
     "EX09",
     "PL02",
@@ -100,6 +128,7 @@ test("AIEV-6｜P03 模型评测（V1.0）文档、CSV 真源、离线 HTML PRD �
 
   // 3. Validate offline HTML PRD
   const prdHtml = read("dist/p03-v1.0/prd-v1.0.html");
+  assert.ok(prdHtml.includes("V1.1"), "prd-v1.0.html 应标注 V1.1");
   assert.ok(!prdHtml.toLowerCase().includes("&lt;br"), "prd-v1.0.html 不得露出转义字面 <br>");
   assert.ok(prdHtml.includes('href="./index.html"'), "prd-v1.0.html 应链接至 ./index.html");
   assert.equal((prdHtml.match(/<svg\b/g) || []).length, 6, "prd-v1.0.html 应内嵌 6 张高清矢量 SVG");
@@ -113,22 +142,42 @@ test("AIEV-6｜P03 模型评测（V1.0）文档、CSV 真源、离线 HTML PRD �
     assert.ok(prdHtml.includes(`<code>${ac}</code>`), `prd-v1.0.html 缺少验收项 ${ac}`);
   }
 
-  // 4. Validate interactive prototype markers
+  // 4. Validate interactive prototype markers & ZERO demo buttons on main UI HTML
   const protoHtml = read("dist/p03-v1.0/index.html");
+  assert.ok(protoHtml.includes("V1.1"), "index.html 原型应标注 V1.1");
   assert.ok(protoHtml.includes('href="./prd-v1.0.html"'), "index.html 应链接至 ./prd-v1.0.html");
+
+  // Strip <details id="drillConsole">...</details> and <script>...</script> to verify main UI buttons
+  const mainUiHtml = protoHtml
+    .replace(/<details[^>]*id="drillConsole"[\s\S]*?<\/details>/g, "")
+    .replace(/<script[\s\S]*?<\/script>/g, "");
+  const mainButtons = [...mainUiHtml.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/g)].map((m) =>
+    m[1].replace(/<[^>]+>/g, "").trim()
+  );
+  for (const label of mainButtons) {
+    assert.doesNotMatch(label, /尝试|注入|\(4\d\d\)/, `主屏发现禁止的演示按钮文案: ${label}`);
+  }
+
   for (const kw of [
     "clearTransientUi",
     "canViewJob",
     "validateExpectedVersion",
     "drillConsole",
+    "hosting_tier",
+    "blackbox_declaration",
+    "build_sha256",
+    "BLACKBOX_BUILD_DIGEST_FORBIDDEN",
     "BUILD_DIGEST_REQUIRED",
     "VENDOR_EGRESS_DENIED",
     "UNBOUND_PARAMETER_OVERRIDE",
     "UPSTREAM_USAGE_UNAVAILABLE",
-    "ISOLATION_BATCH_MISMATCH",
-    "SELF_APPROVAL_FORBIDDEN",
-    "SUITE_PUBLISH_DENIED",
+    "EVIDENCE_NOT_RELATED",
+    "OBJECT_VERSION_RETIRED",
+    "INDEPENDENCE_REQUIRED",
+    "SUITE_ALREADY_PUBLISHED",
+    "SNAPSHOT_SCORING_INCOMPLETE",
     "QUALITY_ERROR_NOT_RECOVERABLE",
+    "replaceState",
   ]) {
     assert.ok(protoHtml.includes(kw), `index.html 原型缺少关键防呆或业务标识: ${kw}`);
   }
