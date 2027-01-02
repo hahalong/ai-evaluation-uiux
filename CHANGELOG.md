@@ -1,5 +1,13 @@
 # 更新记录
 
+## 2027-01-02 · AIEV-6 · P03 模型评测（V1.1）双基线同步与合并送审包（Architect R2 PASS + PRD-UIUX-Reviewer R3 PASS，待终审）
+
+- 依据 Architect R2 复验通过（0 P0 / 0 P1，零新增 DDL）与 PRD-UIUX-Reviewer R3 定向复验通过（0 P0 / 0 P1，PR #40 `e09a1ec` + Docs `rev 3`），正式触发详细 PRD 通过后的双基线同步门禁，并在 PR #40 独立分支完成整体 UI/UX 同步、主 PRD 增量差异归档及 4 条非阻塞 P2 顺手完善（未合入 `main`，待人类负责人终审批准）：
+  1. **主 PRD 增量差异归档（飞书 `V1.4-R1` 保持只读）**：新增 `docs/p03-v1.0/主PRD-V1.4-R1-P03-V1.1增量差异清单.md`（覆盖 `DIFF-P03-01` ~ `DIFF-P03-07`，对应 `A1` ~ `A7`）与 `docs/p03-v1.0/AIEV-6-P03-V1.1双基线同步与追溯记录.md`（完整「详细 PRD → 主 PRD → 整体 UI/UX → 操作/验收」追溯矩阵与 `B1` ~ `B4` 裁定）。
+  2. **整体 UI/UX 导航同步（`dist/aiev94-v1.4/roadmap-data.js`）**：保留全平台 89 页骨架完整不变，将 P03 `V1.1` 4 页签高保真原型（`dist/p03-v1.0/index.html#tab=f029|f031|f030|f033`）与图文细化 PRD（`dist/p03-v1.0/prd-v1.0.html`）按语义映射双向挂载至全部 6 个 `P03-UI-01` ~ `P03-UI-06` 页面（同时兼容 `dist/index.html` 与 `dist/aiev94-v1.4/index.html` 双入口），对齐 P13 现行角色口径与 `PRJ-CAR / PRJ-ENT` 项目隔离；确认 `P14-2 / P15 / P09` 跨模块页面无需改动。
+  3. **顺手关闭 4 项 R3 非阻塞 P2（`P2-R3-01` ~ `P2-R3-04`）**：新建运行 `attempt=0` 时 SSE 面板展示空态（不复用他运行样本）；`QUANT_COMPARE` 强制要求合格基准且单版本端侧实测绝不标 `FULL 完全可比`；登记模型血缘按当前项目选择训练集并拦截跨项目 `ds_*` 引用（`422 CROSS_PROJECT_DATASET_FORBIDDEN`）；演练台补充「推进当前运行 PENDING 分片执行 → SUCCEEDED」支持完整演示新运行生命周期。
+  4. **自动化回归与双入口无头 Chrome 走查**：扩展 `tests/aiev6-p03-v10-sync.test.cjs` 与 `tests/aiev6-p03-v10-browser.py` 覆盖 4 项 P2 闭环及整体壳层 6 页挂载核验，全量 `node --test tests/*.test.cjs` 与 Playwright 无头 Chrome 走查通过（`console_errors = 0`，`page_errors = 0`）。
+
 ## 2027-01-02 · AIEV-6 / AIEV-11 · P03 模型评测与 P09 实验对比首版细化 PRD、高保真交互原型与单一真源矩阵（V1.0-draft，待产品与 Architect 联合评审）
 
 - 依据人类负责人指示，综合吸取 P02、P13、P14 与 P15 多轮评审经验（倒金字塔开篇、大白话核心设计与术语速查表、五泳道高清矢量图、唯一错误码、6 项原型防呆与 6 视口零溢出），在独立分支/PR 新增两个模块的全套细化交付物（保留 `main` 与既有基线不动，未合入 `main`）：

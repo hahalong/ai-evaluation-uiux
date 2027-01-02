@@ -355,6 +355,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       <button type="button" class="btn btn-sm btn-danger" id="drillToggle503">注入 / 解除 503 后端故障</button>
       <button type="button" class="btn btn-sm btn-warn" id="drillToggleCasStale">切换 CAS 过期版本提示(409)</button>
       <button type="button" class="btn btn-sm btn-brand" id="drillAdvanceOk">推进当前 202 作业 → SUCCEEDED</button>
+      <button type="button" class="btn btn-sm btn-brand" id="drillRunPendingShards">推进当前运行 PENDING 分片执行 → SUCCEEDED</button>
       <button type="button" class="btn btn-sm btn-warn" id="drillAdvanceFixtureFail">推进夹具 202 → 反例误判 PASS(资格不通过)</button>
       <button type="button" class="btn btn-sm btn-warn" id="drillAdvanceSchemaFail">推进自测 202 → Schema 失败(FAILED)</button>
       <button type="button" class="btn btn-sm btn-warn" id="drillAdvance504">推进自测 202 → 504 超时(TIMEOUT)</button>
@@ -1625,24 +1626,33 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       : '<div class="empty-box"><p style="margin:0;">当前无漏样本或冲突回传缺口，满足 R3 终态对账条件。</p></div>';
 
     const s = run.sseSample;
-    document.getElementById('f030SseViewer').innerHTML = `
-      <div class="record-badges" style="margin-bottom:8px;">
-        <span class="tag t-info">TTFT: ${s.ttft_ms} ms</span>
-        <span class="tag t-info">总时延: ${s.stream_total_latency_ms} ms</span>
-        <span class="tag t-warn">${escHtml(s.usage_status)} / pricing_state=${escHtml(s.pricing_state)}</span>
-        <span class="tag t-ok">已剔除: ${escHtml(s.dropped_fields.join(', '))}</span>
-      </div>
-      <div class="code-box">${escHtml(JSON.stringify({
-        sample_id: s.sample_id,
-        independent_group: s.independent_group,
-        text: s.text,
-        reasoning: s.reasoning,
-        finish_reason: s.finish_reason,
-        ttft_ms: s.ttft_ms,
-        usage_status: s.usage_status,
-        pricing_state: s.pricing_state,
-        sealed_reference_sent: s.sealed_reference_sent
-      }, null, 2))}</div>`;
+    if (!s || run.actualAttempts === 0) {
+      document.getElementById('f030SseViewer').innerHTML = `
+        <div class="empty-box" id="f030SseEmpty">
+          <h4>暂无已完成样本</h4>
+          <p style="margin:0;">当前运行（<span class="mono">${escHtml(run.runId)}</span>）尚无已完成推理尝试（attempt=${run.actualAttempts}），严禁复用其他运行的样本结果。</p>
+        </div>`;
+    } else {
+      document.getElementById('f030SseViewer').innerHTML = `
+        <div class="record-badges" style="margin-bottom:8px;">
+          <span class="tag t-info">TTFT: ${s.ttft_ms} ms</span>
+          <span class="tag t-info">总时延: ${s.stream_total_latency_ms} ms</span>
+          <span class="tag t-warn">${escHtml(s.usage_status)} / pricing_state=${escHtml(s.pricing_state)}</span>
+          <span class="tag t-ok">已剔除: ${escHtml(s.dropped_fields.join(', '))}</span>
+        </div>
+        <div class="code-box">${escHtml(JSON.stringify({
+          run_id: run.runId,
+          sample_id: s.sample_id,
+          independent_group: s.independent_group,
+          text: s.text,
+          reasoning: s.reasoning,
+          finish_reason: s.finish_reason,
+          ttft_ms: s.ttft_ms,
+          usage_status: s.usage_status,
+          pricing_state: s.pricing_state,
+          sealed_reference_sent: s.sealed_reference_sent
+        }, null, 2))}</div>`;
+    }
 
     document.getElementById('curRunIdSpan').textContent = run.runId;
     const matchedEvents = state.taskEvents.filter(e => Boolean(e.run_id) && e.run_id === run.runId);
@@ -1730,13 +1740,15 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   // REAL BUSINESS MODALS (All 5 Real UI Entries — R1-02)
   // ============================================================================
 
-  // 1A. Register Model Version Modal (op012 — R2-02 per-project defaults & P2-N2 security approval registry check)
+  // 1A. Register Model Version Modal (op012 — R2-02 per-project defaults, P2-N2 approval registry, P2-R3-03 project-scoped lineage datasets)
   function openRegisterModelModal(prefillModel, triggerEl) {
     const isEnt = state.project === 'PRJ-ENT';
     const preObj = prefillModel ? prefillModel.objectId : (isEnt ? 'obj_ent_rag' : 'obj_car_llm_v3');
     const preVer = prefillModel ? 'v3.3.1-sha256' : (isEnt ? 'v2.2.0-bf16' : 'v3.4.0-fp16');
     const preMode = prefillModel ? prefillModel.collection_mode : (isEnt ? 'OFFLINE' : 'REAL_DEVICE');
-    const preLineage = isEnt ? 'BASE_72B → SFT_ENT_NEW (训练集 ds_ent_train_v1)' : 'BASE_FP16 → SFT_NEW (训练集 ds_car_train_v2)';
+    const projDs = state.projectDatasets[state.project] || [];
+    const defaultTrainDs = isEnt ? 'ds_ent_train_v1' : 'ds_car_train_v2';
+    const preLineage = isEnt ? 'BASE_72B → SFT_ENT_NEW' : 'BASE_FP16 → SFT_NEW';
     openModal(
       prefillModel ? `补齐摘要并登记新不可变版本（op012 · 原 ${prefillModel.id} 不可原地修改）` : `登记新模型对象版本（op012 · ${state.project}）`,
       `<div class="field-row">
@@ -1763,8 +1775,16 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
          <div class="field"><label for="regSha">dependencies.build_sha256（64 位十六进制 · 留空则保存缺摘要不可变版本并在 op019 拦冻结）</label>
            <input id="regSha" class="input mono" placeholder="留空或填 64 位 hex，如 a1b2..." value="${prefillModel ? '11223344556677889900aabbccddeeff11223344556677889900aabbccddeeff' : ''}"/>
          </div>
-         <div class="field" style="margin-top:8px;"><label for="regLineage">dependencies.lineage（Δ1 血缘 · 所含训练/校准数据集 ID 将自动参与独立验证重叠检查）</label>
-           <input id="regLineage" class="input" value="${escHtml(preLineage)}"/>
+         <div class="field-row" style="margin-top:8px;">
+           <div class="field"><label for="regTrainDs">血缘训练/校准数据集（仅限当前项目 ${escHtml(state.project)}）</label>
+             <select id="regTrainDs" class="select">
+               <option value="">无训练/校准重叠数据集</option>
+               ${projDs.map(d => `<option value="${escHtml(d.id)}" ${d.id === defaultTrainDs ? 'selected' : ''}>${escHtml(d.label)}</option>`).join('')}
+             </select>
+           </div>
+           <div class="field"><label for="regLineage">dependencies.lineage（Δ1 血缘说明 · 禁引他项目数据集）</label>
+             <input id="regLineage" class="input" value="${escHtml(preLineage)}"/>
+           </div>
          </div>
        </div>
        <div id="regBlackboxFields" class="hidden">
@@ -1834,8 +1854,24 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           return;
         }
         manifest = sha ? 'ARTIFACT_BUNDLE_MANIFEST v1.0 (完整)' : '缺失（缺摘要版本将在 op019 预检阻断冻结）';
-        lineage = document.getElementById('regLineage').value.trim() || 'SELF_HOSTED';
-        trainingDatasets = (lineage.match(/ds_[a-zA-Z0-9_@.-]+/g) || []);
+        const rawLineage = document.getElementById('regLineage').value.trim() || 'SELF_HOSTED';
+        const selectedTrainDs = document.getElementById('regTrainDs').value;
+        // P2-R3-03: Validate any ds_* dataset ID referenced in lineage belongs to CURRENT project (zero cross-project IDs!)
+        const allowedDsIds = new Set((state.projectDatasets[state.project] || []).map(d => d.id));
+        const mentionedDs = (rawLineage.match(/ds_[a-zA-Z0-9_@.-]+/g) || []);
+        const foreignDs = mentionedDs.filter(id => !allowedDsIds.has(id));
+        if (foreignDs.length > 0) {
+          const msg = `422 CROSS_PROJECT_DATASET_FORBIDDEN：血缘引用的数据集 ${foreignDs.join(', ')} 不属于当前项目 ${state.project}，禁止跨项目引用`;
+          document.getElementById('modalErrBox').textContent = msg;
+          showToast(msg, 'err');
+          return;
+        }
+        const tdSet = new Set(mentionedDs);
+        if (selectedTrainDs) tdSet.add(selectedTrainDs);
+        trainingDatasets = [...tdSet];
+        lineage = selectedTrainDs && !rawLineage.includes(selectedTrainDs)
+          ? `${rawLineage} (训练集 ${selectedTrainDs})`
+          : rawLineage;
       }
       const newId = 'objv_' + state.project.toLowerCase().replace('-', '_') + '_' + (state.verSeq++);
       state.models[state.project].unshift({
@@ -2247,19 +2283,8 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
           { id: newRunId + '_s2', checkpointId: 'chk_' + newRunId + '_s2', label: '分片 S2（样本 061–120 · 待执行）', state: 'PENDING', kind: 'PENDING', trials: 60, failedTrials: 0, attempts: 0, recoveryJobId: null, qualitySamples: [] }
         ],
         gaps: [],
-        sseSample: baseRun ? Object.assign({}, baseRun.sseSample) : {
-          sample_id: 'sample_init',
-          independent_group: 'grp_01',
-          text: '等待首条样本返回',
-          reasoning: '',
-          finish_reason: 'pending',
-          ttft_ms: 0,
-          stream_total_latency_ms: 0,
-          usage_status: 'UPSTREAM_USAGE_UNAVAILABLE',
-          pricing_state: 'UNPRICED',
-          dropped_fields: ['provider_debug'],
-          sealed_reference_sent: false
-        }
+        // P2-R3-01: New run has ZERO completed attempts -> sseSample MUST start null (never clone prior run's sample!)
+        sseSample: null
       };
       getProjectRuns().unshift(newRun);
       state.selectedRunId[state.project] = newRunId;
@@ -2505,9 +2530,15 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       const win = document.getElementById('cmpWinSel').value;
       const hwChanged = document.getElementById('chkHwChanged').checked;
 
-      // 1) SFT_GAIN requires a qualified baseline
+      // 1) SFT_GAIN & QUANT_COMPARE both require a qualified baseline (P2-R3-02)
       if (ctype === 'SFT_GAIN' && !baseId) {
         const msg = '422 BASELINE_REQUIRED_FOR_GAIN_CLAIM：无合格基准版本仅允许单版本效果评估，禁止生成「微调提升」结论';
+        document.getElementById('modalErrBox').textContent = msg;
+        showToast(msg, 'err');
+        return;
+      }
+      if (ctype === 'QUANT_COMPARE' && !baseId) {
+        const msg = '422 BASELINE_REQUIRED_FOR_QUANT_COMPARE：量化对照必须选择合格基准版本（禁止无基准输出「完全可比」）';
         document.getElementById('modalErrBox').textContent = msg;
         showToast(msg, 'err');
         return;
@@ -2570,25 +2601,34 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
 
       const isPartial = hwChanged;
       const isBench = ctype === 'EDGE_BENCH';
-      state.comparisons[state.project].unshift({
-        id: 'cmp_' + (state.cmpSeq++),
-        title: `${baseId || '单版本'} vs ${candId}（${ctype}）`,
-        mode,
-        grade: isPartial ? 'PARTIAL' : 'FULL',
-        gradeTag: isPartial ? 't-warn' : isBench ? 't-info' : 't-ok',
-        gradeLabel: isPartial
+      const isSingleVersion = !baseId;
+      // P2-R3-02: Single-version evaluation (no baseline) NEVER claims "FULL 完全可比"!
+      const grade = isSingleVersion ? 'SINGLE_VERSION' : (isPartial ? 'PARTIAL' : 'FULL');
+      const gradeTag = isSingleVersion ? 't-info' : (isPartial ? 't-warn' : isBench ? 't-info' : 't-ok');
+      const gradeLabel = isSingleVersion
+        ? (isBench ? '单版本台架评估（非实机 · 无可比性等级）' : '单版本实机效果评估（无对照基准）')
+        : (isPartial
           ? 'PARTIAL 部分可比'
           : isBench
             ? 'BENCH 台架参考（非实机结论）'
-            : 'FULL 完全可比',
-        detail: isPartial
-          ? '同时更换硬件/运行时：自动标 PARTIAL 并单列归因限制，随 results.comparison 移交 P09'
-          : isBench
-            ? '台架采集形态（BENCH）：如实标注为台架参考，绝不替代目标车机实机（REAL_DEVICE）验收结论'
-            : '固定条件对照方案已保存，将并列展示目标收益、既有能力退化与性能指标'
+            : 'FULL 完全可比');
+      state.comparisons[state.project].unshift({
+        id: 'cmp_' + (state.cmpSeq++),
+        title: isSingleVersion ? `单版本评估：${candId}（${ctype}）` : `${baseId} vs ${candId}（${ctype}）`,
+        mode,
+        grade,
+        gradeTag,
+        gradeLabel,
+        detail: isSingleVersion
+          ? '未选择基准版本：仅记录单版本当前效果与资源指标，不生成对比提升结论、不标可比性等级'
+          : isPartial
+            ? '同时更换硬件/运行时：自动标 PARTIAL 并单列归因限制，随 results.comparison 移交 P09'
+            : isBench
+              ? '台架采集形态（BENCH）：如实标注为台架参考，绝不替代目标车机实机（REAL_DEVICE）验收结论'
+              : '固定条件对照方案已保存，将并列展示目标收益、既有能力退化与性能指标'
       });
       closeModal(true);
-      showToast(`对照方案已创建（形态：${mode} · 可比性：${isPartial ? 'PARTIAL' : isBench ? 'BENCH 台架参考' : 'FULL'}）`, 'ok');
+      showToast(`方案已创建（形态：${mode} · 结论类型：${gradeLabel}）`, 'ok');
       renderAll();
     };
   }
@@ -2937,6 +2977,65 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       }
     }
     showToast(`202 作业已推进至 SUCCEEDED`, 'ok');
+    renderAll();
+  });
+
+  // P2-R3-04: Advance PENDING shards of the currently selected run -> SUCCEEDED + populate run-scoped SSE sample
+  document.getElementById('drillRunPendingShards').addEventListener('click', () => {
+    const r = getCurrentRun();
+    if (!r) return;
+    if (r.status === 'COMPLETED' || r.status === 'CANCELLED' || r.status === 'CANCEL_REQUESTED' || r.status === 'UNKNOWN') {
+      showToast(`409：当前运行处于 ${r.status}，无法推进 PENDING 分片执行`, 'err');
+      return;
+    }
+    const pending = r.shards.filter(s => s.state === 'PENDING');
+    if (!pending.length) {
+      showToast('当前运行无 PENDING 待执行分片', 'warn');
+      return;
+    }
+    let added = 0;
+    pending.forEach(sh => {
+      sh.state = 'SUCCEEDED';
+      sh.kind = 'TECH_OK';
+      sh.attempts = sh.trials;
+      added += sh.trials;
+    });
+    r.actualAttempts += added;
+    r.lastSyncAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    r.sseSample = state.project === 'PRJ-ENT'
+      ? {
+          sample_id: r.runId + '_ent_001',
+          independent_group: 'ent_policy_grp_01',
+          text: '差旅审批单须在行程结束后 15 个工作日内归档并核验电子发票。',
+          reasoning: '检索企业差旅制度条款并校验归档时限 -> 15 个工作日。',
+          finish_reason: 'stop',
+          ttft_ms: 152,
+          stream_total_latency_ms: 880,
+          usage_status: 'UPSTREAM_USAGE_UNAVAILABLE',
+          pricing_state: 'UNPRICED',
+          dropped_fields: ['provider_debug'],
+          sealed_reference_sent: false
+        }
+      : {
+          sample_id: r.runId + '_car_001',
+          independent_group: 'car_trip_grp_01',
+          text: '前方 40 米出现静止障碍物，建议平稳减速并保持车道居中。',
+          reasoning: '结合目标距离 40m 与当前车速计算安全制动距离 -> 触发减速建议。',
+          finish_reason: 'stop',
+          ttft_ms: 196,
+          stream_total_latency_ms: 1310,
+          usage_status: 'UPSTREAM_USAGE_UNAVAILABLE',
+          pricing_state: 'UNPRICED',
+          dropped_fields: ['provider_debug'],
+          sealed_reference_sent: false
+        };
+    state.taskEvents.push({
+      id: 'evt_exec_' + Date.now(),
+      run_id: r.runId,
+      level: 'OK',
+      text: `全部 ${pending.length} 个 PENDING 分片已执行完成（attempt=+${added}），可推进 R3 评分完成`
+    });
+    showToast(`已推进 ${r.runId} 的 ${pending.length} 个 PENDING 分片至 SUCCEEDED（attempt=${r.actualAttempts}）`, 'ok');
     renderAll();
   });
 

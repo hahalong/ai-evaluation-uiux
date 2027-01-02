@@ -185,8 +185,44 @@ test("AIEV-6｜P03 模型评测（V1.1）文档、CSV 真源、离线 HTML PRD �
     "f030RunSelect",
     "cmpModeReadonly",
     "openReconcileConflictModal",
+    "f030SseEmpty",
+    "BASELINE_REQUIRED_FOR_QUANT_COMPARE",
+    "CROSS_PROJECT_DATASET_FORBIDDEN",
+    "drillRunPendingShards",
     "replaceState",
   ]) {
     assert.ok(protoHtml.includes(kw), `index.html 原型缺少关键防呆或业务标识: ${kw}`);
+  }
+
+  // 5. Validate Dual-Baseline Sync artifacts (Master PRD diff A1~A7 + Traceability + Overall UI/UX 6-page banners)
+  const diffDoc = read("docs/p03-v1.0/主PRD-V1.4-R1-P03-V1.1增量差异清单.md");
+  const traceDoc = read("docs/p03-v1.0/AIEV-6-P03-V1.1双基线同步与追溯记录.md");
+  for (const [label, doc] of [["主PRD差异清单", diffDoc], ["双基线追溯记录", traceDoc]]) {
+    assert.doesNotMatch(doc, forbidden, `${label} 严禁包含人名或内部机构名`);
+    assert.doesNotMatch(doc, deprecatedCodes, `${label} 严禁残留非现网角色编码或已废弃合同代号`);
+    assert.ok(!doc.includes("\\*\\*"), `${label} 存在 Markdown 转义残留 \\*\\*`);
+    assert.doesNotMatch(doc, /(?:\*\*[`（“【《]|[`)）】”》]\*\*)/, `${label} 存在 ProseMirror 紧贴标点加粗风险`);
+  }
+  for (let i = 1; i <= 7; i++) {
+    assert.ok(diffDoc.includes(`DIFF-P03-0${i}`), `主PRD差异清单缺少 DIFF-P03-0${i}`);
+  }
+  for (const b of ["`B1`", "`B2`", "`B3`", "`B4`", "P2-R3-01", "P2-R3-04"]) {
+    assert.ok(traceDoc.includes(b), `双基线追溯记录缺少 ${b}`);
+  }
+  const roadmapJs = read("dist/aiev94-v1.4/roadmap-data.js");
+  for (const bannerId of [
+    "p03-v11-overview-banner",
+    "p03-v11-onboarding-banner",
+    "p03-v11-suite-banner",
+    "p03-v11-quant-banner",
+    "p03-v11-edge-banner",
+    "p03-v11-handoff-banner",
+    "/p03-v1.0/index.html#tab=f029",
+    "/p03-v1.0/index.html#tab=f031",
+    "/p03-v1.0/index.html#tab=f030",
+    "/p03-v1.0/index.html#tab=f033",
+    "/p03-v1.0/prd-v1.0.html",
+  ]) {
+    assert.ok(roadmapJs.includes(bannerId), `dist/aiev94-v1.4/roadmap-data.js 缺少双基线同步挂载项: ${bannerId}`);
   }
 });

@@ -396,9 +396,12 @@ def main() -> int:
         page.click("#btnRunPreflight")
         assert not page.locator("#btnFreezeStartRun").is_disabled()
         page.click("#btnFreezeStartRun")
-        # New run is selected with PENDING shards (NOT SUCCEEDED!) and R3 blocks completing it
+        # New run is selected with PENDING shards (NOT SUCCEEDED!), SSE empty state (P2-R3-01), and R3 blocks completing it
         assert "PENDING" in page.locator("#f030ShardList").inner_text()
         assert "SUCCEEDED" not in page.locator("#f030ShardList").inner_text()
+        assert page.locator("#f030SseEmpty").count() == 1, "New run with 0 attempts must show SSE empty state (P2-R3-01)"
+        assert "sample_042" not in page.locator("#f030SseViewer").inner_text(), "New run must NOT borrow prior run sample_042!"
+        results["p2_r3_01_new_run_sse_empty_state"] = True
         r3_pending = page.evaluate("window.__p03Api.completeRunWithR3Guard()")
         assert r3_pending["status"] == 409 and r3_pending["code"] == "SNAPSHOT_SCORING_INCOMPLETE"
         # Old run run_car_20270102_01 MUST still exist in #f030RunSelect with S2 TIMEOUT and 2 gaps intact!
@@ -430,13 +433,20 @@ def main() -> int:
         page.keyboard.press("Escape")
         results["flow3_f030_op019_preflight_blocks"] = True
 
-        # R2-02: Under PRJ-ENT, New Run & Register Model modals MUST have ZERO ds_car_ or obj_car_, ENT dataset passes & ENT overlap blocks 422!
+        # R2-02 + P2-R3-03: Under PRJ-ENT, New Run & Register Model modals MUST have ZERO ds_car_ or obj_car_,
+        #                   manual cross-project ds_car_ in lineage -> 422 CROSS_PROJECT_DATASET_FORBIDDEN,
+        #                   ENT dataset passes & ENT overlap blocks 422, P2-R3-04 advances PENDING -> SUCCEEDED -> COMPLETED!
         page.select_option("#projSelect", "PRJ-ENT")
         page.click("#tabBtn-f029")
         page.click("#btnOpenRegisterModel")
         reg_ent_html = page.locator("#writeModal").inner_html()
         assert "obj_car_" not in reg_ent_html and "ds_car_" not in reg_ent_html, "PRJ-ENT register modal leaked CAR IDs!"
         assert page.locator("#regObjId").input_value() == "obj_ent_rag"
+        # P2-R3-03: Typing foreign dataset ds_car_train_v2 into ENT lineage -> 422 CROSS_PROJECT_DATASET_FORBIDDEN
+        page.fill("#regLineage", "BASE_72B -> ds_car_train_v2")
+        page.click("#btnConfirmRegister")
+        assert "422 CROSS_PROJECT_DATASET_FORBIDDEN" in page.locator("#modalErrBox").inner_text()
+        results["p2_r3_03_lineage_cross_project_dataset_blocked_422"] = True
         page.keyboard.press("Escape")
 
         page.click("#tabBtn-f030")
@@ -451,12 +461,20 @@ def main() -> int:
         page.select_option("#selRunDataset", "ds_ent_train_v1")
         page.click("#btnRunPreflight")
         assert "422 DATA_LEAKAGE_OVERLAP" in page.locator("#preflightResultBox").inner_text()
-        # ENT valid dataset freeze -> appends new PENDING run
+        # ENT valid dataset freeze -> appends new PENDING run -> P2-R3-04 drillRunPendingShards -> COMPLETED!
         page.select_option("#selRunDataset", "ds_ent_qa_v3@3")
         page.click("#btnRunPreflight")
         assert not page.locator("#btnFreezeStartRun").is_disabled()
         page.click("#btnFreezeStartRun")
         assert "PENDING" in page.locator("#f030ShardList").inner_text()
+        assert page.locator("#f030SseEmpty").count() == 1
+        page.click("#drillRunPendingShards")
+        assert "SUCCEEDED" in page.locator("#f030ShardList").inner_text()
+        assert page.locator("#valActualAttempts").inner_text().strip() == "120"
+        assert "ent_001" in page.locator("#f030SseViewer").inner_text()
+        page.click("#drillCompleteRun")
+        assert page.locator("#valRunStatus").inner_text().strip() == "COMPLETED"
+        results["p2_r3_04_drill_advance_pending_to_completed"] = True
         results["r2_02_ent_zero_car_leak_and_lineage_overlap"] = True
 
         # Switch back to PRJ-CAR & select run_car_20270102_01
@@ -578,6 +596,14 @@ def main() -> int:
         page.click("#btnConfirmCompare")
         assert "422 BASELINE_REQUIRED_FOR_GAIN_CLAIM" in page.locator("#modalErrBox").inner_text()
 
+        # P2-R3-02: QUANT_COMPARE with no baseline -> 422 BASELINE_REQUIRED_FOR_QUANT_COMPARE (never FULL!)
+        page.select_option("#cmpTypeSel", "QUANT_COMPARE")
+        page.select_option("#cmpBaseSel", "")
+        page.select_option("#cmpCandSel", "objv_car_v32_int4")
+        page.click("#btnConfirmCompare")
+        assert "422 BASELINE_REQUIRED_FOR_QUANT_COMPARE" in page.locator("#modalErrBox").inner_text()
+        results["p2_r3_02_quant_requires_baseline_and_single_version_not_full"] = True
+
         # R2-03: Baseline == Candidate -> 422 IDENTICAL_BASELINE_AND_CANDIDATE
         page.select_option("#cmpBaseSel", "objv_car_v32")
         page.select_option("#cmpCandSel", "objv_car_v32")
@@ -619,7 +645,18 @@ def main() -> int:
         page.click("#btnConfirmCompare")
         assert "409 DEVICE_WINDOW_UNAVAILABLE" in page.locator("#modalErrBox").inner_text()
 
-        # Valid REAL_DEVICE comparison saves cleanly (with approved window), and PARTIAL still works!
+        # Valid REAL_DEVICE comparison with NO baseline -> honest SINGLE_VERSION label (NEVER FULL!)
+        page.select_option("#cmpBaseSel", "")
+        page.select_option("#cmpWinSel", "WIN-ORIN-20270102")
+        page.click("#btnConfirmCompare")
+        first_cmp_txt = page.locator("#f033CompareList .record-card").first.inner_text()
+        assert "单版本实机效果评估（无对照基准）" in first_cmp_txt and "FULL 完全可比" not in first_cmp_txt
+
+        # Valid REAL_DEVICE two-version comparison saves cleanly (with approved window), and PARTIAL still works!
+        page.click("#btnOpenNewCompare")
+        page.select_option("#cmpTypeSel", "EDGE_REAL_DEVICE")
+        page.select_option("#cmpBaseSel", "objv_car_v32")
+        page.select_option("#cmpCandSel", "objv_car_v32_int4")
         page.select_option("#cmpWinSel", "WIN-ORIN-20270102")
         page.click("#btnConfirmCompare")
         assert "objv_car_v32 vs objv_car_v32_int4（EDGE_REAL_DEVICE）" in page.locator("#f033CompareList").inner_text()
@@ -710,6 +747,27 @@ def main() -> int:
         page.go_back()
         page.wait_for_function("window.location.hash === '#tab=f030'", timeout=3000)
         results["p2_07_hash_replaceState_back_not_trapped"] = True
+
+        # ======================================================================
+        # PART 10: Dual-Baseline Sync — Overall V1.4-R1 UI/UX Shell (dist/index.html) P03-UI-01..06 Banners
+        # ======================================================================
+        shell_url = (ROOT / "dist/index.html").as_uri()
+        expected_banners = [
+            ("P03-UI-01", "p03-v11-overview-banner", "./p03-v1.0/index.html#tab=f030"),
+            ("P03-UI-02", "p03-v11-onboarding-banner", "./p03-v1.0/index.html#tab=f029"),
+            ("P03-UI-03", "p03-v11-suite-banner", "./p03-v1.0/index.html#tab=f031"),
+            ("P03-UI-04", "p03-v11-quant-banner", "./p03-v1.0/index.html#tab=f033"),
+            ("P03-UI-05", "p03-v11-edge-banner", "./p03-v1.0/index.html#tab=f033"),
+            ("P03-UI-06", "p03-v11-handoff-banner", "./p03-v1.0/index.html#tab=f030"),
+        ]
+        page.set_viewport_size({"width": 1280, "height": 900})
+        for page_id, banner_id, expected_href in expected_banners:
+            page.goto(f"{shell_url}#/quality/specialists/{page_id}", wait_until="load")
+            page.wait_for_selector(f"#{banner_id}", timeout=5000)
+            href = page.locator(f"#{banner_id} a").first.get_attribute("href")
+            assert href == expected_href, f"{page_id} banner href mismatch: got {href}, want {expected_href}"
+            check_overflow(page, f"shell#{page_id}@1280px")
+        results["dual_baseline_overall_uiux_6pages_wired"] = True
 
         browser.close()
 
