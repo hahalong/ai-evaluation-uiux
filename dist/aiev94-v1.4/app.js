@@ -21,11 +21,66 @@
     "运行与评分",
     "复核、报告与验收",
   ];
+  const PROJECTS = [
+    { id: "ALL", name: "全部项目", domain: "all", badge: "全局" },
+    { id: "PRJ-COCKPIT", name: "座舱智能助手评测", domain: "cockpit", badge: "车载" },
+    { id: "PRJ-ENT-RAG", name: "企业知识库 RAG 评测", domain: "enterprise", badge: "企业" },
+    { id: "PRJ-OFFICE", name: "办公文档 Agent 评测", domain: "enterprise", badge: "企业" },
+  ];
+  const NAV_ICONS = {
+    overview: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2" width="5.2" height="5.2" rx="1.4" fill="currentColor"/><rect x="8.8" y="2" width="5.2" height="5.2" rx="1.4" fill="currentColor" opacity="0.82"/><rect x="2" y="8.8" width="5.2" height="5.2" rx="1.4" fill="currentColor" opacity="0.82"/><rect x="8.8" y="8.8" width="5.2" height="5.2" rx="1.4" fill="currentColor" opacity="0.65"/></svg>',
+    objects: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.1v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="1.8" r="1.1" fill="currentColor"/><rect x="2.5" y="4.3" width="11" height="8.8" rx="3" stroke="currentColor" stroke-width="1.5"/><circle cx="6" cy="8.6" r="1.2" fill="currentColor"/><circle cx="10" cy="8.6" r="1.2" fill="currentColor"/><path d="M6.2 11.1h3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+    eval: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="currentColor" opacity="0.18"/><circle cx="8" cy="8" r="6.1" stroke="currentColor" stroke-width="1.4"/><path d="M6.7 5.5 11 8l-4.3 2.5V5.5Z" fill="currentColor"/></svg>',
+    assets: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.2 13.8 5.2 8 8.2 2.2 5.2 8 2.2Z" fill="currentColor"/><path d="M2.6 8.3 8 11.1l5.4-2.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.6 11.1 8 13.9l5.4-2.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    quality: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.3" y="9.2" width="2.8" height="4.6" rx="1" fill="currentColor" opacity="0.65"/><rect x="6.6" y="6.2" width="2.8" height="7.6" rx="1" fill="currentColor" opacity="0.85"/><rect x="10.9" y="2.6" width="2.8" height="11.2" rx="1" fill="currentColor"/></svg>',
+    admin: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.9 13.1 4v3.8c0 3.2-2.1 5.4-5.1 6.4-3-1-5.1-3.2-5.1-6.4V4L8 1.9Z" fill="currentColor" opacity="0.16" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m5.8 8.1 1.5 1.5 3.1-3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+  const NAV_TREE = [
+    { id: "overview", label: "工作台", short: "工作台", dividerBefore: false, children: [] },
+    { id: "objects", label: "评测对象", short: "对象", dividerBefore: false, children: [] },
+    {
+      id: "eval", label: "评测执行", short: "评测", dividerBefore: true,
+      children: [
+        { k: "tasks", label: "评测任务" },
+        { k: "runs", label: "执行记录" },
+        { k: "human_eval", label: "专家评审" },
+      ],
+    },
+    {
+      id: "assets", label: "评测资产", short: "资产", dividerBefore: false,
+      children: [
+        { k: "cases", label: "场景与用例" },
+        { k: "data", label: "数据与参考" },
+        { k: "scoring", label: "指标与评分" },
+        { k: "suites", label: "套件与环境" },
+      ],
+    },
+    {
+      id: "quality", label: "质量运营", short: "质量", dividerBefore: false,
+      children: [
+        { k: "compare", label: "实验与选型" },
+        { k: "specialists", label: "专项分析" },
+        { k: "diagnosis", label: "问题诊断" },
+        { k: "continuous", label: "持续监测" },
+      ],
+    },
+    {
+      id: "admin", label: "平台管理", short: "管理", dividerBefore: true,
+      children: [
+        { k: "permissions", label: "权限与隔离" },
+        { k: "usage", label: "预算与用量" },
+        { k: "ops", label: "运行与审计" },
+      ],
+    },
+  ];
   function createInitialState() {
     const st = {
       currentRole: "eval_owner",
-      // Clean Hierarchical Navigation State
-      topModule: "overview", // overview | eval | assets | quality | admin | roadmap
+      currentProject: "ALL",
+      // Clean 6-Domain Accordion Navigation State (AIEV-484)
+      topModule: "overview", // overview | objects | eval | assets | quality | admin | roadmap
+      navOpenGroup: null, // null | "eval" | "assets" | "quality" | "admin"
+      _lastActiveNavGroup: "overview",
       overviewTab: "summary", // summary | collab
       p12Sub: "P12-UI-02",
       evalTab: "tasks", // tasks | runs | human_eval
@@ -4009,7 +4064,7 @@
   function bindWorkspace(){
     filterRows();bindCases();bindHuman();bindEnvironment();bindCalibration();bindWizard(getActiveTaskObj());
     on("guide",help);
-    on("roles",()=>dialog("职责速查",table("身份|职责",ROLES.map(r=>[r.name,r.title]))+"请向平台管理员申请职责与数据授权。未绑定者不可代签。"));
+    on("roles",()=>{document.getElementById("user-menu-popover")?.classList.add("hidden");document.getElementById("btn-user-menu")?.setAttribute("aria-expanded","false");dialog("职责速查",table("身份|职责",ROLES.map(r=>[r.name,r.title]))+"请向平台管理员申请职责与数据授权。未绑定者不可代签。");});
     all("[data-history]").forEach(b=>b.onclick=()=>history(currentAsset(b.dataset.history)));
     on("btn-add-object",()=>objectForm());
     getVisibleObjects().forEach(x=>{
@@ -4742,57 +4797,165 @@
     if (state.sidebarManualMode === "rail") return { isRail: true, temporary: false };
     return { isRail: false, temporary: false };
   }
+  let _flyoutHideTimer = null;
+  function getActiveNavGroup() {
+    if (state.topModule === "objects" || (state.topModule === "assets" && state.assetCat === "objects")) return "objects";
+    return state.topModule;
+  }
+  function isNavChildActive(groupId, subKey) {
+    const activeGroup = getActiveNavGroup();
+    if (activeGroup !== groupId) return false;
+    if (groupId === "eval") return (state.evalTab || "tasks") === subKey;
+    if (groupId === "assets") return (state.assetCat || "cases") === subKey;
+    if (groupId === "quality") return (state.qualityTab || "compare") === subKey;
+    if (groupId === "admin") return (state.adminTab || "permissions") === subKey;
+    return false;
+  }
+  function navigateToNav(mod, sub) {
+    state.deepLinkError = null;
+    if (mod === "objects") {
+      state.topModule = "objects";
+      state.assetCat = "objects";
+      state.batchImportState = null;
+      state.autoAssocState = null;
+      state.navOpenGroup = null;
+    } else if (mod === "overview") {
+      state.topModule = "overview";
+      state.navOpenGroup = null;
+    } else if (mod === "eval") {
+      state.topModule = "eval";
+      state.navOpenGroup = "eval";
+      state.evalTab = sub || state.evalTab || "tasks";
+      state.activeTaskId = null;
+      state.isCreatingDraft = false;
+    } else if (mod === "assets") {
+      state.topModule = "assets";
+      state.navOpenGroup = "assets";
+      const targetCat = sub || (state.assetCat && state.assetCat !== "objects" ? state.assetCat : "cases");
+      state.assetCat = targetCat;
+      if (targetCat === "cases") state.assetSub = "casesets";
+      else if (targetCat === "data") state.assetSub = "datasets";
+      else if (targetCat === "scoring") state.assetSub = "metrics";
+      else if (targetCat === "suites") state.assetSub = "suite_list";
+      state.batchImportState = null;
+      state.autoAssocState = null;
+    } else if (mod === "quality") {
+      state.topModule = "quality";
+      state.navOpenGroup = "quality";
+      if (sub) state.qualityTab = sub;
+    } else if (mod === "admin") {
+      state.topModule = "admin";
+      state.adminOpen = true;
+      state.navOpenGroup = "admin";
+      if (sub) state.adminTab = sub;
+    }
+    state._lastActiveNavGroup = getActiveNavGroup();
+    closeRailFlyout();
+    closeMobileSidebar();
+    render();
+  }
+  function closeRailFlyout() {
+    if (_flyoutHideTimer) { clearTimeout(_flyoutHideTimer); _flyoutHideTimer = null; }
+    const fly = document.getElementById("nav-rail-flyout");
+    if (!fly) return;
+    fly.classList.add("hidden");
+    fly.removeAttribute("data-flyout-group");
+    fly.removeAttribute("data-flyout-trigger");
+  }
+  function openRailFlyout(groupId, anchorEl, trigger = "hover") {
+    if (_flyoutHideTimer) { clearTimeout(_flyoutHideTimer); _flyoutHideTimer = null; }
+    const fly = document.getElementById("nav-rail-flyout");
+    const group = NAV_TREE.find((g) => g.id === groupId);
+    if (!fly || !group || !group.children.length || !anchorEl) return;
+    fly.dataset.navTheme = group.id;
+    fly.dataset.flyoutGroup = group.id;
+    fly.dataset.flyoutTrigger = trigger;
+    fly.innerHTML = `
+      <div class="nav-rail-flyout-title">
+        <span class="nav-rail-flyout-dot" aria-hidden="true"></span>
+        <span>${esc(group.label)}</span>
+      </div>
+      ${group.children.map((ch) => `
+        <button type="button" class="nav-rail-flyout-item ${isNavChildActive(group.id, ch.k) ? "active" : ""}" role="menuitem" data-nav-mod="${group.id}" data-nav-sub="${ch.k}">
+          ${esc(ch.label)}
+        </button>
+      `).join("")}
+    `;
+    fly.classList.remove("hidden");
+    const rect = anchorEl.getBoundingClientRect();
+    const flyH = fly.offsetHeight || 180;
+    const maxTop = Math.max(12, window.innerHeight - flyH - 12);
+    const clampedTop = Math.min(maxTop, Math.max(12, Math.round(rect.top)));
+    fly.style.left = `${Math.round(rect.right + 8)}px`;
+    fly.style.top = `${clampedTop}px`;
+    fly.querySelectorAll("[data-nav-mod]").forEach((btn) => {
+      btn.addEventListener("click", () => navigateToNav(btn.dataset.navMod, btn.dataset.navSub));
+    });
+  }
+  function scheduleHideRailFlyout() {
+    const fly = document.getElementById("nav-rail-flyout");
+    if (fly && fly.dataset.flyoutTrigger === "click") return;
+    if (_flyoutHideTimer) clearTimeout(_flyoutHideTimer);
+    _flyoutHideTimer = setTimeout(() => closeRailFlyout(), 160);
+  }
   function renderSidebar() {
     const sidebarEl = document.getElementById("sidebar");
     const container = document.getElementById("nav-container");
     const railState = computeSidebarRail();
     const isRail = railState.isRail;
+    const activeGroup = getActiveNavGroup();
+    if (state._lastActiveNavGroup !== activeGroup) {
+      const grpObj = NAV_TREE.find((g) => g.id === activeGroup);
+      state.navOpenGroup = grpObj && grpObj.children.length ? activeGroup : null;
+      state.adminOpen = state.navOpenGroup === "admin";
+      state._lastActiveNavGroup = activeGroup;
+    }
+    if (!isRail) closeRailFlyout();
     sidebarEl.classList.toggle("rail", isRail);
     sidebarEl.dataset.railMode = railState.temporary ? "temp-auto" : (state.sidebarManualMode || "expanded");
-    const primaryNav = [
-      { id: "overview", icon: "台", label: "工作台", short: "工作台" },
-      { id: "eval", icon: "评", label: "评测中心", short: "评测" },
-      { id: "assets", icon: "资", label: "资产与对象", short: "资产" },
-      { id: "quality", icon: "质", label: "质量运营", short: "运营" },
-    ];
-    container.innerHTML = `
-      <div class="sidebar-head-row">
-        <div class="nav-section-label" style="padding:0 6px;">工作空间</div>
-        <button type="button" class="sidebar-collapse-btn" id="btn-sidebar-collapse" title="${isRail ? "展开主导航" : "收起为紧凑图标栏"}">${isRail ? "▶" : "◀ 收起"}</button>
-      </div>
-      ${primaryNav.map((item) => {
-        const isActive = state.topModule === item.id;
-        return `
-          <button class="nav-primary-item ${isActive ? "active" : ""}" data-nav-mod="${item.id}" title="${esc(item.label)}">
+
+    container.innerHTML = NAV_TREE.map((item) => {
+      const hasChildren = item.children.length > 0;
+      const isActive = activeGroup === item.id;
+      const isExpanded = hasChildren && state.navOpenGroup === item.id;
+      return `
+        ${item.dividerBefore ? '<hr class="nav-divider" />' : ""}
+        <div class="nav-group" data-nav-theme="${item.id}" data-nav-group="${item.id}">
+          <button
+            type="button"
+            class="nav-primary-item ${isActive ? "active" : ""} ${isExpanded ? "expanded" : ""}"
+            data-nav-mod="${item.id}"
+            data-nav-theme="${item.id}"
+            ${hasChildren ? `aria-expanded="${String(isExpanded)}" aria-haspopup="${isRail ? "menu" : "false"}"` : `aria-current="${isActive ? "page" : "false"}"`}
+            ${item.id === "admin" ? 'id="btn-toggle-admin"' : ""}
+            title="${esc(item.label)}"
+          >
             <span class="nav-primary-left">
-              <span class="nav-icon">${item.icon}</span>
+              <span class="nav-icon" aria-hidden="true">${NAV_ICONS[item.id] || ""}</span>
               <span class="nav-label-full">${esc(item.label)}</span>
               <span class="nav-label-short">${esc(item.short)}</span>
             </span>
+            ${hasChildren ? '<span class="nav-chevron" aria-hidden="true">▸</span>' : ""}
           </button>
-        `;
-      }).join("")}
-      <hr class="nav-divider" />
-      <button class="nav-collapse-btn" id="btn-toggle-admin" title="平台管理（权限、用量与保障）">
-        <span class="nav-label-full">${state.adminOpen ? "▾" : "▸"} 平台管理</span>
-        <span class="nav-label-short">${state.adminOpen ? "▾" : "▸"}管理</span>
-        <span class="nav-tag">3</span>
-      </button>
-      ${state.adminOpen ? `
-        <div class="nav-sub-list" style="margin-top:4px;">
-          ${[
-            { k: "permissions", label: "权限与业务隔离", short: "权限" },
-            { k: "usage", label: "预算与用量", short: "预算" },
-            { k: "ops", label: "运行保障与审计", short: "保障" },
-          ].map((a) => `
-            <button class="nav-sub-item ${state.topModule === "admin" && state.adminTab === a.k ? "active" : ""}" data-nav-mod="admin" data-nav-sub="${a.k}" title="${esc(a.label)}">
-              <span class="nav-label-full">${esc(a.label)}</span>
-              <span class="nav-label-short">${esc(a.short)}</span>
-            </button>
-          `).join("")}
+          ${hasChildren && isExpanded ? `
+            <div class="nav-sub-list" data-nav-sublist="${item.id}">
+              ${item.children.map((ch) => `
+                <button
+                  type="button"
+                  class="nav-sub-item ${isNavChildActive(item.id, ch.k) ? "active" : ""}"
+                  data-nav-mod="${item.id}"
+                  data-nav-sub="${ch.k}"
+                  title="${esc(ch.label)}"
+                >
+                  <span class="nav-label-full">${esc(ch.label)}</span>
+                </button>
+              `).join("")}
+            </div>
+          ` : ""}
         </div>
-      ` : ""}
-    `;
+      `;
+    }).join("");
+
     const totalPagesCount = (window.AI_EVAL_ALL_89 && window.AI_EVAL_ALL_89.length) || 89;
     const rmBtn = document.getElementById("btn-nav-roadmap");
     rmBtn.classList.toggle("active", state.topModule === "roadmap");
@@ -4803,8 +4966,15 @@
     if (rmFull) rmFull.textContent = `全平台 ${totalPagesCount} 页总览`;
     if (rmShort) rmShort.textContent = `${totalPagesCount}页`;
     if (rmTag) rmTag.textContent = `${totalPagesCount} 页`;
+
     const collapseBtn = document.getElementById("btn-sidebar-collapse");
     if (collapseBtn) {
+      collapseBtn.title = isRail ? "展开主导航" : "收起为紧凑图标栏";
+      collapseBtn.setAttribute("aria-label", isRail ? "展开主导航" : "收起侧栏");
+      const cFull = collapseBtn.querySelector(".nav-label-full");
+      const cShort = collapseBtn.querySelector(".nav-label-short");
+      if (cFull) cFull.textContent = isRail ? "▶ 展开侧栏" : "◀ 收起侧栏";
+      if (cShort) cShort.textContent = isRail ? "▶" : "◀";
       collapseBtn.onclick = () => {
         const w = typeof window !== "undefined" ? window.innerWidth : 1440;
         if (state.aiSidebarOpen && w >= AI_SIDEBAR_DESKTOP_MIN) {
@@ -4812,50 +4982,87 @@
         } else {
           state.sidebarManualMode = isRail ? "expanded" : "rail";
         }
+        closeRailFlyout();
         render();
       };
     }
-    container.querySelectorAll("[data-nav-mod]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.deepLinkError = null;
-        const mod = btn.dataset.navMod;
-        const sub = btn.dataset.navSub;
-        state.topModule = mod;
-        if (mod === "eval") {
-          state.evalTab = sub || "tasks";
-          state.activeTaskId = null; state.isCreatingDraft = false;
-        } else if (mod === "assets") {
-          if (sub) {
-            state.assetCat = sub;
-            if (sub === "cases") state.assetSub = "casesets";
-            if (sub === "data") state.assetSub = "datasets";
-            if (sub === "scoring") state.assetSub = "metrics";
-            if (sub === "suites") state.assetSub = "suite_list";
+
+    container.querySelectorAll(".nav-primary-item").forEach((btn) => {
+      const mod = btn.dataset.navMod;
+      const grp = NAV_TREE.find((g) => g.id === mod);
+      const hasChildren = Boolean(grp && grp.children.length);
+      btn.addEventListener("click", (e) => {
+        if (isRail && window.innerWidth > 820 && hasChildren) {
+          e.stopPropagation();
+          const fly = document.getElementById("nav-rail-flyout");
+          if (fly && !fly.classList.contains("hidden") && fly.dataset.flyoutGroup === mod && fly.dataset.flyoutTrigger === "click") {
+            closeRailFlyout();
+          } else {
+            openRailFlyout(mod, btn, "click");
           }
-          state.batchImportState = null; state.autoAssocState = null;
-        } else if (mod === "quality") {
-          if (sub) state.qualityTab = sub;
-        } else if (mod === "admin") {
-          state.adminOpen = true;
-          if (sub) state.adminTab = sub;
+          return;
         }
-        closeMobileSidebar();
-        render();
+        if (hasChildren) {
+          const alreadyOpen = state.navOpenGroup === mod;
+          if (activeGroup === mod) {
+            state.navOpenGroup = alreadyOpen ? null : mod;
+            state.adminOpen = state.navOpenGroup === "admin";
+            renderSidebar();
+            return;
+          }
+          navigateToNav(mod, null);
+          return;
+        }
+        navigateToNav(mod, null);
       });
+      if (hasChildren) {
+        btn.addEventListener("mouseenter", () => {
+          if (isRail && window.innerWidth > 820) openRailFlyout(mod, btn, "hover");
+        });
+        btn.addEventListener("mouseleave", () => {
+          if (isRail && window.innerWidth > 820) scheduleHideRailFlyout();
+        });
+      }
     });
-    const toggleAdmin = document.getElementById("btn-toggle-admin");
-    if (toggleAdmin) {
-      toggleAdmin.onclick = () => {
-        state.deepLinkError = null;
-        state.adminOpen = !state.adminOpen;
-        if (state.adminOpen && state.topModule !== "admin") {
-          state.topModule = "admin";
-        }
-        render();
-      };
-    }
+    container.querySelectorAll(".nav-sub-item").forEach((btn) => {
+      btn.addEventListener("click", () => navigateToNav(btn.dataset.navMod, btn.dataset.navSub));
+    });
+  }
+  function getProjectObj() {
+    return PROJECTS.find((p) => p.id === state.currentProject) || PROJECTS[0];
   }
   function renderTopbar() {
+    const role = getRoleObj();
+    const proj = getProjectObj();
+    const projLbl = document.getElementById("project-switcher-label");
+    if (projLbl) projLbl.textContent = proj.name;
+    const projMenu = document.getElementById("project-menu");
+    if (projMenu) {
+      projMenu.innerHTML = PROJECTS.map((p) => `
+        <button type="button" class="project-menu-item ${p.id === proj.id ? "active" : ""}" role="option" aria-selected="${String(p.id === proj.id)}" data-project-id="${p.id}">
+          <span>${esc(p.name)}</span>
+          <span class="project-menu-badge">${esc(p.badge)}</span>
+        </button>
+      `).join("");
+      projMenu.querySelectorAll("[data-project-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.currentProject = btn.dataset.projectId;
+          projMenu.classList.add("hidden");
+          document.getElementById("btn-project-switcher")?.setAttribute("aria-expanded", "false");
+          renderTopbar();
+          toast(`已切换工作项目视图：${getProjectObj().name}`);
+        });
+      });
+    }
+    const avatarEl = document.getElementById("user-avatar");
+    const nameEl = document.getElementById("user-name-label");
+    const fullEl = document.getElementById("user-menu-fullname");
+    const scopeEl = document.getElementById("user-menu-scope");
+    if (avatarEl) avatarEl.textContent = role.name.slice(0, 1);
+    if (nameEl) nameEl.textContent = role.name;
+    if (fullEl) fullEl.textContent = `${role.name} · ${role.title}`;
+    if (scopeEl) scopeEl.textContent = `当前项目：${proj.name}`;
+
     const sel = document.getElementById("role-select");
     if (!sel.options.length) {
       ROLES.forEach((r) => {
@@ -4869,13 +5076,13 @@
     const todos = getPendingTodosForRole(state.currentRole);
     const badge = document.getElementById("notif-badge");
     badge.textContent = String(todos.length);
-    badge.className = `badge ${todos.length > 0 ? "badge-danger" : "badge-neutral"}`;
+    badge.className = `badge notif-dot-badge ${todos.length > 0 ? "badge-danger" : "badge-neutral"}`;
     const dot = document.getElementById("ai-status-dot");
     dot.className = `status-dot ${state.aiEnabled ? "dot-on" : "dot-off"}`;
     document.getElementById("chk-ai-enabled").checked = state.aiEnabled;
     const listEl = document.getElementById("notif-list");
     if (!todos.length) {
-      listEl.innerHTML = `<div class="muted" style="padding:14px;text-align:center;">当前身份（${esc(getRoleObj().name)}）暂无待办事项。</div>`;
+      listEl.innerHTML = `<div class="muted" style="padding:14px;text-align:center;">当前身份（${esc(role.name)}）暂无待办事项。</div>`;
     } else {
       listEl.innerHTML = todos.map((td, idx) => `
         <div class="notif-item">
@@ -4897,9 +5104,10 @@
   }
   // ================= AI ASSISTANT SIDEBAR (Rev5 Context-Aware Multi-Turn Copilot) =================
   function currentCopilotContext() {
-    const modNames = { overview: "工作台", eval: "评测中心", assets: "资产与对象", quality: "质量运营", admin: "平台管理", roadmap: "全平台 89 页总览" };
-    let detail = modNames[state.topModule] || "平台";
-    if (state.topModule === "assets") {
+    const modNames = { overview: "工作台", objects: "评测对象", eval: "评测执行", assets: "评测资产", quality: "质量运营", admin: "平台管理", roadmap: "全平台 89 页总览" };
+    const activeGroup = getActiveNavGroup();
+    let detail = modNames[activeGroup] || "平台";
+    if (activeGroup === "assets") {
       if (state.batchImportState) detail += ` · 三路批量导入（步骤 ${state.batchImportState.step}）`;
       else if (state.autoAssocState) detail += " · 关联自动化程序";
       else if (state.assetCat === "cases" && state.assetSub === "casesets") {
@@ -5500,7 +5708,7 @@
     return `
       <div class="page-header">
         <div>
-          <div class="breadcrumb">工作台${state.overviewTab === "collab" ? " / 协作与待办" : ""}</div>
+          <div class="breadcrumb">工作台${state.overviewTab === "collab" ? " / 协作与交接" : ""}</div>
           <h1 class="page-title">工作台 · ${esc(role.name)}（${esc(role.title)}）</h1>
           <p class="page-desc">聚合本人待办交接、评测任务四态、常用快捷操作与协作事项。</p>
         </div>
@@ -5511,7 +5719,7 @@
       </div>
       <div class="module-tabs">
         <button class="module-tab ${state.overviewTab === "summary" ? "active" : ""}" data-ov-tab="summary">我的待办与动态</button>
-        <button class="module-tab ${state.overviewTab === "collab" ? "active" : ""}" data-ov-tab="collab">协作与待办</button>
+        <button class="module-tab ${state.overviewTab === "collab" ? "active" : ""}" data-ov-tab="collab">协作与交接</button>
       </div>
       ${state.overviewTab === "collab" ? `
         <div class="sub-pills">
@@ -5630,13 +5838,27 @@
     `;
   }
   function renderAssetsModule() {
+    const isObjectsView = state.topModule === "objects" || state.assetCat === "objects";
+    if (isObjectsView) {
+      return `
+        <div class="page-header" data-asset-cat="objects">
+          <div>
+            <div class="breadcrumb">评测对象</div>
+            <h1 class="page-title">评测对象</h1>
+            <p class="page-desc">对象登记、固定版本与接入验证（自主 Agent / 工作流 Agent / 模型）。</p>
+          </div>
+        </div>
+        ${draftReturnBanner()}
+        ${renderObjectsInner()}
+      `;
+    }
     const catTabs = [
-      { k: "objects", label: "被测对象" },
-      { k: "data", label: "数据与参考" },
       { k: "cases", label: "场景与用例" },
-      { k: "scoring", label: "指标与评分能力" },
+      { k: "data", label: "数据与参考" },
+      { k: "scoring", label: "指标与评分" },
       { k: "suites", label: "套件与环境" },
     ];
+    if (!catTabs.some((c) => c.k === state.assetCat)) state.assetCat = "cases";
     const subMap = {
       data: [{ k: "datasets", label: "数据集与列映射" }, { k: "references", label: "独立封存参考" }, { k: "ref_dicts", label: "参考字典 / 规则白名单" }],
       cases: [{ k: "casesets", label: "用例集" }, { k: "templates", label: "场景模板" }],
@@ -5658,8 +5880,7 @@
       state.assetSub = subs[0].k;
     }
     let inner = "";
-    if (state.assetCat === "objects") inner = renderObjectsInner();
-    else if (state.assetCat === "data") inner = state.assetSub === "references" ? renderReferencesInner() : state.assetSub === "ref_dicts" ? renderRefDictsInner() : renderDatasetsInner();
+    if (state.assetCat === "data") inner = state.assetSub === "references" ? renderReferencesInner() : state.assetSub === "ref_dicts" ? renderRefDictsInner() : renderDatasetsInner();
     else if (state.assetCat === "cases") {
       inner = state.assetSub === "templates" ? renderTemplatesInner() : renderCaseSetsInner();
     } else if (state.assetCat === "scoring") {
@@ -5673,20 +5894,18 @@
       else if (state.assetSub === "envs") inner = renderEnvsInner();
       else inner = renderSuitesInner();
     }
+    const curCatLabel = catTabs.find((c) => c.k === state.assetCat)?.label || "场景与用例";
     return `
-      <div class="page-header">
+      <div class="page-header" data-asset-cat="${esc(state.assetCat)}">
         <div>
-          <div class="breadcrumb">资产与对象 / ${esc(catTabs.find((c) => c.k === state.assetCat)?.label || "")}</div>
-          <h1 class="page-title">资产与对象中心</h1>
-          <p class="page-desc">先选资产大类，再平铺切换子类型，每类资产全平台单一归口维护。</p>
+          <div class="breadcrumb">评测资产 / ${esc(curCatLabel)}</div>
+          <h1 class="page-title">${esc(curCatLabel)}</h1>
+          <p class="page-desc">全平台单一归口维护，由左栏手风琴切换资产分类，页内仅保留单层轻量切页。</p>
         </div>
       </div>
       ${draftReturnBanner()}
-      <div class="module-tabs" role="tablist">
-        ${catTabs.map((c) => `<button class="module-tab ${state.assetCat === c.k ? "active" : ""}" data-asset-cat="${c.k}">${esc(c.label)}</button>`).join("")}
-      </div>
       ${subs.length ? `
-        <div class="sub-pills">
+        <div class="sub-pills" role="tablist">
           ${subs.map((s) => `<button class="sub-pill ${state.assetSub === s.k ? "active" : ""}" data-asset-sub="${s.k}">${esc(s.label)}</button>`).join("")}
         </div>
       ` : ""}
@@ -9813,10 +10032,10 @@
   function renderQualityModule() {
     const tab = state.qualityTab || "compare";
     const tabs = [
-      { k: "compare", label: "实验与选型对比" },
-      { k: "specialists", label: "专项结果分析" },
+      { k: "compare", label: "实验与选型" },
+      { k: "specialists", label: "专项分析" },
       { k: "diagnosis", label: "问题诊断" },
-      { k: "continuous", label: "持续评测与监测" },
+      { k: "continuous", label: "持续监测" },
     ];
     const subPages = {
       compare: [
@@ -9852,16 +10071,14 @@
       : window.AI_EVAL_EXT_MODULE.renderPage(curSub, {
           ...extCtx(), qualityTools: curSub === QUALITY_HOME[tab] ? renderQualityTools(tab) : ""
         });
+    const curLabel = tabs.find((t) => t.k === tab)?.label || "实验与选型";
     return `
-      <div class="page-header">
+      <div class="page-header" data-quality-tab="${esc(tab)}">
         <div>
-          <div class="breadcrumb">质量运营 / ${esc(tabs.find((t) => t.k === tab)?.label || "")}</div>
-          <h1 class="page-title">质量运营</h1>
+          <div class="breadcrumb">质量运营 / ${esc(curLabel)}</div>
+          <h1 class="page-title">${esc(curLabel)}</h1>
           <p class="page-desc">实验选型对比、模型／自主 Agent／工作流 Agent 专项结果分析、问题诊断以及持续评测、裁判漂移与 CI 门禁监测。</p>
         </div>
-      </div>
-      <div class="module-tabs">
-        ${tabs.map((t) => `<button data-quality-tab="${t.k}" class="module-tab ${tab === t.k ? "active" : ""}">${esc(t.label)}</button>`).join("")}
       </div>
       ${list.length ? `
       <div class="sub-pills">
@@ -10372,11 +10589,12 @@
     if (state.evalTab === "tasks") inner = renderTasksListInner();
     else if (state.evalTab === "runs") inner = renderRunsInner();
     else inner = renderHumanEvalInner();
+    const curEvalLabel = tabs.find((t) => t.k === state.evalTab)?.label || "评测任务";
     return `
-      <div class="page-header">
+      <div class="page-header" data-eval-tab="${esc(state.evalTab)}">
         <div>
-          <div class="breadcrumb">评测中心 / ${esc(tabs.find((t) => t.k === state.evalTab)?.label || "")}</div>
-          <h1 class="page-title">评测中心</h1>
+          <div class="breadcrumb">评测执行 / ${esc(curEvalLabel)}</div>
+          <h1 class="page-title">${esc(curEvalLabel)}</h1>
           <p class="page-desc">统一管理全部评测任务（在线评测／离线评测 × 自动／人工／混合评分）、执行记录与独立专家评审。</p>
         </div>
         <div class="header-actions">
@@ -10389,9 +10607,6 @@
             <button class="btn btn-primary" id="btn-new-hb">+ 新建独立金标批次</button>
           `}
         </div>
-      </div>
-      <div class="module-tabs">
-        ${tabs.map((t) => `<button class="module-tab ${state.evalTab === t.k ? "active" : ""}" data-eval-tab="${t.k}">${esc(t.label)}</button>`).join("")}
       </div>
       ${inner}
     `;
@@ -12231,9 +12446,9 @@
   function renderAdminModule() {
     const role = getRoleObj();
     const tabs = [
-      { k: "permissions", label: "权限与业务隔离" },
+      { k: "permissions", label: "权限与隔离" },
       { k: "usage", label: "预算与用量" },
-      { k: "ops", label: "运行保障与审计" },
+      { k: "ops", label: "运行与审计" },
     ];
     const subPages = {
       permissions: [
@@ -12561,9 +12776,14 @@
       inner = window.AI_EVAL_EXT_MODULE.renderPage(curSub, extCtx());
     }
     const opsNotice = state.adminTab === "ops" && window.AI_EVAL_SELF_SERVICE ? window.AI_EVAL_SELF_SERVICE.getOpsForbiddenNotice() : "";
+    const curAdminLabel = tabs.find((t) => t.k === state.adminTab)?.label || "权限与隔离";
     return `
-      <div class="page-header"><div><div class="breadcrumb">平台管理</div><h1 class="page-title">平台管理</h1></div></div>
-      <div class="module-tabs">${tabs.map((t) => `<button class="module-tab ${state.adminTab === t.k ? "active" : ""}" data-admin-tab="${t.k}">${esc(t.label)}</button>`).join("")}</div>
+      <div class="page-header" data-admin-tab="${esc(state.adminTab)}">
+        <div>
+          <div class="breadcrumb">平台管理 / ${esc(curAdminLabel)}</div>
+          <h1 class="page-title">${esc(curAdminLabel)}</h1>
+        </div>
+      </div>
       <div class="sub-pills">${subPages[state.adminTab].map((p) => `<button class="sub-pill ${curSub === p.k ? "active" : ""}" data-admin-sub="${p.k}">${esc(p.label)}</button>`).join("")}</div>
       ${opsNotice ? `<div class="alert alert-danger" id="v14-ops-egress-403" style="margin-bottom:10px;"><div><strong>${esc(opsNotice)}</strong></div></div>` : ""}
       ${inner}
@@ -14410,10 +14630,13 @@
       if (state.evalTab === "runs") return `#/eval/runs/${state.runsSub || "global"}`;
       return `#/eval/${state.evalTab || "tasks"}`;
     }
-    if (state.topModule === "assets") {
-      if (state.assetCat === "objects" && window.AI_EVAL_SELF_SERVICE && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
+    if (state.topModule === "objects" || (state.topModule === "assets" && state.assetCat === "objects")) {
+      if (window.AI_EVAL_SELF_SERVICE && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
         return "#/assets/objects/connect";
       }
+      return "#/objects";
+    }
+    if (state.topModule === "assets") {
       return `#/assets/${state.assetCat || "cases"}/${state.assetSub || "casesets"}`;
     }
     if (state.topModule === "quality") {
@@ -14538,15 +14761,37 @@
       state.isCreatingDraft = false;
       return true;
     }
+    if (parts[0] === "objects") {
+      state.topModule = "objects";
+      state.assetCat = "objects";
+      if (parts[1] === "connect" && window.AI_EVAL_SELF_SERVICE) {
+        window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(true);
+      } else if (window.AI_EVAL_SELF_SERVICE) {
+        window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(false);
+      }
+      return true;
+    }
+    if (parts[0] === "calibrations") {
+      state.topModule = "assets";
+      state.assetCat = "scoring";
+      state.assetSub = "calibration";
+      return true;
+    }
     if (parts[0] === "assets") {
+      if (parts[1] === "objects") {
+        state.topModule = "objects";
+        state.assetCat = "objects";
+        if (parts[2] === "connect" && window.AI_EVAL_SELF_SERVICE) {
+          window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(true);
+        } else if (window.AI_EVAL_SELF_SERVICE) {
+          window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(false);
+        }
+        return true;
+      }
       state.topModule = "assets";
       if (parts[1]) state.assetCat = parts[1];
-      if (parts[1] === "objects" && parts[2] === "connect" && window.AI_EVAL_SELF_SERVICE) {
-        window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(true);
-      } else {
-        if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(false);
-        if (parts[2]) state.assetSub = parts[2];
-      }
+      if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(false);
+      if (parts[2]) state.assetSub = parts[2];
       return true;
     }
     if (parts[0] === "quality") {
@@ -14608,6 +14853,7 @@
     }
     switch (state.topModule) {
       case "overview": main.innerHTML = coldBanner + renderOverview(); break;
+      case "objects": main.innerHTML = coldBanner + renderAssetsModule(); break;
       case "eval":
         main.innerHTML = coldBanner + (
           state.evalTab === "tasks" && window.AI_EVAL_SELF_SERVICE && window.AI_EVAL_SELF_SERVICE.getActiveExploreRunId()
@@ -14631,7 +14877,7 @@
       const ssHost = selfServiceHost();
       const btnQC = document.getElementById("btn-v14-open-quick-connect");
       if (btnQC) btnQC.onclick = () => { window.AI_EVAL_SELF_SERVICE.setQuickConnectOpen(true, "EXPLORE"); render(); };
-      if (state.topModule === "assets" && state.assetCat === "objects" && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
+      if ((state.topModule === "objects" || (state.topModule === "assets" && state.assetCat === "objects")) && window.AI_EVAL_SELF_SERVICE.isQuickConnectOpen()) {
         window.AI_EVAL_SELF_SERVICE.bindQuickConnectEvents(ssHost);
       }
       const btnQD = document.getElementById("btn-v14-quick-dataset");
@@ -14736,6 +14982,57 @@
         }
       });
     }
+    const navFlyout = document.getElementById("nav-rail-flyout");
+    if (navFlyout) {
+      navFlyout.addEventListener("mouseenter", () => {
+        if (_flyoutHideTimer) { clearTimeout(_flyoutHideTimer); _flyoutHideTimer = null; }
+      });
+      navFlyout.addEventListener("mouseleave", () => scheduleHideRailFlyout());
+    }
+    const btnProj = document.getElementById("btn-project-switcher");
+    const projMenu = document.getElementById("project-menu");
+    if (btnProj && projMenu) {
+      btnProj.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isHidden = projMenu.classList.toggle("hidden");
+        btnProj.setAttribute("aria-expanded", String(!isHidden));
+        document.getElementById("user-menu-popover")?.classList.add("hidden");
+        document.getElementById("btn-user-menu")?.setAttribute("aria-expanded", "false");
+      });
+    }
+    const btnUserMenu = document.getElementById("btn-user-menu");
+    const userPopover = document.getElementById("user-menu-popover");
+    if (btnUserMenu && userPopover) {
+      btnUserMenu.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isHidden = userPopover.classList.toggle("hidden");
+        btnUserMenu.setAttribute("aria-expanded", String(!isHidden));
+        projMenu?.classList.add("hidden");
+        btnProj?.setAttribute("aria-expanded", "false");
+      });
+      document.getElementById("btn-logout-demo")?.addEventListener("click", () => {
+        userPopover.classList.add("hidden");
+        btnUserMenu.setAttribute("aria-expanded", "false");
+        backup = null; materials.clear(); closeModal();
+        state = createInitialState();
+        if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset();
+        render();
+        toast("已退出并重置演示会话，返回工作台。");
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (projMenu && !projMenu.classList.contains("hidden") && !projMenu.contains(e.target) && !btnProj?.contains(e.target)) {
+        projMenu.classList.add("hidden");
+        btnProj?.setAttribute("aria-expanded", "false");
+      }
+      if (userPopover && !userPopover.classList.contains("hidden") && !userPopover.contains(e.target) && !btnUserMenu?.contains(e.target)) {
+        userPopover.classList.add("hidden");
+        btnUserMenu?.setAttribute("aria-expanded", "false");
+      }
+      if (navFlyout && !navFlyout.classList.contains("hidden") && !navFlyout.contains(e.target) && !e.target.closest?.(".nav-primary-item")) {
+        closeRailFlyout();
+      }
+    });
     state.aiSidebarWidth = loadAiSidebarWidth();
     document.getElementById("btn-notifs").addEventListener("click", () => { document.getElementById("notif-panel").classList.toggle("hidden"); });
     document.getElementById("btn-ai-toggle").addEventListener("click", () => { setAiSidebarOpen(!state.aiSidebarOpen); });
@@ -14801,12 +15098,30 @@
       setAiSidebarOpen(false);
     });
     document.getElementById("chk-ai-enabled").addEventListener("change", (e) => { state.aiEnabled = e.target.checked; render(); toast(state.aiEnabled ? "已启用 资产 AI 辅助" : "已关闭 AI 辅助（手动降级模式）"); });
-    document.getElementById("btn-demo-drawer").addEventListener("click", () => { renderDemoDrawer(); document.getElementById("demo-drawer").classList.remove("hidden"); });
+    document.getElementById("btn-demo-drawer").addEventListener("click", () => {
+      document.getElementById("user-menu-popover")?.classList.add("hidden");
+      document.getElementById("btn-user-menu")?.setAttribute("aria-expanded", "false");
+      renderDemoDrawer();
+      document.getElementById("demo-drawer").classList.remove("hidden");
+    });
     document.getElementById("btn-reset-demo").addEventListener("click", () => { backup=null;materials.clear();closeModal();state = createInitialState(); if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset(); render(); toast("已恢复默认演示数据。"); });
     document.getElementById("btn-nav-roadmap").addEventListener("click", () => { state.deepLinkError = null; state.topModule = "roadmap"; closeMobileSidebar(); render(); });
     document.querySelectorAll("[data-close]").forEach((el) => { el.addEventListener("click", () => { document.getElementById(el.dataset.close).classList.add("hidden"); }); });
     document.getElementById("modal-backdrop").addEventListener("click", closeModal);
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeRailFlyout();
+        const pm = document.getElementById("project-menu");
+        if (pm && !pm.classList.contains("hidden")) {
+          pm.classList.add("hidden");
+          document.getElementById("btn-project-switcher")?.setAttribute("aria-expanded", "false");
+        }
+        const um = document.getElementById("user-menu-popover");
+        if (um && !um.classList.contains("hidden")) {
+          um.classList.add("hidden");
+          document.getElementById("btn-user-menu")?.setAttribute("aria-expanded", "false");
+        }
+      }
       if (e.key === "Escape" && !by("modal-root").classList.contains("hidden")) {
         e.preventDefault();
         closeModal();

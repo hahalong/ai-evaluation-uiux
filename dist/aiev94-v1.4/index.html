@@ -21,7 +21,7 @@
         <small>悬停或聚焦看详情 · “随区”沿用所在功能区的需求</small>
       </div>
     </nav>
-    <!-- Layer 1: Clean Global Header -->
+    <!-- Layer 1: Clean 3-Segment Global Header (AIEV-484) -->
     <header class="topbar" role="banner">
       <div class="topbar-left">
         <button id="btn-mobile-nav" class="icon-btn mobile-only" aria-label="展开或收起导航菜单" title="菜单">☰</button>
@@ -32,23 +32,50 @@
             <span class="brand-sub">仅限合成材料 · 刷新重置 · 不外传</span>
           </div>
         </div>
+        <span class="topbar-divider" aria-hidden="true"></span>
+        <div class="project-switcher">
+          <button type="button" id="btn-project-switcher" class="project-switcher-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="切换当前工作项目">
+            <svg class="project-switcher-ico" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M2 6h12" stroke="currentColor" stroke-width="1.4"/></svg>
+            <span id="project-switcher-label">全部项目</span>
+            <span class="caret" aria-hidden="true">▾</span>
+          </button>
+          <div id="project-menu" class="popover-panel project-menu hidden" role="listbox" aria-label="工作项目列表"></div>
+        </div>
       </div>
       <div class="topbar-right">
-        <div class="role-box">
-          <label for="role-select" class="sr-only">当前演示角色</label>
-          <span class="role-label">当前身份</span>
-          <select id="role-select" class="role-select" aria-label="切换当前登录身份"></select>
+        <div class="topbar-tools" aria-label="全局工具入口">
+          <button type="button" class="topbar-icon-btn topbar-secondary-btn" id="guide" title="帮助与示例" aria-label="帮助与示例">?</button>
+          <button type="button" id="btn-notifs" class="topbar-icon-btn topbar-notif-btn" title="待办通知" aria-label="查看本人待办通知">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2a4 4 0 0 0-4 4v2.6L2.7 10.5a.7.7 0 0 0 .58 1.1h9.44a.7.7 0 0 0 .58-1.1L12 8.6V6a4 4 0 0 0-4-4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.4 13a1.7 1.7 0 0 0 3.2 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <span id="notif-badge" class="badge badge-danger notif-dot-badge">0</span>
+          </button>
         </div>
-        <button id="roles" class="topbar-btn topbar-secondary-btn">职责速查</button><button class="topbar-btn topbar-secondary-btn" id="guide">帮助与示例</button><button id="btn-notifs" class="topbar-btn" aria-label="查看本人待办通知">
-          待办通知 <span id="notif-badge" class="badge badge-danger">0</span>
-        </button>
-        <button id="btn-ai-toggle" class="topbar-btn topbar-btn-ai" aria-label="打开或收起 AI 助手侧栏" aria-expanded="false" aria-controls="ai-sidebar">
+        <button type="button" id="btn-ai-toggle" class="topbar-btn topbar-btn-ai" aria-label="打开或收起 AI 助手侧栏" aria-expanded="false" aria-controls="ai-sidebar">
           ✦ AI 助手 <span id="ai-status-dot" class="status-dot dot-on"></span>
         </button>
-        <button id="btn-demo-drawer" class="topbar-btn topbar-btn-subtle topbar-secondary-btn" aria-label="打开演示条件设置">
-          演示条件
-        </button>
-        <button id="btn-mobile-more" class="topbar-btn topbar-btn-subtle mobile-more-btn" aria-haspopup="true" aria-expanded="false" aria-label="更多功能与合规模态">⋯</button>
+        <div class="user-menu-wrap">
+          <button type="button" id="btn-user-menu" class="user-capsule" aria-haspopup="menu" aria-expanded="false" aria-label="当前身份与账号菜单">
+            <span id="user-avatar" class="user-avatar">林</span>
+            <span id="user-name-label" class="user-name-label">林工</span>
+            <span class="caret" aria-hidden="true">▾</span>
+          </button>
+          <div id="user-menu-popover" class="popover-panel user-menu-popover hidden" role="menu" aria-label="当前身份与系统选项">
+            <div class="user-menu-head">
+              <strong id="user-menu-fullname">林工 · 评测负责人</strong>
+              <span id="user-menu-scope" class="muted">当前项目：全部项目</span>
+            </div>
+            <div class="user-menu-section">
+              <label for="role-select" class="user-menu-label">切换当前登录身份（演示）</label>
+              <select id="role-select" class="role-select user-menu-select" aria-label="切换当前登录身份"></select>
+            </div>
+            <div class="user-menu-divider"></div>
+            <button type="button" id="roles" class="user-menu-item" role="menuitem">职责速查</button>
+            <button type="button" id="btn-demo-drawer" class="user-menu-item" role="menuitem" aria-label="打开演示条件设置">演示条件与冷启动</button>
+            <div class="user-menu-divider"></div>
+            <button type="button" id="btn-logout-demo" class="user-menu-item user-menu-danger" role="menuitem">退出登录（重置演示会话）</button>
+          </div>
+        </div>
+        <button type="button" id="btn-mobile-more" class="topbar-btn topbar-btn-subtle mobile-more-btn" aria-haspopup="true" aria-expanded="false" aria-label="更多功能与合规模态">⋯</button>
       </div>
     </header>
     <div id="mobile-more-menu" class="popover-panel mobile-more-menu hidden" role="menu" aria-label="移动端更多入口">
@@ -66,10 +93,14 @@
 
     <div class="body-shell">
       <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
-      <!-- Clean Hierarchical Sidebar (4 Primary Modules + Collapsible Governance + Standalone Roadmap) -->
+      <!-- Clean 6-Domain Accordion Sidebar (AIEV-484: 2 Direct + 4 Accordion + 68px Rail Flyout + Bottom Collapse) -->
       <aside id="sidebar" class="sidebar" role="navigation" aria-label="主导航">
         <div id="nav-container" class="nav-list"></div>
         <div class="sidebar-footer">
+          <button type="button" class="sidebar-collapse-btn sidebar-collapse-footer" id="btn-sidebar-collapse" aria-label="收起或展开侧栏" title="收起为紧凑图标栏">
+            <span class="nav-label-full">◀ 收起侧栏</span>
+            <span class="nav-label-short">▶</span>
+          </button>
           <button id="btn-nav-roadmap" class="roadmap-entry" data-route="roadmap" title="全平台 89 页高保真总览（89 页 · 0 线框）">
             <span class="nav-label-full">全平台 89 页总览</span>
             <span class="nav-label-short">89页</span>
@@ -85,6 +116,7 @@
           </div>
         </div>
       </aside>
+      <div id="nav-rail-flyout" class="nav-rail-flyout hidden" role="menu" aria-label="子菜单导航"></div>
 
       <!-- Main Workspace -->
       <main id="main-content" class="main-content" role="main" tabindex="-1"></main>
