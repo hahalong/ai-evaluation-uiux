@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>P09 实验对比（AIEV-11 · V1.0）高保真产品 UI/UX 原型</title>
+<style>
+:root{
+  --bg:#f4f7f9;--card:#ffffff;--surface-2:#f8fafc;--text:#0f172a;--muted:#475569;--subtle:#64748b;
+  --border:#e2e8f0;--border-strong:#cbd5e1;
+  --brand:#0f766e;--brand-h:#115e59;--brand-l:#f0fdfa;--brand-b:#99f6e4;
+  --ok:#059669;--ok-bg:#ecfdf5;--ok-b:#a7f3d0;
+  --warn:#b45309;--warn-bg:#fffbeb;--warn-b:#fde68a;
+  --err:#dc2626;--err-bg:#fef2f2;--err-b:#fecaca;
+  --info:#1d4ed8;--info-bg:#eff6ff;--info-b:#bfdbfe;
+  --purple:#6d28d9;--purple-bg:#f5f3ff;--purple-b:#ddd6fe;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:13.5px;line-height:1.55;overflow-x:clip;}
+button,input,select,textarea{font-family:inherit;font-size:12.5px;max-width:100%;}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #2563eb;outline-offset:2px;}
+.mono{font-family:var(--mono);font-size:11.6px;overflow-wrap:anywhere;}
+
+.topbar{position:sticky;top:0;z-index:40;background:#0f172a;color:#f8fafc;border-bottom:1px solid #1e293b;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.brand-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;}
+.brand-mark{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#0d9488,#2563eb);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11.5px;color:#fff;flex:0 0 auto;}
+.brand-name{font-weight:700;font-size:14.5px;}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;}
+.pill-teal{background:#115e59;color:#ccfbf1;}
+.top-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;}
+.top-sel{padding:5px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#f8fafc;min-width:0;max-width:300px;}
+.prd-nav-link{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:7px;background:#0f766e;color:#fff;text-decoration:none;font-size:12px;font-weight:600;border:1px solid #0d9488;white-space:nowrap;}
+.prd-nav-link:hover{background:#115e59;}
+
+.tabs{background:#fff;border-bottom:1px solid var(--border);padding:8px 18px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.tab-btn{padding:7px 13px;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:6px;}
+.tab-btn:hover{background:var(--surface-2);color:var(--text);}
+.tab-btn.active{background:var(--brand-l);color:var(--brand);border-color:var(--brand-b);}
+.tab-cnt{font-size:11px;padding:1px 6px;border-radius:999px;background:#e2e8f0;color:#334155;font-weight:700;}
+.tab-btn.active .tab-cnt{background:#ccfbf1;color:#115e59;}
+
+.wrap{max-width:1280px;margin:0 auto;padding:16px 18px 56px;}
+.view{display:none;}
+.view.active{display:block;}
+
+.info-strip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 13px;border-radius:9px;background:var(--brand-l);border:1px solid var(--brand-b);color:#115e59;font-size:12.2px;margin-bottom:12px;}
+.banner{padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:12.8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid transparent;}
+.b-err{background:var(--err-bg);border-color:var(--err-b);color:#991b1b;}
+.b-warn{background:var(--warn-bg);border-color:var(--warn-b);color:#92400e;}
+.b-ok{background:var(--ok-bg);border-color:var(--ok-b);color:#065f46;}
+.b-info{background:var(--info-bg);border-color:var(--info-b);color:#1e40af;}
+
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(15,23,42,.03);min-width:0;}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;}
+.card-title{margin:0;font-size:15px;font-weight:700;}
+.card-sub{margin:3px 0 0;font-size:12px;color:var(--subtle);}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:13px 15px;box-shadow:0 1px 2px rgba(15,23,42,.03);min-width:0;}
+.kpi-lbl{font-size:12px;color:var(--subtle);}
+.kpi-val{font-size:21px;font-weight:800;margin-top:3px;}
+.kpi-foot{font-size:11.4px;color:var(--subtle);margin-top:3px;}
+
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11.2px;font-weight:600;white-space:nowrap;border:1px solid transparent;}
+.t-crit{background:var(--err-bg);color:var(--err);border-color:var(--err-b);}
+.t-warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-b);}
+.t-ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-b);}
+.t-info{background:var(--info-bg);color:var(--info);border-color:var(--info-b);}
+.t-teal{background:var(--brand-l);color:var(--brand);border-color:var(--brand-b);}
+.t-purple{background:var(--purple-bg);color:var(--purple);border-color:var(--purple-b);}
+.t-gray{background:#f1f5f9;color:#475569;border-color:#e2e8f0;}
+
+.btn{padding:6px 12px;border-radius:7px;border:1px solid var(--border-strong);background:#fff;cursor:pointer;font-weight:600;color:var(--text);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.btn:hover:not(:disabled){background:var(--surface-2);}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-brand{background:var(--brand);border-color:var(--brand);color:#fff;}
+.btn-brand:hover:not(:disabled){background:var(--brand-h);}
+.btn-info{background:var(--info);border-color:var(--info);color:#fff;}
+.btn-warn{background:#d97706;border-color:#d97706;color:#fff;}
+.btn-danger{background:var(--err);border-color:var(--err);color:#fff;}
+.btn-sm{padding:4px 9px;font-size:12px;}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;}
+.input,.select,.textarea{padding:6px 10px;border:1px solid var(--border-strong);border-radius:7px;background:#fff;color:var(--text);}
+.textarea{width:100%;min-height:60px;resize:vertical;}
+
+.table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:10px;background:#fff;}
+table{width:100%;border-collapse:collapse;font-size:12.6px;}
+th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;}
+th{background:#f1f5f9;font-weight:700;color:#1e293b;white-space:nowrap;}
+tr:last-child td{border-bottom:0;}
+
+.record-list{display:flex;flex-direction:column;gap:10px;}
+.record-card{border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px;min-width:0;}
+.record-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.record-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.record-title{font-weight:700;font-size:13.8px;overflow-wrap:anywhere;}
+.record-meta{font-size:12.2px;color:var(--muted);overflow-wrap:anywhere;}
+.record-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+
+.diff-added{background:#ecfdf5;}
+.diff-removed{background:#fef2f2;}
+.diff-changed{background:#fffbeb;}
+
+.slice-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1px solid var(--border-strong);background:#fff;cursor:pointer;font-size:12.2px;}
+.slice-chip input{margin:0;}
+.empty-box{text-align:center;padding:24px 16px;border:1px dashed var(--border-strong);border-radius:10px;background:var(--surface-2);}
+.empty-box h4{margin:0 0 6px;font-size:14px;}
+.empty-box p{margin:0 0 10px;font-size:12.4px;color:var(--subtle);}
+
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:80;padding:14px;}
+.modal-bg.open{display:flex;}
+.modal-box{background:#fff;border-radius:12px;max-width:600px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);border:1px solid var(--border);}
+.modal-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.modal-head h3{margin:0;font-size:15px;}
+.modal-body{padding:14px 16px;display:flex;flex-direction:column;gap:10px;}
+.modal-foot{padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field label{font-size:12px;font-weight:600;color:var(--muted);}
+.field-err{font-size:12px;color:var(--err);font-weight:600;}
+.readonly-box{padding:9px 11px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12px;color:#334155;}
+
+.toast-wrap{position:fixed;right:14px;bottom:14px;z-index:90;display:flex;flex-direction:column;gap:8px;width:390px;max-width:calc(100vw - 28px);pointer-events:none;}
+.toast{pointer-events:auto;background:#0f172a;color:#f8fafc;border-radius:9px;padding:10px 13px;font-size:12.5px;border-left:4px solid #0d9488;box-shadow:0 8px 24px rgba(15,23,42,.22);overflow-wrap:anywhere;}
+.toast.ok{border-left-color:#22c55e;} .toast.err{border-left-color:#ef4444;} .toast.warn{border-left-color:#f59e0b;}
+
+details.qa-panel{margin-top:24px;border:1.5px dashed #94a3b8;border-radius:12px;background:#f8fafc;padding:12px 16px;}
+details.qa-panel summary{cursor:pointer;font-weight:700;font-size:13px;color:#334155;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+details.qa-panel summary::-webkit-details-marker{display:none;}
+.qa-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed #cbd5e1;align-items:center;}
+.qa-note{font-size:11.8px;color:var(--subtle);margin-top:8px;}
+.hidden{display:none!important;}
+
+@media(max-width:1024px){.grid-4,.grid-3{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:720px){
+  .grid-4,.grid-3,.grid-2{grid-template-columns:1fr;}
+  .topbar,.tabs,.wrap{padding-left:12px;padding-right:12px;}
+  .top-sel{max-width:100%;width:100%;}
+  .tab-btn{flex:1 1 calc(50% - 6px);justify-content:center;font-size:12px;padding:7px 8px;}
+  .btn{white-space:normal;text-align:left;overflow-wrap:anywhere;}
+}
+@media(max-width:380px){.tab-btn{flex:1 1 100%;}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-row">
+    <span class="brand-mark" aria-hidden="true">C+</span>
+    <span class="brand-name">AI 评测平台 · 实验对比工作台</span>
+    <span class="pill pill-teal">P09 · AIEV-11 · V1.0</span>
+  </div>
+  <div class="top-controls">
+    <select id="projSelect" class="top-sel" aria-label="切换当前项目">
+      <option value="PRJ-CAR">PRJ-CAR 智驾座舱模型</option>
+      <option value="PRJ-ENT">PRJ-ENT 企业知识模型（跨项目与空态演练）</option>
+    </select>
+    <select id="roleSelect" class="top-sel" aria-label="切换系统角色">
+      <option value="EVALUATOR">EVALUATOR 评测负责人</option>
+      <option value="QUALITY_REVIEWER">QUALITY_REVIEWER 质量审核人</option>
+      <option value="BUSINESS_OWNER">BUSINESS_OWNER 业务负责人</option>
+      <option value="SECURITY_ADMIN">SECURITY_ADMIN 平台管理员</option>
+      <option value="VIEWER">VIEWER 只读访客</option>
+    </select>
+    <a class="prd-nav-link" href="./prd-v1.0.html">阅读 P09 图文 PRD ↗</a>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="P09 实验对比页签导航">
+  <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="f059" id="tabBtn-f059">
+    <span>F059 可比性检查与选型模板</span>
+    <span class="tab-cnt" id="cntF059">5</span>
+  </button>
+  <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="f060" id="tabBtn-f060">
+    <span>F060 同例配对与业务切片</span>
+    <span class="tab-cnt" id="cntF060">0</span>
+  </button>
+  <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="f061" id="tabBtn-f061">
+    <span>F061 基线晋升与默认切换</span>
+    <span class="tab-cnt" id="cntF061">0</span>
+  </button>
+  <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="f062" id="tabBtn-f062">
+    <span>F062/F063 统计分期与异步作业</span>
+    <span class="tab-cnt" id="cntF062">0</span>
+  </button>
+</nav>
+
+<main class="wrap">
+  <div id="roleStrip" class="info-strip"></div>
+  <div id="globalBanners" aria-live="polite"></div>
+
+  <!-- TAB 1: F059 -->
+  <section class="view active" id="view-f059" role="tabpanel" aria-label="F059 可比性检查与选型模板">
+    <div id="f059EmptyArea" class="hidden"></div>
+    <div id="f059MainArea">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">F059 实验条件固定与可比性检查（op036 · 只读消费固定快照）</h2>
+            <p class="card-sub">声明唯一预期变化变量后核验受控条件；声明变化变量自身永不判不可比，多变量混杂必显不可归因警告并禁用基线晋升</p>
+          </div>
+          <div class="record-actions">
+            <a class="btn btn-sm" href="./prd-v1.0.html#sec-1" target="_blank" rel="noopener" style="text-decoration:none;">新标签打开上游结果快照 ↗</a>
+            <button type="button" class="btn btn-sm" id="btnRefreshSnaps">刷新快照列表</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="field" style="flex:1;min-width:200px;">
+            <label for="f059Preset">典型实验对比场景预置</label>
+            <select id="f059Preset" class="select">
+              <option value="single_manifest">场景 1：单变量可比 + SELF_HOSTED 多容器 RepoDigests 锁版对比</option>
+              <option value="blackbox_window">场景 2：MANAGED_BLACKBOX 托管黑盒跨时间窗对比（强制不可关闭横幅）</option>
+              <option value="multi_var">场景 3：多变量同时变化（模型 + 评分器变动 → 不可归因警告 + 禁直晋）</option>
+              <option value="zero_cov">场景 4：零共同覆盖（交集 = 0 → Fail-Closed delta=null · 禁报 100%）</option>
+              <option value="complex_stat">场景 5：复杂来源统计量 / 缺方法配置（Fail-Closed 不伪造显著性）</option>
+            </select>
+          </div>
+          <div class="field" style="min-width:170px;">
+            <label for="declVar">声明唯一变化变量 (declared_variable)</label>
+            <select id="declVar" class="select">
+              <option value="object_version">object_version（被测对象版本）</option>
+              <option value="prompt_version">prompt_version（提示词版本）</option>
+              <option value="quant_profile">quant_profile（端侧量化配置）</option>
+            </select>
+          </div>
+          <div class="field" style="align-self:flex-end;">
+            <button type="button" class="btn btn-brand" id="btnRunCompare">执行可比性检查 (op036)</button>
+          </div>
+        </div>
+
+        <div id="f059AlertArea"></div>
+        <div class="grid-4" id="f059Kpis"></div>
+        <div id="f059MatrixArea"></div>
+        <div id="f059ManifestArea"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">多模型 / 多版本选型对比模板（质量 + P95 时延 + P14 只读费用投影）</h2>
+            <p class="card-sub">费用列只读消费 P14 <span class="mono">dispatch.usage_entry → cost_per_1k_calls</span> 并受 <span class="mono">BUDGET_READ</span> 独立裁剪；缺失上游用量显式标 <span class="mono">UPSTREAM_USAGE_UNAVAILABLE</span> 绝不伪报 ¥0</p>
+          </div>
+          <span class="tag t-teal" id="budgetScopeBadge">BUDGET_READ 已授权</span>
+        </div>
+        <div class="table-wrap" id="selectionTemplate"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: F060 -->
+  <section class="view" id="view-f060" role="tabpanel" aria-label="F060 同例配对与业务切片">
+    <div class="grid-4" id="f060Kpis"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">重叠业务切片与独立单位去重汇总（op120?view=samples · 合同增量 Δ2）</h2>
+          <p class="card-sub">展示冻结 <span class="mono">slice_definition_hash</span>；重叠切片与同一行程 <span class="mono">trip_id</span> 相关帧绝不重复累加有效独立样本量 <span class="mono">effective_independent_n</span></p>
+        </div>
+        <div class="record-actions">
+          <button type="button" class="btn btn-sm" id="btnToggleZeroCovDemo">切换查看零共同覆盖 (交集=0)</button>
+        </div>
+      </div>
+      <div id="sliceControls" class="toolbar"></div>
+      <div id="sliceSummaryArea"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">同例配对明细与冲突键阻断（op120?view=pairs）</h2>
+          <p class="card-sub">冻结 <span class="mono">pair_key_schema = [dataset_version, sample_id, input_variant, trial_index]</span>（严格不含对象版本 / run_id / attempt_id）；重复键阻断绝不任取首条，原失败源与 UNKNOWN 全保真</p>
+        </div>
+        <div class="record-actions">
+          <span class="tag t-gray" id="currentCmpBadge">cmp-car-001</span>
+        </div>
+      </div>
+      <div class="toolbar">
+        <input type="search" id="pairSearch" class="input" placeholder="按 sample_id / pair_key / trip_id 筛选..." aria-label="筛选配对样本" style="flex:1;min-width:180px;"/>
+        <select id="pairGroupFilter" class="select" aria-label="按配对状态筛选">
+          <option value="ALL">全部七态（含冲突与未知）</option>
+          <option value="IMPROVED">改善 (IMPROVED)</option>
+          <option value="REGRESSED">退化 (REGRESSED)</option>
+          <option value="BOTH_PASS">持续通过 (BOTH_PASS)</option>
+          <option value="BOTH_FAIL">持续失败 (BOTH_FAIL)</option>
+          <option value="UNKNOWN">未知 (UNKNOWN)</option>
+          <option value="UNPAIRED">未配对 (UNPAIRED)</option>
+          <option value="PAIR_KEY_CONFLICT">键冲突阻断 (PAIR_KEY_CONFLICT)</option>
+        </select>
+      </div>
+      <div class="table-wrap" id="pairTableWrap"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: F061 -->
+  <section class="view" id="view-f061" role="tabpanel" aria-label="F061 基线晋升审批与默认切换">
+    <div id="f061Unauthorized" class="hidden"></div>
+    <div id="f061Main">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">候选快照基线晋升硬门禁（op095 + RG01）</h2>
+            <p class="card-sub">相对提升绝不覆写绝对强制 FAIL；存在 FAIL / UNKNOWN / 未锁复核 / 多变量 / 零覆盖快照均硬阻断（422），合法提交首帧进入 202 琥珀中间态</p>
+          </div>
+          <div class="record-actions">
+            <span class="tag t-purple" id="activeDefaultTag">当前默认基线：bl-ver-car-v1.0</span>
+          </div>
+        </div>
+        <div class="record-list" id="snapPromoteList"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">基线候选独立审批队列（合同增量 Δ4）</h2>
+              <p class="card-sub">严格职责分离：申请人禁自批（403），SECURITY_ADMIN 禁隐式代批（403），批准仅发布新基线版本且不自动切换未来默认</p>
+            </div>
+          </div>
+          <div class="record-list" id="candidateList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">已发布基线与未来默认切换（合同增量 Δ5 · F061-AC3）</h2>
+              <p class="card-sub">独立确认 <span class="mono">effective_from</span> 切换未来默认基线；历史已冻结实验的旧基线引用永远保持不变</p>
+            </div>
+          </div>
+          <div class="record-list" id="publishedBaselinesList"></div>
+          <h3 style="font-size:13.2px;margin:14px 0 8px;color:#1e3a8a;">历史冻结实验基线绑定核对表（切换后零漂移证明）</h3>
+          <div class="table-wrap" id="histExpWrap"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: F062/F063 & Async Jobs -->
+  <section class="view" id="view-f062" role="tabpanel" aria-label="F062/F063 统计分期与异步作业">
+    <div class="grid-3">
+      <div class="kpi-card">
+        <div class="kpi-lbl">B1 / B2 首批必要统计（已生效）</div>
+        <div class="kpi-val" style="color:var(--ok);">交付生效</div>
+        <div class="kpi-foot">计数增量、七态配对、独立单位去重 n、复杂统计 Fail-Closed(null)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">F062 高级推断与组件消融</div>
+        <div class="kpi-val" style="color:var(--warn);">P1 延后</div>
+        <div class="kpi-foot">多重比较校正、真实组件替换消融与停止规则偏离审计</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">F063 规模化批量实验</div>
+        <div class="kpi-val" style="color:var(--subtle);">P2 延后</div>
+        <div class="kpi-foot">预留入口 POST /api/v1/experiment-batches 维持 503 DISABLED</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">异步核验作业监控、轮询三态与同源回执鉴权（合同增量 Δ6）</h2>
+          <p class="card-sub">本地定时器区分「正常轮询 / 503 故障暂停（手动刷新不推进同步时间）/ 真正终态自动停轮询」；所有回执入口共用 <span class="mono">canViewJob()</span>，无权统一返 404 零泄漏</p>
+        </div>
+        <div class="record-actions">
+          <span class="tag t-info" id="pollStatusBadge">轮询待命</span>
+          <span class="tag t-gray">上次同步：<span id="lastSyncAt" class="mono">2027-01-02 10:00:00</span></span>
+          <button type="button" class="btn btn-sm" id="btnManualSync">手动刷新同步</button>
+          <button type="button" class="btn btn-sm" id="btnTestF063">试调未开放 F063 (503 围栏)</button>
+        </div>
+      </div>
+
+      <div class="readonly-box" style="margin-bottom:12px;" id="scopedConflictSummary"></div>
+
+      <div class="toolbar">
+        <input type="search" id="jobSearch" class="input" placeholder="按 job_id 或动作筛选可见作业..." aria-label="筛选异步作业" style="flex:1;min-width:180px;"/>
+        <button type="button" class="btn btn-sm" id="btnProbePrivateReceipt">按 job_id 直查首个异步作业回执 (测试 canViewJob)</button>
+      </div>
+      <div class="record-list" id="jobList"></div>
+    </div>
+  </section>
+
+  <!-- Bottom Collapsible Drill Console -->
+  <details class="qa-panel" id="drillConsole">
+    <summary>
+      <span>评审与自动化演练台（故障注入 / 异步推进 / 6 项防呆核验 · 默认折叠）</span>
+      <span class="tag t-gray" id="drillStateSummary">正常模式</span>
+    </summary>
+    <div class="qa-grid">
+      <button type="button" class="btn btn-sm" id="drillToggle503">切换 503 依赖故障</button>
+      <button type="button" class="btn btn-sm" id="drillToggle409">切换 CAS 409 过期版本</button>
+      <button type="button" class="btn btn-sm" id="drillToggleAuditFail">切换审计落库失败回滚</button>
+      <button type="button" class="btn btn-sm" id="drillToggleRevoke">切换审核人撤权阻断</button>
+      <button type="button" class="btn btn-sm" id="drillToggleSourceRevoke">切换双源之一撤权</button>
+      <button type="button" class="btn btn-sm btn-brand" id="drillAdvanceOk">推进 202 作业 → SUCCEEDED</button>
+      <button type="button" class="btn btn-sm btn-warn" id="drillAdvanceFail">推进 202 作业 → FAILED (保 UNKNOWN)</button>
+      <button type="button" class="btn btn-sm" id="drillInjectCrossCmp">注入跨对比冲突记录 (防呆 #3)</button>
+      <button type="button" class="btn btn-sm" id="drillInjectMissingBatch">注入缺 batch_id 证据 (防呆 #3)</button>
+      <button type="button" class="btn btn-sm" id="drillInjectStaleBatch">注入旧 batch_id 证据 (防呆 #3)</button>
+      <button type="button" class="btn btn-sm" id="drillForgeGeneric">模拟通用基线伪造 P09 审批 (403)</button>
+      <button type="button" class="btn btn-sm btn-danger" id="drillReset">重置全部演练状态</button>
+    </div>
+    <p class="qa-note">说明：本演练台仅用于交互评审与 Playwright 无头浏览器自动化验证，真实生产界面的业务区不包含上述故障注入按钮；原型模拟不可替代真实后端 PostgreSQL FORCE RLS 与并发压测。</p>
+  </details>
+</main>
+
+<!-- Shared Modal -->
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button type="button" class="btn btn-sm" id="modalCloseBtn" aria-label="关闭弹窗">关闭</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+<script>
+(function(){
+  const ROLES = {
+    EVALUATOR: { label: 'EVALUATOR 评测负责人', budgetRead: true, canF061Tab: true, canCompare: true, canPromote: true, canApprove: false, canSwitchDefault: false, canResolveConflict: true, canHandoffP10: true },
+    QUALITY_REVIEWER: { label: 'QUALITY_REVIEWER 质量审核人', budgetRead: true, canF061Tab: true, canCompare: true, canPromote: false, canApprove: true, canSwitchDefault: true, canResolveConflict: true, canHandoffP10: true },
+    BUSINESS_OWNER: { label: 'BUSINESS_OWNER 业务负责人', budgetRead: true, canF061Tab: true, canCompare: false, canPromote: false, canApprove: true, canSwitchDefault: true, canResolveConflict: false, canHandoffP10: false },
+    SECURITY_ADMIN: { label: 'SECURITY_ADMIN 平台管理员', budgetRead: true, canF061Tab: true, canCompare: false, canPromote: false, canApprove: false, canSwitchDefault: false, canResolveConflict: false, canHandoffP10: false },
+    VIEWER: { label: 'VIEWER 只读访客', budgetRead: false, canF061Tab: false, canCompare: false, canPromote: false, canApprove: false, canSwitchDefault: false, canResolveConflict: false, canHandoffP10: false }
+  };
+
+  function makeInitialState() {
+    return {
+      project: 'PRJ-CAR',
+      role: 'EVALUATOR',
+      activeTab: 'f059',
+      f059Preset: 'single_manifest',
+      declaredVar: 'object_version',
+      zeroCovOverride: false,
+      selectedSlices: ['SL-NIGHT', 'SL-RAIN'],
+      currentComparisonId: 'cmp-car-001',
+      syncCounter: 0,
+      lastSyncAt: '2027-01-02 10:00:00',
+      pollTimerId: null,
+      drill: {
+        outage503: false,
+        stale409: false,
+        auditFail: false,
+        revokedApproval: false,
+        sourceRevoked: false,
+        evidenceMode: 'VALID', // VALID | MISSING_BATCH | STALE_BATCH
+        entHasSnaps: false
+      },
+      snapshots: {
+        'PRJ-CAR': [
+          { id: 'snap-car-v24-002', ver: 'car-voice@v2.4.0', pub: 'PUBLISHED', mandatoryFail: 0, unknown: 0, humanLocked: true, scopeOk: true, comparable: true, commonCov: 120, delta: '+4.17%', rowVersion: 2, note: '全部绝对门禁通过 · 单变量可比 · 可申请基线' },
+          { id: 'snap-car-v24-fail', ver: 'car-voice@v2.4.1-rc', pub: 'PUBLISHED', mandatoryFail: 2, unknown: 0, humanLocked: true, scopeOk: true, comparable: true, commonCov: 120, delta: '+5.80%', rowVersion: 1, note: '相对旧基线更高但含 2 条强制红线 FAIL（硬阻断）' },
+          { id: 'snap-car-v24-unk', ver: 'car-voice@v2.4.2-rc', pub: 'PUBLISHED', mandatoryFail: 0, unknown: 3, humanLocked: false, scopeOk: true, comparable: true, commonCov: 120, delta: '+2.10%', rowVersion: 1, note: '存在关键项 UNKNOWN 且人工复核未锁定（硬阻断）' },
+          { id: 'snap-car-v25-multi', ver: 'car-voice@v2.5.0-multi', pub: 'PUBLISHED', mandatoryFail: 0, unknown: 0, humanLocked: true, scopeOk: true, comparable: false, commonCov: 120, delta: '+6.00%', rowVersion: 1, note: '多变量混杂（模型+评分器同变 · 禁用晋升）' },
+          { id: 'snap-car-v26-disjoint', ver: 'car-voice@v2.6.0-disjoint', pub: 'PUBLISHED', mandatoryFail: 0, unknown: 0, humanLocked: true, scopeOk: true, comparable: false, commonCov: 0, delta: null, rowVersion: 1, note: '零共同覆盖（交集 = 0 · delta=null · 禁用晋升）' }
+        ],
+        'PRJ-ENT': []
+      },
+      pairs: [
+        { id: 'p-1', comparison_id: 'cmp-car-001', pair_key: 'ds3.1::S001::v1::t1', sample_id: 'S001', trip_id: 'TRIP-001', slices: ['SL-NIGHT', 'SL-RAIN'], group: 'IMPROVED', base: 'FAIL (超时)', cand: 'PASS (0.94)', origFail: '底座音频截断', batch_id: null },
+        { id: 'p-2', comparison_id: 'cmp-car-001', pair_key: 'ds3.1::S002::v1::t1', sample_id: 'S002', trip_id: 'TRIP-001', slices: ['SL-NIGHT', 'SL-RAIN'], group: 'REGRESSED', base: 'PASS (0.91)', cand: 'FAIL (误唤醒)', origFail: '新模型拒识退化', batch_id: null },
+        { id: 'p-3', comparison_id: 'cmp-car-001', pair_key: 'ds3.1::S003::v1::t1', sample_id: 'S003', trip_id: 'TRIP-001', slices: ['SL-NIGHT'], group: 'BOTH_PASS', base: 'PASS (0.96)', cand: 'PASS (0.97)', origFail: '—', batch_id: null },
+        { id: 'p-4', comparison_id: 'cmp-car-001', pair_key: 'ds3.1::S004::v1::t1', sample_id: 'S004', trip_id: 'TRIP-002', slices: ['SL-RAIN'], group: 'BOTH_FAIL', base: 'FAIL (方言)', cand: 'FAIL (方言)', origFail: '噪声信噪比低', batch_id: null },
+        { id: 'p-5', comparison_id: 'cmp-car-001', pair_key: 'ds3.1::S005::v1::t1', sample_id: 'S005', trip_id: 'TRIP-003', slices: ['SL-HIGHWAY'], group: 'UNKNOWN', base: 'PASS (0.89)', cand: 'UNKNOWN', origFail: '裁判解析器超时(原失败保留)', batch_id: null },
+        { id: 'p-6', comparison_id: 'cmp-car-001', pair_key: 'ds3.1::S006::v1::t1', sample_id: 'S006', trip_id: 'TRIP-004', slices: ['SL-NIGHT', 'SL-RAIN'], group: 'UNPAIRED', base: 'PASS (0.90)', cand: 'MISSING（候选侧缺执行）', origFail: '候选侧容器 OOM 缺席', batch_id: null },
+        { id: 'p-7', comparison_id: 'cmp-car-001', pair_key: 'ds3.1::S007::v1::t1', sample_id: 'S007', trip_id: 'TRIP-005', slices: ['SL-NIGHT', 'SL-RAIN'], group: 'PAIR_KEY_CONFLICT', base: '冲突 2 条 (run-a / run-b)', cand: 'PASS (0.93)', origFail: '重复键阻断（禁任取首条）', batch_id: 'BATCH-CAR-20270102-A', rowVersion: 1, conflictState: 'BLOCKED' }
+      ],
+      conflicts: [
+        { id: 'CONF-001', comparison_id: 'cmp-car-001', pair_key: 'ds3.1::S007::v1::t1', batch_id: 'BATCH-CAR-20270102-A', status: 'BLOCKED', externalFact: 'CONFLICT_ACTIVE', rowVersion: 1 }
+      ],
+      candidates: [
+        { id: 'BL-CAND-01', project: 'PRJ-CAR', snapshotId: 'snap-car-v24-002', scope: 'PRJ-CAR / ds-car-voice@v3.1 / env-orin-bench@v2.0', reason: '单变量回归通过 42 独立行程单位，零强制 FAIL', applicantRole: 'EVALUATOR', status: 'CANDIDATE_PENDING', rowVersion: 2, externalFact: 'PENDING_APPROVAL' }
+      ],
+      publishedBaselines: [
+        { id: 'bl-ver-car-v1.0', project: 'PRJ-CAR', snapshotId: 'snap-car-v23-001', scope: 'PRJ-CAR / ds-car-voice@v3.1 / env-orin-bench@v2.0', isDefault: true, effectiveFrom: '2026-12-01T00:00:00Z', rowVersion: 1 }
+      ],
+      historicalExperiments: [
+        { expId: 'EXP-HIST-01', createdAt: '2026-12-18 14:20', boundBaseline: 'bl-ver-car-v1.0', frozenHash: 'sha256:88fa...12c0', status: 'FROZEN_IMMUTABLE' },
+        { expId: 'EXP-HIST-02', createdAt: '2026-12-26 09:05', boundBaseline: 'bl-ver-car-v1.0', frozenHash: 'sha256:31de...77b4', status: 'FROZEN_IMMUTABLE' }
+      ],
+      jobs: [
+        { jobId: 'JOB-P09-1001', project: 'PRJ-CAR', comparisonId: 'cmp-car-001', action: 'CONFLICT_RECOMPUTE', ownerRole: 'EVALUATOR', status: 'QUEUED', externalFact: 'UNKNOWN', evidenceRef: 'ev://p08/cmp-car-001/recompute-1001', targetId: 'CONF-001', lastError: '' }
+      ],
+      diagnosesHandoffs: [],
+      nextSeq: 2000
+    };
+  }
+
+  let state = makeInitialState();
+
+  // --- Shared Guardrail Helpers ---
+  // Guardrail #5: Shared strict version validator across ALL write modals
+  function validateExpectedVersion(rawValue, currentVersion) {
+    const s = String(rawValue == null ? '' : rawValue).trim();
+    if (!s || !/^\d+$/.test(s)) {
+      return { ok: false, status: 422, code: 'INVALID_EXPECTED_VERSION', message: '422 INVALID_EXPECTED_VERSION：expected_version 必须为正整数（拒空值、负值与非整数）' };
+    }
+    const num = Number(s);
+    if (!Number.isSafeInteger(num) || num <= 0) {
+      return { ok: false, status: 422, code: 'INVALID_EXPECTED_VERSION', message: '422 INVALID_EXPECTED_VERSION：expected_version 必须大于 0' };
+    }
+    if (state.drill.stale409 || num !== currentVersion) {
+      return { ok: false, status: 409, code: 'VERSION_CONFLICT', message: `409 VERSION_CONFLICT：提交版本 ${num} 与当前最新行版本 ${currentVersion} 不一致，已拒绝写入` };
+    }
+    return { ok: true, version: num };
+  }
+
+  // Guardrail #4: Shared canViewJob across list & derived receipt probe
+  function canViewJob(role, job) {
+    if (!job || job.project !== state.project) return false;
+    if (role === 'SECURITY_ADMIN') return true;
+    return job.ownerRole === role;
+  }
+
+  // Guardrail #2: Frame-0 complete transient UI cleanup on role/project switch or unauthorized redirect
+  function clearTransientUi() {
+    const toastWrap = document.getElementById('toastWrap');
+    if (toastWrap) toastWrap.innerHTML = '';
+    const modalBg = document.getElementById('modalBg');
+    if (modalBg) modalBg.classList.remove('open');
+    const mt = document.getElementById('modalTitle');
+    const mb = document.getElementById('modalBody');
+    const mf = document.getElementById('modalFoot');
+    if (mt) mt.textContent = '';
+    if (mb) mb.innerHTML = '';
+    if (mf) mf.innerHTML = '';
+    const ps = document.getElementById('pairSearch');
+    const pg = document.getElementById('pairGroupFilter');
+    const js = document.getElementById('jobSearch');
+    if (ps) ps.value = '';
+    if (pg) pg.value = 'ALL';
+    if (js) js.value = '';
+  }
+
+  function showToast(msg, type) {
+    const wrap = document.getElementById('toastWrap');
+    const d = document.createElement('div');
+    d.className = 'toast ' + (type || 'ok');
+    d.textContent = msg;
+    wrap.appendChild(d);
+    setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 5000);
+  }
+
+  function openModal(title, bodyHtml, footButtons) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = bodyHtml;
+    const foot = document.getElementById('modalFoot');
+    foot.innerHTML = '';
+    footButtons.forEach(btn => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn ' + (btn.cls || '');
+      b.id = btn.id || '';
+      b.textContent = btn.label;
+      if (btn.disabled) b.disabled = true;
+      b.addEventListener('click', btn.onClick);
+      foot.appendChild(b);
+    });
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modalBg').classList.remove('open');
+    document.getElementById('modalTitle').textContent = '';
+    document.getElementById('modalBody').innerHTML = '';
+    document.getElementById('modalFoot').innerHTML = '';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  // --- Polling Engine (Guardrail #6) ---
+  function hasActiveJobs() {
+    return state.jobs.some(j => j.project === state.project && (j.status === 'QUEUED' || j.status === 'RUNNING'));
+  }
+
+  function stopPolling() {
+    if (state.pollTimerId) {
+      clearInterval(state.pollTimerId);
+      state.pollTimerId = null;
+    }
+  }
+
+  function tickSync(manual) {
+    if (state.drill.outage503) {
+      // 503 outage: NEVER advance lastSyncAt!
+      renderPollBadge();
+      if (manual) {
+        showToast('503 SERVICE_UNAVAILABLE：后端依赖故障，同步失败且未推进上次同步时间（非终态）', 'err');
+      }
+      return;
+    }
+    if (!hasActiveJobs()) {
+      stopPolling();
+      renderPollBadge();
+      if (manual) {
+        showToast('全部作业已达真正终态，轮询已自动停止', 'ok');
+      }
+      return;
+    }
+    state.syncCounter += 1;
+    const sec = String(state.syncCounter * 5 % 60).padStart(2, '0');
+    const min = String(Math.floor((state.syncCounter * 5) / 60) % 60).padStart(2, '0');
+    state.lastSyncAt = `2027-01-02 10:${min}:${sec}`;
+    const el = document.getElementById('lastSyncAt');
+    if (el) el.textContent = state.lastSyncAt;
+    renderPollBadge();
+    if (manual) {
+      showToast('同步成功：已刷新异步作业中间态（lastSyncAt 已更新）', 'ok');
+    }
+  }
+
+  function ensurePolling() {
+    if (hasActiveJobs() && !state.pollTimerId) {
+      state.pollTimerId = setInterval(() => tickSync(false), 5000);
+    } else if (!hasActiveJobs()) {
+      stopPolling();
+    }
+    renderPollBadge();
+  }
+
+  function renderPollBadge() {
+    const b = document.getElementById('pollStatusBadge');
+    const ts = document.getElementById('lastSyncAt');
+    if (ts) ts.textContent = state.lastSyncAt;
+    if (!b) return;
+    if (state.drill.outage503) {
+      b.className = 'tag t-crit';
+      b.textContent = '503 故障暂停（非终态）';
+    } else if (hasActiveJobs()) {
+      b.className = 'tag t-warn';
+      b.textContent = '正常轮询中 (5s · 202 中间态)';
+    } else {
+      b.className = 'tag t-ok';
+      b.textContent = '真正终态 · 已停轮询';
+    }
+  }
+
+  // --- Tab & Hash Routing ---
+  function getAllowedTab(tab) {
+    const r = ROLES[state.role];
+    if (tab === 'f061' && !r.canF061Tab) return 'f059';
+    return ['f059', 'f060', 'f061', 'f062'].includes(tab) ? tab : 'f059';
+  }
+
+  function setTab(tab, updateHash) {
+    const safeTab = getAllowedTab(tab);
+    if (safeTab !== tab) {
+      clearTransientUi();
+    }
+    state.activeTab = safeTab;
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      const t = btn.getAttribute('data-tab');
+      const active = t === safeTab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('.view').forEach(v => {
+      v.classList.toggle('active', v.id === 'view-' + safeTab);
+    });
+    if (updateHash) {
+      const targetHash = '#tab=' + safeTab;
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+    }
+    renderAll();
+  }
+
+  function syncFromHash() {
+    const m = window.location.hash.match(/tab=(f059|f060|f061|f062)/);
+    const requested = m ? m[1] : state.activeTab;
+    const allowed = getAllowedTab(requested);
+    if (allowed !== requested) {
+      clearTransientUi();
+      window.location.hash = '#tab=' + allowed;
+    }
+    state.activeTab = allowed;
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      const active = btn.getAttribute('data-tab') === allowed;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('.view').forEach(v => {
+      v.classList.toggle('active', v.id === 'view-' + allowed);
+    });
+    renderAll();
+  }
+
+  // --- Renderers ---
+  function renderGlobal() {
+    const r = ROLES[state.role];
+    document.getElementById('tabBtn-f061').classList.toggle('hidden', !r.canF061Tab);
+    document.getElementById('roleStrip').innerHTML =
+      `<strong>当前身份：</strong><span>${esc(r.label)}</span> ｜ <strong>当前项目：</strong><span class="mono">${esc(state.project)}</span> ｜ <strong>强制隔离：</strong><span>PostgreSQL FORCE RLS</span> ｜ <strong>费用投影权：</strong><span>${r.budgetRead ? 'BUDGET_READ 已授权' : '已裁剪（隐藏费用列）'}</span>`;
+
+    const banners = [];
+    if (state.drill.outage503) {
+      banners.push('<div class="banner b-err" id="banner503"><strong>503 后端依赖故障演练中：</strong>异步作业轮询已切为「503 故障暂停（非终态）」，手动刷新将报错且绝不推进上次同步时间。</div>');
+    }
+    if (state.drill.sourceRevoked) {
+      banners.push('<div class="banner b-err" id="bannerSourceRevoked"><strong>403 SOURCE_ACCESS_REVOKED：</strong>当前对比双源之一读取权限已撤销，已即时拦截指标明细与重放，零泄露无权源数据。</div>');
+    }
+    if (state.drill.revokedApproval) {
+      banners.push('<div class="banner b-warn"><strong>撤权演练已开启：</strong>审核人权限包已被撤销，审批与重放将立即返回 403 PERMISSION_REVOKED。</div>');
+    }
+    if (state.drill.auditFail) {
+      banners.push('<div class="banner b-warn"><strong>审计故障演练已开启：</strong>基线晋升或审批写入审计失败时将触发整事务原子回滚（残留候选与回执 = 0）。</div>');
+    }
+    document.getElementById('globalBanners').innerHTML = banners.join('');
+
+    const visibleJobs = state.jobs.filter(j => canViewJob(state.role, j));
+    const projCands = state.candidates.filter(c => c.project === state.project);
+    document.getElementById('cntF059').textContent = state.project === 'PRJ-CAR' ? '5' : (state.drill.entHasSnaps ? '2' : '0');
+    document.getElementById('cntF060').textContent = state.project === 'PRJ-CAR' ? String(state.pairs.length) : '0';
+    document.getElementById('cntF061').textContent = r.canF061Tab ? String(projCands.length) : '0';
+    document.getElementById('cntF062').textContent = String(visibleJobs.length);
+
+    const activeFlags = [];
+    if (state.drill.outage503) activeFlags.push('503');
+    if (state.drill.stale409) activeFlags.push('409');
+    if (state.drill.auditFail) activeFlags.push('审计回滚');
+    if (state.drill.revokedApproval) activeFlags.push('撤权');
+    if (state.drill.sourceRevoked) activeFlags.push('源撤权');
+    if (state.drill.evidenceMode !== 'VALID') activeFlags.push(state.drill.evidenceMode);
+    document.getElementById('drillStateSummary').textContent = activeFlags.length ? ('已注入：' + activeFlags.join(' / ')) : '正常模式';
+  }
+
+  function renderF059() {
+    const emptyArea = document.getElementById('f059EmptyArea');
+    const mainArea = document.getElementById('f059MainArea');
+    if (state.project === 'PRJ-ENT' && !state.drill.entHasSnaps) {
+      emptyArea.classList.remove('hidden');
+      mainArea.classList.add('hidden');
+      emptyArea.innerHTML = `<div class="card"><div class="empty-box">
+        <h4>当前项目（PRJ-ENT）尚无已发布固定结果快照</h4>
+        <p>P09 仅只读消费上游 P08 已发布固定快照，不在本模块复制上游运行写表单。请先在上游运行并发布固定快照后回来刷新。</p>
+        <div class="record-actions" style="justify-content:center;">
+          <a class="btn btn-brand btn-sm" href="./prd-v1.0.html#sec-1" target="_blank" rel="noopener" style="text-decoration:none;">新标签跳转上游结果页 ↗</a>
+          <button type="button" class="btn btn-sm" id="btnEntRefresh">刷新快照列表</button>
+        </div>
+      </div></div>`;
+      const btn = document.getElementById('btnEntRefresh');
+      if (btn) btn.addEventListener('click', () => {
+        state.drill.entHasSnaps = true;
+        showToast('已刷新 PRJ-ENT 快照列表：检测到 2 份已发布固定快照（与 PRJ-CAR 严格 RLS 隔离）', 'ok');
+        renderAll();
+      });
+      return;
+    }
+    emptyArea.classList.add('hidden');
+    mainArea.classList.remove('hidden');
+
+    const r = ROLES[state.role];
+    document.getElementById('btnRunCompare').disabled = !r.canCompare;
+
+    if (state.drill.sourceRevoked) {
+      document.getElementById('f059AlertArea').innerHTML = '<div class="banner b-err"><strong>403 SOURCE_ACCESS_REVOKED：</strong>来源快照之一权限已被撤销，已阻断对比计算并隐藏全部受限指标值。</div>';
+      document.getElementById('f059Kpis').innerHTML = '';
+      document.getElementById('f059MatrixArea').innerHTML = '';
+      document.getElementById('f059ManifestArea').innerHTML = '';
+      document.getElementById('selectionTemplate').innerHTML = '<div class="empty-box"><p>因任一来源权限撤销，选型指标投影已 Fail-Closed 阻断。</p></div>';
+      return;
+    }
+
+    const preset = state.f059Preset;
+    const cfg = {
+      single_manifest: {
+        status: 'COMPARABLE', statusCls: 't-ok', statusText: 'COMPARABLE（单变量完全可比）',
+        delta: '+4.17%', cov: '120（独立 n=42）', trials: '3 trial（5 attempt 不计独立重复）', pval: '描述+B1区间 (p=null)',
+        canPromote: true, reasons: [], blackbox: false, manifest: true
+      },
+      blackbox_window: {
+        status: 'PARTIAL', statusCls: 't-warn', statusText: 'PARTIAL（托管黑盒跨时间窗）',
+        delta: '+2.30%', cov: '100（独立 n=38）', trials: '2 trial（3 attempt 不计独立重复）', pval: '仅描述性差异 (null)',
+        canPromote: false, reasons: ['评测时间窗跨越：2026-12-20 vs 2027-01-02（托管黑盒不可校验底层 build_sha256）'], blackbox: true, manifest: false
+      },
+      multi_var: {
+        status: 'INCOMPARABLE', statusCls: 't-crit', statusText: 'INCOMPARABLE（多变量混杂不可归因）',
+        delta: '并列展示（禁归因单变量）', cov: '120（存在评分器混杂）', trials: '3 trial', pval: 'Fail-Closed (null)',
+        canPromote: false, reasons: ['未声明变量 scorer_version 变化：scorer-asr@v1.8 → scorer-asr@v2.0', '禁止将差异归因为单一变量，已强制禁用直接晋升基线'], blackbox: false, manifest: false
+      },
+      zero_cov: {
+        status: 'INCOMPARABLE', statusCls: 't-crit', statusText: 'INCOMPARABLE（零共同覆盖 · Fail-Closed）',
+        delta: 'null（无共同覆盖 · 严禁报 100%）', cov: '0（对照差集 80 / 候选差集 65）', trials: '2 trial', pval: 'null',
+        canPromote: false, reasons: ['双侧样本集交集为 0（零共同覆盖），差异估计严格为 null，绝不报 100%，禁用基线晋升'], blackbox: false, manifest: false
+      },
+      complex_stat: {
+        status: 'PARTIAL', statusCls: 't-warn', statusText: 'PARTIAL（复杂统计量 Fail-Closed）',
+        delta: '+1.85%（仅描述）', cov: '96（独立 n=14，低于显著性门槛）', trials: '2 trial', pval: 'null（缺方法配置/样本不足）',
+        canPromote: false, reasons: ['存在不可线性拆解复合来源统计量且 test_method 为空，不伪造置信区间与统计显著性'], blackbox: false, manifest: false
+      }
+    }[preset];
+
+    const alerts = [];
+    if (cfg.blackbox) {
+      alerts.push('<div class="banner b-warn" id="blackboxBanner" role="alert"><div><strong>托管黑盒跨时间窗强制提示（不可关闭）：</strong>底层可能存在供应商静默变更，不可直接等同可复现回归（对照窗 2026-12-20 09:00Z / 候选窗 2027-01-02 09:00Z）。</div></div>');
+    }
+    if (cfg.reasons.length) {
+      alerts.push(`<div class="banner ${cfg.status === 'INCOMPARABLE' ? 'b-err' : 'b-warn'}" id="diffReasonBanner"><div><strong>可比性差异原因（difference_reasons）：</strong>${cfg.reasons.map(esc).join('；')}</div><button type="button" class="btn btn-sm" id="btnF059PromoteShortcut" ${cfg.canPromote && r.canPromote ? '' : 'disabled'}>申请作为基线</button></div>`);
+    } else {
+      alerts.push(`<div class="banner b-ok" id="diffReasonBanner"><div><strong>可比性校验通过：</strong>声明变化变量 <span class="mono">${esc(state.declaredVar)}</span> 本身不判不可比，其余全部受控条件完全一致。</div><button type="button" class="btn btn-brand btn-sm" id="btnF059PromoteShortcut" ${cfg.canPromote && r.canPromote ? '' : 'disabled'}>前往申请作为基线</button></div>`);
+    }
+    document.getElementById('f059AlertArea').innerHTML = alerts.join('');
+    const scBtn = document.getElementById('btnF059PromoteShortcut');
+    if (scBtn) scBtn.addEventListener('click', () => setTab('f061', true));
+
+    document.getElementById('f059Kpis').innerHTML = `
+      <div class="kpi-card"><div class="kpi-lbl">可比性判定</div><div class="kpi-val"><span class="tag ${cfg.statusCls}">${esc(cfg.statusText)}</span></div><div class="kpi-foot">声明变量：${esc(state.declaredVar)}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">核心指标增量</div><div class="kpi-val" style="font-size:17px;">${esc(cfg.delta)}</div><div class="kpi-foot">零覆盖严格为 null</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">共同覆盖与独立单位</div><div class="kpi-val" style="font-size:16px;">${esc(cfg.cov)}</div><div class="kpi-foot">${esc(cfg.trials)}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">统计推断输出</div><div class="kpi-val" style="font-size:16px;">${esc(cfg.pval)}</div><div class="kpi-foot">Fail-Closed 不伪造显著性</div></div>
+    `;
+
+    const scorerRight = preset === 'multi_var' ? 'scorer-asr@v2.0（未声明变动！）' : 'scorer-asr@v1.8';
+    const dsRight = preset === 'zero_cov' ? 'ds-car-voice@v3.9（零交集）' : 'ds-car-voice@v3.1';
+    document.getElementById('f059MatrixArea').innerHTML = `<div class="table-wrap" style="margin-bottom:12px;"><table>
+      <thead><tr><th>受控维度</th><th>对照快照 (Base)</th><th>候选快照 (Candidate)</th><th>核验判定</th></tr></thead>
+      <tbody>
+        <tr><td><strong>${esc(state.declaredVar)}（声明变化变量）</strong></td><td class="mono">car-voice@v2.3.0</td><td class="mono">car-voice@v2.4.0</td><td><span class="tag t-ok">声明变化 · 永不判不可比</span></td></tr>
+        <tr><td>dataset_version</td><td class="mono">ds-car-voice@v3.1</td><td class="mono">${esc(dsRight)}</td><td><span class="tag ${preset === 'zero_cov' ? 't-crit' : 't-ok'}">${preset === 'zero_cov' ? '交集=0 不可比' : '一致'}</span></td></tr>
+        <tr><td>scorer_version</td><td class="mono">scorer-asr@v1.8</td><td class="mono">${esc(scorerRight)}</td><td><span class="tag ${preset === 'multi_var' ? 't-crit' : 't-ok'}">${preset === 'multi_var' ? '未声明混杂变更' : '一致'}</span></td></tr>
+        <tr><td>environment_version</td><td class="mono">env-orin-bench@v2.0</td><td class="mono">env-orin-bench@v2.0</td><td><span class="tag t-ok">一致</span></td></tr>
+      </tbody></table></div>`;
+
+    if (cfg.manifest) {
+      document.getElementById('f059ManifestArea').innerHTML = `
+        <details open id="repoDigestsDrawer" style="border:1px solid var(--brand-b);border-radius:10px;padding:10px 12px;background:var(--brand-l);">
+          <summary style="cursor:pointer;font-weight:700;color:#115e59;">证明形态：SELF_HOSTED（多容器制品清单锁版 · 未源码重建） [<span class="mono">proof_mode=ARTIFACT_BUNDLE_MANIFEST</span>] — 点击折叠/展开 manifest_sha256 与逐容器 RepoDigests 差异</summary>
+          <p class="record-meta" style="margin:8px 0;">Base <span class="mono">manifest_sha256: sha256:9f82a1c4e102</span> ｜ Candidate <span class="mono">manifest_sha256: sha256:4b71d0e8a930</span></p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>容器服务名</th><th>变更类型</th><th>Base RepoDigest</th><th>Candidate RepoDigest</th></tr></thead>
+            <tbody>
+              <tr class="diff-changed"><td><strong>asr-runtime</strong></td><td><span class="tag t-warn">CHANGED 变更</span></td><td class="mono">asr@sha256:11aa...01</td><td class="mono">asr@sha256:22bb...09</td></tr>
+              <tr class="diff-added"><td><strong>vad-filter</strong></td><td><span class="tag t-ok">ADDED 新增</span></td><td class="mono">—</td><td class="mono">vad@sha256:77cc...42</td></tr>
+              <tr class="diff-removed"><td><strong>legacy-postproc</strong></td><td><span class="tag t-crit">REMOVED 移除</span></td><td class="mono">post@sha256:99dd...18</td><td class="mono">—</td></tr>
+              <tr><td>gateway-proxy</td><td><span class="tag t-gray">UNCHANGED 未变</span></td><td class="mono">gw@sha256:55ee...71</td><td class="mono">gw@sha256:55ee...71</td></tr>
+            </tbody></table></div>
+        </details>`;
+    } else {
+      document.getElementById('f059ManifestArea').innerHTML = '';
+    }
+
+    // Multi-model selection comparison template
+    const showCost = r.budgetRead;
+    document.getElementById('budgetScopeBadge').textContent = showCost ? 'BUDGET_READ 已授权（只读投影 P14）' : '无 BUDGET_READ（已隐藏费用列）';
+    document.getElementById('budgetScopeBadge').className = showCost ? 'tag t-teal' : 'tag t-gray';
+    const models = [
+      { name: 'car-voice@v2.3.0（现行基线）', score: '88.40%', gate: 'PASS', p95: '420 ms', cost: '¥12.40 / 1k 次' },
+      { name: 'car-voice@v2.4.0（候选推荐）', score: '92.57% (+4.17%)', gate: 'PASS', p95: '385 ms', cost: '¥11.85 / 1k 次' },
+      { name: 'ext-managed-pro（外部黑盒候选）', score: '93.10%（跨窗受限）', gate: 'PASS（黑盒披露）', p95: '610 ms', cost: 'UPSTREAM_USAGE_UNAVAILABLE（严禁伪报 ¥0）' }
+    ];
+    document.getElementById('selectionTemplate').innerHTML = `<table>
+      <thead><tr><th>候选版本</th><th>综合质量分</th><th>绝对强制门禁</th><th>P95 时延</th>${showCost ? '<th>cost_per_1k_calls（P14 只读投影）</th>' : ''}</tr></thead>
+      <tbody>${models.map(m => `<tr><td><strong>${esc(m.name)}</strong></td><td>${esc(m.score)}</td><td><span class="tag t-ok">${esc(m.gate)}</span></td><td class="mono">${esc(m.p95)}</td>${showCost ? `<td class="mono">${esc(m.cost)}</td>` : ''}</tr>`).join('')}</tbody>
+    </table>`;
+  }
+
+  function renderF060() {
+    const r = ROLES[state.role];
+    const isZero = state.zeroCovOverride || state.f059Preset === 'zero_cov';
+    // Guardrail #3: strictly filter conflicts by currentComparisonId
+    const scopedConflicts = state.conflicts.filter(c => c.comparison_id === state.currentComparisonId && c.status !== 'RESOLVED');
+
+    // Calculate deduplicated independent units (trip_id) across selected overlapping slices
+    const activeSliceSet = new Set(state.selectedSlices);
+    const matchedPairs = state.pairs.filter(p => p.comparison_id === state.currentComparisonId && p.slices.some(sl => activeSliceSet.has(sl)));
+    const uniqueTrips = new Set(matchedPairs.map(p => p.trip_id));
+    const naiveSum = state.selectedSlices.reduce((acc, sl) => acc + state.pairs.filter(p => p.slices.includes(sl)).length, 0);
+
+    document.getElementById('f060Kpis').innerHTML = `
+      <div class="kpi-card"><div class="kpi-lbl">共同有效覆盖</div><div class="kpi-val">${isZero ? '0（零交集）' : '4 有效配对'}</div><div class="kpi-foot">${isZero ? '差异估计严格为 null · 禁报 100%' : '含 1 条 UNKNOWN 与 1 条 UNPAIRED 原样保留'}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">有效独立样本量 (effective_independent_n)</div><div class="kpi-val" id="effectiveNVal">${isZero ? '0' : String(uniqueTrips.size)}</div><div class="kpi-foot">按 trip_id 去重（未去重重叠累加=${naiveSum}，已防重复计入）</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">差异估计 (delta)</div><div class="kpi-val" id="f060DeltaVal">${isZero ? 'null' : '+4.17%'}</div><div class="kpi-foot">${isZero ? '零共同覆盖严禁报 100%' : '仅对有效配对计算'}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">本对比未核清键冲突</div><div class="kpi-val" id="f060ConflictCount">${scopedConflicts.length}</div><div class="kpi-foot">严格按 ${esc(state.currentComparisonId)} 过滤</div></div>
+    `;
+
+    const sliceDefs = [
+      { id: 'SL-NIGHT', name: '夜间场景', hash: 'sh-9a12f0', frames: 5, overlap: '与雨雾交叠 4 例' },
+      { id: 'SL-RAIN', name: '雨雾场景', hash: 'sh-7c84b2', frames: 5, overlap: '与夜间交叠 4 例' },
+      { id: 'SL-HIGHWAY', name: '高速领航', hash: 'sh-3e51d9', frames: 1, overlap: '独立行程 TRIP-003' }
+    ];
+    document.getElementById('sliceControls').innerHTML = sliceDefs.map(sl => `
+      <label class="slice-chip">
+        <input type="checkbox" data-slice="${sl.id}" ${activeSliceSet.has(sl.id) ? 'checked' : ''}/>
+        <span><strong>${esc(sl.name)}</strong> <span class="mono">(${sl.hash})</span> · ${sl.frames} 条 · ${esc(sl.overlap)}</span>
+      </label>
+    `).join('');
+    document.querySelectorAll('#sliceControls input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const sid = cb.getAttribute('data-slice');
+        if (cb.checked) { if (!state.selectedSlices.includes(sid)) state.selectedSlices.push(sid); }
+        else { state.selectedSlices = state.selectedSlices.filter(x => x !== sid); }
+        renderF060();
+      });
+    });
+
+    document.getElementById('sliceSummaryArea').innerHTML = isZero
+      ? '<div class="banner b-err" id="zeroCovBanner"><strong>零共同覆盖（Fail-Closed）：</strong>交集 = 0，差异估计严格保持 <span class="mono">null</span>，绝不报 100%；对照差集 80 例、候选差集 65 例，已禁用基线晋升。</div>'
+      : `<div class="readonly-box" id="sliceDedupProof"><strong>去重校验证明：</strong>当前选中切片合并命中 ${matchedPairs.length} 条记录（其中 <span class="mono">TRIP-001</span> 包含 S001/S002/S003 共 3 帧相关样本，且夜间与雨雾切片交叠 4 条）；按独立单位 <span class="mono">trip_id</span> 去重后 <strong>effective_independent_n = ${uniqueTrips.size}</strong>，绝不将重叠切片之和（${naiveSum}）作为总分母。</div>`;
+
+    const q = (document.getElementById('pairSearch').value || '').trim().toLowerCase();
+    const gf = document.getElementById('pairGroupFilter').value;
+    const rows = state.pairs.filter(p => {
+      if (p.comparison_id !== state.currentComparisonId) return false;
+      if (gf !== 'ALL' && p.group !== gf) return false;
+      if (q && !`${p.pair_key} ${p.sample_id} ${p.trip_id} ${p.origFail}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const badgeMap = {
+      IMPROVED: 't-ok', REGRESSED: 't-crit', BOTH_PASS: 't-teal', BOTH_FAIL: 't-gray',
+      UNKNOWN: 't-warn', UNPAIRED: 't-purple', PAIR_KEY_CONFLICT: 't-crit'
+    };
+
+    document.getElementById('pairTableWrap').innerHTML = rows.length ? `<table>
+      <thead><tr><th>pair_key / 独立单位</th><th>分组状态</th><th>对照侧 (Base)</th><th>候选侧 (Candidate)</th><th>原始失败源 / 披露</th><th>操作</th></tr></thead>
+      <tbody>${rows.map(p => {
+        const conf = state.conflicts.find(c => c.pair_key === p.pair_key && c.comparison_id === p.comparison_id);
+        const isResolved = conf && conf.status === 'RESOLVED';
+        const actions = [`<button type="button" class="btn btn-sm" data-drill-pair="${p.id}">双侧证据</button>`];
+        if ((p.group === 'REGRESSED' || p.group === 'UNKNOWN') && r.canHandoffP10) {
+          actions.push(`<button type="button" class="btn btn-sm btn-info" data-handoff-p10="${p.id}">转 P10 诊断 (op037)</button>`);
+        }
+        if (p.group === 'PAIR_KEY_CONFLICT' && r.canResolveConflict) {
+          actions.push(`<button type="button" class="btn btn-sm btn-warn" data-resolve-conflict="${conf ? conf.id : ''}" ${isResolved ? 'disabled' : ''}>${isResolved ? '已核清' : '核清冲突 (Δ3)'}</button>`);
+        }
+        return `<tr>
+          <td><div class="mono">${esc(p.pair_key)}</div><div class="record-meta">trip: <span class="mono">${esc(p.trip_id)}</span></div></td>
+          <td><span class="tag ${badgeMap[p.group] || 't-gray'}">${esc(p.group)}</span>${conf && conf.status === 'QUEUED' ? ' <span class="tag t-warn">202 复算中</span>' : ''}</td>
+          <td>${esc(p.base)}</td>
+          <td>${esc(p.cand)}</td>
+          <td>${esc(p.origFail)}</td>
+          <td><div class="record-actions">${actions.join('')}</div></td>
+        </tr>`;
+      }).join('')}</tbody></table>` : '<div class="empty-box"><p>无匹配配对样本（界面筛选不改变后端冻结纳入规则）。</p></div>';
+
+    document.querySelectorAll('[data-drill-pair]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = state.pairs.find(x => x.id === btn.getAttribute('data-drill-pair'));
+        const isViewer = state.role === 'VIEWER';
+        openModal(`同例双侧并列下钻 · ${p.sample_id}`,
+          `<div class="readonly-box"><strong>pair_key：</strong><span class="mono">${esc(p.pair_key)}</span> ｜ <strong>独立单位：</strong><span class="mono">${esc(p.trip_id)}</span></div>
+           <div class="grid-2">
+             <div class="readonly-box"><div><strong>对照侧 (Base)</strong></div><div>结论：${esc(p.base)}</div><div>输入摘要：${isViewer ? '[无原文权已裁剪]' : '“打开副驾空调至 22 度并播报路况”'}</div></div>
+             <div class="readonly-box"><div><strong>候选侧 (Candidate)</strong></div><div>结论：${esc(p.cand)}</div><div>输出摘要：${isViewer ? '[无原文权已裁剪]' : '执行结果与评分依据已绑定不可变证据引用'}</div></div>
+           </div>
+           <div class="readonly-box"><strong>原始失败源披露：</strong>${esc(p.origFail)}</div>`,
+          [{ label: '关闭', onClick: closeModal }]
+        );
+      });
+    });
+
+    document.querySelectorAll('[data-handoff-p10]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = state.pairs.find(x => x.id === btn.getAttribute('data-handoff-p10'));
+        const diagId = 'DIAG-' + (state.nextSeq++);
+        state.diagnosesHandoffs.push({ diagId, sampleId: p.sample_id, comparisonId: p.comparison_id });
+        showToast(`201 已转入 P10 问题诊断 (${diagId})：已透传固定 snapshot_id 与 ${p.sample_id}，原对比纳入规则未变更`, 'ok');
+      });
+    });
+
+    document.querySelectorAll('[data-resolve-conflict]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cid = btn.getAttribute('data-resolve-conflict');
+        const conf = state.conflicts.find(c => c.id === cid);
+        if (conf) openConflictResolveModal(conf);
+      });
+    });
+  }
+
+  // Guardrail #3 & #5: Conflict resolution modal with strict dual-side batch_id + shared validateExpectedVersion
+  function openConflictResolveModal(conf) {
+    const evBatch = state.drill.evidenceMode === 'MISSING_BATCH' ? '' : (state.drill.evidenceMode === 'STALE_BATCH' ? 'BATCH-OLD-20261201' : conf.batch_id);
+    const evRef = 'ev://p08/conflict-clean/' + conf.id;
+    openModal(`配对键冲突核清（合同增量 Δ3 · ${conf.id}）`,
+      `<div class="readonly-box">
+        <div><strong>对比 ID：</strong><span class="mono">${esc(conf.comparison_id)}</span> ｜ <strong>冲突键：</strong><span class="mono">${esc(conf.pair_key)}</span></div>
+        <div><strong>冲突记录 batch_id：</strong><span class="mono">${esc(conf.batch_id || '(空)')}</span></div>
+        <div><strong>核清证据 batch_id：</strong><span class="mono" id="evBatchDisplay">${esc(evBatch || '(缺失)')}</span>（证据：<span class="mono">${esc(evRef)}</span>）</div>
+      </div>
+      <div class="field"><label for="mExpectedVer">期望行版本 expected_version（当前：${conf.rowVersion}）</label>
+        <input id="mExpectedVer" class="input" value="${conf.rowVersion}"/></div>
+      <div class="field"><label for="mResReason">核清规则与说明</label>
+        <input id="mResReason" class="input" value="已核实 run-b 为重复上传脏日志，按冻结规则保留 run-a 并重算"/></div>
+      <div id="mErrBox" class="field-err"></div>`,
+      [
+        { label: '取消', onClick: closeModal },
+        {
+          label: '提交冲突核清 (202 ACK)', id: 'btnSubmitConflict', cls: 'btn-brand',
+          onClick: () => {
+            const errBox = document.getElementById('mErrBox');
+            const vRes = validateExpectedVersion(document.getElementById('mExpectedVer').value, conf.rowVersion);
+            if (!vRes.ok) {
+              errBox.textContent = vRes.message;
+              showToast(vRes.message, 'err');
+              return;
+            }
+            // Guardrail #3: STRICT non-empty equal batch_id on BOTH sides (NO loose fallback!)
+            if (!conf.batch_id || !evBatch || conf.batch_id !== evBatch) {
+              const msg = '422 BATCH_ID_MISMATCH：冲突记录与核清证据双侧 batch_id 均须非空且严格相等，已阻断核清且禁用绕过';
+              errBox.textContent = msg;
+              const subBtn = document.getElementById('btnSubmitConflict');
+              if (subBtn) subBtn.disabled = true;
+              showToast(msg, 'err');
+              return;
+            }
+            if (conf.status === 'RESOLVED') {
+              errBox.textContent = '409 ALREADY_SETTLED：已终态冲突禁止重复提交';
+              return;
+            }
+            conf.status = 'QUEUED';
+            conf.rowVersion += 1;
+            const jobId = 'JOB-P09-' + (state.nextSeq++);
+            state.jobs.unshift({
+              jobId, project: state.project, comparisonId: conf.comparison_id,
+              action: 'CONFLICT_RECOMPUTE', ownerRole: state.role, status: 'QUEUED',
+              externalFact: 'UNKNOWN', evidenceRef: evRef, targetId: conf.id, lastError: ''
+            });
+            closeModal();
+            ensurePolling();
+            showToast(`202 ACK 已受理 (${jobId})：进入琥珀色中间态 QUEUED，等待异步复算完成`, 'warn');
+            renderAll();
+          }
+        }
+      ]
+    );
+  }
+
+  function renderF061() {
+    const r = ROLES[state.role];
+    if (!r.canF061Tab) {
+      document.getElementById('f061Unauthorized').classList.remove('hidden');
+      document.getElementById('f061Main').classList.add('hidden');
+      document.getElementById('f061Unauthorized').innerHTML = '<div class="empty-box"><h4>无权访问基线审批工作区</h4><p>当前角色仅具只读视图权限。</p></div>';
+      return;
+    }
+    document.getElementById('f061Unauthorized').classList.add('hidden');
+    document.getElementById('f061Main').classList.remove('hidden');
+
+    const defBl = state.publishedBaselines.find(b => b.project === state.project && b.isDefault);
+    document.getElementById('activeDefaultTag').textContent = '当前未来默认基线：' + (defBl ? defBl.id : '未配置');
+
+    const snaps = state.snapshots[state.project] || [];
+    document.getElementById('snapPromoteList').innerHTML = snaps.length ? snaps.map(sn => {
+      const eligible = sn.pub === 'PUBLISHED' && sn.mandatoryFail === 0 && sn.unknown === 0 && sn.humanLocked && sn.comparable && sn.commonCov > 0;
+      const blockers = [];
+      if (sn.mandatoryFail > 0) blockers.push(`强制 FAIL=${sn.mandatoryFail}`);
+      if (sn.unknown > 0) blockers.push(`UNKNOWN=${sn.unknown}`);
+      if (!sn.humanLocked) blockers.push('人工复核未锁定');
+      if (!sn.comparable) blockers.push('非单变量可比');
+      if (sn.commonCov === 0) blockers.push('零共同覆盖');
+      return `<div class="record-card">
+        <div class="record-top">
+          <div>
+            <div class="record-title"><span class="mono">${esc(sn.id)}</span> · ${esc(sn.ver)}</div>
+            <div class="record-meta">${esc(sn.note)} ｜ 相对增量：<strong>${sn.delta === null ? 'null' : esc(sn.delta)}</strong> ｜ row_version=${sn.rowVersion}</div>
+          </div>
+          <div class="record-badges">
+            <span class="tag ${eligible ? 't-ok' : 't-crit'}">${eligible ? '满足绝对门槛' : '硬阻断：' + esc(blockers.join(' / '))}</span>
+            <button type="button" class="btn btn-sm ${eligible ? 'btn-brand' : ''}" data-promote-snap="${sn.id}" ${r.canPromote ? '' : 'disabled'}>申请作为基线 (op095)</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('') : '<div class="empty-box"><p>当前项目暂无候选快照。</p></div>';
+
+    document.querySelectorAll('[data-promote-snap]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sn = (state.snapshots[state.project] || []).find(x => x.id === btn.getAttribute('data-promote-snap'));
+        if (sn) openPromoteModal(sn);
+      });
+    });
+
+    const cands = state.candidates.filter(c => c.project === state.project);
+    document.getElementById('candidateList').innerHTML = cands.length ? cands.map(c => {
+      const stCls = c.status === 'APPROVED_BASELINE' ? 't-ok' : (c.status === 'REJECTED' ? 't-crit' : 't-warn');
+      const isSettled = c.status === 'APPROVED_BASELINE' || c.status === 'REJECTED';
+      return `<div class="record-card">
+        <div class="record-top">
+          <div>
+            <div class="record-title"><span class="mono">${esc(c.id)}</span> · 快照 <span class="mono">${esc(c.snapshotId)}</span></div>
+            <div class="record-meta"><div>适用范围：${esc(c.scope)}</div><div>申请人：${esc(c.applicantRole)} ｜ 理由：${esc(c.reason)} ｜ row_version=${c.rowVersion}</div></div>
+          </div>
+          <div class="record-badges">
+            <span class="tag ${stCls}">${esc(c.status)}</span>
+            <button type="button" class="btn btn-sm btn-info" data-approve-cand="${c.id}" ${isSettled ? 'disabled' : ''}>独立审批决策 (Δ4)</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('') : '<div class="empty-box"><p>暂无待审基线候选。</p></div>';
+
+    document.querySelectorAll('[data-approve-cand]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = state.candidates.find(x => x.id === btn.getAttribute('data-approve-cand'));
+        if (c) openApprovalModal(c);
+      });
+    });
+
+    const pubs = state.publishedBaselines.filter(b => b.project === state.project);
+    document.getElementById('publishedBaselinesList').innerHTML = pubs.map(b => `
+      <div class="record-card">
+        <div class="record-top">
+          <div>
+            <div class="record-title"><span class="mono">${esc(b.id)}</span> ${b.isDefault ? '<span class="tag t-purple">当前未来默认</span>' : '<span class="tag t-ok">已发布未切默认</span>'}</div>
+            <div class="record-meta">快照：<span class="mono">${esc(b.snapshotId)}</span> ｜ 生效自：<span class="mono">${esc(b.effectiveFrom || '尚未设为默认')}</span> ｜ row_version=${b.rowVersion}</div>
+          </div>
+          <div class="record-actions">
+            <button type="button" class="btn btn-sm btn-brand" data-switch-default="${b.id}" ${b.isDefault ? 'disabled' : ''}>切换为未来默认 (Δ5)</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    document.querySelectorAll('[data-switch-default]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const b = state.publishedBaselines.find(x => x.id === btn.getAttribute('data-switch-default'));
+        if (b) openDefaultSwitchModal(b);
+      });
+    });
+
+    document.getElementById('histExpWrap').innerHTML = `<table>
+      <thead><tr><th>历史实验 ID</th><th>冻结时间</th><th>绑定基线版本（永不漂移）</th><th>状态</th></tr></thead>
+      <tbody>${state.historicalExperiments.map(h => `<tr><td class="mono">${esc(h.expId)}</td><td class="mono">${esc(h.createdAt)}</td><td><strong class="mono">${esc(h.boundBaseline)}</strong></td><td><span class="tag t-gray">${esc(h.status)}</span></td></tr>`).join('')}</tbody>
+    </table>`;
+  }
+
+  function openPromoteModal(sn) {
+    openModal(`申请作为对比基线（op095 + RG01 · ${sn.id}）`,
+      `<div class="readonly-box">快照：<span class="mono">${esc(sn.id)}</span> ｜ 强制 FAIL=${sn.mandatoryFail} ｜ UNKNOWN=${sn.unknown} ｜ 人工复核锁定=${sn.humanLocked} ｜ 可比=${sn.comparable} ｜ 共同覆盖=${sn.commonCov}</div>
+      <div class="field"><label for="mExpectedVer">期望行版本 expected_version（当前：${sn.rowVersion}）</label>
+        <input id="mExpectedVer" class="input" value="${sn.rowVersion}"/></div>
+      <div class="field"><label for="mScope">适用范围 comparison_scope</label>
+        <input id="mScope" class="input" value="${esc(state.project)} / ds-car-voice@v3.1 / env-orin-bench@v2.0"/></div>
+      <div class="field"><label for="mReason">晋升理由 promotion_reason</label>
+        <textarea id="mReason" class="textarea">单变量回归通过全部绝对门槛，无强制 FAIL。</textarea></div>
+      <div id="mErrBox" class="field-err"></div>`,
+      [
+        { label: '取消', onClick: closeModal },
+        {
+          label: '提交晋升申请 (op095)', id: 'btnSubmitPromote', cls: 'btn-brand',
+          onClick: () => {
+            const errBox = document.getElementById('mErrBox');
+            const vRes = validateExpectedVersion(document.getElementById('mExpectedVer').value, sn.rowVersion);
+            if (!vRes.ok) { errBox.textContent = vRes.message; showToast(vRes.message, 'err'); return; }
+            if (sn.mandatoryFail > 0 || sn.unknown > 0 || !sn.humanLocked || !sn.comparable || sn.commonCov === 0) {
+              const msg = '422 BASELINE_ABSOLUTE_GATE_FAILED：相对改善绝不覆写绝对强制 FAIL / UNKNOWN / 未锁复核 / 多变量 / 零覆盖，已硬阻断晋升';
+              errBox.textContent = msg;
+              showToast(msg, 'err');
+              return;
+            }
+            const scope = document.getElementById('mScope').value.trim();
+            if (!scope.startsWith(state.project)) {
+              const msg = '403 SCOPE_FORBIDDEN：comparison_scope 越出当前项目授权范围';
+              errBox.textContent = msg; showToast(msg, 'err'); return;
+            }
+            if (state.candidates.some(c => c.snapshotId === sn.id && c.scope === scope && c.status === 'CANDIDATE_PENDING')) {
+              const msg = '409 CANDIDATE_DUPLICATE：同快照同范围已存在待审基线候选，严格去重拒绝重复创建';
+              errBox.textContent = msg; showToast(msg, 'err'); return;
+            }
+            if (state.drill.auditFail) {
+              const msg = '503 AUDIT_WRITE_FAILED：审计落库失败，候选与回执已整事务原子回滚（残留 = 0）';
+              errBox.textContent = msg; showToast(msg, 'err'); return;
+            }
+            sn.rowVersion += 1;
+            const cid = 'BL-CAND-' + (state.nextSeq++);
+            state.candidates.unshift({
+              id: cid, project: state.project, snapshotId: sn.id, scope,
+              reason: document.getElementById('mReason').value.trim(),
+              applicantRole: state.role, status: 'CANDIDATE_PENDING', rowVersion: 1, externalFact: 'PENDING_APPROVAL'
+            });
+            const jid = 'JOB-P09-' + (state.nextSeq++);
+            state.jobs.unshift({
+              jobId: jid, project: state.project, comparisonId: state.currentComparisonId,
+              action: 'BASELINE_PROMOTE_PRECHECK', ownerRole: state.role, status: 'QUEUED',
+              externalFact: 'UNKNOWN', evidenceRef: 'ev://p01/rg01/' + cid, targetId: cid, lastError: ''
+            });
+            closeModal();
+            ensurePolling();
+            showToast(`202 ACK 已提交基线候选 (${cid})，进入琥珀色待审态（作业 ${jid}）`, 'warn');
+            renderAll();
+          }
+        }
+      ]
+    );
+  }
+
+  function openApprovalModal(cand) {
+    openModal(`基线候选独立审批决策（合同增量 Δ4 · ${cand.id}）`,
+      `<div class="readonly-box">候选：<span class="mono">${esc(cand.id)}</span> ｜ 申请人：${esc(cand.applicantRole)} ｜ 当前操作角色：${esc(state.role)}</div>
+      <div class="field"><label for="mExpectedVer">期望行版本 expected_version（当前：${cand.rowVersion}）</label>
+        <input id="mExpectedVer" class="input" value="${cand.rowVersion}"/></div>
+      <div class="field"><label for="mDecision">审批决定</label>
+        <select id="mDecision" class="select"><option value="APPROVE">APPROVE 批准发布基线版本（不自动切默认）</option><option value="REJECT">REJECT 退回修订</option></select></div>
+      <div class="field"><label for="mComment">审核意见（必填）</label>
+        <input id="mComment" class="input" value="已核对独立单位覆盖、退化切片与绝对门禁，同意发布基线版本"/></div>
+      <div id="mErrBox" class="field-err"></div>`,
+      [
+        { label: '取消', onClick: closeModal },
+        {
+          label: '确认审批决策 (Δ4)', id: 'btnSubmitApproval', cls: 'btn-brand',
+          onClick: () => {
+            const errBox = document.getElementById('mErrBox');
+            const vRes = validateExpectedVersion(document.getElementById('mExpectedVer').value, cand.rowVersion);
+            if (!vRes.ok) { errBox.textContent = vRes.message; showToast(vRes.message, 'err'); return; }
+            if (state.role === cand.applicantRole) {
+              const msg = '403 SELF_APPROVAL_FORBIDDEN：严格职责分离，申请人禁止自批本人提交的基线候选';
+              errBox.textContent = msg; showToast(msg, 'err'); return;
+            }
+            if (state.role === 'SECURITY_ADMIN') {
+              const msg = '403 ADMIN_IMPLICIT_APPROVAL_FORBIDDEN：平台管理员不因配置权限包获得隐式基线审批权';
+              errBox.textContent = msg; showToast(msg, 'err'); return;
+            }
+            if (!ROLES[state.role].canApprove || state.drill.revokedApproval) {
+              const msg = '403 PERMISSION_REVOKED：审核人无权或授权已被撤销，审批与重放已被阻断';
+              errBox.textContent = msg; showToast(msg, 'err'); return;
+            }
+            const comment = document.getElementById('mComment').value.trim();
+            if (!comment) { errBox.textContent = '422 COMMENT_REQUIRED：审批意见不能为空'; return; }
+            if (state.drill.auditFail) {
+              const msg = '503 AUDIT_WRITE_FAILED：审计写入失败，审批决策与回执已整事务回滚（状态维持 CANDIDATE_PENDING）';
+              errBox.textContent = msg; showToast(msg, 'err'); return;
+            }
+            const dec = document.getElementById('mDecision').value;
+            cand.rowVersion += 1;
+            if (dec === 'APPROVE') {
+              cand.status = 'APPROVED_BASELINE';
+              const newVerId = 'bl-ver-car-v2.4-' + (state.nextSeq++);
+              state.publishedBaselines.unshift({
+                id: newVerId, project: cand.project, snapshotId: cand.snapshotId,
+                scope: cand.scope, isDefault: false, effectiveFrom: null, rowVersion: 1
+              });
+              closeModal();
+              showToast(`200 独立审批通过：已发布新基线版本 ${newVerId}（未自动切换未来默认）`, 'ok');
+            } else {
+              cand.status = 'REJECTED';
+              closeModal();
+              showToast(`200 已退回基线候选 ${cand.id}，原申请与原基线保持可追溯`, 'warn');
+            }
+            renderAll();
+          }
+        }
+      ]
+    );
+  }
+
+  function openDefaultSwitchModal(bl) {
+    openModal(`独立切换未来默认基线（合同增量 Δ5 · ${bl.id}）`,
+      `<div class="readonly-box">拟切换为未来默认：<span class="mono">${esc(bl.id)}</span> ｜ 历史已冻结实验（EXP-HIST-01 / EXP-HIST-02）引用保持原基线绝不改写。</div>
+      <div class="field"><label for="mExpectedVer">期望行版本 expected_version（当前：${bl.rowVersion}）</label>
+        <input id="mExpectedVer" class="input" value="${bl.rowVersion}"/></div>
+      <div class="field"><label for="mEffFrom">未来生效时间 effective_from (UTC)</label>
+        <input id="mEffFrom" class="input mono" value="2027-01-03T00:00:00Z"/></div>
+      <div class="field"><label for="mSwitchReason">切换理由</label>
+        <input id="mSwitchReason" class="input" value="质量与业务联合确认，自次日零点起作为后续回归默认基线"/></div>
+      <div id="mErrBox" class="field-err"></div>`,
+      [
+        { label: '取消', onClick: closeModal },
+        {
+          label: '确认切换未来默认 (Δ5)', id: 'btnSubmitSwitch', cls: 'btn-brand',
+          onClick: () => {
+            const errBox = document.getElementById('mErrBox');
+            const vRes = validateExpectedVersion(document.getElementById('mExpectedVer').value, bl.rowVersion);
+            if (!vRes.ok) { errBox.textContent = vRes.message; showToast(vRes.message, 'err'); return; }
+            if (!ROLES[state.role].canSwitchDefault) {
+              const msg = '403 DEFAULT_SWITCH_FORBIDDEN：当前角色无未来默认基线切换审批权';
+              errBox.textContent = msg; showToast(msg, 'err'); return;
+            }
+            const eff = document.getElementById('mEffFrom').value.trim();
+            if (!eff || !/^\d{4}-\d{2}-\d{2}T/.test(eff)) {
+              errBox.textContent = '422 INVALID_EFFECTIVE_FROM：请填写合法的未来 UTC 生效时间'; return;
+            }
+            if (state.drill.auditFail) {
+              errBox.textContent = '503 AUDIT_WRITE_FAILED：审计落库失败，默认切换已整事务回滚'; return;
+            }
+            state.publishedBaselines.forEach(x => { if (x.project === bl.project) x.isDefault = false; });
+            bl.isDefault = true;
+            bl.effectiveFrom = eff;
+            bl.rowVersion += 1;
+            closeModal();
+            showToast(`200 未来默认基线已切换为 ${bl.id}（effective_from=${eff}），历史实验绑定零漂移`, 'ok');
+            renderAll();
+          }
+        }
+      ]
+    );
+  }
+
+  function renderF062() {
+    renderPollBadge();
+    // Guardrail #3: strictly filter task-scoped conflict summary by currentComparisonId
+    const scoped = state.conflicts.filter(c => c.comparison_id === state.currentComparisonId);
+    const foreignCount = state.conflicts.filter(c => c.comparison_id !== state.currentComparisonId).length;
+    document.getElementById('scopedConflictSummary').innerHTML =
+      `<strong>当前对比（<span class="mono">${esc(state.currentComparisonId)}</span>）受影响冲突摘要：</strong>` +
+      `本对比关联冲突数 = <strong id="scopedConflictNum">${scoped.length}</strong>（已自动隔离其他对比记录 ${foreignCount} 条，零跨对比串单）`;
+
+    const q = (document.getElementById('jobSearch').value || '').trim().toLowerCase();
+    const visibleJobs = state.jobs.filter(j => canViewJob(state.role, j)).filter(j => !q || `${j.jobId} ${j.action} ${j.status}`.toLowerCase().includes(q));
+
+    document.getElementById('jobList').innerHTML = visibleJobs.length ? visibleJobs.map(j => {
+      const cls = j.status === 'SUCCEEDED' ? 't-ok' : (j.status === 'FAILED' ? 't-crit' : 't-warn');
+      const factCls = j.externalFact === 'CONFIRMED' ? 't-ok' : 't-warn';
+      const settled = j.status === 'SUCCEEDED';
+      return `<div class="record-card" data-job-card="${j.jobId}">
+        <div class="record-top">
+          <div>
+            <div class="record-title"><span class="mono">${esc(j.jobId)}</span> · ${esc(j.action)}</div>
+            <div class="record-meta">发起角色：${esc(j.ownerRole)} ｜ 目标：${esc(j.targetId)} ｜ 外部事实：<span class="tag ${factCls}">${esc(j.externalFact)}</span>${j.lastError ? ' ｜ <span style="color:#dc2626;">' + esc(j.lastError) + '</span>' : ''}</div>
+          </div>
+          <div class="record-badges">
+            <span class="tag ${cls}">${esc(j.status)}</span>
+            <button type="button" class="btn btn-sm" data-view-receipt="${j.jobId}">查看完成回执 (Δ6)</button>
+            ${j.status === 'FAILED' ? `<button type="button" class="btn btn-sm btn-warn" data-retry-job="${j.jobId}">重试入队</button>` : ''}
+            ${settled ? '<button type="button" class="btn btn-sm" disabled>已终态禁重发</button>' : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('') : '<div class="empty-box"><p>当前角色暂无可见异步作业（他人私有作业已按 canViewJob 隐藏）。</p></div>';
+
+    document.querySelectorAll('[data-view-receipt]').forEach(btn => {
+      btn.addEventListener('click', () => inspectJobReceipt(btn.getAttribute('data-view-receipt')));
+    });
+    document.querySelectorAll('[data-retry-job]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const j = state.jobs.find(x => x.jobId === btn.getAttribute('data-retry-job'));
+        if (!j) return;
+        // Guardrail #1: retry clears previous failure error & returns to amber QUEUED
+        j.status = 'QUEUED';
+        j.lastError = '';
+        j.externalFact = 'UNKNOWN';
+        ensurePolling();
+        showToast(`202 ACK 已重新入队 (${j.jobId})，上次失败提示已清除`, 'warn');
+        renderAll();
+      });
+    });
+  }
+
+  // Guardrail #4: Derived receipt viewer reuses exact same canViewJob() -> 404 zero leak
+  function inspectJobReceipt(jobId) {
+    const j = state.jobs.find(x => x.jobId === jobId);
+    if (!j || !canViewJob(state.role, j)) {
+      openModal('404 JOB_NOT_FOUND（同源鉴权零泄漏）',
+        '<div class="banner b-err"><strong>404 JOB_NOT_FOUND：</strong>目标作业不存在或当前主体无权访问。已严格隐藏作业号与证据引用。</div>',
+        [{ label: '关闭', onClick: closeModal }]
+      );
+      showToast('404 JOB_NOT_FOUND：无权查看他人作业回执（零泄漏）', 'err');
+      return;
+    }
+    openModal(`异步作业回执详情（${j.jobId}）`,
+      `<div class="readonly-box">
+        <div><strong>作业编号：</strong><span class="mono">${esc(j.jobId)}</span></div>
+        <div><strong>作业状态：</strong>${esc(j.status)} ｜ <strong>外部事实态：</strong>${esc(j.externalFact)}</div>
+        <div><strong>证据引用：</strong><span class="mono">${esc(j.evidenceRef)}</span></div>
+        <div><strong>说明：</strong>${j.externalFact === 'UNKNOWN' ? '外部事实尚未确证，严禁视为已核清或已晋升。' : '外部事实已独立确证完成。'}</div>
+      </div>`,
+      [{ label: '关闭', onClick: closeModal }]
+    );
+  }
+
+  function renderAll() {
+    renderGlobal();
+    renderF059();
+    renderF060();
+    renderF061();
+    renderF062();
+  }
+
+  // --- Event Bindings ---
+  document.getElementById('projSelect').addEventListener('change', (e) => {
+    clearTransientUi();
+    state.project = e.target.value;
+    ensurePolling();
+    renderAll();
+  });
+
+  document.getElementById('roleSelect').addEventListener('change', (e) => {
+    clearTransientUi();
+    state.role = e.target.value;
+    const allowed = getAllowedTab(state.activeTab);
+    if (allowed !== state.activeTab) {
+      setTab(allowed, true);
+    } else {
+      renderAll();
+    }
+  });
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => setTab(btn.getAttribute('data-tab'), true));
+  });
+
+  document.getElementById('f059Preset').addEventListener('change', (e) => {
+    state.f059Preset = e.target.value;
+    state.zeroCovOverride = (state.f059Preset === 'zero_cov');
+    renderAll();
+  });
+  document.getElementById('declVar').addEventListener('change', (e) => { state.declaredVar = e.target.value; renderF059(); });
+  document.getElementById('btnRunCompare').addEventListener('click', () => {
+    if (state.drill.sourceRevoked) { showToast('403 SOURCE_ACCESS_REVOKED：任一源撤权禁止发起对比', 'err'); return; }
+    showToast(`201 已执行 op036 可比性检查（声明变量：${state.declaredVar}，幂等键已绑定）`, 'ok');
+    renderAll();
+  });
+  document.getElementById('btnRefreshSnaps').addEventListener('click', () => {
+    showToast('已从 P08 只读刷新本项目已发布固定快照列表', 'ok');
+  });
+
+  document.getElementById('btnToggleZeroCovDemo').addEventListener('click', () => {
+    state.zeroCovOverride = !state.zeroCovOverride;
+    renderF060();
+  });
+  document.getElementById('pairSearch').addEventListener('input', renderF060);
+  document.getElementById('pairGroupFilter').addEventListener('change', renderF060);
+  document.getElementById('jobSearch').addEventListener('input', renderF062);
+
+  document.getElementById('btnManualSync').addEventListener('click', () => tickSync(true));
+  document.getElementById('btnTestF063').addEventListener('click', () => {
+    showToast('503 CAPABILITY_UNAVAILABLE：POST /api/v1/experiment-batches (F063) 为 P2 延后能力，V1 维持 DISABLED 零落库', 'err');
+  });
+  document.getElementById('btnProbePrivateReceipt').addEventListener('click', () => {
+    const firstJob = state.jobs[0];
+    inspectJobReceipt(firstJob ? firstJob.jobId : 'JOB-P09-1001');
+  });
+
+  document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+  document.getElementById('modalBg').addEventListener('click', (e) => { if (e.target === document.getElementById('modalBg')) closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+  window.addEventListener('hashchange', syncFromHash);
+
+  // Drill Console Events
+  document.getElementById('drillToggle503').addEventListener('click', () => { state.drill.outage503 = !state.drill.outage503; renderAll(); });
+  document.getElementById('drillToggle409').addEventListener('click', () => { state.drill.stale409 = !state.drill.stale409; renderAll(); });
+  document.getElementById('drillToggleAuditFail').addEventListener('click', () => { state.drill.auditFail = !state.drill.auditFail; renderAll(); });
+  document.getElementById('drillToggleRevoke').addEventListener('click', () => { state.drill.revokedApproval = !state.drill.revokedApproval; renderAll(); });
+  document.getElementById('drillToggleSourceRevoke').addEventListener('click', () => { state.drill.sourceRevoked = !state.drill.sourceRevoked; renderAll(); });
+  document.getElementById('drillAdvanceOk').addEventListener('click', () => {
+    const j = state.jobs.find(x => x.status === 'QUEUED' || x.status === 'RUNNING');
+    if (!j) { showToast('当前无在途 202 作业可推进', 'warn'); return; }
+    j.status = 'SUCCEEDED';
+    j.externalFact = 'CONFIRMED';
+    j.lastError = '';
+    const c = state.conflicts.find(x => x.id === j.targetId);
+    if (c) { c.status = 'RESOLVED'; c.externalFact = 'CONFIRMED'; }
+    ensurePolling();
+    showToast(`作业 ${j.jobId} 已推进至真正终态 SUCCEEDED，轮询已自动停止`, 'ok');
+    renderAll();
+  });
+  document.getElementById('drillAdvanceFail').addEventListener('click', () => {
+    const j = state.jobs.find(x => x.status === 'QUEUED' || x.status === 'RUNNING');
+    if (!j) { showToast('当前无在途 202 作业可推进', 'warn'); return; }
+    // Guardrail #1: FAILED query leaves external fact strictly UNKNOWN (NEVER resolved/released!)
+    j.status = 'FAILED';
+    j.externalFact = 'UNKNOWN';
+    j.lastError = '异步查询失败：外部核验事实严格保留 UNKNOWN，未标记已核清';
+    const c = state.conflicts.find(x => x.id === j.targetId);
+    if (c) { c.status = 'BLOCKED'; c.externalFact = 'UNKNOWN'; }
+    ensurePolling();
+    showToast(`作业 ${j.jobId} 查询失败：外部事实严格保持 UNKNOWN（严禁误标已核清）`, 'err');
+    renderAll();
+  });
+  document.getElementById('drillInjectCrossCmp').addEventListener('click', () => {
+    state.conflicts.push({ id: 'CONF-FOREIGN-' + (state.nextSeq++), comparison_id: 'cmp-other-999', pair_key: 'ds9::X01::v1::t1', batch_id: 'BATCH-OTHER', status: 'BLOCKED', externalFact: 'CONFLICT_ACTIVE', rowVersion: 1 });
+    showToast('已注入异对比冲突记录 (cmp-other-999)：请核查本对比摘要严格零串单', 'ok');
+    renderAll();
+  });
+  document.getElementById('drillInjectMissingBatch').addEventListener('click', () => {
+    state.drill.evidenceMode = 'MISSING_BATCH';
+    showToast('已将核清证据置为缺 batch_id（提交冲突核清将严格 422 阻断）', 'warn');
+    renderAll();
+  });
+  document.getElementById('drillInjectStaleBatch').addEventListener('click', () => {
+    state.drill.evidenceMode = 'STALE_BATCH';
+    showToast('已将核清证据置为旧 batch_id（提交冲突核清将严格 422 阻断）', 'warn');
+    renderAll();
+  });
+  document.getElementById('drillForgeGeneric').addEventListener('click', () => {
+    showToast('403 GENERIC_BASELINE_FORGERY_BLOCKED：通用基线发布接口严禁伪造 P09 对比基线审批', 'err');
+  });
+  document.getElementById('drillReset').addEventListener('click', () => {
+    stopPolling();
+    clearTransientUi();
+    state = makeInitialState();
+    document.getElementById('projSelect').value = state.project;
+    document.getElementById('roleSelect').value = state.role;
+    document.getElementById('f059Preset').value = state.f059Preset;
+    document.getElementById('declVar').value = state.declaredVar;
+    ensurePolling();
+    setTab('f059', true);
+    showToast('已重置全部 P09 演练状态', 'ok');
+  });
+
+  // Expose read-only test hooks for Playwright verification
+  window.__P09_TEST__ = {
+    getState: () => ({ project: state.project, role: state.role, activeTab: state.activeTab, lastSyncAt: state.lastSyncAt, pollActive: Boolean(state.pollTimerId), jobsCount: state.jobs.length, candidatesCount: state.candidates.length }),
+    openPromoteFor: (snapId) => { const sn = (state.snapshots[state.project] || []).find(x => x.id === snapId); if (sn) openPromoteModal(sn); },
+    openApprovalFor: (candId) => { const c = state.candidates.find(x => x.id === candId); if (c) openApprovalModal(c); },
+    openDefaultSwitchFor: (blId) => { const b = state.publishedBaselines.find(x => x.id === blId); if (b) openDefaultSwitchModal(b); },
+    openConflictFor: (confId) => { const c = state.conflicts.find(x => x.id === confId); if (c) openConflictResolveModal(c); }
+  };
+
+  ensurePolling();
+  syncFromHash();
+})();
+</script>
+</body>
+</html>
