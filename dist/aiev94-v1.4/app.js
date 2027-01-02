@@ -14549,6 +14549,13 @@
       }
       return true;
     }
+    if (parts[0] === "models") {
+      state.topModule = "quality";
+      state.qualityTab = "specialists";
+      state.specGroup = "p03";
+      state.specSub = parts[1] && /^P03-UI-0[1-6]$/.test(parts[1]) ? parts[1] : "P03-UI-01";
+      return true;
+    }
     if (parts[0] === "quality") {
       state.topModule = "quality";
       if (parts[1]) state.qualityTab = parts[1];

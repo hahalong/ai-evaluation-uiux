@@ -1,6 +1,6 @@
 # AIEV-6｜P03 模型评测（V1.1）双基线同步与端到端追溯记录
 
-- **工单与版本**：`AIEV-6`（P03 模型评测）｜细化基线版本：`V1.1`（Multica Docs `rev 3` · GitHub `hahalong/ai-evaluation-uiux` PR #40 独立分支 `feature/aiev-6-11-p03-p09-v1.0`，未合入 `main`）
+- **工单与版本**：`AIEV-6`（P03 模型评测）｜细化基线版本：`V1.1`（R3 评审通过历史修订号为 Multica Docs `rev 3`；当前送审 Multica Docs 为 `rev 5`，已精确回退与 `rev 3` 正文一致 · GitHub `hahalong/ai-evaluation-uiux` PR #40 独立分支 `feature/aiev-6-11-p03-p09-v1.0`，未合入 `main`）
 - **独立专业评审结论** （双评审均已通过，0 P0 / 0 P1）：
   - **Architect 架构与公共合同评审**：R1 检出 6 P1 + 4 P2 修订后，**R2 复验结论为通过** （PASS · 0 P0 / 0 P1，确认零新增 DDL，全部对齐现行 OpenAPI 3.1.0、15 Schema PG17 物理表与 P13 现行角色真源；4 条实施期 P2 工程校准注记留待编码期按 OpenAPI 机器合同落实）。
   - **PRD-UIUX-Reviewer 产品与交互评审**：R1（7 P1 + 12 P2）与 R2（3 P1 + 7 P2）全部修清后，**R3 定向复验结论为通过** （PASS · 0 P0 / 0 P1，PR #40 `e09a1ec` + Docs `rev 3`），并出具双基线影响清单（主 PRD `A1` ~ `A7`、整体 UI/UX `B1` ~ `B4`）及 4 条不阻塞 P2 建议（`P2-R3-01` ~ `P2-R3-04`，已在本轮双基线同步中顺手修清，无需再复验）。
@@ -20,8 +20,8 @@
 | 影响项 | 核对问题 | 本轮同步裁定与落地改动 |
 |---|---|---|
 | `B1` 信息架构映射（整体 6 页 ↔ P03 V1.1 4 页签） | 整体 `V1.4-R1` 原型保留全平台 89 页骨架，P03 归属「质量运营 → 模型评测」6 个子页（`P03-UI-01` ~ `P03-UI-06`）；P03 `V1.1` 细化交互原型采用 4 个业务主链页签（`#tab=f029|f031|f030|f033`）。 | **保留全平台 89 页骨架零删改作为整体导航壳层，将 P03 4 页签高保真原型与图文 PRD 按语义映射挂载到全部 6 个 `P03-UI-*` 页面**：① `P03-UI-01`（模型任务总览）↔ `#tab=f030`（只追加运行列表与预检冻结）；② `P03-UI-02`（来源与版本关系）↔ `#tab=f029`（`hosting_tier` 分级准入、`op180` 与按模型参数指纹）；③ `P03-UI-03`（效果配置与逐例结果）↔ `#tab=f031` + `#tab=f030`（`AssetPayload_suite` 套件、Δ3 `202` 夹具、`op024` 恢复与冲突人工对账）；④ `P03-UI-04`（量化对照）↔ `#tab=f033`（双项目版本对照、提速不抵消质量 `FAIL`、`PARTIAL` 与禁自对照）；⑤ `P03-UI-05`（设备会话与测量）↔ `#tab=f033`（`EX09 DeviceMeasurement`、`REAL_DEVICE`/`EDGE_BENCH` 区分、中断解耦与闭集 `op144`）；⑥ `P03-UI-06`（结论与限制）↔ `#tab=f030` + `#tab=f033`（R3 终态守卫与 `PUBLIC_HTTP op033/036/120/034` 移交）。 |
-| `B2` 角色口径与项目隔离 | 整体原型中 P03 页面需与 P13 现行角色码及 `AIEV-423/424` 全局项目隔离保持一致。 | 在 `dist/aiev94-v1.4/roadmap-data.js` 的 P03 同步横幅中统一标明现行 P13 角色（`EVALUATOR / EVALUATION_OWNER / TECHNICAL / BUSINESS / SECURITY_ADMIN / 只读访客`）及 `PRJ-CAR` / `PRJ-ENT` 隔离口径（衔接 `AIEV-423/424` 全局项目视图），不破坏既有 89 页壳层通用角色演示回归测试。 |
-| `B3` 路由与跨页入口 | 核对 `/models` 与 `#tab=` 深链，确认 P01 资产库路由 `../aiev94-v1.4/index.html#/assets/data/datasets`。 | 已核验 `dist/aiev94-v1.4/app.js` 中 `assets / data / datasets` 为 P01 正式路由，`dist/p03-v1.0/index.html` 与 `dist/aiev94-v1.4/roadmap-data.js` 使用动态相对基路径（同时兼容 `dist/index.html` 与 `dist/aiev94-v1.4/index.html` 双入口），实现双向无断链直达。 |
+| `B2` 角色口径与项目隔离 | 整体原型中 P03 页面需与 P13 现行角色码及 `AIEV-423/424` 全局项目隔离保持一致，且跨页跳转严禁提权。 | 在 `dist/aiev94-v1.4/roadmap-data.js` 的 `P03-UI-01` ~ `06` 全部 8 个原型直达链接中透传当前壳层角色映射（`eval_owner/eval_successor → EVALUATOR`、`biz_owner/biz_successor → BUSINESS`、`sys_tech → TECHNICAL`、`admin → SECURITY_ADMIN`，其余未映射角色如 `qa_auditor/reviewer/cost` 一律默认收口为 `READONLY_MEMBER`）与当前项目作用域（`enterprise → PRJ-ENT`，其余 `PRJ-CAR`）；`dist/p03-v1.0/index.html` 启动解析 `?role=&project=`（未知值 Fail-Closed 回退 `READONLY_MEMBER`）并在切换角色/项目时用 `replaceState` 同步 URL 查询串，刷新不丢失所选身份与项目。 |
+| `B3` 路由与跨页入口 | 核对 `/models` 与 `#tab=` 深链、结论页 `P03-UI-06` F033 直达及 P01 资产库路由。 | ① 在 `dist/aiev94-v1.4/app.js` 的 `parseHash` 中补齐 `#/models`（及 `#/models/P03-UI-01..06`）路由别名，冷开直达 `P03-UI-01` 模型任务总览零「深链地址无效」；② `P03-UI-06` 结论与限制页同步补齐 F030 与 F033 两个直达按钮；③ 确认 `assets/data/datasets` 为 P01 正式路由并兼容 `dist/index.html` 与 `dist/aiev94-v1.4/index.html` 双入口。 |
 | `B4` 跨模块页面（无需变更） | 核对 P14-2、P15、P09 是否因 P03 V1.1 产生页面改动。 | **无需变更**。核对依据：`P14-2 V2.2` §2.2（`op064` 隔离与 T8 独立复位解锁）、`P15 V1.2` `P15-ACT-14`（闭集 `op144Request` + `422 EVIDENCE_NOT_RELATED` + 必填 `reason`）与 `P09`（`op036` 只读对比移交），三者已定稿口径与 P03 V1.1 完全一致。 |
 
 ---

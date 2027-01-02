@@ -749,24 +749,76 @@ def main() -> int:
         results["p2_07_hash_replaceState_back_not_trapped"] = True
 
         # ======================================================================
-        # PART 10: Dual-Baseline Sync — Overall V1.4-R1 UI/UX Shell (dist/index.html) P03-UI-01..06 Banners
+        # PART 10: Dual-Baseline Sync — Overall V1.4-R1 UI/UX Shell & R4-01~03 Cross-Page Role/Project Guardrails
         # ======================================================================
-        shell_url = (ROOT / "dist/index.html").as_uri()
-        expected_banners = [
-            ("P03-UI-01", "p03-v11-overview-banner", "./p03-v1.0/index.html#tab=f030"),
-            ("P03-UI-02", "p03-v11-onboarding-banner", "./p03-v1.0/index.html#tab=f029"),
-            ("P03-UI-03", "p03-v11-suite-banner", "./p03-v1.0/index.html#tab=f031"),
-            ("P03-UI-04", "p03-v11-quant-banner", "./p03-v1.0/index.html#tab=f033"),
-            ("P03-UI-05", "p03-v11-edge-banner", "./p03-v1.0/index.html#tab=f033"),
-            ("P03-UI-06", "p03-v11-handoff-banner", "./p03-v1.0/index.html#tab=f030"),
-        ]
+        shell_v14_url = (ROOT / "dist/aiev94-v1.4/index.html").as_uri()
         page.set_viewport_size({"width": 1280, "height": 900})
-        for page_id, banner_id, expected_href in expected_banners:
-            page.goto(f"{shell_url}#/quality/specialists/{page_id}", wait_until="load")
+
+        # R4-02: Cold-open #/models lands on P03-UI-01 without INVALID_ROUTE error
+        page.goto(f"{shell_v14_url}#/models", wait_until="load")
+        page.wait_for_selector("#p03-v11-overview-banner", timeout=5000)
+        assert "深链地址无效" not in page.locator("body").inner_text(), "#/models must not show INVALID_ROUTE"
+        results["r4_02_cold_open_models_route"] = True
+
+        # Check all 6 pages (P03-UI-01..06) & R4-03 P03-UI-06 direct F033 button under biz_owner -> BUSINESS/PRJ-ENT
+        page.select_option("#role-select", "biz_owner")
+        expected_pages = [
+            ("P03-UI-01", "p03-v11-overview-banner", ["../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f030"]),
+            ("P03-UI-02", "p03-v11-onboarding-banner", ["../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f029"]),
+            ("P03-UI-03", "p03-v11-suite-banner", [
+                "../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f031",
+                "../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f030",
+            ]),
+            ("P03-UI-04", "p03-v11-quant-banner", ["../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f033"]),
+            ("P03-UI-05", "p03-v11-edge-banner", ["../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f033"]),
+            ("P03-UI-06", "p03-v11-handoff-banner", [
+                "../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f030",
+                "../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f033",
+            ]),
+        ]
+        for page_id, banner_id, want_hrefs in expected_pages:
+            page.goto(f"{shell_v14_url}#/quality/specialists/{page_id}", wait_until="load")
+            page.select_option("#role-select", "biz_owner")
             page.wait_for_selector(f"#{banner_id}", timeout=5000)
-            href = page.locator(f"#{banner_id} a").first.get_attribute("href")
-            assert href == expected_href, f"{page_id} banner href mismatch: got {href}, want {expected_href}"
+            hrefs = page.locator(f"#{banner_id} a").evaluate_all("els => els.map(e => e.getAttribute('href'))")
+            for wh in want_hrefs:
+                assert wh in hrefs, f"{page_id} missing expected href {wh}; got {hrefs}"
             check_overflow(page, f"shell#{page_id}@1280px")
+        results["r4_03_ui06_direct_f033_and_6pages_wired"] = True
+
+        # R4-01a: Follow biz_owner link -> BUSINESS + PRJ-ENT, cannot create run, zero PRJ-CAR runs
+        page.goto(f"{PROTO_URL}?role=BUSINESS&project=PRJ-ENT#tab=f030", wait_until="load")
+        assert page.locator("#roleSelect").input_value() == "BUSINESS"
+        assert page.locator("#projSelect").input_value() == "PRJ-ENT"
+        assert not page.locator("#btnOpenNewRun").is_visible(), "BUSINESS must not see New Run button"
+        assert "run_car_" not in page.locator("main").inner_text(), "PRJ-ENT must not show PRJ-CAR runs"
+
+        # R4-01b: Unmapped role (e.g. qa_auditor/unknown) -> fail-closed READONLY_MEMBER, cannot create run
+        page.goto(f"{PROTO_URL}?role=unknown_unmapped_role&project=PRJ-CAR#tab=f030", wait_until="load")
+        assert page.locator("#roleSelect").input_value() == "READONLY_MEMBER"
+        assert not page.locator("#btnOpenNewRun").is_visible(), "READONLY_MEMBER must not see New Run button"
+
+        # R4-01c: qa_auditor in shell maps to READONLY_MEMBER
+        page.goto(f"{shell_v14_url}#/quality/specialists/P03-UI-01", wait_until="load")
+        page.select_option("#role-select", "qa_auditor")
+        qa_href = page.locator("#p03-v11-overview-banner a").first.get_attribute("href")
+        assert "role=READONLY_MEMBER" in qa_href, f"qa_auditor must map to READONLY_MEMBER, got {qa_href}"
+
+        # R4-01d: EVALUATOR + PRJ-ENT can preflight & start ENT run with zero CAR runs, and reload preserves BUSINESS/PRJ-ENT
+        page.goto(f"{PROTO_URL}?role=EVALUATOR&project=PRJ-ENT#tab=f030", wait_until="load")
+        assert page.locator("#roleSelect").input_value() == "EVALUATOR"
+        assert page.locator("#projSelect").input_value() == "PRJ-ENT"
+        assert "run_car_" not in page.locator("main").inner_text()
+        page.click("#btnOpenNewRun")
+        page.click("#btnRunPreflight")
+        page.click("#btnFreezeStartRun")
+        assert "run_prj_ent_" in page.locator("#f030RunSelect").inner_text()
+        page.select_option("#roleSelect", "BUSINESS")
+        page.reload(wait_until="load")
+        assert page.locator("#roleSelect").input_value() == "BUSINESS", "Reload must preserve BUSINESS role"
+        assert page.locator("#projSelect").input_value() == "PRJ-ENT", "Reload must preserve PRJ-ENT project"
+        assert not page.locator("#btnOpenNewRun").is_visible()
+        results["r4_01_cross_page_role_project_and_reload"] = True
         results["dual_baseline_overall_uiux_6pages_wired"] = True
 
         browser.close()

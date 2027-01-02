@@ -1304,11 +1304,22 @@
     const isBiz = role.id === "biz_owner";
     const isEval = role.id === "eval_owner";
     const isTech = role.id === "sys_tech";
+    const p03Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
+    const P03_ROLE_MAP = {
+      eval_owner: "EVALUATOR",
+      eval_successor: "EVALUATOR",
+      biz_owner: "BUSINESS",
+      biz_successor: "BUSINESS",
+      sys_tech: "TECHNICAL",
+      admin: "SECURITY_ADMIN",
+    };
+    const p03MappedRole = P03_ROLE_MAP[role && role.id] || "READONLY_MEMBER";
+    const p03MappedProject = role && role.domain === "enterprise" ? "PRJ-ENT" : "PRJ-CAR";
+    const p03ProtoHref = (tab) => `${p03Base}/p03-v1.0/index.html?role=${encodeURIComponent(p03MappedRole)}&project=${encodeURIComponent(p03MappedProject)}#tab=${tab}`;
 
     switch (pageRef) {
       // ---------- P03 模型评测 (6 页 · 已挂载 P03 V1.1 细化原型与图文 PRD 双向直达) ----------
       case "P03-UI-01": {
-        const p03Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         const list = ext.p03Tasks.filter((t) => ext.p03TypeFilter === "ALL" || t.type.includes(ext.p03TypeFilter));
         const canCreateP03 = isEval;
         return wrapSixState("P03-UI-01", "模型任务总览", "B2/B3", "FR-P03-01~07", {
@@ -1317,9 +1328,9 @@
           conflictText: "当前登记的模型版本与训练平台产出指纹不一致，请先前往「来源与版本关系」核对版本信息后再继续。",
         }, `
           <div class="alert alert-info" id="p03-v11-overview-banner" style="margin-bottom:12px;">
-            <div><strong>P03 模型评测（AIEV-6 · V1.1 双基线同步候选 · 待终审）：</strong>角色口径对齐现行 P13（<code>EVALUATOR / EVALUATION_OWNER / TECHNICAL / BUSINESS / SECURITY_ADMIN / 只读访客</code>）并衔接 <code>PRJ-CAR / PRJ-ENT</code> 项目隔离；本页对应细化原型 <code>#tab=f030</code>（只追加多运行列表、按项目套件 <code>asset_refs</code> 派生数据集、血缘重叠 <code>422</code>、新运行分片初始 <code>PENDING</code>、<code>op024</code> 唯一恢复与 R3 终态守卫）。</div>
+            <div><strong>P03 模型评测（AIEV-6 · V1.1 双基线同步候选 · 待终审）：</strong>角色口径对齐现行 P13（<code>EVALUATOR / EVALUATION_OWNER / TECHNICAL / BUSINESS / SECURITY_ADMIN / 只读访客</code>）并透传当前身份（<code>${esc(p03MappedRole)}</code>）与项目（<code>${esc(p03MappedProject)}</code>，未映射身份默认按只读访客收口）；本页对应细化原型 <code>#tab=f030</code>（只追加多运行列表、按项目套件 <code>asset_refs</code> 派生数据集、血缘重叠 <code>422</code>、新运行分片初始 <code>PENDING</code>、<code>op024</code> 唯一恢复与 R3 终态守卫）。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <a class="btn btn-primary btn-sm" href="${p03Base}/p03-v1.0/index.html#tab=f030" target="_blank" rel="noopener">打开 P03 V1.1 批量运行与对账原型（F030） ↗</a>
+              <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f030")}" target="_blank" rel="noopener">打开 P03 V1.1 批量运行与对账原型（F030） ↗</a>
               <a class="btn btn-secondary btn-sm" href="${p03Base}/p03-v1.0/prd-v1.0.html" target="_blank" rel="noopener">阅读 P03 V1.1 图文细化 PRD ↗</a>
             </div>
           </div>
@@ -1367,16 +1378,15 @@
       }
 
       case "P03-UI-02": {
-        const p03Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         const curTask = ext.p03Tasks.find((t) => t.id === ext.p03SelectedTaskId) || ext.p03Tasks[0];
         return wrapSixState("P03-UI-02", "来源与版本关系", "B2/B3", "FR-P03-01 / F-38", {
           emptyText: "尚未关联上游训练/量化平台元数据。",
           conflictText: "训练数据快照与评测留出集存在哈希重叠，违反数据独立性红线。",
         }, `
           <div class="alert alert-info" id="p03-v11-onboarding-banner" style="margin-bottom:12px;">
-            <div><strong>P03 V1.1 接入验证与对象治理（对应 <code>#tab=f029</code>）：</strong>对齐现行 <code>op012</code> 分级准入（<code>SELF_HOSTED</code> 必填 64 位 <code>build_sha256</code>；<code>MANAGED_BLACKBOX</code> 禁摘要、填齐 4 字段声明且出网许可由安全审批真源核验）、按模型独立冻结参数指纹（<code>op013</code>）及已生效 <code>op180</code> 正交停用/恢复（先角色后 SoD）。</div>
+            <div><strong>P03 V1.1 接入验证与对象治理（对应 <code>#tab=f029</code> · 透传 <code>${esc(p03MappedRole)} / ${esc(p03MappedProject)}</code>）：</strong>对齐现行 <code>op012</code> 分级准入（<code>SELF_HOSTED</code> 必填 64 位 <code>build_sha256</code>；<code>MANAGED_BLACKBOX</code> 禁摘要、填齐 4 字段声明且出网许可由安全审批真源核验）、按模型独立冻结参数指纹（<code>op013</code>）及已生效 <code>op180</code> 正交停用/恢复（先角色后 SoD）。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <a class="btn btn-primary btn-sm" href="${p03Base}/p03-v1.0/index.html#tab=f029" target="_blank" rel="noopener">打开 P03 V1.1 接入验证与匹配原型（F029） ↗</a>
+              <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f029")}" target="_blank" rel="noopener">打开 P03 V1.1 接入验证与匹配原型（F029） ↗</a>
               <a class="btn btn-secondary btn-sm" href="${p03Base}/p03-v1.0/prd-v1.0.html#sec-4-1" target="_blank" rel="noopener">查看 F029 与 op180 规格 ↗</a>
             </div>
           </div>
@@ -1399,7 +1409,6 @@
       }
 
       case "P03-UI-03": {
-        const p03Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         const curTask = ext.p03Tasks.find((t) => t.id === ext.p03SelectedTaskId) || ext.p03Tasks[0];
         const rows = ext.p03Samples.filter((s) => (ext.p03SliceFilter === "ALL" || s.slice === ext.p03SliceFilter) && (!ext.p03OnlyRegressed || s.regressed));
         const canCreateDiag = isEval;
@@ -1407,10 +1416,10 @@
           emptyText: "当前业务切片下无匹配退化样本。",
         }, `
           <div class="alert alert-info" id="p03-v11-suite-banner" style="margin-bottom:12px;">
-            <div><strong>P03 V1.1 领域套件与 SSE 逐例对账（对应 <code>#tab=f031</code> + <code>#tab=f030</code>）：</strong>F031 套件显式映射 <code>AssetPayload_suite</code>、经 Δ3 <code>202</code> 异步夹具校验（含反例误判失败分支）与不可变异账号双签发布；F030 规范化剥离 <code>provider_debug</code>、分离 <code>reasoning/ttft_ms</code>、缺用量对齐 <code>UNPRICED</code>，并在冲突缺口行内置真实人工对账入口。</div>
+            <div><strong>P03 V1.1 领域套件与 SSE 逐例对账（对应 <code>#tab=f031</code> + <code>#tab=f030</code> · 透传 <code>${esc(p03MappedRole)} / ${esc(p03MappedProject)}</code>）：</strong>F031 套件显式映射 <code>AssetPayload_suite</code>、经 Δ3 <code>202</code> 异步夹具校验（含反例误判失败分支）与不可变异账号双签发布；F030 规范化剥离 <code>provider_debug</code>、分离 <code>reasoning/ttft_ms</code>、缺用量对齐 <code>UNPRICED</code>，并在冲突缺口行内置真实人工对账入口。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <a class="btn btn-primary btn-sm" href="${p03Base}/p03-v1.0/index.html#tab=f031" target="_blank" rel="noopener">打开 P03 V1.1 领域套件与扩展原型（F031/F032） ↗</a>
-              <a class="btn btn-secondary btn-sm" href="${p03Base}/p03-v1.0/index.html#tab=f030" target="_blank" rel="noopener">打开批量执行与 SSE 对账（F030） ↗</a>
+              <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f031")}" target="_blank" rel="noopener">打开 P03 V1.1 领域套件与扩展原型（F031/F032） ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p03ProtoHref("f030")}" target="_blank" rel="noopener">打开批量执行与 SSE 对账（F030） ↗</a>
             </div>
           </div>
           <div class="card">
@@ -1440,14 +1449,13 @@
       }
 
       case "P03-UI-04": {
-        const p03Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         return wrapSixState("P03-UI-04", "量化对照", "B3", "FR-P03-04 / AC-18", {
           conflictText: "原模型与量化版运行硬件/运行时不同，自动标为「部分可比」，禁止宣称严格等价。",
         }, `
           <div class="alert alert-info" id="p03-v11-quant-banner" style="margin-bottom:12px;">
-            <div><strong>P03 V1.1 版本与量化对照（对应 <code>#tab=f033</code>）：</strong>双项目（<code>PRJ-CAR / PRJ-ENT</code>）开放；强验基准必填（禁无基准宣称完全可比）、禁版本自对照（<code>422 IDENTICAL_BASELINE_AND_CANDIDATE</code>）、双侧版本准入核验、提速绝不抵消质量强制 <code>FAIL</code>，换硬件自动标 <code>PARTIAL</code>。</div>
+            <div><strong>P03 V1.1 版本与量化对照（对应 <code>#tab=f033</code> · 透传 <code>${esc(p03MappedRole)} / ${esc(p03MappedProject)}</code>）：</strong>双项目（<code>PRJ-CAR / PRJ-ENT</code>）开放；强验基准必填（禁无基准宣称完全可比）、禁版本自对照（<code>422 IDENTICAL_BASELINE_AND_CANDIDATE</code>）、双侧版本准入核验、提速绝不抵消质量强制 <code>FAIL</code>，换硬件自动标 <code>PARTIAL</code>。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <a class="btn btn-primary btn-sm" href="${p03Base}/p03-v1.0/index.html#tab=f033" target="_blank" rel="noopener">打开 P03 V1.1 版本量化与实机原型（F033） ↗</a>
+              <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f033")}" target="_blank" rel="noopener">打开 P03 V1.1 版本量化与实机原型（F033） ↗</a>
               <a class="btn btn-secondary btn-sm" href="${p03Base}/p03-v1.0/prd-v1.0.html#sec-4-4" target="_blank" rel="noopener">查看 F033 对照规格 ↗</a>
             </div>
           </div>
@@ -1471,14 +1479,13 @@
       }
 
       case "P03-UI-05": {
-        const p03Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         return wrapSixState("P03-UI-05", "设备会话与测量", "B3", "FR-P03-05 / AC-19", {
           depText: "8295 目标设备台架心跳超时，请设备负责人核查供电与温控后再恢复测量。",
         }, `
           <div class="alert alert-info" id="p03-v11-edge-banner" style="margin-bottom:12px;">
-            <div><strong>P03 V1.1 端侧实机采集与闭集隔离结案（对应 <code>#tab=f033</code>）：</strong>复用现行 <code>EX09 DeviceMeasurement</code> 逐指标模型，<code>collection_mode</code> 从候选版本只读绑定；<code>EDGE_REAL_DEVICE</code> 仅接受 <code>REAL_DEVICE</code>（<code>SIMULATION / OFFLINE / BENCH</code> 一律 <code>422</code>，台架请选 <code>EDGE_BENCH</code> 如实标注非实机）；中断仅标部署项 <code>UNVERIFIED</code> 与设备池 <code>QUARANTINED</code> 解耦，<code>op144</code> 闭集结案服务端强验 <code>422 EVIDENCE_NOT_RELATED</code> 且须 P14-2 T8 独立复位解锁。</div>
+            <div><strong>P03 V1.1 端侧实机采集与闭集隔离结案（对应 <code>#tab=f033</code> · 透传 <code>${esc(p03MappedRole)} / ${esc(p03MappedProject)}</code>）：</strong>复用现行 <code>EX09 DeviceMeasurement</code> 逐指标模型，<code>collection_mode</code> 从候选版本只读绑定；<code>EDGE_REAL_DEVICE</code> 仅接受 <code>REAL_DEVICE</code>（<code>SIMULATION / OFFLINE / BENCH</code> 一律 <code>422</code>，台架请选 <code>EDGE_BENCH</code> 如实标注非实机）；中断仅标部署项 <code>UNVERIFIED</code> 与设备池 <code>QUARANTINED</code> 解耦，<code>op144</code> 闭集结案服务端强验 <code>422 EVIDENCE_NOT_RELATED</code> 且须 P14-2 T8 独立复位解锁。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <a class="btn btn-primary btn-sm" href="${p03Base}/p03-v1.0/index.html#tab=f033" target="_blank" rel="noopener">打开 P03 V1.1 端侧实机与 op144 原型（F033） ↗</a>
+              <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f033")}" target="_blank" rel="noopener">打开 P03 V1.1 端侧实机与 op144 原型（F033） ↗</a>
               <a class="btn btn-secondary btn-sm" href="${p03Base}/p03-v1.0/prd-v1.0.html#sec-4-4" target="_blank" rel="noopener">查看 EX09 与 op144 规格 ↗</a>
             </div>
           </div>
@@ -1503,15 +1510,15 @@
       }
 
       case "P03-UI-06": {
-        const p03Base = typeof window !== "undefined" && window.location && window.location.pathname.includes("/aiev94-v1.4/") ? ".." : ".";
         const curTask = ext.p03Tasks.find((t) => t.id === ext.p03SelectedTaskId) || ext.p03Tasks[0];
         return wrapSixState("P03-UI-06", "结论与限制", "B2/B3", "FR-P03-07 / AC-19", {
           conflictText: "存在 1 项未核实的数据独立性缺口，禁止签发端侧基线晋升结论。",
         }, `
           <div class="alert alert-info" id="p03-v11-handoff-banner" style="margin-bottom:12px;">
-            <div><strong>P03 V1.1 终态守卫与公开移交口径（对应 <code>#tab=f030</code> / <code>#tab=f033</code>）：</strong>存在未决/待执行分片或未清缺口时 R3 守卫硬拦 <code>COMPLETED</code>（<code>409 SNAPSHOT_SCORING_INCOMPLETE</code>）；前端结果快照与对比移交统一走 <code>PUBLIC_HTTP op033 / op036 / op120 / op034</code>，严禁前端直调 <code>INTERNAL_HTTP op055</code>（仅 P06 Worker 独读封存参考）。</div>
+            <div><strong>P03 V1.1 终态守卫与公开移交口径（对应 <code>#tab=f030</code> / <code>#tab=f033</code> · 透传 <code>${esc(p03MappedRole)} / ${esc(p03MappedProject)}</code>）：</strong>存在未决/待执行分片或未清缺口时 R3 守卫硬拦 <code>COMPLETED</code>（<code>409 SNAPSHOT_SCORING_INCOMPLETE</code>）；前端结果快照与对比移交统一走 <code>PUBLIC_HTTP op033 / op036 / op120 / op034</code>，严禁前端直调 <code>INTERNAL_HTTP op055</code>（仅 P06 Worker 独读封存参考）。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <a class="btn btn-primary btn-sm" href="${p03Base}/p03-v1.0/index.html#tab=f030" target="_blank" rel="noopener">打开 P03 V1.1 对账与终态移交（F030） ↗</a>
+              <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f030")}" target="_blank" rel="noopener">打开 P03 V1.1 对账与终态移交（F030） ↗</a>
+              <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f033")}" target="_blank" rel="noopener">打开 P03 V1.1 版本与端侧对照（F033） ↗</a>
               <a class="btn btn-secondary btn-sm" href="${p03Base}/p03-v1.0/prd-v1.0.html#sec-4-6" target="_blank" rel="noopener">查看 3 项零 DDL 合同增量（Δ1/Δ3/Δ4） ↗</a>
             </div>
           </div>

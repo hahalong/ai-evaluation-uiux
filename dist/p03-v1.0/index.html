@@ -1052,12 +1052,50 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       const want = '#tab=' + target;
       if (window.location.hash !== want) {
         if (useReplace && window.history && typeof window.history.replaceState === 'function') {
-          window.history.replaceState(null, '', want);
+          window.history.replaceState(null, '', window.location.pathname + window.location.search + want);
         } else {
           window.location.hash = want;
         }
       }
     }
+  }
+
+  function syncUrlContext() {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('role', state.role);
+      url.searchParams.set('project', state.project);
+      url.hash = '#tab=' + state.activeTab;
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (_) {}
+  }
+
+  function applyContextFromUrl() {
+    try {
+      const qs = new URLSearchParams(window.location.search || '');
+      const rawRole = qs.get('role');
+      const rawProj = qs.get('project');
+      let fallbackNotice = '';
+      if (rawRole !== null && rawRole !== '') {
+        if (Object.prototype.hasOwnProperty.call(ACCOUNT_BY_ROLE, rawRole)) {
+          state.role = rawRole;
+        } else {
+          state.role = 'READONLY_MEMBER';
+          fallbackNotice = '跨页身份参数未映射到现行 P13 写角色，已按只读访客（READONLY_MEMBER）安全收口';
+        }
+      }
+      if (rawProj !== null && rawProj !== '') {
+        if (rawProj === 'PRJ-CAR' || rawProj === 'PRJ-ENT') {
+          state.project = rawProj;
+        } else {
+          state.role = 'READONLY_MEMBER';
+          fallbackNotice = fallbackNotice || '跨页项目参数未在授权项目范围内，已按只读访客安全收口';
+        }
+      }
+      document.getElementById('roleSelect').value = state.role;
+      document.getElementById('projSelect').value = state.project;
+      if (fallbackNotice) showToast(fallbackNotice, 'warn');
+    } catch (_) {}
   }
 
   function syncFromHash() {
@@ -2721,6 +2759,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     clearTransientUi();
     state.role = e.target.value;
     syncFromHash();
+    syncUrlContext();
     renderAll();
   });
 
@@ -2728,6 +2767,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     clearTransientUi();
     state.project = e.target.value;
     syncFromHash();
+    syncUrlContext();
     syncPollingTimer();
     renderAll();
   });
@@ -3168,6 +3208,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     document.getElementById('projSelect').value = state.project;
     document.getElementById('roleSelect').value = state.role;
     switchTab('f029', true, true);
+    syncUrlContext();
     syncPollingTimer();
     renderAll();
     showToast('已重置 P03 V1.1 演示状态', 'ok');
@@ -3186,7 +3227,9 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   };
 
   // Boot
+  applyContextFromUrl();
   syncFromHash();
+  syncUrlContext();
   syncPollingTimer();
   renderAll();
 })();

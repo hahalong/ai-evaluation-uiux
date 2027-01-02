@@ -217,12 +217,20 @@ test("AIEV-6｜P03 模型评测（V1.1）文档、CSV 真源、离线 HTML PRD �
     "p03-v11-quant-banner",
     "p03-v11-edge-banner",
     "p03-v11-handoff-banner",
-    "/p03-v1.0/index.html#tab=f029",
-    "/p03-v1.0/index.html#tab=f031",
-    "/p03-v1.0/index.html#tab=f030",
-    "/p03-v1.0/index.html#tab=f033",
+    "P03_ROLE_MAP",
+    'p03ProtoHref("f029")',
+    'p03ProtoHref("f031")',
+    'p03ProtoHref("f030")',
+    'p03ProtoHref("f033")',
     "/p03-v1.0/prd-v1.0.html",
   ]) {
     assert.ok(roadmapJs.includes(bannerId), `dist/aiev94-v1.4/roadmap-data.js 缺少双基线同步挂载项: ${bannerId}`);
+  }
+  // R4-01~04 sync assertions
+  assert.ok(protoHtml.includes("applyContextFromUrl") && protoHtml.includes("syncUrlContext"), "P03 原型缺少跨页身份/项目解析与刷新保持");
+  const appJs = read("dist/aiev94-v1.4/app.js");
+  assert.ok(appJs.includes('parts[0] === "models"'), "dist/aiev94-v1.4/app.js 缺少 #/models 路由别名");
+  for (const kw of ["F-09 / F-27 / F-28", "FR-P03-02 / FR-P03-07", "F-27 → FR-P03-03 → AC-17", "F-28 → FR-P03-04 → AC-18", "F-29 → FR-P03-05 → AC-19", "rev 3", "rev 5"]) {
+    assert.ok(diffDoc.includes(kw), `主PRD差异清单缺少 R4-04 精确追溯项: ${kw}`);
   }
 });
