@@ -147,16 +147,22 @@ def main() -> int:
         page.select_option("#roleSelect", "EVALUATOR")
         page.click("#tabBtn-f029")
 
-        # P2-06: Modal focus enters modal & Esc returns focus to trigger button
+        # P2-06 + P2-N4: Modal focus enters modal, 30x Tab + 10x Shift+Tab focus trap stays inside modal, & Esc returns focus
         page.click("#btnOpenRegisterModel")
         page.wait_for_selector("#writeModal.open")
         focus_in_modal = page.evaluate("Boolean(document.activeElement && document.activeElement.closest('#writeModal'))")
         assert focus_in_modal, "Focus must move into modal on open"
+        for _ in range(30):
+            page.keyboard.press("Tab")
+            assert page.evaluate("Boolean(document.activeElement && document.activeElement.closest('#writeModal'))"), "Focus escaped modal on Tab!"
+        for _ in range(10):
+            page.keyboard.press("Shift+Tab")
+            assert page.evaluate("Boolean(document.activeElement && document.activeElement.closest('#writeModal'))"), "Focus escaped modal on Shift+Tab!"
         page.keyboard.press("Escape")
         assert not page.locator("#writeModal").evaluate("el => el.classList.contains('open')")
         focused_id = page.evaluate("document.activeElement && document.activeElement.id")
         assert focused_id == "btnOpenRegisterModel", f"Esc did not return focus to trigger (got {focused_id})"
-        results["p2_06_modal_focus_and_esc_return"] = True
+        results["p2_06_n4_modal_focus_trap_30_tabs_and_esc"] = True
 
         # op012 register: MANAGED_BLACKBOX with build_sha256 -> 422 BLACKBOX_BUILD_DIGEST_FORBIDDEN
         page.click("#btnOpenRegisterModel")
@@ -165,24 +171,37 @@ def main() -> int:
         page.click("#btnConfirmRegister")
         assert "422 BLACKBOX_BUILD_DIGEST_FORBIDDEN" in page.locator("#modalErrBox").inner_text()
 
+        # P2-N2: MANAGED_BLACKBOX with arbitrary unverified approval_ref ("anything") MUST NOT be approved; self-test -> 403 VENDOR_EGRESS_DENIED
+        page.fill("#bbShaForbidden", "")
+        page.fill("#regVerLabel", "bb-arbitrary-ref")
+        page.fill("#bbApproval", "anything")
+        page.click("#btnConfirmRegister")
+        new_bb_id = page.locator("#f029ModelList .record-card").first.get_attribute("data-model-card")
+        page.click(f'[data-act="run-selftest"][data-id="{new_bb_id}"]')
+        assert "403 VENDOR_EGRESS_DENIED" in page.locator("#toastWrap").inner_text()
+        results["p2_n2_blackbox_arbitrary_ref_denied_403"] = True
+
         # op012 register: valid SELF_HOSTED with 64-char hex -> appends card
+        page.click("#btnOpenRegisterModel")
         page.select_option("#regTier", "SELF_HOSTED")
         page.fill("#regVerLabel", "v3.5.0-new")
         page.fill("#regSha", "b" * 64)
         page.click("#btnConfirmRegister")
         assert "v3.5.0-new" in page.locator("#f029ModelList").inner_text()
 
-        # P2-03: Param config unbound override -> 422; valid param change updates fingerprint & resets MATCHED -> DRAFT
+        # P2-03 + P2-N5: Per-model param config: unbound -> 422; valid change on objv_car_v32 resets ONLY objv_car_v32 (objv_car_v32_int4 stays MATCHED!)
         assert "MATCHED" in page.locator('[data-model-card="objv_car_v32"]').inner_text()
-        page.click("#btnOpenParamConfig")
+        assert "MATCHED" in page.locator('[data-model-card="objv_car_v32_int4"]').inner_text()
+        page.click('[data-act="config-params"][data-id="objv_car_v32"]')
         page.fill("#inpUnboundKey", "custom_secret_flag")
         page.click("#btnSaveParams")
         assert "422 UNBOUND_PARAMETER_OVERRIDE" in page.locator("#modalErrBox").inner_text()
         page.fill("#inpUnboundKey", "")
         page.fill("#inpTemp", "0.15")
         page.click("#btnSaveParams")
-        assert "DRAFT" in page.locator('[data-model-card="objv_car_v32"]').inner_text(), "Valid param change must reset MATCHED to DRAFT"
-        results["p2_03_param_change_invalidates_matched"] = True
+        assert "DRAFT" in page.locator('[data-model-card="objv_car_v32"]').inner_text(), "Valid param change must reset selected model to DRAFT"
+        assert "MATCHED" in page.locator('[data-model-card="objv_car_v32_int4"]').inner_text(), "Other MATCHED models must NOT be reset (P2-N5)"
+        results["p2_03_n5_per_model_param_reset"] = True
 
         # Unapproved vendor real self-test button -> 403 VENDOR_EGRESS_DENIED
         page.click('[data-act="run-selftest"][data-id="objv_ext_unapproved"]')
@@ -225,15 +244,20 @@ def main() -> int:
         page.click('[data-act="run-selftest"][data-id="objv_car_v32_sft"]')
         assert "VALIDATING" in page.locator('[data-model-card="objv_car_v32_sft"]').inner_text()
 
-        # TECHNICAL self-retire -> 403 INDEPENDENCE_REQUIRED
+        # P2-N7: op180 checks ROLE_FORBIDDEN first (TECHNICAL -> 403 ROLE_FORBIDDEN), then SoD (EVALUATION_OWNER on own object objv_car_v32_int4 -> 403 INDEPENDENCE_REQUIRED)
         page.select_option("#roleSelect", "TECHNICAL")
-        sod_res = page.evaluate("""() => window.__p03Api.submitOp180('objv_car_v32', {
-          action:'RETIRE', expected_version:'3', impact_hash:'sha256:imp_car_v32_01', reason:'self', confirmed:true
+        tech_res = page.evaluate("""() => window.__p03Api.submitOp180('objv_car_v32', {
+          action:'RETIRE', expected_version:'3', impact_hash:'sha256:imp_car_v32_01', reason:'tech', confirmed:true
+        })""")
+        assert tech_res["status"] == 403 and tech_res["code"] == "ROLE_FORBIDDEN", f"Expected ROLE_FORBIDDEN for TECHNICAL, got {tech_res}"
+
+        page.select_option("#roleSelect", "EVALUATION_OWNER")
+        sod_res = page.evaluate("""() => window.__p03Api.submitOp180('objv_car_v32_int4', {
+          action:'RETIRE', expected_version:'2', impact_hash:'sha256:imp_car_int4_01', reason:'self', confirmed:true
         })""")
         assert sod_res["status"] == 403 and sod_res["code"] == "INDEPENDENCE_REQUIRED", f"Unexpected SoD: {sod_res}"
 
         # EVALUATION_OWNER retiring VALIDATING model -> 409 OBJECT_VERSION_VALIDATING (and button disabled)
-        page.select_option("#roleSelect", "EVALUATION_OWNER")
         assert page.locator('[data-act="toggle-avail"][data-id="objv_car_v32_sft"]').is_disabled()
         val_block = page.evaluate("""() => window.__p03Api.submitOp180('objv_car_v32_sft', {
           action:'RETIRE', expected_version:'2', impact_hash:'sha256:imp_car_sft_02', reason:'test', confirmed:true
@@ -304,19 +328,38 @@ def main() -> int:
         page.click('[data-act="run-fixture"][data-id="suite_car_evt_v1"]')
         assert "422 EXPOSURE_DENOMINATOR_REQUIRED" in page.locator("#toastWrap").inner_text()
 
-        # Real assemble suite form
+        # Real assemble suite form + P2-N3 async 202 fixture validation (negative misjudged PASS -> FAIL branch -> re-run -> PASS)
         page.click("#btnOpenAssembleSuite")
         page.fill("#suiteNameInp", "实时装配回归测试套件")
         page.click("#btnConfirmAssemble")
         new_suite_id = page.locator("#f031SuiteList .record-card").first.get_attribute("data-suite-card")
         page.click(f'[data-act="run-fixture"][data-id="{new_suite_id}"]')
+        assert "夹具校验中（202 琥珀态）" in page.locator(f'[data-suite-card="{new_suite_id}"]').inner_text()
+        page.click("#drillAdvanceFixtureFail")
+        assert "反例被误判为 PASS" in page.locator(f'[data-suite-card="{new_suite_id}"]').inner_text()
+        # Tech sign MUST remain blocked when fixture failed
+        fail_sign = page.evaluate(f"window.__p03Api.signSuiteTech('{new_suite_id}')")
+        assert fail_sign["status"] == 422 and fail_sign["code"] == "QUALIFICATION_EVIDENCE_REQUIRED"
+        # Re-run fixture -> advance OK -> now tech sign succeeds
+        page.click(f'[data-act="run-fixture"][data-id="{new_suite_id}"]')
+        page.click("#drillAdvanceOk")
+        assert "正例 PASS / 反例 FAIL / 缺记录 UNKNOWN" in page.locator(f'[data-suite-card="{new_suite_id}"]').inner_text()
         page.click(f'[data-act="sign-tech"][data-id="{new_suite_id}"]')
-        same_acct_res = page.evaluate(f"window.__p03Api.signSuiteBiz('{new_suite_id}')")
-        assert same_acct_res["status"] == 403 and same_acct_res["code"] == "SELF_APPROVAL_FORBIDDEN"
+        results["p2_n3_async_202_fixture_and_fail_branch"] = True
+
+        # P2-N7: EVALUATION_OWNER calling signSuiteBiz -> 403 ROLE_FORBIDDEN (not SELF_APPROVAL_FORBIDDEN!)
+        page.select_option("#roleSelect", "EVALUATION_OWNER")
+        eo_biz_res = page.evaluate(f"window.__p03Api.signSuiteBiz('{new_suite_id}')")
+        assert eo_biz_res["status"] == 403 and eo_biz_res["code"] == "ROLE_FORBIDDEN", f"Expected ROLE_FORBIDDEN, got {eo_biz_res}"
+
+        # BUSINESS with same account as techSigner -> 403 SELF_APPROVAL_FORBIDDEN; distinct BUSINESS account -> 200 PUBLISHED
         page.select_option("#roleSelect", "BUSINESS")
+        same_acct_res = page.evaluate(f"window.__p03Api.signSuiteBiz('{new_suite_id}', {{actorAccount: 'acct_eval_01'}})")
+        assert same_acct_res["status"] == 403 and same_acct_res["code"] == "SELF_APPROVAL_FORBIDDEN"
         page.click("#tabBtn-f031")
         page.click(f'[data-act="sign-biz"][data-id="{new_suite_id}"]')
         assert "PUBLISHED" in page.locator(f'[data-suite-card="{new_suite_id}"]').inner_text()
+        results["p2_n7_role_before_sod"] = True
 
         # F032 real extension draft modal (422 without evidence, 403 SECURITY without auth)
         page.select_option("#roleSelect", "EVALUATOR")
@@ -333,15 +376,40 @@ def main() -> int:
         results["flow2_f031_f032_real_ui"] = True
 
         # ======================================================================
-        # PART 7: Flow 3 & 4 (F030) — op019 preflight blocks, R1-04 R3 guard, P2-02 trials=120 & +12 attempts, op023 cancel
+        # PART 7: Flow 3 & 4 (F030) — R2-01 append-only runs + PENDING shards, R2-02 ENT dataset/register isolation,
+        #         op019 preflight blocks, R1-04 R3 guard, P2-02 trials=120 & +12 attempts, P2-N6 real reconcile modal,
+        #         op023 cancel + P2-N1 CANCEL_UNKNOWN disables recovery & pauses polling
         # ======================================================================
         page.click("#tabBtn-f030")
         # P2-02: sum of shard trials strictly equals 120
         shard_sum = page.evaluate("""() => {
-          const r = window.__p03Api.getStateSnapshot().runs['PRJ-CAR'];
+          const r = window.__p03Api.getCurrentRun('PRJ-CAR');
           return r.shards.reduce((acc, s) => acc + s.trials, 0);
         }""")
         assert shard_sum == 120 and page.locator("#valPlannedTrials").inner_text().strip() == "120"
+
+        # R2-01: Creating a new run while run_car_20270102_01 is RUNNING MUST NOT overwrite old run & new shards start PENDING!
+        page.click("#btnOpenNewRun")
+        page.select_option("#selRunModel", "objv_car_v32_int4")  # ACTIVE + MATCHED
+        page.select_option("#selRunPurpose", "INDEPENDENT_HOLDOUT")
+        page.select_option("#selRunDataset", "ds_car_indep_v4@4")
+        page.click("#btnRunPreflight")
+        assert not page.locator("#btnFreezeStartRun").is_disabled()
+        page.click("#btnFreezeStartRun")
+        # New run is selected with PENDING shards (NOT SUCCEEDED!) and R3 blocks completing it
+        assert "PENDING" in page.locator("#f030ShardList").inner_text()
+        assert "SUCCEEDED" not in page.locator("#f030ShardList").inner_text()
+        r3_pending = page.evaluate("window.__p03Api.completeRunWithR3Guard()")
+        assert r3_pending["status"] == 409 and r3_pending["code"] == "SNAPSHOT_SCORING_INCOMPLETE"
+        # Old run run_car_20270102_01 MUST still exist in #f030RunSelect with S2 TIMEOUT and 2 gaps intact!
+        run_opts = page.evaluate("Array.from(document.querySelectorAll('#f030RunSelect option')).map(o => o.value)")
+        assert "run_car_20270102_01" in run_opts and len(run_opts) == 2
+        page.select_option("#f030RunSelect", "run_car_20270102_01")
+        assert page.locator("#valRunStatus").inner_text().strip() == "RUNNING"
+        assert "TIMEOUT" in page.locator('[data-shard-card="shard_s2"]').inner_text()
+        assert "sample_089" in page.locator("#f030GapList").inner_text()
+        assert "sample_044" in page.locator("#f030GapList").inner_text()
+        results["r2_01_append_only_runs_and_pending_shards"] = True
 
         # Flow 3: New Run + op019 Preflight (blocks RETIRED 409, BUILD_DIGEST_REQUIRED 422, DATA_LEAKAGE_OVERLAP 422)
         page.click("#btnOpenNewRun")
@@ -354,12 +422,47 @@ def main() -> int:
         page.click("#btnRunPreflight")
         assert "422 BUILD_DIGEST_REQUIRED" in page.locator("#preflightResultBox").inner_text()
 
+        page.select_option("#selRunModel", "objv_car_v32_int4")
         page.select_option("#selRunPurpose", "INDEPENDENT_HOLDOUT")
-        page.select_option("#selRunDataset", "ds_car_train_v2")  # Training overlap!
+        page.select_option("#selRunDataset", "ds_car_train_v2")  # Training overlap from model lineage!
         page.click("#btnRunPreflight")
         assert "422 DATA_LEAKAGE_OVERLAP" in page.locator("#preflightResultBox").inner_text()
         page.keyboard.press("Escape")
         results["flow3_f030_op019_preflight_blocks"] = True
+
+        # R2-02: Under PRJ-ENT, New Run & Register Model modals MUST have ZERO ds_car_ or obj_car_, ENT dataset passes & ENT overlap blocks 422!
+        page.select_option("#projSelect", "PRJ-ENT")
+        page.click("#tabBtn-f029")
+        page.click("#btnOpenRegisterModel")
+        reg_ent_html = page.locator("#writeModal").inner_html()
+        assert "obj_car_" not in reg_ent_html and "ds_car_" not in reg_ent_html, "PRJ-ENT register modal leaked CAR IDs!"
+        assert page.locator("#regObjId").input_value() == "obj_ent_rag"
+        page.keyboard.press("Escape")
+
+        page.click("#tabBtn-f030")
+        page.click("#btnOpenNewRun")
+        run_ent_html = page.locator("#writeModal").inner_html()
+        assert "ds_car_" not in run_ent_html and "obj_car_" not in run_ent_html, "PRJ-ENT new run modal leaked CAR datasets/objects!"
+        ent_ds_opts = page.evaluate("Array.from(document.querySelectorAll('#selRunDataset option')).map(o => o.value)")
+        assert "ds_ent_qa_v3@3" in ent_ds_opts and "ds_ent_train_v1" in ent_ds_opts
+        # ENT lineage overlap check
+        page.select_option("#selRunModel", "objv_ent_rag_v2")
+        page.select_option("#selRunPurpose", "INDEPENDENT_HOLDOUT")
+        page.select_option("#selRunDataset", "ds_ent_train_v1")
+        page.click("#btnRunPreflight")
+        assert "422 DATA_LEAKAGE_OVERLAP" in page.locator("#preflightResultBox").inner_text()
+        # ENT valid dataset freeze -> appends new PENDING run
+        page.select_option("#selRunDataset", "ds_ent_qa_v3@3")
+        page.click("#btnRunPreflight")
+        assert not page.locator("#btnFreezeStartRun").is_disabled()
+        page.click("#btnFreezeStartRun")
+        assert "PENDING" in page.locator("#f030ShardList").inner_text()
+        results["r2_02_ent_zero_car_leak_and_lineage_overlap"] = True
+
+        # Switch back to PRJ-CAR & select run_car_20270102_01
+        page.select_option("#projSelect", "PRJ-CAR")
+        page.click("#tabBtn-f030")
+        page.select_option("#f030RunSelect", "run_car_20270102_01")
 
         # R1-04: Unresolved TIMEOUT shard S2 + gaps MUST block COMPLETED (409 SNAPSHOT_SCORING_INCOMPLETE)
         r3_block = page.evaluate("window.__p03Api.completeRunWithR3Guard()")
@@ -392,17 +495,26 @@ def main() -> int:
         summary_txt = page.locator("#taskSummaryList").inner_text()
         assert "run_foreign_999" not in summary_txt and "无关联 run_id" not in summary_txt
 
-        # Reconcile sample_044 conflict -> now R3 passes -> COMPLETED & writes disabled & polling STOPPED_TERMINAL
-        page.click("#drillReconcileConflicts")
+        # P2-N6: Reconcile sample_044 conflict via REAL business entry on the gap row -> now R3 passes -> COMPLETED
+        page.click('[data-act="reconcile-conflict"][data-gap="sample_044"]')
+        page.wait_for_selector("#writeModal.open")
+        page.fill("#inpReconReason", "")
+        page.click("#btnConfirmReconcile")
+        assert "422 REASON_REQUIRED" in page.locator("#modalErrBox").inner_text()
+        page.fill("#inpReconReason", "已协同 P15 核查审计哈希，确认采用权威回执 sha256:bb27")
+        page.click("#btnConfirmReconcile")
+        assert "sample_044" not in page.locator("#f030GapList").inner_text()
+        results["p2_n6_real_conflict_reconcile_modal"] = True
+
         page.click("#drillCompleteRun")
         assert page.locator("#valRunStatus").inner_text().strip() == "COMPLETED"
         assert page.locator("#pollTimerState").inner_text().strip() == "STOPPED_TERMINAL"
         assert page.locator("#btnOpenCancelRun").is_disabled()
-        term_block = page.evaluate("window.__p03Api.submitRecoveryOp024('shard_s2', '6')")
+        term_block = page.evaluate("window.__p03Api.submitRecoveryOp024('shard_s2', '7')")
         assert term_block["status"] == 409 and term_block["code"] == "RUN_ALREADY_TERMINAL"
         results["r1_04_r3_guard_and_terminal_lock"] = True
 
-        # Restore objv_car_v32 so we can freeze a fresh run and test Flow 4 (op023 cancel -> CANCEL_REQUESTED -> UNKNOWN -> CANCELLED)
+        # Restore objv_car_v32 and test Flow 4 (op023 cancel -> CANCEL_REQUESTED -> UNKNOWN disables recovery & PAUSED_UNKNOWN -> re-cancel -> CANCELLED)
         page.select_option("#roleSelect", "EVALUATION_OWNER")
         page.click("#tabBtn-f029")
         page.click('[data-act="toggle-avail"][data-id="objv_car_v32"]')
@@ -411,22 +523,22 @@ def main() -> int:
 
         page.select_option("#roleSelect", "EVALUATOR")
         page.click("#tabBtn-f030")
-        page.click("#btnOpenNewRun")
-        page.select_option("#selRunModel", "objv_car_v32")
-        page.select_option("#selRunDataset", "ds_car_indep_v4@4")
-        page.click("#btnRunPreflight")
-        assert not page.locator("#btnFreezeStartRun").is_disabled()
-        page.click("#btnFreezeStartRun")
+        # Select the newly appended RUNNING run (index 0) and test op023 cancel -> CANCEL_UNKNOWN -> P2-N1 guards
+        first_run_id = page.evaluate("document.querySelector('#f030RunSelect option').value")
+        page.select_option("#f030RunSelect", first_run_id)
         assert page.locator("#valRunStatus").inner_text().strip() == "RUNNING"
 
-        # op023 cancel -> 202 ACK -> CANCEL_REQUESTED -> query fail keeps UNKNOWN
         page.click("#btnOpenCancelRun")
         page.fill("#inpExpectedVer", "1")
         page.click("#btnConfirmCancelRun")
         assert page.locator("#valRunStatus").inner_text().strip() == "CANCEL_REQUESTED"
         page.click("#drillAdvanceFailUnknown")
         assert page.locator("#valRunStatus").inner_text().strip() == "UNKNOWN"
+        assert page.locator("#pollTimerState").inner_text().strip() == "PAUSED_UNKNOWN"
         assert "已释放" not in page.locator("#valRunStatus").inner_text()
+        # P2-N1: Direct op024 recovery in CANCEL_UNKNOWN MUST return 409 RUN_CANCEL_IN_PROGRESS_OR_UNKNOWN
+        unk_rec = page.evaluate("window.__p03Api.submitRecoveryOp024('shard_s2', '2')")
+        assert unk_rec["status"] == 409 and unk_rec["code"] == "RUN_CANCEL_IN_PROGRESS_OR_UNKNOWN"
         # Re-cancel from UNKNOWN -> SUCCEEDED -> CANCELLED (terminal)
         page.click("#btnOpenCancelRun")
         page.fill("#inpExpectedVer", "2")
@@ -434,7 +546,7 @@ def main() -> int:
         page.click("#drillAdvanceOk")
         assert page.locator("#valRunStatus").inner_text().strip() == "CANCELLED"
         assert page.locator("#pollTimerState").inner_text().strip() == "STOPPED_TERMINAL"
-        results["flow4_f030_op023_cancel_unknown_and_cancelled"] = True
+        results["flow4_p2_n1_cancel_unknown_guards_and_cancelled"] = True
 
         # ======================================================================
         # PART 8: Flow 5 (F033) + R1-07 per-project zero leak + P1-4 op144 closed schema + P2-09 T8 guidance
@@ -452,30 +564,74 @@ def main() -> int:
         assert "dev_orin_bench_02" not in f033_ent_html and "ISO-20270102-02" not in f033_ent_html, "Cross-project CAR device leaked into PRJ-ENT!"
         results["r1_07_per_project_f033_zero_dom_leak"] = True
 
-        # Switch back to PRJ-CAR for Flow 5 real comparison modal + op144 closed schema
+        # Switch back to PRJ-CAR for Flow 5 real comparison modal (R2-03 full coverage!) + op144 closed schema
         page.select_option("#projSelect", "PRJ-CAR")
         page.click("#tabBtn-f033")
         page.click("#btnOpenNewCompare")
+        # R2-03: Baseline MUST default to "" ("无合格基准版本") and collection_mode MUST be readonly!
+        assert page.locator("#cmpBaseSel").input_value() == "", "Baseline dropdown must default to empty!"
+        assert page.evaluate("document.getElementById('cmpModeReadonly').readOnly === true"), "collection_mode must be readonly!"
+
+        # SFT_GAIN with no baseline -> 422 BASELINE_REQUIRED_FOR_GAIN_CLAIM
         page.select_option("#cmpTypeSel", "SFT_GAIN")
-        page.select_option("#cmpBaseSel", "")
+        page.select_option("#cmpCandSel", "objv_car_v32_int4")
         page.click("#btnConfirmCompare")
         assert "422 BASELINE_REQUIRED_FOR_GAIN_CLAIM" in page.locator("#modalErrBox").inner_text()
 
+        # R2-03: Baseline == Candidate -> 422 IDENTICAL_BASELINE_AND_CANDIDATE
+        page.select_option("#cmpBaseSel", "objv_car_v32")
+        page.select_option("#cmpCandSel", "objv_car_v32")
+        page.click("#btnConfirmCompare")
+        assert "422 IDENTICAL_BASELINE_AND_CANDIDATE" in page.locator("#modalErrBox").inner_text()
+
+        # R2-03: SFT_GAIN with unapproved blackbox baseline -> 403 VENDOR_EGRESS_DENIED; missing-digest candidate -> 422 BUILD_DIGEST_REQUIRED
+        page.select_option("#cmpBaseSel", "objv_ext_unapproved")
+        page.select_option("#cmpCandSel", "objv_car_v32")
+        page.click("#btnConfirmCompare")
+        assert "403 VENDOR_EGRESS_DENIED" in page.locator("#modalErrBox").inner_text()
+
+        page.select_option("#cmpBaseSel", "objv_car_v32")
+        page.select_option("#cmpCandSel", "objv_car_draft_url")
+        page.click("#btnConfirmCompare")
+        assert "422 BUILD_DIGEST_REQUIRED" in page.locator("#modalErrBox").inner_text()
+
+        # R2-03: EDGE_REAL_DEVICE rejects SIMULATION (422), OFFLINE (422), BENCH (422), and missing window (409)!
         page.select_option("#cmpTypeSel", "EDGE_REAL_DEVICE")
-        page.select_option("#cmpModeSel", "SIMULATION")
+        page.select_option("#cmpBaseSel", "objv_car_v32")
+        page.select_option("#cmpCandSel", "objv_ext_unapproved")  # SIMULATION
+        assert page.locator("#cmpModeReadonly").input_value() == "SIMULATION"
         page.click("#btnConfirmCompare")
         assert "422 SIMULATION_CANNOT_SUBSTITUTE_DEVICE" in page.locator("#modalErrBox").inner_text()
 
-        page.select_option("#cmpModeSel", "REAL_DEVICE")
+        page.select_option("#cmpCandSel", "objv_car_offline_eval")  # OFFLINE
+        assert page.locator("#cmpModeReadonly").input_value() == "OFFLINE"
+        page.click("#btnConfirmCompare")
+        assert "422 OFFLINE_CANNOT_SUBSTITUTE_DEVICE" in page.locator("#modalErrBox").inner_text()
+
+        page.select_option("#cmpCandSel", "objv_car_v32_sft")  # BENCH
+        assert page.locator("#cmpModeReadonly").input_value() == "BENCH"
+        page.click("#btnConfirmCompare")
+        assert "422 BENCH_CANNOT_SUBSTITUTE_REAL_DEVICE" in page.locator("#modalErrBox").inner_text()
+
+        page.select_option("#cmpCandSel", "objv_car_v32_int4")  # REAL_DEVICE
+        assert page.locator("#cmpModeReadonly").input_value() == "REAL_DEVICE"
         page.select_option("#cmpWinSel", "")
         page.click("#btnConfirmCompare")
         assert "409 DEVICE_WINDOW_UNAVAILABLE" in page.locator("#modalErrBox").inner_text()
 
+        # Valid REAL_DEVICE comparison saves cleanly (with approved window), and PARTIAL still works!
+        page.select_option("#cmpWinSel", "WIN-ORIN-20270102")
+        page.click("#btnConfirmCompare")
+        assert "objv_car_v32 vs objv_car_v32_int4（EDGE_REAL_DEVICE）" in page.locator("#f033CompareList").inner_text()
+
+        page.click("#btnOpenNewCompare")
         page.select_option("#cmpTypeSel", "QUANT_COMPARE")
+        page.select_option("#cmpBaseSel", "objv_car_v32")
+        page.select_option("#cmpCandSel", "objv_car_v32_int4")
         page.check("#chkHwChanged")
         page.click("#btnConfirmCompare")
         assert "PARTIAL" in page.locator("#f033CompareList").inner_text()
-        results["flow5_f033_compare_modal"] = True
+        results["r2_03_f033_strict_compare_guards"] = True
 
         # TECHNICAL op144 closed schema: empty reason 422, bad CAS 422, blank/old evidence 422 EVIDENCE_NOT_RELATED, valid -> RESOLVED + T8 guidance
         page.select_option("#roleSelect", "TECHNICAL")

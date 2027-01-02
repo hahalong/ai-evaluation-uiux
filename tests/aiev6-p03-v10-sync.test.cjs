@@ -177,6 +177,14 @@ test("AIEV-6｜P03 模型评测（V1.1）文档、CSV 真源、离线 HTML PRD �
     "SUITE_ALREADY_PUBLISHED",
     "SNAPSHOT_SCORING_INCOMPLETE",
     "QUALITY_ERROR_NOT_RECOVERABLE",
+    "IDENTICAL_BASELINE_AND_CANDIDATE",
+    "OFFLINE_CANNOT_SUBSTITUTE_DEVICE",
+    "BENCH_CANNOT_SUBSTITUTE_REAL_DEVICE",
+    "RUN_CANCEL_IN_PROGRESS_OR_UNKNOWN",
+    "APPROVED_EGRESS_REFS",
+    "f030RunSelect",
+    "cmpModeReadonly",
+    "openReconcileConflictModal",
     "replaceState",
   ]) {
     assert.ok(protoHtml.includes(kw), `index.html 原型缺少关键防呆或业务标识: ${kw}`);
