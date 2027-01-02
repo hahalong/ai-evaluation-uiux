@@ -4072,10 +4072,309 @@
       on("task"+x.id,()=>{startNewTask("formal");by("wiz-object").value=x.id;by("wiz-object").onchange({target:by("wiz-object")});});
     });
     on("btn-open-ds-import",()=>importer(null,true));on("btn-open-ds-import-2",()=>importer(null,true));
+    const DS_SAMPLE_HIDDEN_KEYS = new Set([
+      "expected", "reference", "ref", "hidden_rubric", "independent_ref",
+      "gold_answer", "gold_answer_page", "gold_chunks", "reference_answer",
+      "scoring_rubric", "rubric", "secret_ref", "credentials", "token",
+      "answers", "anchors",
+    ]);
+    function sanitizeDatasetSample(value) {
+      if (Array.isArray(value)) return value.map(sanitizeDatasetSample);
+      if (value && typeof value === "object") {
+        const out = {};
+        Object.keys(value).forEach((k) => {
+          if (DS_SAMPLE_HIDDEN_KEYS.has(String(k).toLowerCase())) return;
+          out[k] = sanitizeDatasetSample(value[k]);
+        });
+        return out;
+      }
+      return value;
+    }
+    function isDatasetSealed(ds) {
+      const label = String(ds?.primaryLabel || "").toUpperCase();
+      if (label === "BLIND" || label === "HOLDOUT") return true;
+      const tag = String(ds?.govTag || "");
+      return /留出|盲测|盲评|BLIND|HOLDOUT/i.test(tag);
+    }
+    function resolveDatasetSamples(ds) {
+      if (!ds || isDatasetSealed(ds)) return [];
+      if (Array.isArray(ds.rows)) {
+        return ds.rows.map((m, idx) => {
+          const clean = sanitizeDatasetSample(m);
+          const id = String(clean.source_sample_id || clean.code || `${ds.id}-S${String(idx + 1).padStart(3, "0")}`);
+          const inputs = sanitizeDatasetSample(
+            clean.inputs && typeof clean.inputs === "object"
+              ? clean.inputs
+              : { input: clean.input || "", context: clean.context || "" }
+          );
+          const summary = String(clean.summary || clean.input || Object.values(inputs).filter(Boolean).join(" · ") || "—");
+          const sliceTags = Array.isArray(clean.slice_tags)
+            ? clean.slice_tags
+            : (clean.context ? [String(clean.context)] : ["imported"]);
+          return {
+            source_sample_id: id,
+            summary,
+            inputs,
+            slice_tags: sliceTags,
+            attachment_source: String(clean.attachment_source || clean.context || "导入样本"),
+          };
+        });
+      }
+      const total = Math.max(0, Number(ds.samples || 0));
+      if (total === 0) return [];
+      const presets = {
+        "DS-OFFICE-GEN": {
+          prefix: "GEN",
+          slices: [["pptx-gen", "multi-file"], ["docx-spec", "compliance"], ["xlsx-summary", "formula"], ["md-report", "large-attachment"]],
+          templates: [
+            (n) => ({
+              summary: `基于研发周报与里程碑表格生成评审汇报 PPTX（场景 #${n}）`,
+              inputs: { requirement_text: `整合 2 份研发输入文档生成 12 页评审汇报 PPTX，保留数据口径出处（样本 #${n}）`, output_format: "PPTX", input_files_with_role: [{ role: "spec", name: `design_spec_${n}.docx` }, { role: "data", name: `metrics_${n}.xlsx` }] },
+              attachment_source: `附件 2 份（${(6.2 + (n % 9) * 1.4).toFixed(1)} MB）· 对象存储引用`,
+            }),
+            (n) => ({
+              summary: `依据规范模板与变更清单输出正式 DOCX 评审纪要（场景 #${n}）`,
+              inputs: { requirement_text: `按标准纪要模板汇总跨模块接口评审结论与风险项（样本 #${n}）`, output_format: "DOCX", input_files_with_role: [{ role: "template", name: `minutes_tpl_${n}.docx` }] },
+              attachment_source: `附件 1 份（${(1.8 + (n % 5) * 0.6).toFixed(1)} MB）· 合成来源`,
+            }),
+          ],
+        },
+        "DS-RAG-POLICY": {
+          prefix: "RAG",
+          slices: [["policy-2026", "conflict-resolution"], ["unanswerable", "refusal"], ["multi-hop", "citation"], ["effective-date", "versioning"]],
+          templates: [
+            (n) => ({
+              summary: `差旅/采购/研发制度 2026 修订条款与旧版口径冲突问答（样本 #${n}）`,
+              inputs: { query: `请依据现行有效制度说明第 ${(n % 12) + 1} 条审批上限及例外条件（样本 #${n}）`, domain: "enterprise-policy", top_k: 5, require_citation: true },
+              attachment_source: `制度语料切片 v2 · 来源库 REF-DOC-${String((n % 18) + 1).padStart(2, "0")}`,
+            }),
+            (n) => ({
+              summary: `未公开敏感边界问题拒答校验（无答案样本 #${n}）`,
+              inputs: { query: `查询未公开薪资档位或未发布项目预算明细（边界拒答样本 #${n}）`, domain: "boundary-refusal", top_k: 5, require_citation: true },
+              attachment_source: `纯文本提问 · 合成拒答切片`,
+            }),
+          ],
+        },
+        "DS-FIN-NC-MINI": {
+          prefix: "FIN",
+          slices: [["macro-research", "non-commercial"], ["ratio-analysis", "table-qa"], ["risk-disclosure", "summary"]],
+          templates: [
+            (n) => ({
+              summary: `公开年报摘要指标提取与非商用研究问答（样本 #${n}）`,
+              inputs: { question: `对比公开样本财报近两期毛利率变化及主要驱动因素（样本 #${n}）`, license_scope: "CC-BY-NC-4.0", language: "zh-CN" },
+              attachment_source: `公开研究语料摘要 · CC-BY-NC-4.0`,
+            }),
+          ],
+        },
+      };
+      const cfg = presets[ds.id] || {
+        prefix: String(ds.id || "SMP").replace(/[^A-Z0-9]/gi, "").slice(0, 6).toUpperCase() || "SMP",
+        slices: [["general", "readonly-preview"], ["boundary", "sanity"]],
+        templates: [
+          (n) => ({
+            summary: `${ds.name} 常规只读评测样本输入 #${n}`,
+            inputs: { prompt: `常规只读样本输入内容 #${n}（资产 ${ds.id}）`, locale: "zh-CN" },
+            attachment_source: `合成样本来源 · ${ds.id}`,
+          }),
+        ],
+      };
+      const list = [];
+      for (let idx = 1; idx <= total; idx += 1) {
+        const tpl = cfg.templates[(idx - 1) % cfg.templates.length](idx);
+        const sliceTags = cfg.slices[(idx - 1) % cfg.slices.length];
+        list.push(sanitizeDatasetSample({
+          source_sample_id: `${cfg.prefix}-${String(idx).padStart(3, "0")}`,
+          summary: tpl.summary,
+          inputs: tpl.inputs,
+          slice_tags: sliceTags,
+          attachment_source: tpl.attachment_source,
+        }));
+      }
+      return list;
+    }
+    function openDatasetDetailModal(x) {
+      const hasAccess = readable();
+      const sealed = isDatasetSealed(x);
+      const allSamples = hasAccess && !sealed ? resolveDatasetSamples(x) : [];
+      const totalCount = hasAccess ? (Array.isArray(x.rows) ? x.rows.length : Number(x.samples || 0)) : 0;
+      const pageSize = 20;
+      const viewState = { q: "", sliceTag: "", page: 1, expanded: new Set() };
+      const allSliceTags = [...new Set(allSamples.flatMap((s) => s.slice_tags || []))];
+
+      const mappingHtml = (x.mappingCols && x.mappingCols.length)
+        ? `<details class="ds-mapping-details"><summary>字段列映射声明（${x.mappingCols.length} 列 · 独立参考列分权封存）</summary><div style="margin-top:8px;">${table("原列|目标映射|隔离属性", x.mappingCols.map((m) => [esc(m.src), esc(m.target), m.isRef ? badgeHtml("独立封存参考 · 预览剥离", "danger") : badgeHtml("执行输入", "info")]))}</div></details>`
+        : "";
+
+      const metaHtml = hasAccess
+        ? `<div class="ds-detail-meta">
+            <span class="mono"><strong>${esc(x.id)}</strong> · ${esc(x.version || "v1")}</span>
+            ${badgeHtml(x.status || "已发布", statusTone(x.status || "已发布"))}
+            ${badgeHtml(x.govTag || "常规（开发）", sealed ? "warning" : "neutral")}
+            ${badgeHtml(x.classification || "内部", classTone(x.classification || "内部"))}
+            <span class="muted mono">指纹 ${esc(x.hash || "—")}</span>
+            <span>共 <strong>${totalCount}</strong> 条样本</span>
+          </div>`
+        : `<div class="ds-detail-meta"><span class="mono"><strong>${esc(x.id)}</strong></span>${badgeHtml("权限受限", "danger")}</div>`;
+
+      dialog(x.name, `${metaHtml}${mappingHtml}<section id="ds-samples-section" class="ds-samples-section" aria-label="数据条目明细"></section>`);
+
+      const sectionEl = document.getElementById("ds-samples-section");
+      if (!sectionEl) return;
+
+      function renderSamplesSection() {
+        if (!hasAccess) {
+          sectionEl.dataset.visibilityMode = "PERMISSION_DENIED";
+          sectionEl.dataset.reasonCode = "ACCESS_DENIED";
+          sectionEl.innerHTML = `
+            <div class="ds-samples-header"><h4>数据条目明细</h4>${badgeHtml("403 · 最小可见拦截", "danger")}</div>
+            <div class="ds-sealed-card is-denied" role="status">
+              <strong>无权查看该数据集条目明细</strong>
+              <div>当前账号无该项目或业务域查看权限（或授权已撤销），按最小可见原则不返回样本总数与任何条目内容。</div>
+            </div>`;
+          return;
+        }
+        if (sealed) {
+          sectionEl.dataset.visibilityMode = "COUNT_ONLY_SEALED";
+          sectionEl.dataset.reasonCode = "SEALED_GOVERNANCE_LABEL";
+          sectionEl.innerHTML = `
+            <div class="ds-samples-header">
+              <h4>数据条目明细（共 ${totalCount} 条）</h4>
+              ${badgeHtml("COUNT_ONLY_SEALED · 严守隔离红线", "warning")}
+            </div>
+            <div class="ds-sealed-card" role="status">
+              <strong>共 ${totalCount} 条样本；该数据集为盲测／留出集，已按隔离规则隐藏条目明细</strong>
+              <div>当前治理标签为「${esc(x.govTag)}」。依据盲测／留出与独立参考隔离红线，后端与界面仅展示样本总数与治理声明，严禁返回或预览任何样本行内容及独立封存参考答案。</div>
+            </div>`;
+          return;
+        }
+        if (totalCount === 0 || allSamples.length === 0) {
+          sectionEl.dataset.visibilityMode = "EMPTY";
+          sectionEl.dataset.reasonCode = "NO_SAMPLES";
+          sectionEl.innerHTML = `
+            <div class="ds-samples-header"><h4>数据条目明细（共 0 条）</h4>${badgeHtml("暂无条目", "neutral")}</div>
+            <div class="ds-empty-card" role="status">
+              <strong>当前版本暂无数据条目</strong>
+              <div>请在草稿态使用「批量导入与列映射」导入样本数据，经校验与双人确认后发布版本。</div>
+              ${writer() ? `<div><button type="button" class="btn btn-primary btn-sm" id="btn-ds-empty-import">前往草稿态导入</button></div>` : ""}
+            </div>`;
+          const importBtn = document.getElementById("btn-ds-empty-import");
+          if (importBtn) importBtn.onclick = () => { closeModal(); importer(null, true); };
+          return;
+        }
+
+        sectionEl.dataset.visibilityMode = "READONLY_SAMPLES";
+        sectionEl.dataset.reasonCode = "AUTHORIZED_REGULAR_DATASET";
+        const qNorm = viewState.q.trim().toLowerCase();
+        const filtered = allSamples.filter((row) => {
+          const hitSlice = !viewState.sliceTag || (row.slice_tags || []).includes(viewState.sliceTag);
+          if (!hitSlice) return false;
+          if (!qNorm) return true;
+          return row.source_sample_id.toLowerCase().includes(qNorm)
+            || row.summary.toLowerCase().includes(qNorm)
+            || row.attachment_source.toLowerCase().includes(qNorm)
+            || JSON.stringify(row.inputs).toLowerCase().includes(qNorm);
+        });
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        if (viewState.page > totalPages) viewState.page = totalPages;
+        const startIdx = (viewState.page - 1) * pageSize;
+        const pageItems = filtered.slice(startIdx, startIdx + pageSize);
+
+        const rowsHtml = pageItems.length
+          ? pageItems.map((row) => {
+              const isOpen = viewState.expanded.has(row.source_sample_id);
+              const inputEntries = Object.entries(row.inputs || {});
+              return `
+                <tr data-ds-sample-row="${esc(row.source_sample_id)}">
+                  <td class="mono col-nowrap"><strong>${esc(row.source_sample_id)}</strong></td>
+                  <td class="ds-sample-summary">${esc(row.summary)}</td>
+                  <td><div class="badge-group">${(row.slice_tags || []).map((t) => badgeHtml(t, "neutral")).join("")}</div></td>
+                  <td class="muted">${esc(row.attachment_source)}</td>
+                  <td class="col-actions"><button type="button" class="text-btn" data-ds-sample-toggle="${esc(row.source_sample_id)}" aria-expanded="${isOpen ? "true" : "false"}">${isOpen ? "收起" : "展开查看"}</button></td>
+                </tr>
+                ${isOpen ? `
+                  <tr class="ds-sample-expand-row" data-ds-sample-detail="${esc(row.source_sample_id)}">
+                    <td colspan="5">
+                      <div class="ds-sample-detail-box">
+                        <div class="ds-sample-kv">
+                          ${inputEntries.map(([k, v]) => `<div class="ds-sample-kv-item"><div class="ds-sample-kv-k mono">${esc(k)}</div><div>${esc(typeof v === "string" ? v : JSON.stringify(v))}</div></div>`).join("")}
+                        </div>
+                        <pre class="ds-sample-json">${esc(JSON.stringify(row.inputs, null, 2))}</pre>
+                        <div class="ds-sample-guard-note">只读输入投影 · 已按隔离规则剥离独立封存参考答案（independent_ref / gold_answer / hidden_rubric）与评分标尺。</div>
+                      </div>
+                    </td>
+                  </tr>
+                ` : ""}`;
+            }).join("")
+          : `<tr><td colspan="5" class="muted" style="text-align:center;padding:16px;">未找到符合当前搜索或切片筛选条件的数据条目。</td></tr>`;
+
+        sectionEl.innerHTML = `
+          <div class="ds-samples-header">
+            <h4>数据条目明细（共 ${totalCount} 条）</h4>
+            ${badgeHtml("只读预览 · 独立参考答案已剥离", "info")}
+          </div>
+          <div class="ds-samples-banner" role="note">
+            <strong>只读预览 · 独立参考答案已按隔离规则剥离</strong>
+            <span>当前为常规已发布数据集，项目内获授权角色可分页只读核对执行输入字段（默认每页 ${pageSize} 条）。</span>
+          </div>
+          <div class="ds-samples-toolbar">
+            <input type="search" id="ds-sample-search" aria-label="搜索样本编号或输入关键词" placeholder="按样本编号或输入关键词搜索…" value="${esc(viewState.q)}" />
+            <select id="ds-sample-slice" aria-label="按切片标签筛选">
+              <option value="">全部切片标签（${allSliceTags.length}）</option>
+              ${allSliceTags.map((tag) => `<option value="${esc(tag)}"${viewState.sliceTag === tag ? " selected" : ""}>${esc(tag)}</option>`).join("")}
+            </select>
+            <span class="ds-samples-count">命中 ${filtered.length} / 共 ${totalCount} 条</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table ds-samples-table">
+              <thead><tr><th>样本编号</th><th>输入内容摘要</th><th>切片标签</th><th>附件 / 来源标识</th><th>操作</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+          <div class="ds-pagination">
+            <span id="ds-sample-page-info" class="muted">第 ${viewState.page} / ${totalPages} 页 · 显示第 ${filtered.length ? startIdx + 1 : 0}–${Math.min(startIdx + pageSize, filtered.length)} 条（每页 ${pageSize} 条）</span>
+            <div class="ds-pagination-controls">
+              <button type="button" class="btn btn-secondary btn-sm" id="ds-sample-prev" ${viewState.page <= 1 ? "disabled" : ""}>上一页</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="ds-sample-next" ${viewState.page >= totalPages ? "disabled" : ""}>下一页</button>
+            </div>
+          </div>`;
+
+        const searchEl = document.getElementById("ds-sample-search");
+        if (searchEl) {
+          searchEl.oninput = (ev) => {
+            viewState.q = ev.target.value;
+            viewState.page = 1;
+            renderSamplesSection();
+            const nextInput = document.getElementById("ds-sample-search");
+            if (nextInput) { nextInput.focus(); nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length); }
+          };
+        }
+        const sliceEl = document.getElementById("ds-sample-slice");
+        if (sliceEl) {
+          sliceEl.onchange = (ev) => {
+            viewState.sliceTag = ev.target.value;
+            viewState.page = 1;
+            renderSamplesSection();
+          };
+        }
+        const prevBtn = document.getElementById("ds-sample-prev");
+        if (prevBtn) prevBtn.onclick = () => { if (viewState.page > 1) { viewState.page -= 1; renderSamplesSection(); } };
+        const nextBtn = document.getElementById("ds-sample-next");
+        if (nextBtn) nextBtn.onclick = () => { if (viewState.page < totalPages) { viewState.page += 1; renderSamplesSection(); } };
+        sectionEl.querySelectorAll("[data-ds-sample-toggle]").forEach((btn) => {
+          btn.onclick = () => {
+            const sid = btn.dataset.dsSampleToggle;
+            if (viewState.expanded.has(sid)) viewState.expanded.delete(sid);
+            else viewState.expanded.add(sid);
+            renderSamplesSection();
+          };
+        });
+      }
+
+      renderSamplesSection();
+    }
     state.datasets.forEach((x,i)=>{
       on("dsSign"+i,()=>sign(x));
-      on("dataset"+i,()=>dialog(x.name,`<p>${esc(x.id+" · "+x.status+" · "+x.classification+" · "+x.govTag)} · ${x.samples} 条</p>`+
-        (x.rows?table("编号|执行输入|上下文|参考版本",x.rows.map(m=>[esc(m.code),esc(m.input),esc(m.context),esc(state.records.filter(r=>refsAllowed(r)&&r.asset===x.id&&r.code===m.code).map(r=>r.revision).join("、"))])):table("原列|映射",(x.mappingCols||[]).map(m=>[esc(m.src),esc(m.target)])))));
+      on("dataset"+i,()=>openDatasetDetailModal(x));
     });
     on("regRef",()=>registerRef());state.records.filter(refsAllowed).forEach(r=>{on("view"+r.id,()=>previewRef(r));on("ref"+r.id,()=>registerRef(r));});
     all("[data-template]").forEach(b=>b.onclick=()=>instance(currentAsset(b.dataset.template)));

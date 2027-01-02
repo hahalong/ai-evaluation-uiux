@@ -1350,3 +1350,87 @@ fieldset { border:none; padding:0; margin:0; min-inline-size:0; }
   .af-item, .af-keyword, .af-type select, .af-status select, .af-level select { width: 100%; min-width: 0; }
   .af-count { margin-left: 0; }
 }
+
+/* AIEV-487: Dataset detail read-only paginated samples preview & sealed isolation states */
+.ds-detail-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center;
+  padding: 10px 12px; margin-bottom: 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-subtle); font-size: 12.5px;
+}
+.ds-mapping-details {
+  margin-bottom: 12px; padding: 8px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.ds-mapping-details summary {
+  cursor: pointer; font-weight: 600; font-size: 13px; color: var(--text-primary);
+}
+.ds-samples-section {
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 12px; background: var(--surface);
+}
+.ds-samples-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 10px;
+}
+.ds-samples-header h4 { margin: 0; font-size: 14px; }
+.ds-samples-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 8px 10px; margin-bottom: 10px;
+  border-radius: var(--radius-sm); border: 1px solid #bfdbfe;
+  background: #eff6ff; color: #1e40af; font-size: 12.5px;
+}
+.ds-samples-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-bottom: 10px;
+}
+.ds-samples-toolbar input[type="search"] {
+  flex: 1 1 220px; min-width: 160px; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 12.5px;
+}
+.ds-samples-toolbar select {
+  flex: 0 1 180px; min-width: 140px; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 12.5px;
+  background: var(--surface);
+}
+.ds-samples-count { font-size: 12px; color: var(--text-muted); margin-left: auto; }
+.ds-samples-table { width: 100%; font-size: 12.5px; }
+.ds-samples-table td { vertical-align: top; }
+.ds-sample-summary { max-width: 340px; overflow-wrap: anywhere; }
+.ds-sample-expand-row td {
+  background: #f8fafc; padding: 10px 12px; border-top: 1px dashed var(--border);
+}
+.ds-sample-detail-box { display: flex; flex-direction: column; gap: 8px; }
+.ds-sample-kv {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 12px;
+  font-size: 12px;
+}
+.ds-sample-kv-item { padding: 6px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.ds-sample-kv-k { font-weight: 600; color: var(--text-muted); font-size: 11px; margin-bottom: 2px; }
+.ds-sample-json {
+  margin: 0; padding: 10px; border-radius: 6px;
+  background: #0f172a; color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+  overflow-x: auto; max-height: 220px; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.ds-sample-guard-note { font-size: 11.5px; color: #475569; }
+.ds-pagination {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.ds-pagination-controls { display: inline-flex; align-items: center; gap: 6px; }
+.ds-sealed-card, .ds-empty-card {
+  padding: 14px 16px; border-radius: var(--radius-sm);
+  display: flex; flex-direction: column; gap: 6px; font-size: 13px;
+}
+.ds-sealed-card {
+  border: 1px solid #fcd34d; background: #fffbeb; color: #92400e;
+}
+.ds-sealed-card.is-denied {
+  border-color: #fca5a5; background: #fef2f2; color: #991b1b;
+}
+.ds-empty-card {
+  border: 1px dashed var(--border); background: var(--surface-subtle); color: var(--text-secondary);
+}
