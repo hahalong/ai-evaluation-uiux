@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PR #39 改动标注与待批合并清单 · AI 评测平台 Wave 2 P0</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --amber-bg: #fffbeb;
+      --amber-border: #f59e0b;
+      --amber-text: #92400e;
+      --green-bg: #ecfdf5;
+      --green-border: #10b981;
+      --green-text: #065f46;
+      --danger-bg: #fef2f2;
+      --danger-border: #ef4444;
+      --danger-text: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      line-height: 1.3;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn:hover { opacity: 0.92; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+    }
+    .pill-blue { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
+    .pill-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+    .pill-green { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+    .pill-red { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+    .approve-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .approve-card {
+      border: 1.5px solid var(--primary-border);
+      background: var(--primary-soft);
+      border-radius: 9px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+    .approve-card.boundary {
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+      color: var(--amber-text);
+    }
+    .approve-card h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+    }
+    .approve-card ul {
+      margin: 0 0 0 18px;
+      padding: 0;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+    th {
+      background: var(--bg);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 720px) {
+      .approve-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div>
+        <div style="margin-bottom:6px;display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="pill pill-amber">待最终批准 · 未合入 main</span>
+          <span class="pill pill-green">R4 独立复验通过 · 0 P0 / 0 P1</span>
+          <span class="pill pill-blue">AIEV-439 / AIEV-430 融合增量</span>
+        </div>
+        <h1>PR #39｜Wave 2 P0 体验原型改动标注与待批合并清单</h1>
+        <p>对比基线：<span class="mono">origin/main@9099ddb</span> → 分支 <span class="mono">feature/aiev-439-wave2-p0-ux-prototype</span>（保留原 V1.4-R1 89 页骨架与左栏 4+3，零破坏既有能力）</p>
+      </div>
+      <div class="actions-row">
+        <a class="btn btn-primary" href="./index.html?diff=1#/assets/objects">打开实景高亮原型 →</a>
+        <a class="btn" href="./index.html">打开标准原型</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>一、需要批准合并的内容是什么 <span class="pill pill-blue">2 项裁决与授权</span></h2>
+      <div class="approve-grid">
+        <div class="approve-card">
+          <h3>请您确认与授权（包含范围）</h3>
+          <ul>
+            <li><strong>① 确认双基线增量</strong>：批准主 PRD 4 条差异草案（<span class="mono">DIFF-439-01～04</span>，飞书主稿保持只读）与本套 Wave 2 P0 整体 UI/UX 增量确认为全局基线。</li>
+            <li><strong>② 授权合并原型仓 PR #39</strong>：允许以 Merge commit 合并 <span class="mono">hahalong/ai-evaluation-uiux</span> <strong>PR #39</strong> 并核验 GitHub Pages 自动上线。</li>
+          </ul>
+        </div>
+        <div class="approve-card boundary">
+          <h3>明确不包含（严格边界）</h3>
+          <ul>
+            <li><strong>不触碰业务代码仓</strong>：本次不含三仓业务代码开发、合入 <span class="mono">integration</span> 或 <span class="mono">main</span>。</li>
+            <li><strong>不改写飞书主 PRD</strong>：飞书主稿仅作只读基线，仅归档结构化差异草案。</li>
+            <li><strong>原型能力边界</strong>：不含真实后端路由解析/服务端 RBAC 鉴权/文件流存储；<span class="mono">AIEV-403</span> 静态原型仅覆 P01 本地多文件与 P02 合成清单核验，真实 P02 多文件回传及离线冻结启动至 <span class="mono">RUNNING</span> 留待业务联调。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>二、UI/UX 页面改了啥（5 大可视改动 · 点击直达实景高亮）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>编号与能力</th>
+              <th>改动页面 / 入口</th>
+              <th>改之前（原 V1.4-R1）</th>
+              <th>改之后（PR #39 增量）</th>
+              <th>实景核验</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>① UX-01 / 02 / 03</strong><br /><span class="muted">同对象换包建新版与 3 步回归</span></td>
+              <td class="mono">#/assets/objects<br />#/assets/objects/connect</td>
+              <td>建新版在「更多」菜单与全量表单重复，需手填 64 位哈希，改通道无重验闭环，无历史对象易误跳。</td>
+              <td>页头唯一主按钮，行内单入口「换包建新版」实点 3 次闭环；选包本地 0 字节算 SHA-256、拒收 <span class="mono">latest</span>/未知 URI；已知白名单路由映射与 <span class="mono">op014/op160</span> 精确重验（空白/未知/错配禁授 VALID）；盲评禁写、重号拦 409 防覆盖。</td>
+              <td><a class="btn" href="./index.html?diff=1#/assets/objects">直达高亮 →</a></td>
+            </tr>
+            <tr>
+              <td><strong>② UX-05</strong><br /><span class="muted">环境漂移双处反馈与锁定复跑</span></td>
+              <td class="mono">#/eval/tasks<br />#/eval/explore-runs/FLOW-W2-RIPPLE-01</td>
+              <td>共享只读运行期外部切包无专门漂移态，易被误读为 0 分或产品失败；320px 窄屏首屏看不到核心结论。</td>
+              <td>任务台账执行行与结果页首屏双处琥珀色呈现 <span class="mono">INVALID · ENV_DRIFT</span>（不计入通过率分母），320×568 首屏无需滚动即见漂移与锁定快照一键复跑；支持 403/503 硬拦截、三态筛选与 <span class="mono">EXCLUSIVE</span> 排队可视化。</td>
+              <td><a class="btn" href="./index.html?diff=1#/eval/explore-runs/FLOW-W2-RIPPLE-01">直达高亮 →</a></td>
+            </tr>
+            <tr>
+              <td><strong>③ UX-06</strong><br /><span class="muted">自动 Delta 对比卡与 4 Tab 排障</span></td>
+              <td class="mono">#/eval/explore-runs/FLOW-W2-RIPPLE-01</td>
+              <td>换版结果缺同对象基线对比，样本详情仅 3 项静态文本，缺多轮轨迹与独立终态核验视图。</td>
+              <td>首屏新增同对象自动 Delta 对比卡（新退化 / P0 红线 / 新修复 + 换新版本一键复跑）；样本行内展开 4 Tab（渲染产物 / 执行轨迹 / 原始日志 / 前后状态快照），对齐 <span class="mono">AIEV-440 V1.1.1</span> 并严守只读脱敏。</td>
+              <td><a class="btn" href="./index.html?diff=1#/eval/explore-runs/FLOW-W2-RIPPLE-01">直达高亮 →</a></td>
+            </tr>
+            <tr>
+              <td><strong>④ UX-07 + AI 回填</strong><br /><span class="muted">2 张场景卡与右侧 AI 读 PRD 回填</span></td>
+              <td class="mono">#/assets/data/datasets<br />#ai-sidebar</td>
+              <td>快捷建集仅面向普通问答，缺少多轮事件/独立终态/YAML 模板变量预检，右侧 AI 助手不能直接回填表单。</td>
+              <td>弹窗顶部新增 2 张场景卡：「通用问答」默认折叠保持 ≤1 必填；「多轮事件/带状态 Agent」录入前置车况、多轮触发、独立终态、TTL 区间校验（0≤下限≤上限≤86400）及冻结 YAML 模板变量预览；右侧 <span class="mono">#ai-sidebar</span> 读 PRD 零遮挡一键回填左侧弹窗。</td>
+              <td><a class="btn" href="./index.html?diff=1#/assets/data/datasets">直达高亮 →</a></td>
+            </tr>
+            <tr>
+              <td><strong>⑤ Q-3 / Q-5</strong><br /><span class="muted">成员绑定槽与同页会话保持</span></td>
+              <td class="mono">#/assets/cases<br />全局页头</td>
+              <td>P01 用例成员无 <span class="mono">execution_binding</span> 绑定槽，刷新页面丢失新建版本、建集、运行与成员编辑。</td>
+              <td>成员编辑弹窗新增折叠 <span class="mono">execution_binding</span> 模板/YAML 附件完整读写；同标签页 <span class="mono">sessionStorage</span> 按稳定 <span class="mono">caseSetId::member.code</span> 恢复绑定与本地文件名（标注需重选），新增版本/建集/运行同页保留且可显式重置，页头文案已同步。</td>
+              <td><a class="btn" href="./index.html?diff=1#/assets/cases">直达高亮 →</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>三、PR #39 文件变更与验证证据清单</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>文件分类</th>
+              <th>仓库路径</th>
+              <th>变更说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>新增核心原型模块</strong></td>
+              <td class="mono">dist/aiev94-v1.4/wave2-ux.css<br />dist/aiev94-v1.4/wave2-ux.js<br />dist/wave2-p0-changes.html</td>
+              <td>Wave 2 P0 完整交互模块（零 #hex 硬编码）、实时改动高亮标注与本独立对照页</td>
+            </tr>
+            <tr>
+              <td><strong>融合挂载与联动</strong></td>
+              <td class="mono">dist/index.html<br />dist/aiev94-v1.4/index.html<br />dist/aiev94-v1.4/explore-self-service.js<br />dist/aiev94-v1.4/app.js</td>
+              <td>双入口挂载与顶部「PR #39 改动标注」按钮、驱动对齐 <span class="mono">generic_http</span>、精确重验与盲评权限守卫、稳定成员键持久化、任务向导与路由清理</td>
+            </tr>
+            <tr>
+              <td><strong>双基线文档与记录</strong></td>
+              <td class="mono">docs/wave2-p0-ux/主PRD-V1.4-R1-AIEV-439-Wave2-P0增量差异草案.md<br />docs/wave2-p0-ux/AIEV-439-Wave2-P0体验原型增量-交互规格与自查记录-V1.0.md<br />CHANGELOG.md</td>
+              <td>4 条主 PRD 增量差异草案（飞书主稿只读）、R1–R4 全部 10 项问题闭环台账与 <span class="mono">AIEV-403</span> 边界声明</td>
+            </tr>
+            <tr>
+              <td><strong>自动化测试套件</strong></td>
+              <td class="mono">tests/aiev439-wave2-p0-sync.test.cjs<br />tests/aiev439-wave2-p0-browser.py</td>
+              <td>Node 静态/契约回归 <strong>249/249 通过</strong>；Playwright 439 / 432 / 464 三套浏览器回归与 6 视口（320–1440px）全通过，0 溢出、0 报错</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

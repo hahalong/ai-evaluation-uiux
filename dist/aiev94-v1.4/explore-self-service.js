@@ -63,8 +63,8 @@
     external_http_runner: {
       id: "external_http_runner",
       name: "外部协议执行器（Ripple）",
-      driver: "external_http_runner",
-      badge: "异步任务协议 · 零平台代码",
+      driver: "generic_http",
+      badge: "Wave 1 统一通用驱动 · external-http-executor/v2 · async_job",
       method: "POST",
       format: "application/json",
       slot: "payload.prompt = {{prompt}}",
@@ -125,6 +125,7 @@
       activeExploreRunId: null,
       expandedSampleSeq: null,
       expandedSampleTab: "text",
+      runDemoToolsOpen: false,
       exploreViewPersona: "OWNER", // OWNER | READONLY_VIEWER | UNAUTHORIZED
       planSourceQuery: "",
       opsForbiddenNotice: "",
@@ -212,7 +213,8 @@
             { seq: 2, prompt: "请将「服务 SLA 为 99.9%」改写为面向业务同事的一句通俗说明。", reply: "通俗来说，这项服务全年绝大多数时间保持稳定可用，平均每月不可用时长不超过约 43 分钟。", latencyMs: 1680, status: "SUCCESS", attemptNo: 1, httpStatus: 200, scorerSummary: "连通可用（HTTP 200 · SSE 16 帧）" },
             { seq: 3, prompt: "列出接口联调前最需要确认的 3 项基本信息。", reply: "联调前建议确认：1）白名单放行的目标地址与端口；2）请求体格式与问句槽位字段；3）鉴权凭据托管句柄与回复抽取路径。", latencyMs: 1910, status: "SUCCESS", attemptNo: 1, httpStatus: 200, scorerSummary: "连通可用（HTTP 200 · SSE 19 帧）" }
           ]
-        }
+        },
+        ...(window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.getWave2SeedRuns() : [])
       ]
     };
   }
@@ -322,6 +324,28 @@
     `;
   }
 
+  function renderReverifyBannerHtml(c) {
+    if (!window.AI_EVAL_WAVE2_UX || !window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget()) return "";
+    const pt = window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget();
+    if (pt.routeValid !== true) {
+      return `
+        <div class="alert alert-danger" data-testid="ux01-reverify-route-invalid-alert" style="margin-bottom:10px;">
+          <div><strong>422 INVALID_ROUTE_KEY（禁止授予 VALID）：</strong>待验版本 <span class="mono">${esc(pt.objectName)} (${esc(pt.version)})</span> 的白名单路由键为 <span class="mono">${esc(pt.routeKey || "（空）")}</span>，无法映射已配置白名单出口；已清空探测目标，任何默认或外部地址试问均<strong>不会</strong>向该版本授予 <span class="mono">VALID</span> 或可继承资格。请返回台账以有效已知路由键重新建版。</div>
+        </div>
+      `;
+    }
+    const matched = window.AI_EVAL_WAVE2_UX.matchesPendingReverifyTarget(c);
+    return matched ? `
+      <div class="alert alert-warning" data-testid="ux01-pending-reverify-banner" style="margin-bottom:10px;">
+        <div><strong>op014 / op160 通道重验待完成：</strong>正在为 <span class="mono">${esc(pt.objectName)} (${esc(pt.version)})</span> 验证路由 <span class="mono">${esc(pt.routeKey)}</span>（${esc(pt.routeRuleId || "白名单")} → <span class="mono">${esc(pt.expectedEndpointUrl)}</span>，驱动 <span class="mono">${esc(pt.driver)}</span> · 模式 <span class="mono">${esc(pt.pattern)}</span>）。点击右侧「▶ 保存并试问 1 次」通过后方可获 <span class="mono">VALID</span> 资格。</div>
+      </div>
+    ` : `
+      <div class="alert alert-danger" data-testid="ux01-reverify-mismatch-alert" style="margin-bottom:10px;">
+        <div><strong>已偏离待验目标（439-02 守卫）：</strong>原待验目标为 <span class="mono">${esc(pt.objectName)} (${esc(pt.version)} · 路由 ${esc(pt.routeKey)} → ${esc(pt.expectedEndpointUrl)})</span>；当前表单已修改名称、版本、模板或地址，本次试问通过<strong>绝不会</strong>授予原版本 <span class="mono">VALID</span> 资格。</div>
+      </div>
+    `;
+  }
+
   function renderQuickConnectWorkbench(host) {
     const role = host.getRole();
     const isReadonlyRole = role.id === "reviewer" || role.id === "reviewer2";
@@ -379,6 +403,9 @@
             <div><strong>409 BASEPLATE_NOT_READY：</strong>目标项目尚未初始化 7 大类 / 9 项 SYSTEM_BUILTIN 默认底座，已阻断试问。请联系平台管理员（SECURITY_ADMIN）在「平台管理 → 运行保障与审计 → 安全出口策略」一键补齐。</div>
           </div>
         ` : ""}
+        <div id="ss-reverify-slot">
+        ${renderReverifyBannerHtml(c)}
+        </div>
 
         <div class="ss-connect-split">
           <!-- LEFT -->
@@ -433,12 +460,21 @@
                   <button type="button" class="btn btn-secondary btn-sm" id="ss-btn-transfer-proj">模拟移交正式项目</button>
                 </div>
               ` : ""}
+              ${c.templateId === "external_http_runner" ? `
+                <div class="w2-q1-banner" data-testid="q1-connect-shared-banner" style="margin:6px 0 8px;">
+                  <div>
+                    <strong>共享只读跑测模式（SHARED_SESSION · AIEV-440 V1.1.1）：</strong>
+                    逻辑资产键 <span class="mono">builtin-external-http-runner</span> 映射统一驱动 <span class="mono">generic_http</span>（<span class="mono">external-http-executor/v2</span>），不自动切包，执行前后双核 <span class="mono">GET /ripple/api/agent</span> 防漂移。
+                  </div>
+                </div>
+              ` : ""}
               ${c.tier === "FORMAL" ? `
                 <div class="alert alert-info" style="margin:8px 0 0;">
                   <div style="width:100%;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
                       <strong>正式认证准入材料（FORMAL 门禁零放宽）</strong>
                       <div class="tools" style="margin:0;">
+                        <button type="button" class="btn btn-secondary btn-sm" id="ss-btn-open-ux01-ver" data-testid="ux01-connect-open-new-ver">选包自动算哈希 / 继承建新版</button>
                         <button type="button" class="btn btn-secondary btn-sm" id="ss-btn-formal-check">校验正式准入</button>
                         <button type="button" class="btn btn-secondary btn-sm" id="btn-add-object">切换完整正式建档表单</button>
                       </div>
@@ -668,6 +704,11 @@
         }
       }
 
+      const revSlot = document.getElementById("ss-reverify-slot");
+      if (revSlot) {
+        revSlot.innerHTML = renderReverifyBannerHtml(ss.connect);
+      }
+
       const dirtySlot = document.getElementById("ss-dirty-slot");
       if (dirtySlot) {
         dirtySlot.innerHTML = ss.probe.status === "DIRTY" ? `
@@ -728,6 +769,13 @@
     on("ss-build-sha", "input", (e) => { ss.connect.buildSha256 = e.target.value; });
     on("ss-btn-copy-wl", "click", () => host.toast("已复制白名单申请信息，请发送给平台管理员（SECURITY_ADMIN）。"));
 
+    on("ss-btn-open-ux01-ver", "click", () => {
+      if (window.AI_EVAL_WAVE2_UX) {
+        const st = host.getState();
+        const foundObj = (st.objects || []).find((o) => o.name === ss.connect.name) || (st.objects || [])[0];
+        window.AI_EVAL_WAVE2_UX.openNewVersionModal(host, foundObj, { tier: ss.connect.tier });
+      }
+    });
     on("ss-btn-formal-check", "click", () => {
       if (!/^[0-9a-fA-F]{64}$/.test(ss.connect.buildSha256.trim())) {
         host.toast("409 FORMAL_ADMISSION_REQUIRED：自研对象须补齐 64 位 build_sha256 方可进入正式冻结。");
@@ -799,6 +847,8 @@
     host.render();
   }
 
+  let probeSeq = 0;
+
   function runProbe(host) {
     const ready = evaluateReadiness();
     const p = ss.probe;
@@ -813,7 +863,15 @@
       host.render();
       return;
     }
+    const mySeq = ++probeSeq;
     const targetHash = computeScopeHash();
+    const probedSnapshot = {
+      name: ss.connect.name,
+      version: ss.connect.version,
+      templateId: ss.connect.templateId,
+      endpointUrl: ss.connect.endpointUrl,
+      scopeHash: targetHash
+    };
     p.status = "RUNNING";
     p.inflightScopeHash = targetHash;
     p.replyText = "";
@@ -821,6 +879,7 @@
     host.render();
 
     window.setTimeout(() => {
+      if (mySeq !== probeSeq) return;
       if (p.simNextOutcome === "TIMEOUT_503") {
         p.status = "FAILED";
         p.errorCode = "503 ACTION_OUTCOME_UNKNOWN";
@@ -832,8 +891,21 @@
       } else {
         p.probedScopeHash = targetHash;
         p.lastRefreshAt = nowTimeStr();
-        p.replyText = `你好！我是「${ss.connect.name}」（版本 ${ss.connect.version}），已通过 ${PROTOCOL_TEMPLATES[ss.connect.templateId].name} 连通校验。`;
+        p.replyText = `你好！我是「${probedSnapshot.name}」（版本 ${probedSnapshot.version}），已通过 ${PROTOCOL_TEMPLATES[probedSnapshot.templateId].name} 连通校验。`;
         p.status = computeScopeHash() === targetHash ? "PASSED" : "DIRTY";
+        if (
+          p.status === "PASSED" &&
+          window.AI_EVAL_WAVE2_UX &&
+          window.AI_EVAL_WAVE2_UX.getPendingReverifyTarget()
+        ) {
+          const exactMatchNow = window.AI_EVAL_WAVE2_UX.matchesPendingReverifyTarget(ss.connect);
+          const granted = exactMatchNow && window.AI_EVAL_WAVE2_UX.markPendingReverifyPassed(host, probedSnapshot);
+          if (granted) {
+            host.toast(`op014 / op160 通道重验已通过，版本 ${probedSnapshot.version} 已获 VALID 资格。`);
+          } else {
+            host.toast("本次试问目标与原待验版本不一致，未向原待验版本授予 VALID 资格。");
+          }
+        }
       }
       host.render();
     }, 320);
@@ -940,6 +1012,9 @@
   // ==================== 2. P01 1-Minute Quick Dataset Centered Modal (#modal-root, NO Right Drawer!) ====================
 
   function openQuickDatasetModal(host, onCreated) {
+    if (window.AI_EVAL_WAVE2_UX && typeof window.AI_EVAL_WAVE2_UX.openFusedQuickDatasetModal === "function") {
+      return window.AI_EVAL_WAVE2_UX.openFusedQuickDatasetModal(host, onCreated);
+    }
     let tab = "paste";
     let dsName = `快速探索集 · ${nowTimeStr().slice(0, 5)}`;
     let pasteText = "请介绍你支持的3个核心业务场景。\n当遇到未知制度条款时，你会如何安全拒答？\n把技术报错 503 ACTION_OUTCOME_UNKNOWN 改写为业务人话。";
@@ -1370,6 +1445,9 @@
           records
         };
         ss.exploreRuns.unshift(newRun);
+        if (window.AI_EVAL_WAVE2_UX && typeof window.AI_EVAL_WAVE2_UX.recordAddedRun === "function") {
+          window.AI_EVAL_WAVE2_UX.recordAddedRun(newRun);
+        }
         ss.activeExploreRunId = flowId;
         ss.expandedSampleSeq = 1;
         ss.exploreViewPersona = "OWNER";
@@ -1389,11 +1467,14 @@
   function renderExploreRunResultPage(host) {
     const run = ss.exploreRuns.find((r) => r.flowId === ss.activeExploreRunId) || ss.exploreRuns[0];
     const persona = ss.exploreViewPersona;
-    const isReadOnly = persona === "READONLY_VIEWER";
+    const role = host.getRole();
+    const isBlindReviewer = Boolean(role && (role.id === "reviewer" || role.id === "reviewer2"));
+    const isReadOnly = persona === "READONLY_VIEWER" || isBlindReviewer;
     const isUnauth = persona === "UNAUTHORIZED";
 
+    const isCompactDriftHeader = Boolean(run.wave2 && run.wave2.execution_validity === "INVALID");
     const headerToolbar = `
-      <div class="page-header" data-component="PageHeader" data-route="/tasks/:taskId/explore-runs/:flowId">
+      <div class="page-header ${isCompactDriftHeader ? "w2-run-header-compact" : ""}" data-component="PageHeader" data-route="/tasks/:taskId/explore-runs/:flowId">
         <div>
           <div class="breadcrumb">评测中心 / 探索快轨结果直显 / ${esc(run.flowId)}</div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1410,7 +1491,7 @@
     `;
 
     const demoDrawer = `
-      <details class="advanced-box" id="ss-run-demo-tools" style="margin-top:10px;">
+      <details class="advanced-box" id="ss-run-demo-tools" ${ss.runDemoToolsOpen ? "open" : ""} style="margin-top:10px;">
         <summary>🧪 走查演练与视角模拟（502/503 同步暂停 / 急停 202 / AIEV-424 协看与 404）</summary>
         <div class="tools" style="margin:8px 0 0;align-items:center;">
           <label class="muted" for="ss-run-persona">视角模拟：</label>
@@ -1424,13 +1505,14 @@
             <button type="button" class="btn btn-secondary btn-sm" id="ss-sim-run-active">切回 RUNNING 活跃轮询</button>
           ` : ""}
         </div>
+        ${!isUnauth && window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.renderWave2RunDemoControls(run) : ""}
       </details>
     `;
 
     if (isUnauth) {
       return `${headerToolbar}<div class="alert alert-danger" id="ss-run-404"><div><strong>404 NOT_FOUND：</strong>您无权访问该探索运行与受控证据摘要，页面零敏感数据泄露。</div></div>${demoDrawer}`;
     }
-    if (isReadOnly && !run.shareActive) {
+    if (persona === "READONLY_VIEWER" && !run.shareActive) {
       return `${headerToolbar}<div class="alert alert-danger" id="ss-run-403"><div><strong>403 PERMISSION_DENIED：</strong>该探索报告的站内只读协看分享已被创建人撤销，页面数据已清空。</div></div>${demoDrawer}`;
     }
 
@@ -1438,10 +1520,12 @@
       ? Math.max(1, Math.ceil(run.sampleTotal * 0.4))
       : run.records.length;
     const stages = ["已入队", "准备中", `调用被测对象 (${doneCount}/${run.sampleTotal})`, "脱敏落证", "评分中", "已完成"];
-    const visibleRecords = run.showAllRecords ? run.records : run.records.slice(0, 10);
+    const baseVisibleRecords = run.showAllRecords ? run.records : run.records.slice(0, 10);
+    const visibleRecords = window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.filterRunRecords(run, baseVisibleRecords) : baseVisibleRecords;
 
     return `
       ${headerToolbar}
+      ${window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.renderWave2RunTopBlocks(run, isReadOnly, host.getRole()) : ""}
 
       ${run.terminalStatus === "CANCEL_REQUESTED" ? `
         <div class="alert alert-warning" id="ss-run-cancel-202">
@@ -1458,7 +1542,7 @@
           <div class="tools" style="margin:0;">
             ${!isReadOnly && run.terminalStatus === "RUNNING" ? `<button type="button" class="btn btn-danger-outline btn-sm" id="ss-btn-run-stop">立即急停</button>` : ""}
             ${!isReadOnly ? `<button type="button" class="btn btn-secondary btn-sm" id="ss-btn-run-toggle-share">${run.shareActive ? "撤销只读协看（验 403）" : "开启 AIEV-424 只读协看"}</button>` : ""}
-            ${!isReadOnly ? `<button type="button" class="btn btn-primary btn-sm" id="ss-btn-run-to-formal">转为正式评测配置</button>` : ""}
+            ${!isReadOnly ? `<button type="button" class="btn ${run.wave2 && run.wave2.execution_validity === "INVALID" ? "btn-secondary" : "btn-primary"} btn-sm" id="ss-btn-run-to-formal">转为正式评测配置</button>` : ""}
           </div>
         </div>
       `}
@@ -1489,18 +1573,22 @@
           </div>
           ${run.records.length > 10 ? `<button type="button" class="btn btn-secondary btn-sm" id="ss-btn-toggle-rows">${run.showAllRecords ? "收起至前 10 条" : `展开全部 ${run.records.length} 条`}</button>` : ""}
         </div>
+        ${window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.renderStateFilterBar(run) : ""}
         <div class="table-wrap">
           <table class="data-table">
             <thead><tr><th class="col-nowrap">#</th><th>输入问句</th><th>被测对象脱敏回复正文</th><th>耗时 / 终态</th><th>操作</th></tr></thead>
             <tbody>
               ${visibleRecords.map((rec) => {
                 const expanded = ss.expandedSampleSeq === rec.seq;
+                const badgeCell = run.wave2 && window.AI_EVAL_WAVE2_UX
+                  ? window.AI_EVAL_WAVE2_UX.renderRecordStateBadge(rec)
+                  : `<span class="badge badge-success">${esc(rec.status)} · ${rec.httpStatus}</span>`;
                 return `
                   <tr>
                     <td class="mono col-nowrap">${rec.seq}</td>
                     <td><strong>${esc(rec.prompt)}</strong></td>
                     <td>${esc(rec.reply)}</td>
-                    <td class="col-nowrap"><span class="badge badge-success">${esc(rec.status)} · ${rec.httpStatus}</span><div class="muted mono">${(rec.latencyMs / 1000).toFixed(2)}s · attempt ${rec.attemptNo}/1</div></td>
+                    <td class="col-nowrap">${badgeCell}<div class="muted mono">${(rec.latencyMs / 1000).toFixed(2)}s · attempt ${rec.attemptNo}/1</div></td>
                     <td class="col-actions col-nowrap">
                       <button type="button" class="btn btn-secondary btn-sm" data-ss-expand-seq="${rec.seq}">${expanded ? "收起证据 ▴" : "查看证据 ▾"}</button>
                     </td>
@@ -1508,7 +1596,9 @@
                   ${expanded ? `
                     <tr class="ss-inline-detail-row" id="ss-inline-evidence-row">
                       <td colspan="5">
-                        <div class="ss-inline-detail-box">
+                        ${run.wave2 && window.AI_EVAL_WAVE2_UX
+                          ? window.AI_EVAL_WAVE2_UX.renderFourTabEvidence(run, rec, ss.expandedSampleTab, isReadOnly)
+                          : `<div class="ss-inline-detail-box">
                           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                             <strong>样本 #${rec.seq} 受控证据摘要（主工作区行内展开 · 与右侧 AI 助手零冲突）</strong>
                             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1538,7 +1628,7 @@
                               `}
                             </div>
                           `}
-                        </div>
+                        </div>`}
                       </td>
                     </tr>
                   ` : ""}
@@ -1558,6 +1648,7 @@
     const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
 
     on("ss-btn-back-eval", "click", () => { ss.activeExploreRunId = null; host.render(); });
+    on("ss-run-demo-tools", "toggle", (e) => { ss.runDemoToolsOpen = e.target.open; });
     on("ss-run-persona", "change", (e) => { ss.exploreViewPersona = e.target.value; host.render(); });
     on("ss-btn-toggle-rows", "click", () => { run.showAllRecords = !run.showAllRecords; host.render(); });
     on("ss-btn-run-toggle-share", "click", () => {
@@ -1630,6 +1721,7 @@
         document.getElementById("m-ok").onclick = host.closeModal;
       });
     });
+    if (window.AI_EVAL_WAVE2_UX) window.AI_EVAL_WAVE2_UX.bindWave2RunEvents(run, host);
   }
 
   // ==================== 5. P15 Security Egress Strategy Sub-Tab (SECURITY_ADMIN / admin ONLY) ====================
@@ -1767,10 +1859,41 @@
     };
   }
 
+  function openReverifyForTarget(target) {
+    if (!target) return;
+    ss.objectQuickConnectOpen = true;
+    ss.connect.name = target.objectName || ss.connect.name;
+    ss.connect.version = target.version || ss.connect.version;
+    if (target.routeValid === true && target.expectedEndpointUrl) {
+      ss.connect.templateId = target.expectedTemplateId || (target.pattern === "async_job" ? "external_http_runner" : "generic_http_sse");
+      const tpl = PROTOCOL_TEMPLATES[ss.connect.templateId];
+      if (tpl) {
+        ss.connect.method = tpl.method;
+        ss.connect.format = tpl.format;
+        ss.connect.slot = tpl.slot;
+        ss.connect.jsonPath = tpl.jsonPath;
+        ss.connect.authScheme = tpl.authScheme;
+        ss.connect.headerName = tpl.headerName;
+      }
+      ss.connect.endpointUrl = target.expectedEndpointUrl;
+    } else {
+      ss.connect.templateId = target.pattern === "async_job" ? "external_http_runner" : "generic_http_sse";
+      ss.connect.endpointUrl = "";
+    }
+    ss.probe.status = "IDLE";
+    ss.probe.probedScopeHash = "";
+    ss.probe.replyText = "";
+    ss.probe.errorCode = "";
+  }
+
   window.AI_EVAL_SELF_SERVICE = {
-    reset() { ss = createModuleState(); },
+    reset() {
+      if (window.AI_EVAL_WAVE2_UX) window.AI_EVAL_WAVE2_UX.reset();
+      ss = createModuleState();
+    },
     isQuickConnectOpen() { return ss.objectQuickConnectOpen; },
     setQuickConnectOpen(v, tier) { ss.objectQuickConnectOpen = Boolean(v); if (tier) ss.connect.tier = tier; },
+    openReverifyForTarget,
     getExploreRuns() { return ss.exploreRuns; },
     getActiveExploreRunId() { return ss.activeExploreRunId; },
     setActiveExploreRunId(id) { ss.activeExploreRunId = id || null; if (id) ss.expandedSampleSeq = 1; },

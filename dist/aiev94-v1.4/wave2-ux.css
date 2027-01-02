@@ -1,0 +1,680 @@
+/* AI 评测平台 · Wave 2 P0 体验原型增量样式（AIEV-439 / AIEV-430 融合版 · R2）
+ * 严格遵循设计令牌与零 #hex 硬编码门禁：仅 :root 定义语义令牌，组件规则 100% 使用 var(--...)。
+ * 严格满足单屏唯一主行动按钮、320×568 首屏可见 ENV_DRIFT 漂移与复跑、以及与右侧 #ai-sidebar 零遮挡共存。
+ */
+:root {
+  --w2-amber-bg: #fffbeb;
+  --w2-amber-border: #f59e0b;
+  --w2-amber-text: #92400e;
+  --w2-unknown-bg: #f1f5f9;
+  --w2-unknown-border: #94a3b8;
+  --w2-unknown-text: #334155;
+  --w2-delta-bg: #f8fafc;
+  --w2-code-bg: #0f172a;
+  --w2-code-text: #e2e8f0;
+  --w2-progress-track: #e2e8f0;
+  --w2-progress-fill: #0f766e;
+  --w2-watermark-bg: #f0fdfa;
+  --w2-watermark-border: #5eead4;
+  --w2-watermark-text: #115e59;
+}
+
+/* ==================== Shared Badges & Three-State Isolation (Q-4) ==================== */
+.w2-badge-pass {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--ss-success-border);
+  white-space: nowrap;
+}
+
+.w2-badge-fail {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid var(--ss-danger-border);
+  white-space: nowrap;
+}
+
+.w2-badge-invalid {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--w2-amber-bg);
+  color: var(--w2-amber-text);
+  border: 1px solid var(--w2-amber-border);
+  white-space: nowrap;
+}
+
+.w2-badge-unknown {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--w2-unknown-bg);
+  color: var(--w2-unknown-text);
+  border: 1px solid var(--w2-unknown-border);
+  white-space: nowrap;
+}
+
+.w2-watermark-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--w2-watermark-bg);
+  border: 1px dashed var(--w2-watermark-border);
+  color: var(--w2-watermark-text);
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+/* ==================== Q-1 Shared Read-Only Anti-Illusion Banner ==================== */
+.w2-q1-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--w2-amber-bg);
+  border: 1px solid var(--w2-amber-border);
+  color: var(--w2-amber-text);
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+
+.w2-tech-details {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  padding: 7px 11px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.w2-tech-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ==================== UX-01 Inherit Card & UX-02 Hash Box ==================== */
+.w2-inherit-card {
+  border: 1.5px solid var(--ss-explore-border);
+  background: var(--ss-explore-soft);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.w2-inherit-card.inactive {
+  border-color: var(--w2-amber-border);
+  background: var(--w2-amber-bg);
+}
+
+.w2-switch-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.w2-switch-label input[type="checkbox"] {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.w2-proof-box {
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.w2-hash-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--ss-success-border);
+  font-size: 12px;
+}
+
+.w2-hash-val {
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  color: var(--success);
+  font-weight: 700;
+}
+
+.w2-progress-wrap {
+  margin-top: 8px;
+}
+
+.w2-progress-bar {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--w2-progress-track);
+  overflow: hidden;
+  margin: 4px 0;
+}
+
+.w2-progress-fill {
+  height: 100%;
+  background: var(--w2-progress-fill);
+  transition: width 0.15s ease;
+}
+
+.w2-cmd-box {
+  background: var(--w2-code-bg);
+  color: var(--w2-code-text);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 11.8px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  margin-top: 6px;
+}
+
+/* ==================== UX-07 2 Scenario Cards & Structured Form ==================== */
+.w2-scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.w2-scenario-card {
+  border: 1.5px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.w2-scenario-card:hover {
+  border-color: var(--primary);
+  background: var(--surface-subtle);
+}
+
+.w2-scenario-card.selected {
+  border-color: var(--ss-explore);
+  background: var(--ss-explore-soft);
+}
+
+.w2-scenario-card strong {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.w2-scenario-card span {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.w2-struct-block {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: var(--surface-subtle);
+  margin-bottom: 9px;
+}
+
+.w2-struct-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.w2-struct-head strong {
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.w2-kv-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.w2-turn-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) minmax(0, 1.2fr) auto;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.w2-kv-row input,
+.w2-turn-row input,
+.w2-turn-row select {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.2px;
+}
+
+.w2-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.w2-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid var(--ss-danger-border);
+}
+
+.w2-tag-chip button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+  font-weight: 700;
+}
+
+/* ==================== UX-05 ENV_DRIFT Diff, Queue Card & UX-06 Delta Card ==================== */
+.w2-drift-card {
+  border: 1.5px solid var(--w2-amber-border);
+  border-radius: 9px;
+  background: var(--w2-amber-bg);
+  padding: 10px 13px;
+  margin-bottom: 10px;
+}
+
+.w2-drift-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.w2-drift-title {
+  color: var(--w2-amber-text);
+  font-size: 13.5px;
+  font-weight: 700;
+  margin: 0 0 2px;
+}
+
+.w2-drift-key-change {
+  font-size: 12px;
+  color: var(--w2-amber-text);
+  margin: 4px 0 6px;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+.w2-drift-details {
+  margin-top: 6px;
+}
+.w2-drift-details > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--w2-amber-text);
+  margin-bottom: 4px;
+}
+
+.w2-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--w2-amber-border);
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+.w2-diff-table th,
+.w2-diff-table td {
+  padding: 6px 9px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.w2-diff-table tr.is-changed td {
+  background: var(--w2-amber-bg);
+  color: var(--w2-amber-text);
+  font-weight: 600;
+}
+
+.w2-queue-card {
+  border: 1px solid var(--ss-primary-border);
+  border-radius: 9px;
+  background: var(--primary-soft);
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.w2-delta-card {
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--w2-delta-bg);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.w2-delta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.w2-delta-tile {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.w2-delta-tile strong {
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.w2-delta-tile.is-regress strong { color: var(--danger); }
+.w2-delta-tile.is-redline strong { color: var(--w2-amber-text); }
+.w2-delta-tile.is-fixed strong { color: var(--success); }
+
+.w2-filter-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0 10px;
+}
+
+.w2-pill-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.w2-pill-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--ss-text-on-primary);
+}
+
+/* ==================== AI Sidebar PRD Backfill Card ==================== */
+.w2-ai-backfill-card {
+  border: 1.5px solid var(--ai-border);
+  background: var(--ai-soft);
+  border-radius: 8px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.w2-ai-backfill-card textarea {
+  width: 100%;
+  min-height: 58px;
+  padding: 6px 8px;
+  border: 1px solid var(--ai-border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  resize: vertical;
+}
+
+/* ==================== Responsive <= 640px (320x568 First-Screen Drift Visibility & 0px Overflow) ==================== */
+@media (max-width: 640px) {
+  .w2-scenario-grid,
+  .w2-delta-grid,
+  .w2-kv-row,
+  .w2-turn-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .w2-badge-pass,
+  .w2-badge-fail,
+  .w2-badge-invalid,
+  .w2-badge-unknown {
+    white-space: normal;
+    line-height: 1.35;
+  }
+  .w2-drift-card,
+  .w2-delta-card,
+  .w2-queue-card,
+  .w2-q1-banner,
+  .w2-inherit-card,
+  .w2-proof-box {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .w2-run-header-compact {
+    margin-bottom: 8px !important;
+    padding-bottom: 6px !important;
+    gap: 6px !important;
+  }
+  .w2-run-header-compact .breadcrumb,
+  .w2-run-header-compact .page-desc,
+  .w2-run-header-compact .ss-badge-explore {
+    display: none;
+  }
+  .w2-run-header-compact .page-title {
+    font-size: 15px !important;
+    line-height: 1.25 !important;
+  }
+  .w2-drift-card {
+    padding: 8px 10px;
+  }
+  .w2-drift-title {
+    font-size: 13px;
+  }
+  .w2-drift-note-desktop {
+    display: none;
+  }
+  #app .version-tabs {
+    gap: 4px;
+  }
+  #app .version-tabs > * {
+    line-height: 28px;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  #app .version-tabs .module-tools {
+    min-height: 28px;
+    padding: 2px 4px;
+  }
+  #app .version-tabs .module-tools button {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+  #app .topbar-left {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  #app .topbar-left .brand {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  #app .topbar-left .brand-sub {
+    max-width: 125px;
+  }
+  #app .project-switcher-btn {
+    max-width: 110px;
+  }
+}
+
+/* ==================== PR #39 In-HTML Change Annotation & Approval Guide ==================== */
+.module-tools .w2-guide-trigger {
+  border: 1px solid var(--w2-amber-border);
+  background: var(--w2-amber-bg);
+  color: var(--w2-amber-text);
+  font-weight: 700;
+}
+
+.module-tools .w2-guide-trigger:hover {
+  background: var(--primary-soft);
+  border-color: var(--ss-primary-border);
+  color: var(--primary);
+}
+
+.module-tools .w2-guide-trigger.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--ss-text-on-primary);
+}
+
+.w2-diff-active-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--w2-amber-border);
+  background: var(--w2-amber-bg);
+  color: var(--w2-amber-text);
+  font-size: 12.5px;
+}
+
+.w2-diff-highlight [data-w2-diff-tag] {
+  position: relative;
+  outline: 2px dashed var(--w2-amber-border);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--w2-amber-bg);
+}
+
+.w2-diff-highlight [data-w2-diff-tag]::before {
+  content: attr(data-w2-diff-tag);
+  display: inline-block;
+  margin: 0 6px 4px 0;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--w2-amber-bg);
+  border: 1px solid var(--w2-amber-border);
+  color: var(--w2-amber-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+  vertical-align: middle;
+  white-space: normal;
+}
+
+.w2-approve-box {
+  border: 1.5px solid var(--ss-primary-border);
+  background: var(--primary-soft);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.w2-approve-box ul {
+  margin: 6px 0 0 18px;
+  padding: 0;
+}
+
+.w2-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.w2-guide-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 9px 11px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.w2-guide-item-body {
+  flex: 1 1 260px;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.w2-guide-item-body strong {
+  display: block;
+  margin-bottom: 2px;
+}

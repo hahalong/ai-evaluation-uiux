@@ -4520,7 +4520,11 @@
         if (Array.isArray(preview?.tasks) && Array.isArray(preview?.objects)) return preview;
       }
     } catch { /* Storage may be disabled. Direct entry still works. */ }
-    return createInitialState();
+    const st = createInitialState();
+    if (window.AI_EVAL_WAVE2_UX && typeof window.AI_EVAL_WAVE2_UX.hydrateAppState === "function") {
+      window.AI_EVAL_WAVE2_UX.hydrateAppState(st);
+    }
+    return st;
   }
   function createColdStartState() {
     const st = createInitialState();
@@ -5590,6 +5594,7 @@
           <button type="button" class="btn btn-ai btn-sm" id="ai-act-draft-cases" style="flex:1;">✦ 起草用例候选</button>
           <button type="button" class="btn btn-secondary btn-sm" id="ai-act-plan-draft" style="flex:1;">✦ 资产准备草案</button>
         </div>
+        ${window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.renderAiBackfillCard(canW) : ""}
       ` : ""}
       <div class="copilot-chat-log" id="copilot-chat-log" aria-live="polite" data-copilot-ctx="${esc(copilotContextKey())}">
         ${chatLog.map((msg, mi) => `
@@ -5673,6 +5678,7 @@
         else if (act.id === "plan-draft") by("ai-act-plan-draft")?.click();
       };
     });
+    if (window.AI_EVAL_WAVE2_UX && canW) window.AI_EVAL_WAVE2_UX.bindAiBackfillEvents(selfServiceHost());
     const planBtn = document.getElementById("ai-act-plan-draft");
     if (planBtn) planBtn.onclick = () => {
       const obj = getObject(getActiveTaskObj()?.objectId);
@@ -6264,6 +6270,7 @@
     ));
     if(m?.recMetrics?.metricIds?.length || m?.recMetrics?.scorerId || m?.recMetrics?.rubric) defaultElems.add("rec_metrics");
     if(m?.automationRef || m?.selector) defaultElems.add("auto_code");
+    if(m?.attachments?.length) defaultElems.add("tool_file");
     const presetBranches = ["澄清","改口","同意","拒绝","撤回","无响应","中途打断"];
     const initBranches = new Set(Array.isArray(m?.multiTurn?.branches) ? m.multiTurn.branches : []);
     const initAttachments = Array.isArray(m?.attachments) ? m.attachments.map(a=>({...a})) : [];
@@ -6306,6 +6313,9 @@
       modelCfg: { params: m?.extras?.["推理参数"] || "", metricNote: m?.extras?.["评价口径"] || "" },
       workflowCfg: { nodes: m?.extras?.["有序节点输入与输出"] || "", branch: m?.extras?.["分支断言"] || "", contract: m?.extras?.["工具契约"] || "" },
       hybridCfg: { snapshot: m?.extras?.["知识快照或原文"] || "", faith: m?.extras?.["忠实度与拒答口径"] || "" },
+      executionBinding: m?.executionBinding
+        ? { mode: m.executionBinding.mode || "NONE", templateId: m.executionBinding.templateId || "", attachmentName: m.executionBinding.attachmentName || "" }
+        : { mode: "NONE", templateId: "", attachmentName: "" },
     };
 
     function syncFromDom(){
@@ -6323,6 +6333,11 @@
       if(by("mc-md-params")) { draft.modelCfg.params = by("mc-md-params").value; draft.modelCfg.metricNote = by("mc-md-metric").value; }
       if(by("mc-wf-nodes")) { draft.workflowCfg.nodes = by("mc-wf-nodes").value; draft.workflowCfg.branch = by("mc-wf-branch").value; draft.workflowCfg.contract = by("mc-wf-contract").value; }
       if(by("mc-hy-snap")) { draft.hybridCfg.snapshot = by("mc-hy-snap").value; draft.hybridCfg.faith = by("mc-hy-faith").value; }
+      if(by("mc-eb-mode")) {
+        draft.executionBinding.mode = by("mc-eb-mode").value;
+        draft.executionBinding.templateId = by("mc-eb-tpl")?.value || "";
+        draft.executionBinding.attachmentName = by("mc-eb-attach")?.value || "";
+      }
     }
 
     function draw(){
@@ -6374,6 +6389,7 @@
           </div>
           <div class="form-field"><label for="mc-input">测试输入（选填，留空默认沿用标题）</label><input type="text" id="mc-input" value="${esc(draft.input)}" placeholder="输入问题、提示或待处理材料说明" /></div>
           <div class="form-field"><label for="mc-exp">${reqLabel("预期结果与判定依据",true)}</label><textarea id="mc-exp" aria-required="true" placeholder="写明什么结果算通过、什么情况算失败">${esc(draft.expected)}</textarea></div>
+          ${window.AI_EVAL_WAVE2_UX ? window.AI_EVAL_WAVE2_UX.renderMemberExecBindingSlot(draft, edit) : ""}
 
           ${draft.appType==="model" ? `
             <div class="fieldset-box">
@@ -6468,7 +6484,7 @@
                       <div class="attach-row-info">
                         <strong>${esc(att.name)}</strong>
                         <span class="muted">${esc(att.sizeLabel || "12 KB")}</span>
-                        ${att.datasetRef ? badgeHtml(att.datasetRef, "info") : badgeHtml("本地合成上传", "neutral")}
+                        ${att.datasetRef ? badgeHtml(att.datasetRef, "info") : (att.needsReselectAfterReload ? badgeHtml("刷新后需重新选择本地文件", "warning") : badgeHtml("本地合成上传", "neutral"))}
                       </div>
                       <div class="attach-row-ctrl">
                         <select data-att-role="${idx}" aria-label="文件角色标签" ${edit?"":"disabled"}>
@@ -6730,6 +6746,22 @@
       });
       // R-11 #4: program version selector refreshes selector list
       on("mc-ac-prog",()=>{ syncFromDom(); draft.autoCode.selector=""; draw(); },"onchange");
+      const syncEbUi = () => {
+        syncFromDom();
+        const mode = draft.executionBinding.mode;
+        if (by("mc-eb-tpl-wrap")) by("mc-eb-tpl-wrap").hidden = mode === "ATTACHMENT";
+        if (by("mc-eb-attach-wrap")) by("mc-eb-attach-wrap").hidden = mode !== "ATTACHMENT";
+        if (by("mc-eb-summary")) {
+          by("mc-eb-summary").textContent = mode === "TEMPLATE"
+            ? `模板 · ${draft.executionBinding.templateId || "待选"}`
+            : mode === "ATTACHMENT"
+              ? `附件 · ${draft.executionBinding.attachmentName || "待填"}`
+              : "未绑定";
+        }
+      };
+      on("mc-eb-mode", syncEbUi, "onchange");
+      on("mc-eb-tpl", syncEbUi, "onchange");
+      on("mc-eb-attach", syncEbUi, "oninput");
       on("saveAccept",()=>save(true));
     }
 
@@ -6776,6 +6808,11 @@
         param:hasAuto?draft.autoCode.param:(draft.elements.has("auto_code")?"":(m?.param||"")),
         automationRef:hasAuto?`${draft.autoCode.prog} ${draft.autoCode.selector}`:(draft.elements.has("auto_code")?"":(m?.automationRef||"")),
         execMode:hasAuto?"自动化 · 待试跑":(draft.elements.has("auto_code")?"人工执行":(m?.automationRef?"自动化 · 待试跑":"人工执行")),
+        executionBinding:draft.executionBinding.mode!=="NONE"?{
+          mode:draft.executionBinding.mode,
+          templateId:draft.executionBinding.mode==="TEMPLATE"?draft.executionBinding.templateId:"",
+          attachmentName:draft.executionBinding.mode==="ATTACHMENT"?draft.executionBinding.attachmentName.trim():""
+        }:null,
         extras,
         missing_fields:[],
       };
@@ -6783,6 +6820,9 @@
       if(confirm&&gaps(add).length)return warn(code+" 缺少 "+gaps(add).join("、"));
       if(ai(add)){add.proposal_revision=(add.proposal_revision||1)+1;add.aiConfirmed=add.ai_confirmed=confirm;}
       if(m)c.members[c.members.indexOf(m)]=add;else c.members.push(add);
+      if(window.AI_EVAL_WAVE2_UX && typeof window.AI_EVAL_WAVE2_UX.recordMemberBinding==="function"){
+        window.AI_EVAL_WAVE2_UX.recordMemberBinding(c.id, add.code, add.executionBinding, add.attachments);
+      }
       invalidate(c,"编辑成员 "+code);done("已保存 · 共 "+c.members.length+" 条");
     }
     draw();
@@ -8666,7 +8706,7 @@
       render,
       toast,
       startNewTask,
-      openObjectForm: () => objectForm(),
+      openObjectForm: (obj, clone) => objectForm(obj, clone),
       syncSuiteInheritance
     };
   }
@@ -8710,14 +8750,14 @@
                   <td class="col-nowrap">${badgeHtml(x.status,statusTone(x.status))}</td>
                   <td class="col-actions">
                     <div class="tools" style="margin:0;">
-                      ${button("接入与验证","verify"+x.id)}
-                      ${button("创建任务","task"+x.id,"",true)}
+                      <button type="button" class="btn btn-secondary btn-sm" data-w2-inherit-ver="${esc(x.id)}" data-testid="btn-new-version-inherit" ${writer()||roleIs("sys_tech")||roleIs("admin")?"":'disabled title="当前角色无权换包建新版或发起回归"'}>换包建新版</button>
+                      ${button("创建任务","task"+x.id,"",false)}
                       <details class="ss-row-more">
                         <summary class="btn btn-secondary btn-sm">更多 ▾</summary>
                         <div class="ss-row-more-menu">
+                          ${button("接入与验证","verify"+x.id)}
                           <button type="button" class="btn btn-secondary btn-sm" data-verify-obj="${esc(x.id)}">接入诊断</button>
                           <button type="button" class="btn btn-secondary btn-sm" data-obj-versions="${esc(x.id)}">版本与停用（${(x.versions || []).length || 1}）</button>
-                          ${button("新增版本","version"+x.id)}
                         </div>
                       </details>
                     </div>
@@ -9403,7 +9443,7 @@
       plan_revision_id: demoCtx?.rev || "REV-2026-003-r1",
       manifest_id: demoCtx?.manifest || "MNF-2026-003",
       flow_id: demoCtx?.flow || "FLOW-2026-003-01",
-      object_version_id: demoCtx ? (getObject(demoCtx.t.objectId).id + "@" + getObject(demoCtx.t.objectId).swVersion) : "OBJ-OFFICE-01@zhixing-v2.4.1",
+      object_version_id: demoCtx ? (getObject(demoCtx.t.objectId).id + "@" + (demoCtx.t.objectVersion || getObject(demoCtx.t.objectId).swVersion)) : "OBJ-OFFICE-01@zhixing-v2.4.1",
       eval_tier: (demoCtx?.t.tier || "formal").toUpperCase(),
       source_kind: "EXISTING_EXTERNAL_RECORD",
       parser_ref: parser,
@@ -11035,6 +11075,7 @@
                   const r = row.run;
                   const runLabel = r.terminalStatus === "COMPLETED" ? "已完成" : r.terminalStatus === "CANCELLED" ? "已中止" : r.terminalStatus === "CANCEL_REQUESTED" ? "停止中 (202)" : "运行中";
                   const runTone = r.terminalStatus === "COMPLETED" ? "success" : r.terminalStatus === "CANCELLED" ? "warning" : "info";
+                  const hasEnvDrift = Boolean(r.wave2 && r.wave2.execution_validity === "INVALID");
                   return `
                     <tr data-ss-unified-run="${esc(r.flowId)}">
                       <td>
@@ -11044,6 +11085,7 @@
                           ${badgeHtml("Agent 评测", "primary")}
                           ${badgeHtml("在线评测", "info")}
                           ${badgeHtml(`正文直显 · ${r.sampleTotal} 条`, "neutral")}
+                          ${hasEnvDrift ? `<span class="w2-badge-invalid" data-testid="ux05-task-card-drift">INVALID · ENV_DRIFT（共享切包失效）</span>` : ""}
                         </div>
                       </td>
                       <td class="col-nowrap">
@@ -11052,7 +11094,7 @@
                       </td>
                       <td class="col-nowrap">${badgeHtml("探索免冻结", "info")}</td>
                       <td class="col-nowrap">${badgeHtml(runLabel, runTone)}</td>
-                      <td class="col-nowrap">${badgeHtml("非正式研发参考", "neutral")}</td>
+                      <td class="col-nowrap">${hasEnvDrift ? `<span class="w2-badge-invalid">INVALID · 不计分母</span>` : badgeHtml("非正式研发参考", "neutral")}</td>
                       <td class="col-nowrap"><span class="muted">免验收</span></td>
                       <td class="col-actions col-nowrap">
                         <div class="tools" style="margin:0;">
@@ -11112,7 +11154,7 @@
       </div>
     `;
   }
-  function startNewTask(tier, preselectSuiteId, preselectObjId) {
+  function startNewTask(tier, preselectSuiteId, preselectObjId, preselectObjVer) {
     const role = getRoleObj();
     if (tier !== "explore" && role.id !== "eval_owner") {
       audit(`越权新建正式/专项任务（${role.name}）`, "PERMISSION_DENIED / 403 阻断");
@@ -11124,22 +11166,24 @@
     }
     const suite = preselectSuiteId ? getSuite(preselectSuiteId) : null;
     if (suite && !canBind(suite)) return;
-    state.draftForm = buildTask(tier, suite, preselectObjId, nextTaskId());
+    if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.setActiveExploreRunId(null);
+    state.draftForm = buildTask(tier, suite, preselectObjId, nextTaskId(), preselectObjVer);
     state.isCreatingDraft = true;
     state.activeTaskId = null;
     state.wizardStep = 1;
     state.topModule = "eval"; state.evalTab = "tasks";
     render();
   }
-  function buildTask(tier, suite, preselectObjId, newId) {
+  function buildTask(tier, suite, preselectObjId, newId, preselectObjVer) {
     const visObjs = getVisibleObjects();
     const objId = suite ? suite.objectId : (preselectObjId || visObjs[0]?.id || "");
     const obj = objId ? getObject(objId) : null;
-    const activeVer = obj
-      ? ((obj.versions || []).find((v) => v.status !== "RETIRED" && v.pinned !== false && v.verified !== false)?.ver
-        || (obj.versions || []).find((v) => v.status !== "RETIRED")?.ver
-        || obj.swVersion)
-      : "";
+    const activeVer = preselectObjVer
+      || (obj
+        ? ((obj.versions || []).find((v) => v.status !== "RETIRED" && v.pinned !== false && v.verified !== false)?.ver
+          || (obj.versions || []).find((v) => v.status !== "RETIRED")?.ver
+          || obj.swVersion)
+        : "");
     const recName = suite ? `${suite.name} - 新评测` : (preselectObjId && obj ? `${obj.name} - 新接入评测` : (tier === "explore" ? "新探索快跑任务" : ""));
     const recDatasetId = suite ? suite.datasetId : (obj ? (state.datasets.find((d) => d.category === obj.category && selectable(d))?.id || "") : "");
     const recCaseSetId = suite ? suite.caseSetId : (obj ? (state.caseSets.find((c) => c.category === obj.category && selectable(c))?.id || "") : "");
@@ -14968,6 +15012,9 @@
     if (!clean) return false;
     const parts = clean.split("/").map((p) => decodeURIComponent(p));
     state.deepLinkError = null;
+    if (!(parts[0] === "eval" && parts[1] === "explore-runs" && parts[2]) && window.AI_EVAL_SELF_SERVICE) {
+      window.AI_EVAL_SELF_SERVICE.setActiveExploreRunId(null);
+    }
     if (parts[0] === "cold-start") {
       state = createColdStartState();
       if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset();
@@ -15184,6 +15231,12 @@
       main.querySelectorAll("[data-v14-promote-ds]").forEach((b) => {
         b.onclick = () => toast("送审发布为正式版（PUBLISHED）须进入双人确认流程，不绕过双签门禁。");
       });
+      main.querySelectorAll("[data-w2-inherit-ver]").forEach((b) => {
+        b.onclick = () => {
+          const obj = getObject(b.getAttribute("data-w2-inherit-ver"));
+          if (window.AI_EVAL_WAVE2_UX) window.AI_EVAL_WAVE2_UX.openNewVersionModal(ssHost, obj);
+        };
+      });
       main.querySelectorAll("[data-ss-open-run]").forEach((b) => {
         b.onclick = () => {
           window.AI_EVAL_SELF_SERVICE.setActiveExploreRunId(b.getAttribute("data-ss-open-run"));
@@ -15315,6 +15368,7 @@
         backup = null; materials.clear(); closeModal();
         state = createInitialState();
         if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset();
+        if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.reset();
         render();
         toast("已退出并重置演示会话，返回工作台。");
       });
@@ -15403,7 +15457,7 @@
       renderDemoDrawer();
       document.getElementById("demo-drawer").classList.remove("hidden");
     });
-    document.getElementById("btn-reset-demo").addEventListener("click", () => { backup=null;materials.clear();closeModal();state = createInitialState(); if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset(); render(); toast("已恢复默认演示数据。"); });
+    document.getElementById("btn-reset-demo").addEventListener("click", () => { backup=null;materials.clear();closeModal();state = createInitialState(); if (window.AI_EVAL_EXT_MODULE) window.AI_EVAL_EXT_MODULE.reset(); if (window.AI_EVAL_SELF_SERVICE) window.AI_EVAL_SELF_SERVICE.reset(); render(); toast("已恢复默认演示数据。"); });
     document.getElementById("btn-nav-roadmap").addEventListener("click", () => { state.deepLinkError = null; state.topModule = "roadmap"; closeMobileSidebar(); render(); });
     document.querySelectorAll("[data-close]").forEach((el) => { el.addEventListener("click", () => { document.getElementById(el.dataset.close).classList.add("hidden"); }); });
     document.getElementById("modal-backdrop").addEventListener("click", closeModal);

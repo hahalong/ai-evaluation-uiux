@@ -7,6 +7,7 @@
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./aiev94-v1.4/app.css" />
   <link rel="stylesheet" href="./aiev94-v1.4/explore-self-service.css" />
+  <link rel="stylesheet" href="./aiev94-v1.4/wave2-ux.css" />
   <link rel="stylesheet" href="./version-tabs.css" />
   <link rel="stylesheet" href="./aiev94-v1.4/module-labels.css" />
 </head>
@@ -19,6 +20,7 @@
         <button type="button" id="module-mode" role="switch" aria-checked="false" aria-label="模块标注模式">模块标注</button>
         <button type="button" id="module-expand" aria-pressed="false" hidden>展开按钮标注</button>
         <small>悬停或聚焦看详情 · “随区”沿用所在功能区的需求</small>
+        <button type="button" id="w2-change-guide-btn" class="w2-guide-trigger" data-testid="w2-change-guide-btn">PR #39 改动标注</button>
       </div>
     </nav>
     <!-- Layer 1: Clean 3-Segment Global Header (AIEV-484) -->
@@ -29,7 +31,7 @@
           <span class="brand-mark">AI</span>
           <div class="brand-text">
             <strong>AI 评测平台</strong>
-            <span class="brand-sub">仅限合成材料 · 刷新重置 · 不外传</span>
+            <span class="brand-sub">仅限合成材料 · 同页会话保持（可重置） · 不外传</span>
           </div>
         </div>
         <span class="topbar-divider" aria-hidden="true"></span>
@@ -84,7 +86,7 @@
         <button class="text-btn" data-close="mobile-more-menu">关闭</button>
       </div>
       <div class="popover-body">
-        <div class="alert alert-info" style="margin:0 0 6px;padding:7px 9px;font-size:12px;">仅限合成材料 · 刷新重置 · 禁止未批准外传</div>
+        <div class="alert alert-info" style="margin:0 0 6px;padding:7px 9px;font-size:12px;">仅限合成材料 · 同页会话保持（可重置） · 禁止未批准外传</div>
         <button type="button" class="btn btn-secondary btn-sm" data-mobile-proxy="roles">职责速查</button>
         <button type="button" class="btn btn-secondary btn-sm" data-mobile-proxy="guide">帮助与示例</button>
         <button type="button" class="btn btn-secondary btn-sm" data-mobile-proxy="btn-demo-drawer">演示条件与冷启动模式</button>
@@ -191,6 +193,7 @@
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
   <script src="./aiev94-v1.4/roadmap-data.js"></script>
+  <script src="./aiev94-v1.4/wave2-ux.js"></script>
   <script src="./aiev94-v1.4/explore-self-service.js"></script>
   <script src="./case-file-import.js"></script>
   <script src="./walkthrough-contracts.js"></script>
