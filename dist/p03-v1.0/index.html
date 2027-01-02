@@ -161,7 +161,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       <option value="SECURITY_ADMIN">SECURITY_ADMIN 安全管理员</option>
       <option value="READONLY_MEMBER">只读访客（项目只读范围）</option>
     </select>
-    <a class="prd-nav-link" href="./prd-v1.0.html">阅读 P03 V1.1 图文 PRD ↗</a>
+    <a class="prd-nav-link" id="topPrdLink" href="./prd-v1.0.html">阅读 P03 V1.1 图文 PRD ↗</a>
   </div>
 </header>
 
@@ -408,7 +408,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   function makeInitialState() {
     return {
       project: 'PRJ-CAR',
-      role: 'EVALUATOR',
+      role: 'READONLY_MEMBER',
       activeTab: 'f029',
       outage503: false,
       casStaleHint: false,
@@ -1067,6 +1067,10 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       url.searchParams.set('project', state.project);
       url.hash = '#tab=' + state.activeTab;
       window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      const prdLink = document.getElementById('topPrdLink');
+      if (prdLink) {
+        prdLink.setAttribute('href', './prd-v1.0.html?role=' + encodeURIComponent(state.role) + '&project=' + encodeURIComponent(state.project));
+      }
     } catch (_) {}
   }
 
@@ -1075,43 +1079,46 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
       const qs = new URLSearchParams(window.location.search || '');
       const rawRole = qs.get('role');
       const rawProj = qs.get('project');
-      let fallbackNotice = '';
-      if (rawRole !== null && rawRole !== '') {
-        if (Object.prototype.hasOwnProperty.call(ACCOUNT_BY_ROLE, rawRole)) {
-          state.role = rawRole;
-        } else {
-          state.role = 'READONLY_MEMBER';
+      const validRole = rawRole !== null && rawRole !== '' && Object.prototype.hasOwnProperty.call(ACCOUNT_BY_ROLE, rawRole);
+      const validProj = rawProj === 'PRJ-CAR' || rawProj === 'PRJ-ENT';
+      state.project = validProj ? rawProj : 'PRJ-CAR';
+      if (validRole && validProj) {
+        state.role = rawRole;
+      } else {
+        state.role = 'READONLY_MEMBER';
+        let fallbackNotice = '未提供完整的跨页身份与项目参数，已按只读访客（READONLY_MEMBER）安全收口';
+        if (rawRole !== null && rawRole !== '' && !validRole) {
           fallbackNotice = '跨页身份参数未映射到现行 P13 写角色，已按只读访客（READONLY_MEMBER）安全收口';
+        } else if (rawProj !== null && rawProj !== '' && !validProj) {
+          fallbackNotice = '跨页项目参数未在授权项目范围内，已按只读访客（READONLY_MEMBER）安全收口';
         }
-      }
-      if (rawProj !== null && rawProj !== '') {
-        if (rawProj === 'PRJ-CAR' || rawProj === 'PRJ-ENT') {
-          state.project = rawProj;
-        } else {
-          state.role = 'READONLY_MEMBER';
-          fallbackNotice = fallbackNotice || '跨页项目参数未在授权项目范围内，已按只读访客安全收口';
-        }
+        showToast(fallbackNotice, 'warn');
       }
       document.getElementById('roleSelect').value = state.role;
       document.getElementById('projSelect').value = state.project;
-      if (fallbackNotice) showToast(fallbackNotice, 'warn');
-    } catch (_) {}
+    } catch (_) {
+      state.role = 'READONLY_MEMBER';
+      state.project = 'PRJ-CAR';
+    }
   }
 
   function syncFromHash() {
     const rawHash = window.location.hash || '';
     if (!rawHash) {
       switchTab('f029', false, false);
+      syncUrlContext();
       return;
     }
     const m = rawHash.match(/^#tab=(f029|f031|f030|f033)$/);
     if (!m) {
       clearTransientUi();
       switchTab('f029', true, true); // P2-07: replaceState so Back is never trapped
+      syncUrlContext();
       showToast('无效或无权访问的路由 Hash，已通过 replaceState 安全收口至 #tab=f029', 'warn');
       return;
     }
     switchTab(m[1], false, false);
+    syncUrlContext();
   }
 
   // ============================================================================
@@ -2782,6 +2789,7 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
     btn.addEventListener('click', () => switchTab(btn.dataset.tab, true, false));
   });
   window.addEventListener('hashchange', syncFromHash);
+  window.addEventListener('popstate', syncFromHash);
   document.getElementById('modalCloseX').addEventListener('click', () => closeModal(true));
   // P2-N4: Accessible modal Esc close + Tab / Shift+Tab focus trap!
   document.addEventListener('keydown', e => {
@@ -3203,8 +3211,12 @@ details.qa-panel summary::-webkit-details-marker{display:none;}
   });
 
   document.getElementById('drillReset').addEventListener('click', () => {
+    const prevRole = state.role;
+    const prevProject = state.project;
     clearTransientUi();
     state = makeInitialState();
+    state.role = prevRole;
+    state.project = prevProject;
     document.getElementById('projSelect').value = state.project;
     document.getElementById('roleSelect').value = state.role;
     switchTab('f029', true, true);

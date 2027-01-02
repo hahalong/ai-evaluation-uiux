@@ -1316,6 +1316,7 @@
     const p03MappedRole = P03_ROLE_MAP[role && role.id] || "READONLY_MEMBER";
     const p03MappedProject = role && role.domain === "enterprise" ? "PRJ-ENT" : "PRJ-CAR";
     const p03ProtoHref = (tab) => `${p03Base}/p03-v1.0/index.html?role=${encodeURIComponent(p03MappedRole)}&project=${encodeURIComponent(p03MappedProject)}#tab=${tab}`;
+    const p03PrdHref = (anchor = "") => `${p03Base}/p03-v1.0/prd-v1.0.html?role=${encodeURIComponent(p03MappedRole)}&project=${encodeURIComponent(p03MappedProject)}${anchor ? `#${anchor}` : ""}`;
 
     switch (pageRef) {
       // ---------- P03 模型评测 (6 页 · 已挂载 P03 V1.1 细化原型与图文 PRD 双向直达) ----------
@@ -1331,7 +1332,7 @@
             <div><strong>P03 模型评测（AIEV-6 · V1.1 双基线同步候选 · 待终审）：</strong>角色口径对齐现行 P13（<code>EVALUATOR / EVALUATION_OWNER / TECHNICAL / BUSINESS / SECURITY_ADMIN / 只读访客</code>）并透传当前身份（<code>${esc(p03MappedRole)}</code>）与项目（<code>${esc(p03MappedProject)}</code>，未映射身份默认按只读访客收口）；本页对应细化原型 <code>#tab=f030</code>（只追加多运行列表、按项目套件 <code>asset_refs</code> 派生数据集、血缘重叠 <code>422</code>、新运行分片初始 <code>PENDING</code>、<code>op024</code> 唯一恢复与 R3 终态守卫）。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
               <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f030")}" target="_blank" rel="noopener">打开 P03 V1.1 批量运行与对账原型（F030） ↗</a>
-              <a class="btn btn-secondary btn-sm" href="${p03Base}/p03-v1.0/prd-v1.0.html" target="_blank" rel="noopener">阅读 P03 V1.1 图文细化 PRD ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p03PrdHref()}" target="_blank" rel="noopener">阅读 P03 V1.1 图文细化 PRD ↗</a>
             </div>
           </div>
           <div class="card">
@@ -1387,7 +1388,7 @@
             <div><strong>P03 V1.1 接入验证与对象治理（对应 <code>#tab=f029</code> · 透传 <code>${esc(p03MappedRole)} / ${esc(p03MappedProject)}</code>）：</strong>对齐现行 <code>op012</code> 分级准入（<code>SELF_HOSTED</code> 必填 64 位 <code>build_sha256</code>；<code>MANAGED_BLACKBOX</code> 禁摘要、填齐 4 字段声明且出网许可由安全审批真源核验）、按模型独立冻结参数指纹（<code>op013</code>）及已生效 <code>op180</code> 正交停用/恢复（先角色后 SoD）。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
               <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f029")}" target="_blank" rel="noopener">打开 P03 V1.1 接入验证与匹配原型（F029） ↗</a>
-              <a class="btn btn-secondary btn-sm" href="${p03Base}/p03-v1.0/prd-v1.0.html#sec-4-1" target="_blank" rel="noopener">查看 F029 与 op180 规格 ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p03PrdHref("sec-4-1")}" target="_blank" rel="noopener">查看 F029 与 op180 规格 ↗</a>
             </div>
           </div>
           <div class="card">
@@ -1456,7 +1457,7 @@
             <div><strong>P03 V1.1 版本与量化对照（对应 <code>#tab=f033</code> · 透传 <code>${esc(p03MappedRole)} / ${esc(p03MappedProject)}</code>）：</strong>双项目（<code>PRJ-CAR / PRJ-ENT</code>）开放；强验基准必填（禁无基准宣称完全可比）、禁版本自对照（<code>422 IDENTICAL_BASELINE_AND_CANDIDATE</code>）、双侧版本准入核验、提速绝不抵消质量强制 <code>FAIL</code>，换硬件自动标 <code>PARTIAL</code>。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
               <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f033")}" target="_blank" rel="noopener">打开 P03 V1.1 版本量化与实机原型（F033） ↗</a>
-              <a class="btn btn-secondary btn-sm" href="${p03Base}/p03-v1.0/prd-v1.0.html#sec-4-4" target="_blank" rel="noopener">查看 F033 对照规格 ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p03PrdHref("sec-4-4")}" target="_blank" rel="noopener">查看 F033 对照规格 ↗</a>
             </div>
           </div>
           <div class="card">
@@ -1486,7 +1487,7 @@
             <div><strong>P03 V1.1 端侧实机采集与闭集隔离结案（对应 <code>#tab=f033</code> · 透传 <code>${esc(p03MappedRole)} / ${esc(p03MappedProject)}</code>）：</strong>复用现行 <code>EX09 DeviceMeasurement</code> 逐指标模型，<code>collection_mode</code> 从候选版本只读绑定；<code>EDGE_REAL_DEVICE</code> 仅接受 <code>REAL_DEVICE</code>（<code>SIMULATION / OFFLINE / BENCH</code> 一律 <code>422</code>，台架请选 <code>EDGE_BENCH</code> 如实标注非实机）；中断仅标部署项 <code>UNVERIFIED</code> 与设备池 <code>QUARANTINED</code> 解耦，<code>op144</code> 闭集结案服务端强验 <code>422 EVIDENCE_NOT_RELATED</code> 且须 P14-2 T8 独立复位解锁。</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
               <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f033")}" target="_blank" rel="noopener">打开 P03 V1.1 端侧实机与 op144 原型（F033） ↗</a>
-              <a class="btn btn-secondary btn-sm" href="${p03Base}/p03-v1.0/prd-v1.0.html#sec-4-4" target="_blank" rel="noopener">查看 EX09 与 op144 规格 ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p03PrdHref("sec-4-4")}" target="_blank" rel="noopener">查看 EX09 与 op144 规格 ↗</a>
             </div>
           </div>
           <div class="card">
@@ -1519,7 +1520,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
               <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f030")}" target="_blank" rel="noopener">打开 P03 V1.1 对账与终态移交（F030） ↗</a>
               <a class="btn btn-primary btn-sm" href="${p03ProtoHref("f033")}" target="_blank" rel="noopener">打开 P03 V1.1 版本与端侧对照（F033） ↗</a>
-              <a class="btn btn-secondary btn-sm" href="${p03Base}/p03-v1.0/prd-v1.0.html#sec-4-6" target="_blank" rel="noopener">查看 3 项零 DDL 合同增量（Δ1/Δ3/Δ4） ↗</a>
+              <a class="btn btn-secondary btn-sm" href="${p03PrdHref("sec-4-6")}" target="_blank" rel="noopener">查看 3 项零 DDL 合同增量（Δ1/Δ3/Δ4） ↗</a>
             </div>
           </div>
           <div class="card">

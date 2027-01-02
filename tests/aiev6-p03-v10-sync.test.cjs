@@ -222,12 +222,15 @@ test("AIEV-6｜P03 模型评测（V1.1）文档、CSV 真源、离线 HTML PRD �
     'p03ProtoHref("f031")',
     'p03ProtoHref("f030")',
     'p03ProtoHref("f033")',
+    'p03PrdHref(',
     "/p03-v1.0/prd-v1.0.html",
   ]) {
     assert.ok(roadmapJs.includes(bannerId), `dist/aiev94-v1.4/roadmap-data.js 缺少双基线同步挂载项: ${bannerId}`);
   }
-  // R4-01~04 sync assertions
+  // R4-01~04 & R5 context propagation / Fail-Closed sync assertions
   assert.ok(protoHtml.includes("applyContextFromUrl") && protoHtml.includes("syncUrlContext"), "P03 原型缺少跨页身份/项目解析与刷新保持");
+  assert.ok(protoHtml.includes('id="topPrdLink"') && protoHtml.includes("addEventListener('popstate', syncFromHash)"), "P03 原型缺少顶部 PRD 链接同步或 popstate 回写防复活守卫");
+  assert.ok(prdHtml.includes("URLSearchParams(window.location.search"), "P03 图文 PRD 缺少返回原型链接的角色/项目透传或 Fail-Closed 收口");
   const appJs = read("dist/aiev94-v1.4/app.js");
   assert.ok(appJs.includes('parts[0] === "models"'), "dist/aiev94-v1.4/app.js 缺少 #/models 路由别名");
   for (const kw of ["F-09 / F-27 / F-28", "FR-P03-02 / FR-P03-07", "F-27 → FR-P03-03 → AC-17", "F-28 → FR-P03-04 → AC-18", "F-29 → FR-P03-05 → AC-19", "rev 3", "rev 5"]) {

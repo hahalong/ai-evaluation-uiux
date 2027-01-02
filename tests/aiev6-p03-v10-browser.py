@@ -102,7 +102,7 @@ def main() -> int:
         # PART 2: Verify index.html (V1.1) — 6 viewports × 4 tabs + zero main demo btns
         # ======================================================================
         page.set_viewport_size({"width": 1280, "height": 900})
-        page.goto(PROTO_URL, wait_until="load")
+        page.goto(f"{PROTO_URL}?role=EVALUATOR&project=PRJ-CAR#tab=f029", wait_until="load")
         assert "V1.1" in page.title()
 
         for w in VIEWPORTS:
@@ -760,20 +760,33 @@ def main() -> int:
         assert "深链地址无效" not in page.locator("body").inner_text(), "#/models must not show INVALID_ROUTE"
         results["r4_02_cold_open_models_route"] = True
 
-        # Check all 6 pages (P03-UI-01..06) & R4-03 P03-UI-06 direct F033 button under biz_owner -> BUSINESS/PRJ-ENT
+        # Check all 6 pages (P03-UI-01..06) & R4-03 P03-UI-06 direct F033 button & R5 PRD link context propagation under biz_owner -> BUSINESS/PRJ-ENT
         page.select_option("#role-select", "biz_owner")
         expected_pages = [
-            ("P03-UI-01", "p03-v11-overview-banner", ["../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f030"]),
-            ("P03-UI-02", "p03-v11-onboarding-banner", ["../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f029"]),
+            ("P03-UI-01", "p03-v11-overview-banner", [
+                "../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f030",
+                "../p03-v1.0/prd-v1.0.html?role=BUSINESS&project=PRJ-ENT",
+            ]),
+            ("P03-UI-02", "p03-v11-onboarding-banner", [
+                "../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f029",
+                "../p03-v1.0/prd-v1.0.html?role=BUSINESS&project=PRJ-ENT#sec-4-1",
+            ]),
             ("P03-UI-03", "p03-v11-suite-banner", [
                 "../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f031",
                 "../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f030",
             ]),
-            ("P03-UI-04", "p03-v11-quant-banner", ["../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f033"]),
-            ("P03-UI-05", "p03-v11-edge-banner", ["../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f033"]),
+            ("P03-UI-04", "p03-v11-quant-banner", [
+                "../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f033",
+                "../p03-v1.0/prd-v1.0.html?role=BUSINESS&project=PRJ-ENT#sec-4-4",
+            ]),
+            ("P03-UI-05", "p03-v11-edge-banner", [
+                "../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f033",
+                "../p03-v1.0/prd-v1.0.html?role=BUSINESS&project=PRJ-ENT#sec-4-4",
+            ]),
             ("P03-UI-06", "p03-v11-handoff-banner", [
                 "../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f030",
                 "../p03-v1.0/index.html?role=BUSINESS&project=PRJ-ENT#tab=f033",
+                "../p03-v1.0/prd-v1.0.html?role=BUSINESS&project=PRJ-ENT#sec-4-6",
             ]),
         ]
         for page_id, banner_id, want_hrefs in expected_pages:
@@ -819,6 +832,63 @@ def main() -> int:
         assert page.locator("#projSelect").input_value() == "PRJ-ENT", "Reload must preserve PRJ-ENT project"
         assert not page.locator("#btnOpenNewRun").is_visible()
         results["r4_01_cross_page_role_project_and_reload"] = True
+
+        # R5-Path1: Round-trip via prd-v1.0.html preserves BUSINESS/PRJ-ENT & READONLY_MEMBER/PRJ-CAR (and bare PRD fails closed)
+        assert page.locator("#topPrdLink").get_attribute("href") == "./prd-v1.0.html?role=BUSINESS&project=PRJ-ENT"
+        page.click("#topPrdLink")
+        page.wait_for_load_state("load")
+        assert page.locator(".proto-link-btn").get_attribute("href") == "./index.html?role=BUSINESS&project=PRJ-ENT"
+        page.click(".proto-link-btn")
+        page.wait_for_load_state("load")
+        assert page.locator("#roleSelect").input_value() == "BUSINESS"
+        assert page.locator("#projSelect").input_value() == "PRJ-ENT"
+        page.click("#tabBtn-f030")
+        assert not page.locator("#btnOpenNewRun").is_visible()
+        assert "run_car_" not in page.locator("main").inner_text()
+
+        # Bare prd-v1.0.html without params -> back-to-prototype link fails closed to READONLY_MEMBER/PRJ-CAR
+        page.goto(PRD_URL, wait_until="load")
+        assert page.locator(".proto-link-btn").get_attribute("href") == "./index.html?role=READONLY_MEMBER&project=PRJ-CAR"
+        page.click(".proto-link-btn")
+        page.wait_for_load_state("load")
+        assert page.locator("#roleSelect").input_value() == "READONLY_MEMBER"
+        page.click("#tabBtn-f030")
+        assert not page.locator("#btnOpenNewRun").is_visible()
+        results["r5_path1_prd_roundtrip_and_bare_prd_fail_closed"] = True
+
+        # R5-Path2: Browser Back + Reload after downgrading EVALUATOR -> BUSINESS MUST NOT resurrect EVALUATOR!
+        page.goto(f"{PROTO_URL}?role=EVALUATOR&project=PRJ-ENT#tab=f030", wait_until="load")
+        page.click("#tabBtn-f029")
+        assert "#tab=f029" in page.url
+        page.select_option("#roleSelect", "BUSINESS")
+        page.select_option("#projSelect", "PRJ-CAR")
+        page.go_back()
+        page.wait_for_function("window.location.hash === '#tab=f030'", timeout=3000)
+        assert "role=BUSINESS" in page.url and "project=PRJ-CAR" in page.url, f"Back resurrected stale query: {page.url}"
+        page.reload(wait_until="load")
+        assert page.locator("#roleSelect").input_value() == "BUSINESS", "Back+Reload resurrected EVALUATOR!"
+        assert page.locator("#projSelect").input_value() == "PRJ-CAR", "Back+Reload resurrected PRJ-ENT!"
+        assert not page.locator("#btnOpenNewRun").is_visible()
+        page.go_forward()
+        page.wait_for_function("window.location.hash === '#tab=f029'", timeout=3000)
+        assert "role=BUSINESS" in page.url and "project=PRJ-CAR" in page.url
+        results["r5_path2_back_reload_no_role_resurrection"] = True
+
+        # R5-Path3: Missing, empty, or partial query params MUST Fail-Closed to READONLY_MEMBER!
+        incomplete_urls = [
+            f"{PROTO_URL}?role=&project=PRJ-ENT#tab=f030",
+            f"{PROTO_URL}?project=PRJ-ENT#tab=f030",
+            f"{PROTO_URL}?role=EVALUATOR&project=#tab=f030",
+            f"{PROTO_URL}?role=EVALUATOR#tab=f030",
+            f"{PROTO_URL}#tab=f030",
+            PROTO_URL,
+        ]
+        for u in incomplete_urls:
+            page.goto(u, wait_until="load")
+            assert page.locator("#roleSelect").input_value() == "READONLY_MEMBER", f"URL {u} failed to Fail-Closed to READONLY_MEMBER!"
+            page.click("#tabBtn-f030")
+            assert not page.locator("#btnOpenNewRun").is_visible(), f"URL {u} exposed New Run button!"
+        results["r5_path3_incomplete_params_fail_closed"] = True
         results["dual_baseline_overall_uiux_6pages_wired"] = True
 
         browser.close()

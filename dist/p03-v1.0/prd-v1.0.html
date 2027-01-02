@@ -1235,6 +1235,21 @@ function filterTable(tableId, inputId, selectId, countId) {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeZoom();
   });
+
+  // Preserve role & project context on all back-to-prototype links (Fail-Closed when missing/invalid)
+  try {
+    const qs = new URLSearchParams(window.location.search || '');
+    const role = qs.get('role');
+    const project = qs.get('project');
+    const validRoles = ['EVALUATOR', 'EVALUATION_OWNER', 'TECHNICAL', 'BUSINESS', 'SECURITY_ADMIN', 'READONLY_MEMBER'];
+    const validProjects = ['PRJ-CAR', 'PRJ-ENT'];
+    const safeRole = (role && validRoles.includes(role) && project && validProjects.includes(project)) ? role : 'READONLY_MEMBER';
+    const safeProject = (project && validProjects.includes(project)) ? project : 'PRJ-CAR';
+    const targetHref = './index.html?role=' + encodeURIComponent(safeRole) + '&project=' + encodeURIComponent(safeProject);
+    document.querySelectorAll('a[href="./index.html"]').forEach(a => {
+      a.setAttribute('href', targetHref);
+    });
+  } catch (_) {}
 })();
 </script>
 </body>
